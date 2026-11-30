@@ -1,0 +1,275 @@
+import { deal, other, players } from './deck'
+import { canMove, isAceViolation, listMoves, moveLive, movePublic, publicPosition, moveKey, updatePersonal } from './moves'
+import { findChainTransfer, findFoundationRoute, type SearchOptions } from './search'
+import type { Action, End, Move, Pair, Player, Position, PublicPosition } from './types'
+
+export * from './types'
+export { deal, rank, red, resolveStartingTie, suit, top } from './deck'
+export { canMove, listMoves, publicPosition, tableauSlot } from './moves'
+export { findChainTransfer, findFoundationRoute, type SearchOptions, type SearchResult } from './search'
+
+type LiveEntry = {
+  readonly kind: 'action'; readonly actor: Player; readonly action: Action
+  readonly before: Position; readonly moves: readonly Move[]
+}
+type TouchEntry = {
+  readonly kind: 'touch'; readonly actor: Player; readonly outcome: 'correct' | 'wrong'
+  readonly baseline: number; readonly moves: readonly Move[]; readonly retained: boolean
+}
+type Entry = LiveEntry | TouchEntry
+type Proof = {
+  readonly challenger: Player
+  readonly baseline: number
+  readonly original: readonly LiveEntry[]
+  readonly board: PublicPosition
+  readonly moves: readonly Move[]
+  readonly closed: boolean
+  readonly foundation: boolean
+}
+type DiscardWindow = { readonly start: number; readonly actor: Player }
+export type GameState = {
+  readonly position: Position
+  readonly history: readonly Entry[]
+  readonly wrongCalls: Pair<number>
+  readonly proof?: Proof
+  readonly end?: End
+  readonly turnStart: number
+  readonly discardWindow?: DiscardWindow
+  readonly boundaries: Readonly<Record<string, number>>
+  readonly repeatLimit: number | null
+}
+type Reason = 'not-active' | 'wrong-phase' | 'structural' | 'reserve-gate' | 'search-unknown' | 'cannot-pass'
+  | 'no-dispute' | 'calls-exhausted' | 'invalid-baseline'
+
+export type Transition =
+  | { readonly kind: 'accepted'; readonly state: GameState }
+  | { readonly kind: 'rejected'; readonly state: GameState; readonly reason: Reason }
+
+const accept = (state: GameState): Transition => ({ kind: 'accepted', state })
+const reject = (state: GameState, reason: Reason): Transition => ({ kind: 'rejected', state, reason })
+
+/** Create a seeded round. Set repeatLimit to null to disable the provisional repetition draw. */
+export function createGame(seed: number, options: { repeatLimit?: number | null } = {}): GameState {
+  const { position, starter } = deal(seed)
+  const repeatLimit = options.repeatLimit === null ? null
+    : Number.isSafeInteger(options.repeatLimit) && options.repeatLimit! >= 2 ? options.repeatLimit! : 3
+  const state: GameState = { position, history: [], wrongCalls: [0, 0], turnStart: 0, boundaries: {}, repeatLimit }
+  return starter === null ? { ...state, end: { kind: 'unresolved', reason: 'starting-tie-exhaustion' } } : boundary(state)
+}
+
+/** Return public cards, counts, and a redacted audit log. The interrupted board stays concealed during proof. */
+export function getPlayerView(state: GameState) {
+  const { proof, end } = state
+  return {
+    position: proof ? structuredClone(proof.board) : publicPosition(state.position),
+    phase: end ? 'ended' as const : proof ? 'proof' as const : state.position.phase,
+    end, wrongCalls: [...state.wrongCalls] as Pair<number>,
+    proof: proof && { challenger: proof.challenger, baseline: proof.baseline, moves: structuredClone(proof.moves), closed: proof.closed },
+    history: state.history.map(entry => entry.kind === 'touch' ? structuredClone(entry)
+      : { kind: 'action' as const, actor: entry.actor, action: structuredClone(entry.action), moves: structuredClone(entry.moves) }),
+  }
+}
+
+function boundary(state: GameState): GameState {
+  if (state.repeatLimit === null) return state
+  const { players, tableau, foundations, active, phase } = state.position
+  const key = JSON.stringify([players, tableau, foundations, active, phase, state.wrongCalls])
+  const count = (state.boundaries[key] ?? 0) + 1
+  return { ...state, boundaries: { ...state.boundaries, [key]: count },
+    end: count >= state.repeatLimit ? { kind: 'draw', reason: 'repetition' } : undefined }
+}
+function victory(state: GameState): GameState {
+  const winner = players.find(player => {
+    const p = state.position.players[player]
+    return !p.reserve.length && !p.stock.length && !p.waste.length && p.drawn === null
+  })
+  return winner === undefined ? state : { ...state, end: { kind: 'win', player: winner } }
+}
+function transfer(state: GameState, discardWindow?: DiscardWindow): GameState {
+  const next: GameState = { ...state, position: { ...state.position, active: other(state.position.active), phase: 'preDraw' },
+    turnStart: state.history.length, discardWindow }
+  // A challengeable discard has transferred control, but its boundary is not final yet.
+  return discardWindow ? next : boundary(next)
+}
+
+function draw(position: Position): Position {
+  const player = position.active
+  const p = position.players[player]
+  const stock = p.stock.length ? p.stock : [...p.waste].reverse()
+  const waste = p.stock.length ? p.waste : []
+  const card = stock.at(-1)!
+  return { ...updatePersonal(position, player, { ...p, stock: stock.slice(0, -1), waste, drawn: card }), phase: 'drawn' }
+}
+function wasteDrawn(position: Position): Position {
+  const player = position.active
+  const p = position.players[player]
+  if (p.drawn === null) return position
+  return { ...updatePersonal(position, player, { ...p, drawn: null, waste: [...p.waste, p.drawn] }), phase: 'preDraw' }
+}
+
+/** Apply a deliberate live action. Structural failures and the direct reserve draw gate do not enter history. */
+export function applyAction(state: GameState, actor: Player, action: Action, options: SearchOptions = {}): Transition {
+  if (state.proof || state.end) return reject(state, 'wrong-phase')
+  const before = state.position
+  if (actor !== before.active) return reject(state, 'not-active')
+  const view = publicPosition(before)
+  const p = before.players[actor]
+  let position = before
+  let moves: readonly Move[] = []
+  switch (action.kind) {
+    case 'move':
+      if (!canMove(view, action.move)) return reject(state, 'structural')
+      moves = [action.move]
+      position = moveLive(before, action.move)
+      break
+    case 'chain': {
+      if (before.phase !== 'preDraw') return reject(state, 'wrong-phase')
+      const chain = findChainTransfer(view, action.from, action.to, action.count, options)
+      if (chain.kind === 'unknown') return reject(state, 'search-unknown')
+      if (chain.kind !== 'found') return reject(state, 'structural')
+      moves = chain.moves
+      position = moves.reduce(moveLive, before)
+      break
+    }
+    case 'draw': {
+      if (before.phase !== 'preDraw') return reject(state, 'wrong-phase')
+      if (!p.stock.length && !p.waste.length) return reject(state, 'structural')
+      if (listMoves(view).some(move => move.from.kind === 'reserve')) return reject(state, 'reserve-gate')
+      position = draw(before)
+      break
+    }
+    case 'discard':
+      if (before.phase !== 'drawn' || p.drawn === null) return reject(state, 'wrong-phase')
+      position = wasteDrawn(before)
+      break
+    case 'pass': {
+      if (before.phase !== 'preDraw' || p.stock.length || p.waste.length
+        || listMoves(view).some(move => move.from.kind === 'reserve')) return reject(state, 'cannot-pass')
+      const route = findFoundationRoute(view, options)
+      if (route.kind === 'unknown') return reject(state, 'search-unknown')
+      if (route.kind === 'found') return reject(state, 'cannot-pass')
+      break
+    }
+  }
+  if (state.discardWindow) {
+    state = boundary({ ...state, discardWindow: undefined })
+    if (state.end) return accept(state)
+  }
+  const stored = structuredClone(action)
+  const entry: LiveEntry = { kind: 'action', actor, before, action: stored, moves: structuredClone(moves) }
+  const next = victory({ ...state, position, discardWindow: undefined, history: [...state.history, entry] })
+  if (next.end) return accept(next)
+  if (action.kind === 'discard') {
+    const missed = listMoves(view).some(move => move.to.kind === 'foundation')
+    return accept(transfer(next, missed ? { start: state.turnStart, actor } : undefined))
+  }
+  return accept(action.kind === 'pass' ? transfer(next) : next)
+}
+
+const endsRoute = (entry: LiveEntry) =>
+  entry.action.kind === 'draw' || entry.action.kind === 'discard' || entry.action.kind === 'pass'
+    || entry.moves.some(move => move.to.kind === 'foundation' || move.from.kind === 'drawn')
+
+/** Start a demonstration from a live decision index. By default challenge the latest uninterrupted route. */
+export function callTouch(state: GameState, challenger: Player, baseline?: number): Transition {
+  if (state.proof || state.end) return reject(state, 'wrong-phase')
+  if (state.wrongCalls[challenger] >= 3) return reject(state, 'calls-exhausted')
+  const actor = state.discardWindow?.actor ?? state.position.active
+  if (challenger !== other(actor)) return reject(state, 'not-active')
+  const start = state.discardWindow?.start ?? state.turnStart
+  const decisions = state.history.map((entry, index) => ({ entry, index })).slice(start)
+    .filter((record): record is { entry: LiveEntry; index: number } => record.entry.kind === 'action' && record.entry.actor === actor)
+  if (!decisions.length) return reject(state, 'no-dispute')
+  let latestBoundary = decisions.length - 2
+  while (latestBoundary >= 0 && !endsRoute(decisions[latestBoundary].entry)) latestBoundary--
+  const first = baseline === undefined ? latestBoundary + 1 : decisions.findIndex(({ index }) => index === baseline)
+  if (first < 0) return reject(state, 'invalid-baseline')
+  const route = decisions.slice(first)
+  return accept({ ...state, proof: {
+    challenger, baseline: route[0].index, original: route.map(({ entry }) => entry),
+    board: publicPosition(route[0].entry.before), moves: [], closed: false, foundation: false,
+  } })
+}
+
+/** Demonstrate one atomic move using the original player's public permissions. */
+export function demonstrate(state: GameState, challenger: Player, move: Move): Transition {
+  const proof = state.proof
+  if (!proof || proof.closed) return reject(state, 'wrong-phase')
+  if (proof.challenger !== challenger) return reject(state, 'not-active')
+  if (!canMove(proof.board, move) || isAceViolation(proof.board, move)) return reject(state, 'structural')
+  const next = movePublic(proof.board, move)
+  const foundation = move.to.kind === 'foundation'
+  return accept({ ...state, proof: { ...proof, board: next.position, moves: [...proof.moves, structuredClone(move)],
+    closed: foundation || next.hidden || proof.board.phase === 'drawn', foundation } })
+}
+
+function originalWasShortest(proof: Proof, shortest: number, options: SearchOptions): boolean | 'unknown' {
+  let board = publicPosition(proof.original[0].before)
+  let spent = 0
+  for (const entry of proof.original) {
+    if (!entry.moves.length) return false
+    for (const move of entry.moves) {
+      if (isAceViolation(board, move)) return false
+      spent++
+      if (move.to.kind === 'foundation') return spent <= shortest
+      if (spent >= shortest || board.phase === 'drawn') return false
+      const next = movePublic(board, move)
+      if (next.hidden) return false
+      board = next.position
+    }
+  }
+  // A still-in-progress equal shortest prefix is not a missed opportunity.
+  const continuation = findFoundationRoute(board, options)
+  return continuation.kind === 'unknown' ? 'unknown'
+    : continuation.kind === 'found' && spent + continuation.cost <= shortest
+}
+
+function recordProof(state: GameState, proof: Proof, outcome: TouchEntry['outcome'], retained: boolean): readonly Entry[] {
+  return [...state.history, { kind: 'touch', actor: proof.challenger, baseline: proof.baseline, moves: proof.moves, outcome, retained }]
+}
+
+/** Resolve a submitted demonstration. An inconclusive bounded search leaves proof open and charges nothing. */
+export function finishProof(state: GameState, challenger: Player, options: SearchOptions = {}): Transition {
+  const proof = state.proof
+  if (!proof) return reject(state, 'wrong-phase')
+  if (proof.challenger !== challenger) return reject(state, 'not-active')
+  const baseline = proof.original[0].before
+  const wrong = () => {
+    const counts: [number, number] = [...state.wrongCalls]
+    counts[challenger]++
+    return accept({ ...state, proof: undefined, wrongCalls: counts, history: recordProof(state, proof, 'wrong', false) })
+  }
+  if (!proof.foundation) return wrong()
+  const shortest = findFoundationRoute(publicPosition(baseline), options)
+  if (shortest.kind === 'unknown') return reject(state, 'search-unknown')
+  if (shortest.kind !== 'found' || shortest.cost !== proof.moves.length) return wrong()
+  const original = originalWasShortest(proof, shortest.cost, options)
+  if (original === 'unknown') return reject(state, 'search-unknown')
+  if (original) return wrong()
+
+  // Roll back to the disputed decision. An exposed draw is spent and remains public in waste.
+  let restored = baseline
+  const firstTerminal = proof.original.find(endsRoute)
+  if (firstTerminal?.action.kind === 'draw') restored = draw(restored)
+  restored = wasteDrawn(restored)
+  let next: Position = { ...restored, active: challenger, phase: 'preDraw' }
+  let simulated = publicPosition(next)
+  const replayable = proof.moves.every((move, index) => {
+    if (!canMove(simulated, move) || isAceViolation(simulated, move)) return false
+    const step = movePublic(simulated, move)
+    simulated = step.position
+    return !step.hidden || index === proof.moves.length - 1
+  })
+  let retained = false
+  if (replayable) {
+    const alternative = findFoundationRoute(publicPosition(next), options)
+    if (alternative.kind === 'unknown') return reject(state, 'search-unknown')
+    retained = alternative.kind === 'found' && alternative.cost === proof.moves.length
+    if (retained) next = proof.moves.reduce(moveLive, next)
+  }
+  const history = recordProof(state, proof, 'correct', retained)
+  const settled = victory({ ...state, position: next, history, proof: undefined, discardWindow: undefined, turnStart: history.length })
+  return accept(settled.end ? settled : boundary(settled))
+}
+
+export { moveKey }
