@@ -136,7 +136,9 @@ export function App({ initial }: { initial?: GameState }) {
         <div className="brand">
           <span aria-hidden="true">♠</span> TOUCH
         </div>
-        <div className="mode">Local two-player</div>
+        <div className="mode">
+          Local two-player <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
+        </div>
         <nav>
           <button onClick={() => setModal('rules')}>Rules</button>
           <button onClick={() => setModal('restart')}>Restart</button>

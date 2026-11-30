@@ -43,3 +43,13 @@ npx vite preview --host 0.0.0.0 --port 4174 --strictPort
 - `callTouch` accepts an optional live-action history index. `demonstrate` applies one atomic move under the disputed player's public permissions. `finishProof` resolves the submitted demonstration and can be retried with a larger budget after an inconclusive result.
 
 DEVELOPMENT_STATUS.md records verification and the provisional edge policies.
+
+## GitHub Pages
+
+Every push to `touch/v2-milestone-1` triggers the Pages workflow. It installs the locked dependencies, runs the engine, integration and Chromium tests, type-checks the code, builds the game and uploads `dist`. The deployment job publishes the tested artifact to the `github-pages` environment. The seven-character revision under **Local two-player** identifies the build.
+
+The production path is `/TOUCH/`, including the bundled game worker. Open that path when using Vite preview. The development server still serves the game at the root.
+
+In repository **Settings → Pages**, the publishing source is **GitHub Actions**. Enabling Pages on a private repository requires an eligible account plan and repository permissions. If the environment has deployment branch restrictions, it must allow `touch/v2-milestone-1`. The successful deployment job reports the site URL.
+
+The workflow declares `workflow_dispatch` for manual runs targeting the development branch. GitHub exposes that trigger only once the workflow file exists on the default branch. While the file exists only on the development branch, use **Actions → an existing push run → Re-run all jobs** to redeploy that revision.

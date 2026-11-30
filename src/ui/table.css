@@ -58,6 +58,11 @@ header {
   color: var(--gold);
   font-size: 0.98em;
 }
+.build-version {
+  display: block;
+  color: var(--muted);
+  font: 0.65rem/1.1 monospace;
+}
 .mode {
   border-left: 1px solid var(--edge);
   padding-left: 18px;

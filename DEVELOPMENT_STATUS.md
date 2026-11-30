@@ -60,3 +60,7 @@ A benchmark run covered 32 seeded openings in 32.05 ms. The crowded 36-card foun
 Mobile checks used emulated viewports and touch input in Chromium. Physical devices, Safari and Firefox remain unverified. Rounds are held in memory. Provisional engine policies documented above still apply. Milestone 3 is pending.
 
 [Initial board](docs/screenshots/desktop.png) · [Crowded board](docs/screenshots/crowded.png) · [Mobile](docs/screenshots/mobile.png) · [Proof](docs/screenshots/proof.png)
+
+## GitHub Pages workflow
+
+The development branch builds for `/TOUCH/` and shows its short Git revision in the header. Local verification passed all 32 unit and integration tests, all 13 browser tests, strict TypeScript and the production build. The production smoke test loaded the board, stylesheet and worker under the project path and matched the displayed revision. The initial request to enable Pages for this private repository returned HTTP 403, `Resource not accessible by integration`. A live deployment is verified separately from these local checks.
