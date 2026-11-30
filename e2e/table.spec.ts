@@ -7,7 +7,7 @@ import { fixture, personal, routeBoard } from '../tests/fixtures'
 async function open(page: Page, state?: GameState) {
   // Replace only the test page's bootstrap. Production has no scenario selector.
   if (state)
-    await page.route('**/src/main.tsx', (route) =>
+    await page.route(/\/src\/main\.tsx(?:\?.*)?$/, (route) =>
       route.fulfill({
         contentType: 'text/javascript',
         body: `
@@ -80,6 +80,10 @@ for (const [w, h] of [
       await expect(p.locator('.foundation-slot')).toHaveCount(8)
       await expect(p.locator('.personal-pile')).toHaveCount(6)
       expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(w)
+      expect(await p.evaluate(() => document.documentElement.scrollHeight)).toBe(h)
+      await p.locator('img.face').evaluateAll(async (nodes) => {
+        await Promise.all(nodes.map((node) => (node as HTMLImageElement).decode()))
+      })
       const geometry = await p.locator('.table-row').evaluateAll((rows) =>
         rows.map((row) =>
           [...row.children].map((c) => {
@@ -301,5 +305,54 @@ test('touch drag places a reserve and proof masks its successor', async ({ brows
   await pile(p, 'foundation-0').tap()
   await expect(p.getByRole('img', { name: 'South reserve, concealed' })).toBeVisible()
   await expect(p.locator('[data-card="8"]')).toHaveCount(0)
+  await context.close()
+})
+
+for (const [rank, source, target] of [
+  ['nine', 8, 22],
+  ['jack', 62, 76],
+] as const) {
+  test(rank + ' places on the destination lane by click and by overlapping drag', async ({ page }) => {
+    const state = fixture({ tableau: [[source], [target], [], [], [], [], [], []] })
+    await open(page, state)
+    await pile(page, 'tableau-0').click()
+    const lane = page.locator('.lane[data-slot="tableau-1"]')
+    await lane.click({ position: { x: 5, y: 20 } })
+    await expect(pile(page, 'tableau-1')).toHaveAttribute('data-card', String(source), { timeout: 1200 })
+    await page.reload()
+    await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', String(source))
+    const a = (await pile(page, 'tableau-0').boundingBox())!
+    const b = (await pile(page, 'tableau-1').boundingBox())!
+    await page.mouse.move(a.x + 4, a.y + 3)
+    await page.mouse.down()
+    await page.mouse.move(b.x + 4, b.y - 5, { steps: 8 })
+    await page.mouse.up()
+    await expect(pile(page, 'tableau-1')).toHaveAttribute('data-card', String(source))
+  })
+}
+
+test('touch and keyboard send placements from reserve and drawn phases through the worker', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    baseURL: 'http://127.0.0.1:4183',
+  })
+  const page = await context.newPage()
+  await open(
+    page,
+    fixture({
+      players: [personal({ reserve: [8], stock: [62] }), personal({ stock: [43] })],
+      tableau: [[22], [76], [], [], [], [], [], []],
+    }),
+  )
+  await pile(page, 'reserve-0').tap()
+  await pile(page, 'tableau-0').tap()
+  await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '8')
+  await page.getByRole('button', { name: 'South stock, 1 cards' }).press('Enter')
+  await pile(page, 'drawn-0').press('Enter')
+  await pile(page, 'tableau-1').press('Space')
+  await expect(page.getByRole('heading', { name: 'South wins' })).toBeVisible()
   await context.close()
 })

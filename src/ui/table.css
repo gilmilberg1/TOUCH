@@ -713,3 +713,160 @@ dialog p,
   z-index: 5;
   pointer-events: none;
 }
+
+/* A shallow leather rail frames the wool playing surface. */
+.room {
+  background: #101815;
+}
+header,
+footer {
+  background: #141c19;
+}
+.surface {
+  background-color: #165543;
+  background-image: url('./nap.webp'), radial-gradient(ellipse at 46% 35%, #27705a 0%, #174e40 61%, #0a3029 100%);
+  background-size:
+    150px 150px,
+    cover;
+  background-blend-mode: soft-light, normal;
+  border-inline: clamp(4px, 0.8vw, 14px) solid #22251f;
+  box-shadow:
+    inset 0 2px 4px #061b18a8,
+    inset 0 0 55px #041d1766;
+}
+.surface::before {
+  inset: 5px;
+  border: 1px dashed #dac39b43;
+  border-radius: 18px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  letter-spacing: 0.21em;
+}
+.brand span,
+.big-spade {
+  display: inline-grid;
+  place-items: center;
+  color: #ddc490;
+}
+.brand span {
+  width: 1.55em;
+  height: 1.55em;
+  border: 1px solid #ab9159;
+  border-radius: 50%;
+}
+.seal {
+  border: 2px solid #bd9c61;
+  box-shadow:
+    0 2px 4px #071b1799,
+    inset 0 0 0 2px #121f1e;
+}
+.active-seat .seal {
+  box-shadow:
+    0 0 0 2px #1e3a2e,
+    0 0 0 3px #e6c995,
+    inset 0 0 0 2px #16271d;
+}
+.seat-name strong {
+  letter-spacing: 0.04em;
+}
+.row-labels span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.row-labels span::before,
+.row-labels span::after {
+  content: '';
+  height: 1px;
+  width: 10%;
+  background: #d4c09260;
+}
+.card {
+  box-shadow:
+    0 1px 1px #091b13cc,
+    1px 3px 5px #03190d73;
+}
+.face {
+  object-fit: fill;
+  background: #fcf6e6;
+}
+.foundation-slot .vacant {
+  outline: 0;
+  background: #103e3290;
+  border: 1px solid #d6c49248;
+}
+.foundation-slot .vacant span {
+  width: 57%;
+  aspect-ratio: 1;
+  border: 1px solid #d6c49247;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #cccea583;
+  font-size: calc(var(--w) * 0.32);
+}
+button.gold {
+  background: linear-gradient(#efdaac, #cfab70);
+  color: #253126;
+  border-color: #ead6af;
+  box-shadow:
+    inset 0 1px #ffedc6,
+    0 2px 3px #0004;
+}
+footer.proof {
+  background: #1c302c;
+  border-color: #ceb376;
+}
+.ghost .card {
+  transform: rotate(-2deg) scale(1.035);
+  box-shadow: 3px 9px 14px #05151088;
+}
+.result {
+  background: #173b31 url('./nap.webp');
+  background-blend-mode: soft-light;
+  border-color: #baa571;
+  padding: 2.5rem;
+}
+.big-spade {
+  width: 1.7em;
+  height: 1.7em;
+  margin-bottom: 0.3em;
+  border: 1px solid #b49763;
+  border-radius: 50%;
+}
+@media (max-width: 700px) {
+  .surface {
+    padding-inline: 6px;
+  }
+  .brand {
+    gap: 0.25em;
+  }
+  .surface::before {
+    inset: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost .card {
+    transform: none;
+  }
+}
+@media (min-width: 701px) and (min-height: 650px) {
+  .room {
+    --w: clamp(62px, min(7.2vw, calc((100svh - 255px) / 8.4)), 112px);
+  }
+  .surface {
+    padding-block: 6px;
+  }
+  .rows {
+    gap: clamp(3px, 0.65vh, 9px);
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .room {
+    --w: clamp(48px, 14.1vw, 70px);
+  }
+}

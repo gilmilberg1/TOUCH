@@ -4,6 +4,45 @@ type Point = { x: number; y: number }
 export type Drop = Point & { id: number }
 export type Frame = { positions: Map<string, DOMRect>; board: PublicPosition }
 
+export function flyCard(
+  table: HTMLElement,
+  face: HTMLElement,
+  rect: DOMRect,
+  dx: number,
+  dy: number,
+  flip = false,
+) {
+  const copy = face.cloneNode(true) as HTMLElement
+  copy.removeAttribute('data-visual')
+  copy.setAttribute('aria-hidden', 'true')
+  copy.className = 'flying-card'
+  Object.assign(copy.style, {
+    left: rect.x + 'px',
+    top: rect.y + 'px',
+    width: rect.width + 'px',
+    height: rect.height + 'px',
+  })
+  table.append(copy)
+  face.style.visibility = 'hidden'
+  const animation = copy.animate(
+    [
+      { transform: `translate(${dx}px,${dy}px) perspective(400px) rotateY(${flip ? -82 : 0}deg) scale(1.025)` },
+      { transform: 'none' },
+    ],
+    { duration: flip ? 225 : 170, easing: 'cubic-bezier(.18,.76,.24,1)' },
+  )
+  const restore = () => {
+    copy.remove()
+    face.style.visibility = ''
+  }
+  animation.onfinish = restore
+  return () => {
+    animation.onfinish = null
+    animation.cancel()
+    restore()
+  }
+}
+
 /** Animate in viewport space so a travelling card is never clipped by a scrollable fan. */
 export function animateTable(table: HTMLElement, board: PublicPosition, previous?: Frame, drop?: Drop) {
   const positions = new Map<string, DOMRect>()
@@ -33,35 +72,7 @@ export function animateTable(table: HTMLElement, board: PublicPosition, previous
       dy = (origin?.y ?? rect.y - 5) - rect.y
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && !flip) continue
 
-    const copy = face.cloneNode(true) as HTMLElement
-    copy.removeAttribute('data-visual')
-    copy.setAttribute('aria-hidden', 'true')
-    copy.className = 'flying-card'
-    Object.assign(copy.style, {
-      left: rect.x + 'px',
-      top: rect.y + 'px',
-      width: rect.width + 'px',
-      height: rect.height + 'px',
-    })
-    table.append(copy)
-    face.style.visibility = 'hidden'
-    const animation = copy.animate(
-      [
-        { transform: `translate(${dx}px,${dy}px) perspective(400px) rotateY(${flip ? -65 : 0}deg)` },
-        { transform: 'none' },
-      ],
-      { duration: flip ? 225 : 170, easing: 'ease-out' },
-    )
-    const restore = () => {
-      copy.remove()
-      face.style.visibility = ''
-    }
-    animation.onfinish = restore
-    cleanup.push(() => {
-      animation.onfinish = null
-      animation.cancel()
-      restore()
-    })
+    cleanup.push(flyCard(table, face, rect, dx, dy, flip))
   }
   return { frame: { positions, board }, stop: () => cleanup.forEach((stop) => stop()) }
 }

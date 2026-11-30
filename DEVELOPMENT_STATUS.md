@@ -64,3 +64,32 @@ Mobile checks used emulated viewports and touch input in Chromium. Physical devi
 ## GitHub Pages workflow
 
 The development branch builds for `/TOUCH/` and shows its short Git revision in the header. Local verification passed all 32 unit and integration tests, all 13 browser tests, strict TypeScript and the production build. The production smoke test loaded the board, stylesheet and worker under the project path and matched the displayed revision. The initial request to enable Pages for this private repository returned HTTP 403, `Resource not accessible by integration`. A live deployment is verified separately from these local checks.
+
+## Milestone 2.5 — placement QA and visual upgrade
+
+### Placement investigation
+
+On the previous build, select 9♣ and click the felt inside the 10♦ tableau lane, or select J♣ and click the Q♦ lane. Both legitimate placements stayed at the source. The click handler only inspected buttons, whereas the drag handler also recognized tableau lanes. Another discrepancy arose when dropping a card grabbed by its top edge: most of its face could cover the destination while the pointer was still in the gutter. The release handler looked only at the pointer. Both behaviors depend on aim and layout. The owner's precise original gesture and board are unavailable.
+
+Click resolution now recognizes the same lane as dragging and excludes the scroll control. A drop directly on a card uses that card's slot. In the gutter, the center of the carried card can identify the destination. Both interactions send the selected source, count and destination to the same worker. The engine still selects the exposed end, enforces the phase and checks chain feasibility. Unsuccessful drags return in viewport space so the lane no longer crops the travelling face.
+
+### Rules audit and regression coverage
+
+- The structural matrix checks every ordered pair of distinct card IDs (104 × 103), independently deriving rank, suit and color. For each pair it checks tableau, reserve and drawn sources against seven destinations, including illegal personal targets. These isolated predicates complement the existing seeded conservation and live transition tests.
+- Compared the setup, starting tie, turn, reserve gate, exposed source, opponent loading, foundation, chain witness, victory and repetition behavior with RULES.md and the engine tests. The existing TOUCH tests cover shortest routes, equal prefixes, wrong calls, restoration, actor-specific retention, counterchallenge, and inconclusive searches. The provisional policies above still apply.
+- Browser regressions exercise the reported nine and jack placements by click and drag. A touch reserve placement followed by a keyboard draw and placement checks worker replies across phases. Existing tests exercise same-device touch drag, chain selection, proof, illegal moves and rollback. No gameplay rule or engine code changed.
+
+### Visual review
+
+All 52 faces now use a traditional illustrated deck, including twelve distinct double-ended court portraits. The [asset notice](src/ui/deck/NOTICE.md) records provenance and licensing. The two backs have original engine-turned rosettes. The surface uses a tiled fiber texture, a dark rail and a stitched edge. The redesign also updates foundation marks, seat medallions, the proof controls, lift and flip motion and the round-result panel. After visual inspection, the felt contrast was reduced and the portrait card size increased. The scrollable fans preserve the final exposed face.
+
+Opening and crowded captures use the same seeded opening and the same 104-card fixture on each side of the comparison. Each strip shows desktop, portrait and landscape, left to right.
+
+| State | Previous | Updated |
+| --- | --- | --- |
+| Opening | [Before](docs/screenshots/qa/before-opening.jpg) | [After](docs/screenshots/qa/after-opening.jpg) |
+| Crowded | [Before](docs/screenshots/qa/before-crowded.jpg) | [After](docs/screenshots/qa/after-crowded.jpg) |
+
+### Executed checks
+
+136 Vitest tests and 16 Chromium browser tests passed. Strict TypeScript, the Vite production build and the project-path smoke check passed. Geometry, image decoding, visible fan ends and both page dimensions were checked at 1440×900, 1920×1080, 360×800, 390×844 and 844×390. An intermediate run hit random deals after development-server reloads; the fixture interceptor now also matches Vite's timestamped entry URLs. Physical touch hardware, Safari and Firefox remain unverified.

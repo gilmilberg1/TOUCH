@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Player, Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
-import { animateTable, type Drop, type Frame } from './animateTable'
+import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
 
 export const seats = ['South', 'North']
@@ -145,7 +145,9 @@ export function Board({ view, send, busy }: Props) {
       return
     }
     if (busy) return
-    const el = (e.target as Element).closest<HTMLElement>('button')
+    const hit = e.target as Element
+    if (hit.closest('input')) return
+    const el = hit.closest<HTMLElement>('button,[data-slot]')
     if (!el) return
     if (el.dataset.stock !== undefined) {
       select(undefined)
@@ -201,19 +203,21 @@ export function Board({ view, send, busy }: Props) {
     setMoving(undefined)
     if (!g.dragging) return
     ignoreClick.current = true
-    const dest = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]')?.dataset.slot
     const x = e.clientX - g.dx,
       y = e.clientY - g.dy
+    const hit = document.elementFromPoint(e.clientX, e.clientY)
+    const center = document.elementFromPoint(x + g.width / 2, y + g.height / 2)
+    // A direct card hit wins. In a gutter, use the card being carried as the drop footprint.
+    const dest =
+      hit?.closest<HTMLElement>('button[data-slot]')?.dataset.slot ??
+      center?.closest<HTMLElement>('button[data-slot]')?.dataset.slot ??
+      hit?.closest<HTMLElement>('[data-slot]')?.dataset.slot
     if (dest && dest !== key(g.pick.slot) && place(g.pick, parse(dest))) {
       drop.current = { id: g.pick.id, x, y }
     } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const face = board.current?.querySelector<HTMLElement>('[data-visual="card-' + g.pick.id + '"]')
       const bounds = face?.getBoundingClientRect()
-      if (face && bounds)
-        face.animate([{ transform: `translate(${x - bounds.x}px,${y - bounds.y}px)` }, { transform: 'none' }], {
-          duration: 165,
-          easing: 'ease-out',
-        })
+      if (face && bounds && board.current) flyCard(board.current, face, bounds, x - bounds.x, y - bounds.y)
     }
   }
   function card(slot: Slot, id: number, count = 1, style?: CSSProperties) {
