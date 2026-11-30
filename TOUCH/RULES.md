@@ -1,0 +1,29 @@
+# TOUCH rules — version 1.0
+This is the agreed development baseline derived from the earlier proposed Russian Bank variant, not a verified transcription of the user's childhood rules. Digital challenge timing, credits, correction and stalemate are product adaptations. Reference for later comparison: https://www.pagat.com/patience/crapette.html . Do not silently substitute other historical rules.
+
+## Setup
+Two independently shuffled standard 52-card decks, no jokers; 104 unique card IDs. Each player deals 13 reserve cards (only top visible), four face-up cards into shared tableau, and 35 face-down draw cards. Each has empty waste. Eight shared tableau slots and eight empty shared foundation slots. Lower exposed reserve rank starts (A=1, K=13); ties compare each player's four initial tableau ranks in deal order; remaining tie uses seeded random selection. Deck identity never restricts moves.
+
+## Moves
+Active player can move the exposed own reserve, any exposed tableau end card, or the single revealed own draw card. Classic excludes own waste as a source; Relaxed includes its top card. Opponent piles, hidden cards and foundations are never sources. Move one card at a time. Reveal next reserve card when top is removed. Foundations start with any Ace, ascend by one in same suit, lock at King; no removal. Tableau descends by one with alternating red/black; empty slot accepts any rank. Opponent reserve or waste accepts same suit and adjacent rank (+/-1), no A/K wrap, only if nonempty; transferred card becomes exposed top. Loading is optional. Never move onto the same source slot.
+
+## Priorities
+P1: exposed own reserve to foundation if possible. P2: any other available card to foundation if P1 absent. Choose among equal-priority moves. Recompute after each action. P3: before drawing/recycling, fill empty tableau slots from reserve while possible. P3 restricts drawing only, not other optional actions. P4: optional valid tableau moves and opponent loading. No obligation to search sequences that uncover hidden cards.
+
+## Turn lifecycle
+Active player may make multiple moves. Draw reveals one card only; cannot draw again until it is played or discarded. Playing it permits continued turn. Discard revealed card to own waste ends turn, subject to P1/P2. If draw is empty and waste nonempty, an eligible draw action flips waste without shuffling and reveals one card (oldest discarded first). If both are empty, no revealed card exists, reserve remains, and no P1/P2 action exists, explicit End Turn is allowed. P3 does not block this end-turn action. No unrestricted skipping. Check victory at each committed transition.
+
+## TOUCH transaction
+All deliberate gameplay action attempts (move to a board destination, draw, discard, end turn) enter the same neutral challenge window, default 3 seconds. Selection, hover and release outside destinations are not attempts. Snapshot pre-action state and classify: valid, structurally valid but priority violation, or structural violation. Structural violations include wrong placement, unavailable source, impossible draw/discard/end-turn. Do not mutate authoritative state or expose newly revealed cards until resolution. Show attempted movement as neutral preview. Opponent alone may challenge, if credits >0; both players start each round with 3 credits. No other action until resolution. Deadline is an injected event, not an engine wall-clock dependency. Valid and invalid attempts must not be visually distinguished before resolution.
+
+Correct challenge: rollback attempt; if a mandatory action was missed, offender must perform one highest-priority correction from the pre-action state (P1/P2, or reserve-to-empty tableau for P3). Correction is strictly validated and not challengeable. If several corrections exist, offender chooses; AI uses same policy. Otherwise transfer turn immediately. Check victory before transfer. If an unplayed revealed draw card remains on forced turn transfer, place it onto offender waste as an explicit digital penalty, without another challenge; then check victory and switch. This prevents stranded revealed cards. Correct challenges cost no credit.
+
+Incorrect challenge: deduct one credit from challenger, commit valid action and resolve its ordinary effects immediately. No challenge at deadline: commit valid or structurally valid priority-violating action; reject structural violations and retain active turn. Never commit structurally invalid state. Explain violation after resolution. Credits cannot be negative. Resolve each action exactly once. In local play the inactive player uses TOUCH; in AI play AI can challenge and human can challenge AI.
+
+## Win and scoring
+Immediate win when own reserve, draw, waste AND revealed draw slot are empty. Shared tableau does not count. Normal winner receives 30 + 2*opponent reserve count + opponent draw count + opponent waste count + opponent revealed count. Round ends, no further actions. Match scores accumulate until target reached; single-round mode ends immediately.
+
+At stable turn boundaries hash ordered pile contents, visibility, revealed slot, active player, phase and challenge credits (exclude clocks and history). Third occurrence of same state declares stalemate. Lower burden wins difference in points without 30 bonus; burden = 2*reserve + draw + waste + revealed. Equal burden is draw. For intra-turn loops, detect repeated state with no net progress and offer explicit End Turn only if no mandatory move and no revealed card; otherwise retain ordinary draw/discard options. AI must avoid loops using visited states and bounded search. Do not silently declare victory for inability to move.
+
+## Presets
+Classic default as above. Relaxed allows own waste top as source (including P2) and configurable challenge duration. Both use same engine. No rule changes by AI difficulty.
