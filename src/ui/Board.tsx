@@ -1,0 +1,394 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import type { Player, Slot } from '../engine'
+import { Back, Face, nameOf } from './Card'
+import { animateTable, type Drop, type Frame } from './animateTable'
+import type { Command, Screen } from './session'
+
+export const seats = ['South', 'North']
+type Pick = { slot: Slot; count: number; id: number }
+const label = (slot: Slot) =>
+  'index' in slot ? `${slot.kind} ${slot.index + 1}` : `${seats[slot.player]} ${slot.kind}`
+const key = (slot: Slot) => slot.kind + '-' + ('index' in slot ? slot.index : slot.player)
+const parse = (value: string): Slot => {
+  const [kind, n] = value.split('-')
+  return kind === 'tableau' || kind === 'foundation'
+    ? { kind, index: Number(n) }
+    : { kind: kind as 'reserve' | 'waste' | 'drawn', player: Number(n) as Player }
+}
+function TableauLane({
+  slot,
+  width,
+  laneWidth,
+  length,
+  children,
+}: {
+  slot: Slot
+  width: number
+  laneWidth: number
+  length: number
+  children: React.ReactNode
+}) {
+  const scroll = useRef<HTMLDivElement>(null)
+  const slider = useRef<HTMLInputElement>(null)
+  const overflow = Math.max(0, Math.ceil(width + 2 - laneWidth))
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth
+    if (slider.current) slider.current.value = String(overflow)
+  }, [length, overflow])
+  return (
+    <div className="lane" data-slot={key(slot)} aria-label={label(slot)}>
+      <div
+        className="fan-scroll"
+        ref={scroll}
+        onScroll={(e) => {
+          if (slider.current) slider.current.value = String(e.currentTarget.scrollLeft)
+        }}
+      >
+        <div className="fan" style={{ width }}>
+          {children}
+        </div>
+      </div>
+      {overflow > 0 && (
+        <input
+          type="range"
+          className="fan-slider"
+          ref={slider}
+          aria-label={'Scroll ' + label(slot)}
+          min={0}
+          max={overflow}
+          onInput={(e) => {
+            if (scroll.current) scroll.current.scrollLeft = e.currentTarget.valueAsNumber
+          }}
+        />
+      )}
+    </div>
+  )
+}
+type Props = { view: Screen; send: (cmd: Command) => void; busy: boolean }
+export function Board({ view, send, busy }: Props) {
+  const board = useRef<HTMLDivElement>(null)
+  const [selection, select] = useState<Pick>()
+  const gesture = useRef<
+    | {
+        pick: Pick
+        x: number
+        y: number
+        dx: number
+        dy: number
+        width: number
+        height: number
+        dragging: boolean
+        pointer: number
+      }
+    | undefined
+  >(undefined)
+  const ghost = useRef<HTMLDivElement>(null)
+  const [moving, setMoving] = useState<Pick>()
+  const drop = useRef<Drop | undefined>(undefined)
+  const ignoreClick = useRef(false)
+  const [size, setSize] = useState({ lane: 200, card: 65 })
+  const position = view.position
+  useLayoutEffect(() => {
+    const lane = board.current?.querySelector<HTMLElement>('.lane')
+    const foundation = board.current?.querySelector<HTMLElement>('.foundation-slot')
+    if (!lane || !foundation) return
+    const update = () => setSize({ lane: lane.clientWidth, card: foundation.clientWidth })
+    const obs = new ResizeObserver(update)
+    obs.observe(lane)
+    obs.observe(foundation)
+    update()
+    return () => obs.disconnect()
+  }, [])
+  useEffect(() => {
+    function cancel(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        select(undefined)
+        setMoving(undefined)
+        gesture.current = undefined
+      }
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [])
+  const previous = useRef<Frame>(undefined)
+  useLayoutEffect(() => {
+    select(undefined)
+    setMoving(undefined)
+    gesture.current = undefined
+    if (!board.current) return
+    const { frame, stop } = animateTable(board.current, view.position, previous.current, drop.current)
+    drop.current = undefined
+    previous.current = frame
+    return stop
+  }, [view])
+  function place(pick: Pick, to: Slot) {
+    select(undefined)
+    const from = pick.slot
+    if (pick.count > 1) {
+      if (from.kind !== 'tableau' || to.kind !== 'tableau' || view.proof) return false
+      send({ kind: 'play', action: { kind: 'chain', from: from.index, to: to.index, count: pick.count } })
+      return true
+    }
+    if (view.proof) send({ kind: 'prove', move: { from, to } })
+    else if (from.kind === 'drawn' && to.kind === 'waste' && from.player === to.player)
+      send({ kind: 'play', action: { kind: 'discard' } })
+    else send({ kind: 'play', action: { kind: 'move', move: { from, to } } })
+    return true
+  }
+  function pickFrom(el: HTMLElement): Pick | undefined {
+    if (!el.dataset.source) return
+    return { slot: parse(el.dataset.source), count: Number(el.dataset.count ?? 1), id: Number(el.dataset.card) }
+  }
+  function choose(e: React.MouseEvent) {
+    if (ignoreClick.current) {
+      ignoreClick.current = false
+      return
+    }
+    if (busy) return
+    const el = (e.target as Element).closest<HTMLElement>('button')
+    if (!el) return
+    if (el.dataset.stock !== undefined) {
+      select(undefined)
+      if (!view.proof && Number(el.dataset.stock) === position.active)
+        send({ kind: 'play', action: { kind: 'draw' } })
+      return
+    }
+    const target = el.closest<HTMLElement>('[data-slot]')?.dataset.slot
+    const pick = pickFrom(el)
+    if (selection && target && key(selection.slot) !== target) place(selection, parse(target))
+    else select(selection?.id === pick?.id ? undefined : pick)
+  }
+  function down(e: PointerEvent) {
+    if (busy || !e.isPrimary || e.button !== 0) return
+    const el = (e.target as Element).closest<HTMLElement>('[data-source]')
+    const pick = el && pickFrom(el)
+    ignoreClick.current = false
+    if (!el || !pick) return
+    const r = el.getBoundingClientRect()
+    gesture.current = {
+      pick,
+      x: e.clientX,
+      y: e.clientY,
+      dx: e.clientX - r.left,
+      dy: e.clientY - r.top,
+      width: r.width,
+      height: r.height,
+      dragging: false,
+      pointer: e.pointerId,
+    }
+    el.setPointerCapture(e.pointerId)
+  }
+  function drag(e: PointerEvent) {
+    const g = gesture.current
+    if (!g || e.pointerId !== g.pointer || (!g.dragging && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6))
+      return
+    if (!g.dragging) {
+      g.dragging = true
+      setMoving(g.pick)
+      select(undefined)
+    }
+    const el = ghost.current
+    if (el) {
+      el.style.width = g.width + 'px'
+      el.style.height = g.height + 'px'
+      el.style.transform = `translate3d(${e.clientX - g.dx}px,${e.clientY - g.dy}px,0)`
+    }
+  }
+  function up(e: PointerEvent) {
+    const g = gesture.current
+    if (!g || g.pointer !== e.pointerId) return
+    gesture.current = undefined
+    setMoving(undefined)
+    if (!g.dragging) return
+    ignoreClick.current = true
+    const dest = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]')?.dataset.slot
+    const x = e.clientX - g.dx,
+      y = e.clientY - g.dy
+    if (dest && dest !== key(g.pick.slot) && place(g.pick, parse(dest))) {
+      drop.current = { id: g.pick.id, x, y }
+    } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const face = board.current?.querySelector<HTMLElement>('[data-visual="card-' + g.pick.id + '"]')
+      const bounds = face?.getBoundingClientRect()
+      if (face && bounds)
+        face.animate([{ transform: `translate(${x - bounds.x}px,${y - bounds.y}px)` }, { transform: 'none' }], {
+          duration: 165,
+          easing: 'ease-out',
+        })
+    }
+  }
+  function card(slot: Slot, id: number, count = 1, style?: CSSProperties) {
+    const source =
+      slot.kind === 'tableau'
+        ? position.phase !== 'drawn' && (!view.proof || count === 1)
+        : 'player' in slot &&
+          slot.player === position.active &&
+          (position.phase === 'drawn' ? slot.kind === 'drawn' : slot.kind === 'reserve')
+    return (
+      <button
+        key={id}
+        className={'piece' + (selection?.id === id ? ' selected' : '') + (moving?.id === id ? ' lifted' : '')}
+        style={style}
+        data-slot={key(slot)}
+        data-source={source ? key(slot) : undefined}
+        data-card={id}
+        data-count={count}
+        aria-label={`${label(slot)}, ${nameOf(id)}${count > 1 ? ', ' + count + ' card chain' : ''}`}
+      >
+        <span className="visual" data-visual={'card-' + id}>
+          <Face id={id} />
+        </span>
+      </button>
+    )
+  }
+  function vacant(slot: Slot, mark: string) {
+    return (
+      <button className="vacant" data-slot={key(slot)} aria-label={label(slot) + ', empty'}>
+        <span>{mark}</span>
+      </button>
+    )
+  }
+  function player(who: Player) {
+    const p = position.players[who]
+    const active = who === position.active
+    return (
+      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={seats[who]}>
+        <div className="seat-name">
+          <span className={'seal seat-' + who} aria-hidden="true">
+            {who ? '♢' : '♤'}
+          </span>
+          <div>
+            <strong>{seats[who]}</strong>
+            <small>{active ? (view.proof ? 'Disputed turn' : 'To play') : 'At table'}</small>
+          </div>
+        </div>
+        <div className="personal">
+          <div className="personal-pile">
+            <div className="cell">
+              <button
+                data-stock={who}
+                className={'stock ' + (p.stockCount ? 'stocked' : 'vacant')}
+                aria-label={seats[who] + ' stock, ' + p.stockCount + ' cards'}
+                disabled={busy || !!view.proof || !active || position.phase === 'drawn'}
+              >
+                {p.stockCount ? (
+                  <span className="visual" data-visual={'stock-' + who + '-' + p.stockCount}>
+                    <Back player={who} />
+                  </span>
+                ) : (
+                  <span>↻</span>
+                )}
+              </button>
+              {p.drawn !== null && <div className="drawn">{card({ kind: 'drawn', player: who }, p.drawn)}</div>}
+            </div>
+            <small>
+              Stock <b>{p.stockCount}</b>
+            </small>
+          </div>
+          {(['waste', 'reserve'] as const).map((kind) => {
+            const slot: Slot = { kind, player: who },
+              id = p[kind]
+            return (
+              <div className="personal-pile" key={kind}>
+                <div className="cell">
+                  {id !== null ? (
+                    card(slot, id)
+                  ) : kind === 'reserve' && p.reserveCount > 0 ? (
+                    <div role="img" className="concealed" aria-label={label(slot) + ', concealed'}>
+                      <Back player={who} />
+                    </div>
+                  ) : (
+                    vacant(slot, '◇')
+                  )}
+                </div>
+                <small>
+                  {kind} <b>{p[kind === 'reserve' ? 'reserveCount' : 'wasteCount']}</b>
+                </small>
+              </div>
+            )
+          })}
+        </div>
+        <div className="allowance" aria-label={seats[who] + ' has ' + (3 - view.wrongCalls[who]) + ' calls left'}>
+          <span>TOUCH calls</span>
+          <span className="dots">
+            {[0, 1, 2].map((i) => (
+              <i key={i} className={i < 3 - view.wrongCalls[who] ? 'on' : ''} />
+            ))}
+          </span>
+        </div>
+      </section>
+    )
+  }
+  function lane(i: number) {
+    const pile = position.tableau[i],
+      slot: Slot = { kind: 'tableau', index: i }
+    const step = Math.min(
+      size.card * 0.23,
+      Math.max(size.card * 0.205, (size.lane - size.card - 5) / Math.max(1, pile.length - 1)),
+    )
+    const width = size.card + step * Math.max(0, pile.length - 1)
+    return (
+      <TableauLane key={key(slot)} slot={slot} width={width} laneWidth={size.lane} length={pile.length}>
+        {pile.length
+          ? pile.map((id, n) =>
+              card(slot, id, pile.length - n, {
+                left: n * step,
+                top:
+                  pile.length < 2
+                    ? 0
+                    : Math.sin((Math.PI * n) / (pile.length - 1)) * Math.min(4, pile.length * 0.45),
+              }),
+            )
+          : vacant(slot, '◇')}
+      </TableauLane>
+    )
+  }
+  function base(i: number) {
+    const slot: Slot = { kind: 'foundation', index: i },
+      id = position.foundations[i].at(-1)
+    return (
+      <div className="foundation-slot" key={key(slot)} data-slot={key(slot)}>
+        {id === undefined ? vacant(slot, 'A') : card(slot, id)}
+      </div>
+    )
+  }
+  return (
+    <div
+      className="surface"
+      ref={board}
+      onClick={choose}
+      onPointerDown={down}
+      onPointerMove={drag}
+      onPointerUp={up}
+      onPointerCancel={() => {
+        gesture.current = undefined
+        setMoving(undefined)
+      }}
+    >
+      {player(1)}
+      <section className="rows" aria-label="Shared playing area">
+        <div className="row-labels">
+          <span>Tableau</span>
+          <span>Foundations</span>
+          <span>Tableau</span>
+        </div>
+        {[0, 1, 2, 3].map((i) => (
+          <div className="table-row" key={i}>
+            {lane(i)}
+            {base(i * 2)}
+            {base(i * 2 + 1)}
+            {lane(i + 4)}
+          </div>
+        ))}
+      </section>
+      {player(0)}
+      <div ref={ghost} className="ghost" aria-hidden="true">
+        {moving && (
+          <>
+            <Face id={moving.id} />
+            {moving.count > 1 && <b>{moving.count}</b>}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

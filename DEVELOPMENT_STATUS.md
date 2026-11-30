@@ -1,7 +1,7 @@
 # Development status
 
 - [x] Milestone 1 v2 engine and automated tests
-- [ ] Milestone 2 premium UI and local play
+- [x] Milestone 2 premium UI and local play
 - [ ] Milestone 3 AI and complete-game verification
 
 ## 2026-11-30 — Milestone 1
@@ -33,3 +33,30 @@ An unknown result leaves a submitted proof unresolved and spends no allowance. T
 - Exact proof controls, concealed-reveal interactions, pass eligibility and the repetition threshold remain open for owner confirmation.
 
 The local checkpoint is titled `Implement TOUCH v2 deterministic engine`. The next milestone requires a separate task.
+
+## Milestone 2 — local two-player table
+
+Built on checkpoint `17e3259`. The engine and its original 30 tests are unchanged. The React table renders the worker's public board with fixed seats, eight shared tableau lanes, eight foundations and three personal piles per seat. A drawn card rests temporarily above its stock. Original SVG faces and backs support mouse, touch and keyboard play. Selecting the first card of a chain submits its requested transfer to the engine. Long fans have a separate scroll control on narrow screens.
+
+The opponent can interrupt with **Call TOUCH**, change the disputed move, reset the demonstration, move individual cards and submit. The worker retains the interruption snapshot. Proof uses the disputed player's permissions and shows a card back if moving a reserve card uncovers a concealed successor. The interface reports the engine's decision and remaining allowances. An unresolved search retains the exact demonstration and doubles the budget on retry. Restart and rematch terminate the previous worker.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 32 passed across three files, including 30 engine and two session tests |
+| Browser interactions | 13 passed in 24.5 seconds in Chromium 156 |
+| Strict TypeScript and production build | Passed for application, worker, tests and configuration. Vite emitted a separate 14.04 kB worker |
+| Production smoke check | The shared browser moved a spade ace from tableau to foundation. A separate production check opened the rules and restarted the table with eight tableau lanes, eight foundations, one worker and zero page errors |
+| Rendered layout | Inspected opening and crowded states at 1440×900, 1920×1080, 360×800, 390×844 and 844×390. Each fit the viewport. The crowded fixture uses all 104 cards, including a 12-card lane. Geometry checks covered column separation and exposed card visibility |
+| Input and adjudication | Exercised mouse chain drag, invalid placement, touch drag and tap, keyboard discard, reserve gate, recycling, opponent loading, turn transfer, correct and incorrect proof, reset, retention, rollback, counterchallenge, unresolved retry, cancellation, win, draw and rematch |
+
+Initial verification exposed duplicate React keys in the shared rows, missing Node declarations when type-checking the browser suite, and Chromium suppressing a tap immediately after a drag. The final run includes the fixes. Visual inspection led to scroll controls for crowded portrait lanes and a side control area that keeps the landscape board visible.
+
+### Performance and limits
+
+A benchmark run covered 32 seeded openings in 32.05 ms. The crowded 36-card foundation search reached its 10,000-position budget in 549.76 ms median (845.29 ms maximum over 11 samples). The crowded two-card transfer took 0.22 ms median. These are engine timings on the development machine. Worker searches release the browser's main thread for input and rendering. Drag previews move by CSS transform, and card animations honor reduced motion.
+
+Mobile checks used emulated viewports and touch input in Chromium. Physical devices, Safari and Firefox remain unverified. Rounds are held in memory. Provisional engine policies documented above still apply. Milestone 3 is pending.
+
+[Initial board](docs/screenshots/desktop.png) · [Crowded board](docs/screenshots/crowded.png) · [Mobile](docs/screenshots/mobile.png) · [Proof](docs/screenshots/proof.png)

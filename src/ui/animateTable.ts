@@ -1,0 +1,67 @@
+import type { PublicPosition } from '../engine'
+
+type Point = { x: number; y: number }
+export type Drop = Point & { id: number }
+export type Frame = { positions: Map<string, DOMRect>; board: PublicPosition }
+
+/** Animate in viewport space so a travelling card is never clipped by a scrollable fan. */
+export function animateTable(table: HTMLElement, board: PublicPosition, previous?: Frame, drop?: Drop) {
+  const positions = new Map<string, DOMRect>()
+  const cleanup: Array<() => void> = []
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const stocks = [0, 1].map((i) =>
+    table.querySelector<HTMLElement>(`[data-stock="${i}"]`)!.getBoundingClientRect(),
+  )
+
+  for (const face of table.querySelectorAll<HTMLElement>('[data-visual]')) {
+    const id = face.dataset.visual!
+    const rect = face.getBoundingClientRect()
+    positions.set(id, rect)
+    if (reduced) continue
+    const slot = face.parentElement?.dataset.slot
+    const stock = face.parentElement?.dataset.stock
+    let origin: Point | undefined = previous?.positions.get(id)
+    const flip = !origin
+    if (drop && id === 'card-' + drop.id) origin = drop
+    else if (!previous && id.startsWith('card-')) origin = stocks[Number(id.slice(5)) < 52 ? 0 : 1]
+    else if (stock !== undefined && previous && previous.board.players[Number(stock)].stockCount === 0) {
+      const waste = previous.board.players[Number(stock)].waste
+      if (waste !== null) origin = previous.positions.get('card-' + waste)
+    } else if (slot?.startsWith('drawn-') && !origin) origin = stocks[Number(slot.slice(6))]
+    if (!origin && stock !== undefined) continue
+    const dx = (origin?.x ?? rect.x) - rect.x,
+      dy = (origin?.y ?? rect.y - 5) - rect.y
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && !flip) continue
+
+    const copy = face.cloneNode(true) as HTMLElement
+    copy.removeAttribute('data-visual')
+    copy.setAttribute('aria-hidden', 'true')
+    copy.className = 'flying-card'
+    Object.assign(copy.style, {
+      left: rect.x + 'px',
+      top: rect.y + 'px',
+      width: rect.width + 'px',
+      height: rect.height + 'px',
+    })
+    table.append(copy)
+    face.style.visibility = 'hidden'
+    const animation = copy.animate(
+      [
+        { transform: `translate(${dx}px,${dy}px) perspective(400px) rotateY(${flip ? -65 : 0}deg)` },
+        { transform: 'none' },
+      ],
+      { duration: flip ? 225 : 170, easing: 'ease-out' },
+    )
+    const restore = () => {
+      copy.remove()
+      face.style.visibility = ''
+    }
+    animation.onfinish = restore
+    cleanup.push(() => {
+      animation.onfinish = null
+      animation.cancel()
+      restore()
+    })
+  }
+  return { frame: { positions, board }, stop: () => cleanup.forEach((stop) => stop()) }
+}
