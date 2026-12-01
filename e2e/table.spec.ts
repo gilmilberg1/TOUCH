@@ -694,3 +694,14 @@ test('drawing a nine displays its rank while its artwork is delayed',async({page
     await expect(face.locator('img')).toHaveAttribute('src',/9C\.svg/)
   } finally {release()}
 })
+
+test('guided tutorial explains the board and can be skipped',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'Learn to play'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Welcome to TOUCH')
+  await page.getByRole('button',{name:'Next'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Your side of the table')
+  await expect(page.locator('.tutorial-step-1')).toBeVisible()
+  await page.getByRole('button',{name:'Skip'}).click()
+  await expect(page.getByRole('heading',{name:'Outplay the computer.'})).toBeVisible()
+})

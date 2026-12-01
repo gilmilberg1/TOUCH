@@ -1623,3 +1623,32 @@ footer:not(.proof) .status strong {
 .online-brand { font:700 1.4rem Georgia,serif; color:#f4d18a }
 .online-lobby input,.online-lobby button,.friend-button { padding:.65rem; border-radius:.45rem; font:inherit }
 .online-lobby button,.friend-button { background:#f4d18a; color:#17251e; border:1px solid #cfb47e; cursor:pointer }
+
+.tutorial-stage { min-height:100svh; background:#0d2f26; color:#fff4dc; overflow:hidden }
+.tutorial-stage .surface { height:calc(100svh - 132px); min-height:520px }
+.tutorial-stage > header,.tutorial-stage > footer { position:relative; z-index:1 }
+.tutorial-card { position:fixed; z-index:20; inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) auto; width:min(430px,calc(100% - 24px)); padding:18px; border:1px solid #e3c27f; border-radius:12px; background:#14271f; box-shadow:0 18px 55px #000b; color:#fff4dc }
+.tutorial-card > p { margin:9px 0 5px; color:#e5c583; font-size:.7rem; letter-spacing:.13em }
+.tutorial-card h2 { margin:0 0 8px; font:1.45rem Georgia,serif }
+.tutorial-card > div:not(.tutorial-progress) { color:#e8e2d7; line-height:1.45 }
+.tutorial-card nav { display:flex; justify-content:flex-end; gap:8px; margin-top:16px }
+.tutorial-card button { min-height:42px; padding:0 15px }
+.tutorial-progress { display:flex; gap:5px }
+.tutorial-progress i { flex:1; height:3px; border-radius:4px; background:#ffffff28 }
+.tutorial-progress i.on { background:#e5c583 }
+.tutorial-stage :is(.seat,.personal,.tableau-column,.foundations,.stock,.allowance) { transition:box-shadow .35s,filter .35s; }
+.tutorial-step-1 .surface>.seat:last-of-type,
+.tutorial-step-2 .surface>.seat:last-of-type .personal,
+.tutorial-step-3 .tableau-column,
+.tutorial-step-4 .foundations,
+.tutorial-step-5 .surface>.seat:last-of-type .stock,
+.tutorial-step-6 .surface>.seat:last-of-type .personal-pile:nth-child(2),
+.tutorial-step-7 .allowance { position:relative; z-index:8; border-radius:10px; box-shadow:0 0 0 3px #ffd98a,0 0 0 200vmax #06120fc4; animation:tutorial-pulse 1.8s ease-in-out infinite }
+@keyframes tutorial-pulse { 50% { box-shadow:0 0 0 6px #ffd98a,0 0 0 200vmax #06120fc4 } }
+@media(max-width:700px) {
+  .tutorial-stage .surface { height:calc(100svh - 105px); min-height:0 }
+  .tutorial-card { inset:auto 8px max(8px,env(safe-area-inset-bottom)); width:calc(100% - 16px); padding:13px }
+  .tutorial-card h2 { font-size:1.15rem }
+  .tutorial-card > div:not(.tutorial-progress) { font-size:.86rem }
+  .tutorial-card nav { margin-top:10px }
+}

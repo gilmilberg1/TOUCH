@@ -221,6 +221,10 @@ Android 2.0.3 opens the hosted room service so Play with a friend works inside t
 
 Android 2.0.4 opens the native Android share sheet for room invitations instead of using the clipboard fallback.
 
+## Guided tutorial
+
+The lobby and table menu now open a nine-step guided overlay on a fixed game board. It introduces the goal, personal piles, tableau, foundations, drawing, discarding, turn transfer, TOUCH proof and victory in English and Hebrew, with previous, next and skip controls.
+
 ## Private two-player rooms
 
 The local room server now creates private invitation links, assigns two stable seats, authoritatively validates moves, persists rounds and TOUCH interruption state in SQLite, and restores clients after a disconnect. Concealed cards and the full audit history remain on the server. Focused verification passed with 2 server tests, strict TypeScript checking, and one two-browser flow covering invitation, room capacity, synchronized play and reconnect. Public hosting is still pending provider selection.
