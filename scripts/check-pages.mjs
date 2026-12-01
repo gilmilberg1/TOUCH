@@ -16,8 +16,10 @@ try {
   page.on('response', response => {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
   })
-  const workerReady = page.waitForEvent('worker')
   await page.goto(origin + '/TOUCH/')
+  await page.getByRole('heading', { name: 'Choose your game' }).waitFor()
+  const workerReady = page.waitForEvent('worker')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
   await page.getByRole('button', { name: 'Call TOUCH' }).waitFor()
   assert.equal(await page.getByLabel('Build ' + sha).innerText(), sha)
   assert.ok((await workerReady).url().startsWith(origin + '/TOUCH/assets/'))
