@@ -88,7 +88,9 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
   }
   async function share() {
     try {
-      if (navigator.share) await navigator.share({title:'TOUCH',url:invite})
+      const android = (window as Window & {TouchAndroid?: {share:(url:string)=>void}}).TouchAndroid
+      if (android) android.share(invite)
+      else if (navigator.share) await navigator.share({title:'TOUCH',url:invite})
       else {await navigator.clipboard.writeText(invite);setNotice('Link copied')}
     } catch { /* The selectable invitation remains available. */ }
   }

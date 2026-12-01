@@ -1,6 +1,7 @@
 package io.github.gilmilberg1.touch;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -9,6 +10,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.*;
+import android.webkit.JavascriptInterface;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -38,6 +40,7 @@ public final class TableActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        table.addJavascriptInterface(new ShareBridge(), "TouchAndroid");
         table.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
@@ -68,6 +71,18 @@ public final class TableActivity extends Activity {
         setContentView(table);
         hideSystemBars();
         table.loadUrl(REMOTE_URL);
+    }
+
+    private final class ShareBridge {
+        @JavascriptInterface public void share(String url) {
+            if (url == null || !url.startsWith(REMOTE_URL + "#room=")) return;
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_SEND);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_TEXT, url);
+                startActivity(Intent.createChooser(intent, "Share TOUCH invitation"));
+            });
+        }
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
