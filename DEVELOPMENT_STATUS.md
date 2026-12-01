@@ -223,7 +223,7 @@ Android 2.0.4 opens the native Android share sheet for room invitations instead 
 
 ## Guided tutorial
 
-The lobby and table menu now open a nine-step guided overlay on a fixed game board. It introduces the goal, personal piles, tableau, foundations, drawing, discarding, turn transfer, TOUCH proof and victory in English and Hebrew, with previous, next and skip controls.
+The lobby and table menu open a nine-step guided lesson in English and Hebrew. Demonstration states animate a black six onto a red seven, a suited card onto its foundation, a mandatory reserve ace, and a stock draw followed by a legal placement. The explanation panel moves above or below the highlighted target so the relevant piles remain visible. Previous, next and skip controls remain available.
 
 ## Private two-player rooms
 

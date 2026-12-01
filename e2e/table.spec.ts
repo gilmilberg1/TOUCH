@@ -695,13 +695,24 @@ test('drawing a nine displays its rank while its artwork is delayed',async({page
   } finally {release()}
 })
 
-test('guided tutorial explains the board and can be skipped',async({page})=>{
+test('guided tutorial moves cards and keeps the lesson clear of its target',async({page})=>{
   await page.goto('/')
   await page.getByRole('button',{name:'Learn to play'}).click()
   await expect(page.getByRole('dialog')).toContainText('Welcome to TOUCH')
   await page.getByRole('button',{name:'Next'}).click()
   await expect(page.getByRole('dialog')).toContainText('Your side of the table')
-  await expect(page.locator('.tutorial-step-1')).toBeVisible()
+  await expect(page.locator('.surface>.seat').last()).toHaveClass(/tutorial-focus/)
+  await page.getByRole('button',{name:'Next'}).click()
+  await page.getByRole('button',{name:'Next'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Black on red, red on black')
+  await expect(page.locator('[data-slot="tableau-0"] [data-card]')).toHaveCount(2,{timeout:4000})
+  await page.getByRole('button',{name:'Next'}).click()
+  await expect(page.locator('[data-slot="foundation-0"] [data-card]')).toHaveAttribute('data-card','2',{timeout:4000})
+  await page.getByRole('button',{name:'Next'}).click()
+  await expect(page.locator('.tutorial-card')).toHaveClass(/top/)
+  await expect(page.locator('.surface>.seat').last().locator('.personal-pile').nth(2).locator('b')).toHaveText('12',{timeout:4000})
+  await page.getByRole('button',{name:'Next'}).click()
+  await expect(page.locator('[data-source="drawn-0"]')).toBeVisible({timeout:4000})
   await page.getByRole('button',{name:'Skip'}).click()
   await expect(page.getByRole('heading',{name:'Outplay the computer.'})).toBeVisible()
 })
