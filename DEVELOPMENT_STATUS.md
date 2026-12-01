@@ -212,3 +212,5 @@ Local verification passed 164 unit/integration tests, strict TypeScript and the 
 ## Player names, active turn and Android package
 
 The two seats are Me and Partner (אני and שותף). The active seat has a high-contrast outline and a persistent turn banner. During a TOUCH proof the outline follows the challenger. The Android launcher bundles the same Vite production assets and dedicated worker under a local HTTPS origin. Its manifest requests no permissions. Engine and integration suite: 164 passed. The Android package was compiled against platform 35.
+
+The signed 2.0.1 APK contains build 94dbcea. All 34 bundled production files matched the tested build byte for byte. The production smoke test loaded the board, styles and worker; Android SDK tools verified APK v2/v3 signing, API 26 minimum and the launcher activity. All 37 Chromium interaction tests passed. Physical Android installation has not been tested here.
