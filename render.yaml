@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: touch-game
+    runtime: node
+    plan: free
+    branch: touch/v2-milestone-1
+    buildCommand: npm ci && npm run build && npm run rooms:build
+    startCommand: npm run rooms:start
+    healthCheckPath: /TOUCH/
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: 22
