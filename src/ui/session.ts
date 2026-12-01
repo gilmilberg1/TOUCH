@@ -53,10 +53,10 @@ const rejections = {
 
 /** The worker keeps the full round and interruption snapshot. Only the public board leaves it. */
 export class Session {
-  private interruption?: GameState
   private planned?: { kind: 'action'; action: Action } | { kind: 'proof'; baseline: number; moves: readonly Move[]; step: number }
   private notice = ''
-  constructor(private state: GameState, private mode: Mode = 'local') {}
+  constructor(private state: GameState, private mode: Mode = 'local', private interruption?: GameState) {}
+  checkpoint() { return { state: this.state, interruption: this.interruption } }
   view(message = '', unknown = false): Reply {
     return { view: screen(this.state), message, unknown }
   }

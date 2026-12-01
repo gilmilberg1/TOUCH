@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
+import { OnlineRoom, roomsEnabled } from './OnlineRoom'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
@@ -46,6 +47,7 @@ const tableColors = [
 ] as const
 type TableColor = (typeof tableColors)[number][0]
 export function App({ initial }: { initial?: GameState }) {
+  const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
   const [language,setLanguage] = useState<Language>(() => {
     try {return localStorage.getItem('touch-language')==='he'?'he':'en'} catch {return 'en'}
   })
@@ -240,6 +242,7 @@ export function App({ initial }: { initial?: GameState }) {
     proof = view?.proof,
     computerTurn = mode === 'computer' && !!view && view.position.active === 1,
     computerProof = mode === 'computer' && proof?.challenger === 1
+  if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => setOnline(false)} />
   if (!playing) {
     return (
       <main className="lobby" dir={language==='he'?'rtl':'ltr'}>
@@ -306,6 +309,11 @@ export function App({ initial }: { initial?: GameState }) {
               </label>
             </div>
             <button className="gold deal" onClick={() => setPlaying(true)}>{t("Deal cards")} <span aria-hidden="true">→</span></button>
+            {roomsEnabled && <button className="friend-button" onClick={()=>setOnline(true)}>{t("Play with a friend")}</button>}
+            {roomsEnabled && localStorage.getItem('touch-last-room') && <button className="friend-button" onClick={()=>{
+              location.hash='room='+localStorage.getItem('touch-last-room')
+              setOnline(true)
+            }}>{t("Resume room")}</button>}
             <p className="lobby-note">{t("A solo match, played right here in your browser.")}</p>
           </div>
         </section>

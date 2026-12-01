@@ -1,0 +1,56 @@
+import { createServer } from 'node:http'
+import { createReadStream } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
+import { resolve, sep, extname } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { RoomError, Rooms } from './rooms'
+
+const rooms = new Rooms(new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite'))
+const root = resolve('dist')
+const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
+const server = createServer(async (req,res) => {
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('Referrer-Policy','no-referrer')
+  res.setHeader('X-Content-Type-Options','nosniff')
+  try {
+    const url = new URL(req.url || '/', 'http://localhost')
+    if (url.pathname.startsWith('/api/')) {
+      const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command)$/.exec(url.pathname)
+      if (!match) throw new RoomError(404,'Room expired')
+      const [,id,op] = match
+      if (req.method !== (op === 'state' ? 'GET' : 'POST')) throw new RoomError(405,'Invalid room request')
+      const chunks: Buffer[] = []
+      let size = 0
+      for await (const chunk of req) {
+        size += chunk.length
+        if (size > 2048) throw new RoomError(413,'Invalid room request')
+        chunks.push(chunk)
+      }
+      let body
+      try {body = JSON.parse(Buffer.concat(chunks).toString() || '{}')} catch {throw new RoomError(400,'Invalid room request')}
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RoomError(400,'Invalid room request')
+      const result = rooms.request(id,req.headers.authorization?.replace(/^Bearer /,'') || '',op,body,Number(url.searchParams.get('since') ?? -1))
+      res.setHeader('Content-Type','application/json')
+      res.end(JSON.stringify(result))
+      return
+    }
+    if (url.pathname === '/') { res.writeHead(302,{Location:'/TOUCH/'}).end(); return }
+    if (req.method !== 'GET' || !url.pathname.startsWith('/TOUCH/')) throw new RoomError(404,'Not found')
+    const path = resolve(root,'.'+decodeURIComponent(url.pathname.slice(6)))
+    if (path === root) {
+      const html = await readFile(resolve(root,'index.html'),'utf8')
+      res.setHeader('Content-Type','text/html; charset=utf-8')
+      res.end(html.replace('</head>','<meta name="touch-rooms" content="enabled"></head>'))
+      return
+    }
+    if (!path.startsWith(root+sep) || !(await stat(path).catch(()=>null))?.isFile()) throw new RoomError(404,'Not found')
+    res.setHeader('Content-Type',types[extname(path)] ?? 'application/octet-stream')
+    createReadStream(path).on('error',()=>res.destroy()).pipe(res)
+  } catch (error) {
+    const known = error instanceof RoomError
+    res.writeHead(known ? error.status : 500,{'Content-Type':'application/json'})
+    res.end(JSON.stringify({error:known ? error.message : 'Room service unavailable'}))
+  }
+})
+server.requestTimeout = 10_000
+server.listen(Number(process.env.PORT || 4184),process.env.HOST || '127.0.0.1')

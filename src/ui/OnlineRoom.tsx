@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Player } from '../engine'
+import { Board } from './Board'
+import { Symbols } from './Card'
+import { translate, type Language } from './language'
+import type { Command, Screen } from './session'
+
+export const roomsEnabled = !!document.querySelector('meta[name="touch-rooms"]')
+const hex = (n:number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('')
+type Seat = { token:string; operation:'create'|'join' }
+type Update = {revision:number;self:Player;view:Screen|null;message?:string}
+
+export function OnlineRoom({language,picker,exit}:{language:Language;picker:ReactNode;exit:()=>void}) {
+  const t = (key:string) => translate(language,key)
+  const [id] = useState(()=>location.hash.match(/^#room=([a-f0-9]{32})$/)?.[1] ?? hex(16))
+  const [seat,setSeat] = useState<Seat|null>(() => {
+    const saved = localStorage.getItem('touch-seat-'+id)
+    return saved ? JSON.parse(saved) : location.hash ? null : {token:hex(32),operation:'create'}
+  })
+  const [data,setData] = useState<Update|null>(null)
+  const revision = useRef(-1)
+  const [notice,setNotice] = useState('')
+  const [connected,setConnected] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const sending = useRef(false)
+  const invite = new URL('#room='+id,location.href).href
+  function update(next:Update) {
+    if ('view' in next && next.revision >= revision.current) {
+      revision.current = next.revision
+      setData(next)
+    }
+  }
+  async function api(op:string, payload?:object) {
+    const get = op === 'state'
+    const res = await fetch('/api/rooms/'+id+'/'+op+(get?'?since='+revision.current:''), {
+      method:get?'GET':'POST',headers:{Authorization:'Bearer '+seat!.token,'Content-Type':'application/json'},
+      body:get ? undefined : JSON.stringify(payload ?? {}),signal:AbortSignal.timeout(9000),cache:'no-store'
+    })
+    const result = await res.json()
+    if (!res.ok) throw new Error(result.error || 'Room service unavailable')
+    return result as Update
+  }
+  useEffect(()=>{
+    if (!seat) return
+    localStorage.setItem('touch-seat-'+id,JSON.stringify(seat))
+    history.replaceState(null,'','#room='+id)
+    let stopped=false, initialized=false
+    let timer:ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const next=await api(initialized?'state':seat!.operation)
+        if (stopped) return
+        initialized=true
+        localStorage.setItem('touch-last-room',id)
+        update(next)
+        setConnected(true)
+      } catch(error) {
+        if (stopped) return
+        const key=error instanceof Error ? error.message : ''
+        if (key==='Seat unavailable' || key==='Room expired') {
+          setConnected(false)
+          setNotice(key)
+          return
+        }
+        setConnected(false)
+      }
+      timer=setTimeout(poll,initialized?650:1500)
+    }
+    void poll()
+    return ()=>{stopped=true;clearTimeout(timer)}
+  },[seat,id])
+  async function send(command:Command) {
+    if (sending.current || !connected) return
+    sending.current=true
+    setBusy(true)
+    try {
+      const next=await api('command',{revision:revision.current,command})
+      update(next)
+      setNotice(next.message || '')
+    } catch(error) {
+      const key=error instanceof Error ? error.message : ''
+      setNotice(['Board updated','Wait for your turn.','Room expired'].includes(key)?key:'Reconnecting…')
+    } finally {sending.current=false;setBusy(false)}
+  }
+  function leave() {
+    history.replaceState(null,'',location.pathname+location.search)
+    exit()
+  }
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({title:'TOUCH',url:invite})
+      else {await navigator.clipboard.writeText(invite);setNotice('Link copied')}
+    } catch { /* The selectable invitation remains available. */ }
+  }
+  const view=data?.view, self=data?.self ?? 0
+  const actor=view?.proof?.challenger ?? view?.position.active
+  const blocked=busy || !connected
+  const dir=language==='he'?'rtl':'ltr'
+  if (!view || view.end) return <main className="online-lobby" dir={dir}>
+    <section><div className="online-brand">♠ TOUCH</div>{picker}
+    <h1>{t(view?.end ? view.end.kind==='win' ? view.end.player===self?'You win':'Partner wins':'Round drawn' : !seat?'Join a friend’s table':data?'Waiting for partner':'Connecting…')}</h1>
+    {!seat && <button onClick={()=>setSeat({operation:'join',token:hex(32)})}>{t('Join game')}</button>}
+    {data && !view && <><button onClick={share}>{t('Share invitation')}</button>
+      <input aria-label={t('Invitation link')} value={invite} readOnly onFocus={e=>e.target.select()} /></>}
+    <p role="status">{t(notice || (seat && !connected?'Reconnecting…':''))}</p>
+    <button onClick={leave}>{t('Menu')}</button></section>
+  </main>
+  const proof=view.proof
+  return <main className="room orientation-auto table-emerald">
+    <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav><button onClick={leave}>{t('Menu')}</button></nav></header>
+    <Board language={language} view={view} self={self} busy={blocked || actor!==self} send={send}/>
+    <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
+      <strong>{proof?t('TOUCH proof')+' · '+t(actor===self?'Me':'Partner'):t(actor===self?'Your turn':'Partner’s turn')}</strong>
+      <small>{t(!connected?'Reconnecting…':notice || data?.message || '')}</small></div>
+      <div className="controls">{proof ? actor===self && <>
+        <select aria-label={t('Disputed move')} value={proof.baseline} disabled={blocked}
+          onChange={e=>send({kind:'call',baseline:Number(e.target.value)})}>
+          {view.decisions.map(d=><option key={d.index} value={d.index}>{d.index+1} · {t(d.action.kind)}</option>)}</select>
+        <button disabled={blocked} onClick={()=>send({kind:'call',baseline:proof.baseline})}>{t('Reset proof')}</button>
+        <button disabled={blocked} onClick={()=>send({kind:'finish'})}>{t('Submit proof')}</button></> : <>
+        {actor===self && view.phase==='drawn' && <button disabled={blocked} onClick={()=>send({kind:'play',action:{kind:'discard'}})}>{t('Discard')}</button>}
+        {actor===self && view.phase!=='drawn' && !view.position.players[self].stockCount && !view.position.players[self].wasteCount &&
+          <button disabled={blocked} onClick={()=>send({kind:'play',action:{kind:'pass'}})}>{t('Pass turn')}</button>}
+        <button className="gold touch" disabled={blocked || self!==view.challenger || view.wrongCalls[self]>=3}
+          onClick={()=>send({kind:'call'})}>{t('Call TOUCH')}</button></>}</div></footer></main>
+}

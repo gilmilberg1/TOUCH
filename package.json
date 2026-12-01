@@ -10,7 +10,9 @@
     "simulate": "vite-node tests/ai-simulation.ts",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "rooms:build": "vite build --ssr server/main.ts --outDir build/rooms",
+    "rooms:start": "node build/rooms/main.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

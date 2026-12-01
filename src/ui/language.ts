@@ -1,5 +1,6 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Resume room":"חזרה לחדר", "Play with a friend":"משחק עם חבר", "Join a friend’s table":"הזמנה למשחק עם חבר", "Join game":"הצטרפות למשחק", "Waiting for partner":"ממתינים לשותף", "Share invitation":"שליחת הזמנה", "Invitation link":"קישור להזמנה", "Link copied":"הקישור הועתק", "Connecting…":"מתחברים…", "Reconnecting…":"מנסים להתחבר…", "Seat unavailable":"החדר כבר מלא", "Room expired":"תוקף החדר פג", "Board updated":"הלוח התעדכן. בחרו שוב מהלך.", "TOUCH proof":"הוכחת TOUCH",
   "Chain":"רצף", "cards":"קלפים", "draw":"משיכה", "discard":"זריקה", "pass":"העברת תור", "Move":"מהלך", "Review before continuing.":"בדקו את המהלך לפני ההמשך.", "Disputed move":"המהלך שבמחלוקת",
   "SOLO PLAY": "משחק יחיד",
   "STRATEGY · TWO DECKS": "אסטרטגיה · שתי חפיסות",

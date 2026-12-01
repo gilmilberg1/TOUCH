@@ -7,8 +7,8 @@ import type { Command, Screen } from './session'
 
 export const seats = ['Me', 'Partner']
 type Pick = { slot: Slot; count: number; id: number }
-const label = (slot: Slot, language: Language) =>
-  'index' in slot ? `${translate(language, slot.kind)} ${slot.index + 1}` : `${translate(language,seats[slot.player])} ${translate(language, slot.kind)}`
+const label = (slot: Slot, language: Language, self: Player = 0) =>
+  'index' in slot ? `${translate(language, slot.kind)} ${slot.index + 1}` : `${translate(language,seats[Number(slot.player !== self)])} ${translate(language, slot.kind)}`
 const key = (slot: Slot) => slot.kind + '-' + ('index' in slot ? slot.index : slot.player)
 const parse = (value: string): Slot => {
   const [kind, n] = value.split('-')
@@ -66,8 +66,8 @@ function TableauLane({ language,
     </div>
   )
 }
-type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean }
-export function Board({ language, view, send, busy }: Props) {
+type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player }
+export function Board({ language, view, send, busy, self = 0 }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -244,7 +244,7 @@ export function Board({ language, view, send, busy }: Props) {
         data-source={source ? key(slot) : undefined}
         data-card={id}
         data-count={count}
-        aria-label={`${label(slot,language)}, ${nameOf(id,language)}${count > 1 ? ', ' + count + (language==='he'?' קלפים ברצף':' card chain') : ''}`}
+        aria-label={`${label(slot,language,self)}, ${nameOf(id,language)}${count > 1 ? ', ' + count + (language==='he'?' קלפים ברצף':' card chain') : ''}`}
       >
         <span className="visual" data-visual={'card-' + id}>
           <Face id={id} />
@@ -254,7 +254,7 @@ export function Board({ language, view, send, busy }: Props) {
   }
   function vacant(slot: Slot, mark: string) {
     return (
-      <button className="vacant" data-slot={key(slot)} aria-label={label(slot,language) + (language==='he'?', ריקה':', empty')}>
+      <button className="vacant" data-slot={key(slot)} aria-label={label(slot,language,self) + (language==='he'?', ריקה':', empty')}>
         <span>{mark}</span>
       </button>
     )
@@ -263,13 +263,13 @@ export function Board({ language, view, send, busy }: Props) {
     const p = position.players[who]
     const active = who === (view.proof?.challenger ?? position.active)
     return (
-      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={t(seats[who])}>
+      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={t(seats[Number(who !== self)])}>
         <div className="seat-name">
           <span className={'seal seat-' + who} aria-hidden="true">
             {who ? '♢' : '♤'}
           </span>
           <div>
-            <strong>{t(seats[who])}</strong>
+            <strong>{t(seats[Number(who !== self)])}</strong>
             <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}</small>
           </div>
         </div>
@@ -279,7 +279,7 @@ export function Board({ language, view, send, busy }: Props) {
               <button
                 data-stock={who}
                 className={'stock ' + (p.stockCount ? 'stocked' : 'vacant')}
-                aria-label={language==='he' ? `קופה ${t(seats[who])}, ${p.stockCount} קלפים` : seats[who] + ' stock, ' + p.stockCount + ' cards'}
+                aria-label={language==='he' ? `קופה ${t(seats[Number(who !== self)])}, ${p.stockCount} קלפים` : seats[Number(who !== self)] + ' stock, ' + p.stockCount + ' cards'}
                 disabled={busy || !!view.proof || !active || position.phase === 'drawn'}
               >
                 {p.stockCount ? (
@@ -305,7 +305,7 @@ export function Board({ language, view, send, busy }: Props) {
                   {id !== null ? (
                     card(slot, id)
                   ) : kind === 'reserve' && p.reserveCount > 0 ? (
-                    <div role="img" className="concealed" aria-label={label(slot,language) + (language==='he'?', מוסתר':', concealed')}>
+                    <div role="img" className="concealed" aria-label={label(slot,language,self) + (language==='he'?', מוסתר':', concealed')}>
                       <Back player={who} />
                     </div>
                   ) : (
@@ -319,7 +319,7 @@ export function Board({ language, view, send, busy }: Props) {
             )
           })}
         </div>
-        <div className="allowance" aria-label={language==='he' ? `${t(seats[who])} · נותרו ${3-view.wrongCalls[who]} קריאות` : seats[who] + ' · ' + (3 - view.wrongCalls[who]) + ' calls left'}>
+        <div className="allowance" aria-label={language==='he' ? `${t(seats[Number(who !== self)])} · נותרו ${3-view.wrongCalls[who]} קריאות` : seats[Number(who !== self)] + ' · ' + (3 - view.wrongCalls[who]) + ' calls left'}>
           <span>{t("TOUCH calls")}</span>
           <span className="dots">
             {[0, 1, 2].map((i) => (
@@ -377,7 +377,7 @@ export function Board({ language, view, send, busy }: Props) {
         setMoving(undefined)
       }}
     >
-      {player(1)}
+      {player(self === 0 ? 1 : 0)}
       <section className="rows" aria-label={language==="he"?"לוח המשחק":"Shared playing area"}>
         <div className="row-labels">
           <span>{t("Tableau")}</span>
@@ -388,7 +388,7 @@ export function Board({ language, view, send, busy }: Props) {
         <div className="foundations">{Array.from({ length: 8 }, (_, i) => base(i))}</div>
         <div className="tableau-column">{[4, 5, 6, 7].map(lane)}</div>
       </section>
-      {player(0)}
+      {player(self)}
       <div ref={ghost} className="ghost" aria-hidden="true">
         {moving && (
           <>

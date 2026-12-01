@@ -65,4 +65,8 @@ The workflow declares `workflow_dispatch` for manual runs targeting the developm
 
 Download the [signed Android build](https://gilmilberg1.github.io/TOUCH/downloads/TOUCH.apk) on an Android 8 or newer device with an up-to-date Android System WebView. Open the download to install. The APK bundles the game, card artwork and game worker and requests no network permission.
 
+### Private rooms
+
+Run `npm run build`, `npm run rooms:build`, then `npm run rooms:start` to serve the game and its two-player room service. A player can create a private room, share its invitation link and resume after reconnecting. Room state is stored in SQLite for 24 hours. Public use requires deploying this server behind HTTPS with persistent storage.
+
 To package the current checkout, run `npm ci`, `npm run build`, then `android/build.sh /tmp/TOUCH-unsigned.apk` with JDK and Android SDK platform/build-tools 35 installed and `ANDROID_HOME` set. Sign the aligned APK with Android's `apksigner` and the existing private signing key before distributing an update. Increment the manifest version code for each update. The APK download is a snapshot, updated separately from the website.

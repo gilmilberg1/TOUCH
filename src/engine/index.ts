@@ -49,7 +49,7 @@ const accept = (state: GameState): Transition => ({ kind: 'accepted', state })
 const reject = (state: GameState, reason: Reason): Transition => ({ kind: 'rejected', state, reason })
 
 /** Create a seeded round. Set repeatLimit to null to disable the provisional repetition draw. */
-export function createGame(seed: number, options: { repeatLimit?: number | null } = {}): GameState {
+export function createGame(seed: number | (() => number), options: { repeatLimit?: number | null } = {}): GameState {
   const { position, starter } = deal(seed)
   const repeatLimit = options.repeatLimit === null ? null
     : Number.isSafeInteger(options.repeatLimit) && options.repeatLimit! >= 2 ? options.repeatLimit! : 3

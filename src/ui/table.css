@@ -1617,3 +1617,9 @@ footer:not(.proof) .status strong {
   color: #17251e;
   font: 750 clamp(.95rem, 2.4vw, 1.35rem)/1.18 system-ui, sans-serif;
 }
+
+.online-lobby { min-height:100svh; display:grid; place-items:center; padding:1rem; background:#10392e; color:#fff4dc }
+.online-lobby section { display:grid; gap:.85rem; width:min(100%,25rem) }
+.online-brand { font:700 1.4rem Georgia,serif; color:#f4d18a }
+.online-lobby input,.online-lobby button,.friend-button { padding:.65rem; border-radius:.45rem; font:inherit }
+.online-lobby button,.friend-button { background:#f4d18a; color:#17251e; border:1px solid #cfb47e; cursor:pointer }

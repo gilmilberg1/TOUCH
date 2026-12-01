@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # Browser test output
 test-results/
 playwright-report/
+
+build/rooms/
+touch-rooms.sqlite*

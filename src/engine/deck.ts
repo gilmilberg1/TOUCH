@@ -30,8 +30,8 @@ export function resolveStartingTie(initial: Pair<Personal>): { personal: Pair<Pe
   }
 }
 
-export function deal(seed: number): { position: Position; starter: Player | null } {
-  const rng = random(seed)
+export function deal(seed: number | (() => number)): { position: Position; starter: Player | null } {
+  const rng = typeof seed === 'number' ? random(seed) : seed
   const tableau: Pile[] = []
   function fromDeck(player: Player): Personal {
     const cards = Array.from({ length: 52 }, (_, i) => i + player * 52)

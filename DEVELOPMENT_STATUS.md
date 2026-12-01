@@ -216,3 +216,7 @@ The two seats are Me and Partner (אני and שותף). The active seat has a hi
 The signed 2.0.1 APK contains build 94dbcea. All 34 bundled production files matched the tested build byte for byte. The production smoke test loaded the board, styles and worker; Android SDK tools verified APK v2/v3 signing, API 26 minimum and the launcher activity. All 37 Chromium interaction tests passed. Physical Android installation has not been tested here.
 
 Android 2.0.2 hides the status and navigation bars on launch and focus return, supports temporary edge-swipe navigation and keeps content clear of display cutouts. Verified the signed package, increased version code, matching update certificate and all 34 unchanged game assets. System bar behavior has not been verified on a physical Android device.
+
+## Private two-player rooms
+
+The local room server now creates private invitation links, assigns two stable seats, authoritatively validates moves, persists rounds and TOUCH interruption state in SQLite, and restores clients after a disconnect. Concealed cards and the full audit history remain on the server. Focused verification passed with 2 server tests, strict TypeScript checking, and one two-browser flow covering invitation, room capacity, synchronized play and reconnect. Public hosting is still pending provider selection.
