@@ -157,3 +157,18 @@ When a player draws or turns over a card, the 2D table selects it automatically 
 | Focused browser tests | 2 passed, covering automatic selection and direct keyboard play/discard after drawing |
 | Strict TypeScript and production build | Passed on Node 26.13.1 |
 | Browser runtime | Targeted tests passed using installed Chrome via `TOUCH_CHROMIUM` |
+
+## 2026-12-01 — Restored 2D table
+
+Removed the 3D renderer, settings, dependencies, and browser suite after usability review. The previous 2D table is the only renderer; automatic selection of a drawn card remains.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 164 passed across five files |
+| Browser interactions | 32 passed in Chrome, including desktop, portrait, and landscape layouts |
+| Strict TypeScript and production build | Passed on Node 26.13.1 |
+| GitHub Pages | Commit `b37accc` passed the Node 22 workflow and deployed; `/TOUCH/`, app bundle, and worker returned HTTP 200 |
+
+Physical-device layout checks, Safari, and Firefox remain unverified.
