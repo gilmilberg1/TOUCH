@@ -24,6 +24,7 @@ export type Request =
   | { kind: 'command'; command: Command; budget: number; id?: number }
   | { kind: 'plan'; difficulty: AiDifficulty; seed: number; budget?: number; id: number }
   | { kind: 'advance'; budget: number; id: number }
+  | { kind: 'replay'; budget: number; id: number }
 
 export function screen(state: GameState) {
   const actor = state.discardWindow?.actor ?? state.position.active
@@ -60,7 +61,6 @@ export class Session {
     return { view: screen(this.state), message, unknown }
   }
   execute(command: Command, budget: number): Reply {
-    this.planned = undefined
     const state = this.state
     const actor = state.discardWindow?.actor ?? state.position.active
     const player = state.proof?.challenger ?? (actor === 0 ? 1 : 0)
@@ -69,7 +69,9 @@ export class Session {
        (command.kind !== 'play' && player !== 0))) {
       return this.view('Wait for your turn.')
     }
-    return this.transition(command, budget)
+    const result = this.transition(command, budget)
+    if (this.state !== state) this.planned = undefined
+    return result
   }
   private transition(command: Command, budget: number): Reply {
     const state = this.state
@@ -184,6 +186,14 @@ export class Session {
       return this.view(this.notice, true)
     }
     this.planned = undefined
+    return result
+  }
+
+  replay(budget: number): Reply {
+    const plan = this.planned
+    if (!plan || plan.kind !== 'proof' || !this.state.proof || !this.interruption) return this.view()
+    const result = this.transition({ kind: 'call', baseline: plan.baseline }, budget)
+    if (this.state.proof?.moves.length === 0) plan.step = 0
     return result
   }
 

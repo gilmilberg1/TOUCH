@@ -26,6 +26,10 @@ async function transfer(p: Page, a: string, b: string) {
   await pile(p, a).click()
   await pile(p, b).click()
 }
+async function tableMenu(p: Page, item: 'Settings' | 'Restart' | 'Rules') {
+  await p.getByRole('button', { name: 'Table menu' }).click()
+  await p.getByRole('button', { name: item, exact: true }).click()
+}
 async function snap(page: Page, name: string) {
   await mkdir('docs/screenshots', { recursive: true })
   await page.screenshot({ path: 'docs/screenshots/' + name + '.png', fullPage: true, animations: 'disabled' })
@@ -55,6 +59,8 @@ function crowded() {
 }
 for (const [w, h] of [
   [1440, 900],
+  [1366, 768],
+  [1280, 720],
   [1920, 1080],
   [360, 800],
   [390, 844],
@@ -142,7 +148,7 @@ test('table color changes without restarting and remains selected for a new roun
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, createGame(3))
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await tableMenu(page, 'Settings')
   const colors = new Set<string>()
   for (const color of ['navy', 'burgundy', 'slate', 'emerald']) {
     await page.getByLabel('Table color').selectOption(color)
@@ -150,13 +156,13 @@ test('table color changes without restarting and remains selected for a new roun
     colors.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
     await page.getByRole('button', { name: 'Back' }).click()
     await page.screenshot({ path: info.outputPath(color + '.png'), animations: 'disabled' })
-    await page.getByRole('button', { name: 'Settings' }).click()
+    await tableMenu(page, 'Settings')
   }
   expect(colors.size).toBe(4)
   await page.getByLabel('Table color').selectOption('navy')
   await page.getByRole('button', { name: 'Back' }).click()
   expect(await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))).toEqual(cards)
-  await page.getByRole('button', { name: 'Restart' }).click()
+  await tableMenu(page, 'Restart')
   await page.getByRole('button', { name: 'Restart round' }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   await expect(page.locator('.room')).toHaveClass(/table-navy/)
@@ -173,13 +179,13 @@ test('startup selects a mode and difficulty, then changes the layout preference'
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await expect(page.locator('.surface')).toBeVisible()
   await expect(page.getByText('Computer', { exact: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await tableMenu(page, 'Settings')
   await expect(page.getByLabel('Computer difficulty')).toHaveValue('hard')
   await page.getByLabel('Layout').selectOption('portrait')
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page.locator('.room')).toHaveClass(/orientation-portrait/)
   const portraitWidth = await page.locator('.foundation-slot').first().evaluate((el) => el.getBoundingClientRect().width)
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await tableMenu(page, 'Settings')
   await page.getByLabel('Layout').selectOption('landscape')
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page.locator('.room')).toHaveClass(/orientation-landscape/)
@@ -242,6 +248,10 @@ test('computer retries proof submission when its search is inconclusive', async 
   await page.getByLabel('Move delay').fill('200')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await transfer(page, 'reserve-0', 'tableau-2')
+  await expect(page.getByRole('button', { name: 'Next proof move' })).toBeVisible({ timeout: 15000 })
+  await page.getByRole('button', { name: 'Next proof move' }).click()
+  await page.getByRole('button', { name: 'Next proof move' }).click()
+  await page.getByRole('button', { name: 'Accept and continue' }).click()
   const retry = page.getByRole('button', { name: 'Retry TOUCH search' })
   await expect(retry).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('status')).toContainText('Computer TOUCH search was inconclusive')
@@ -249,6 +259,73 @@ test('computer retries proof submission when its search is inconclusive', async 
   await retry.click()
   await expect(page.getByRole('status')).toContainText('Correct TOUCH', { timeout: 15000 })
 })
+
+test('computer proof waits for review, replays, and resumes the round', async ({ page }) => {
+  const state = fixture(routeBoard())
+  await page.addInitScript((initial: GameState) => {
+    const NativeWorker = Worker
+    window.Worker = class extends NativeWorker {
+      override postMessage(request: TableRequest) {
+        super.postMessage(request.kind === 'start' && request.mode === 'computer' ? { ...request, initial } : request)
+      }
+    }
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Play the computer/ }).click()
+  await page.getByLabel('Move delay').fill('200')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await transfer(page, 'reserve-0', 'tableau-2')
+  const next = page.getByRole('button', { name: 'Next proof move' })
+  await expect(next).toBeVisible({ timeout: 15000 })
+  await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '20')
+  await page.waitForTimeout(700)
+  await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '20')
+  await next.press('Enter')
+  await expect(pile(page, 'tableau-1')).toHaveAttribute('data-card', '20')
+  await page.getByRole('button', { name: 'Replay proof' }).press('Enter')
+  await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '20')
+  await next.click()
+  await expect(pile(page, 'tableau-1')).toHaveAttribute('data-card', '20')
+  await next.click()
+  await expect(pile(page, 'foundation-0')).toHaveAttribute('data-card', '8')
+  await page.waitForTimeout(700)
+  await expect(page.getByRole('button', { name: 'Accept and continue' })).toBeVisible()
+  await page.getByRole('button', { name: 'Accept and continue' }).click()
+  await expect(page.getByRole('status')).toContainText('Correct TOUCH')
+  await expect(page.getByRole('status')).not.toContainText('Correct TOUCH', { timeout: 15000 })
+})
+
+for (const [width, height] of [[1366, 768], [1440, 900], [1280, 720], [360, 800], [390, 844], [844, 390]]) {
+  test(`computer proof controls fit ${width}x${height}`, async ({ browser }, info) => {
+    const context = await browser.newContext({
+      viewport: { width, height }, hasTouch: width < 900, reducedMotion: 'reduce',
+      baseURL: 'http://127.0.0.1:4183',
+    })
+    const page = await context.newPage()
+    await page.addInitScript((initial: GameState) => {
+      const NativeWorker = Worker
+      window.Worker = class extends NativeWorker {
+        override postMessage(request: TableRequest) {
+          super.postMessage(request.kind === 'start' && request.mode === 'computer' ? { ...request, initial } : request)
+        }
+      }
+    }, fixture(routeBoard()))
+    await page.goto('/')
+    await page.getByRole('button', { name: /Play the computer/ }).click()
+    await page.getByLabel('Move delay').fill('200')
+    await page.getByRole('button', { name: 'Deal cards' }).click()
+    await transfer(page, 'reserve-0', 'tableau-2')
+    const next = page.getByRole('button', { name: 'Next proof move' })
+    await expect(next).toBeVisible({ timeout: 15000 })
+    await next.click()
+    await expect(page.getByRole('status')).toContainText('Move 1:')
+    expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height])
+    await page.screenshot({ path: info.outputPath('proof.png') })
+    await next.click()
+    await expect(page.getByRole('button', { name: 'Accept and continue' })).toBeVisible()
+    await context.close()
+  })
+}
 
 test('human interrupts the computer between atomic moves', async ({ page }) => {
   const state = fixture({ active: 1, tableau: [[0], [], [], [], [], [], [], []] })
@@ -455,7 +532,7 @@ test('inconclusive proof can be retried and restart cancels a pending request', 
   await expect(p.getByRole('status')).toContainText('Correct TOUCH')
   await p.getByRole('button', { name: 'North stock, 1 cards' }).click()
   await expect(p.getByRole('status')).toContainText('Checking')
-  await p.getByRole('button', { name: 'Restart', exact: true }).click()
+  await tableMenu(p, 'Restart')
   await p.getByRole('button', { name: 'Restart round' }).click()
   await expect(p.locator('.lane .piece')).toHaveCount(8)
   await expect(p.locator('.foundation-slot .vacant')).toHaveCount(8)

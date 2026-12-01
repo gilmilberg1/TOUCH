@@ -39,6 +39,22 @@ function foundationSearch(position: PublicPosition, budget: number, cancelled?: 
   return possible ? findFoundationRoute(position, { budget, cancelled }) : { kind: 'no-route', explored: 0 }
 }
 
+function canPlayReserve(position: PublicPosition, player = position.active): boolean {
+  const view: PublicPosition = { ...position, active: player, phase: 'preDraw' }
+  return listMoves(view).some(move => move.from.kind === 'reserve' && !isAceViolation(view, move))
+}
+
+function usefulTableauLoad(position: PublicPosition, move: Move): boolean {
+  if (move.from.kind !== 'tableau' || (move.to.kind !== 'reserve' && move.to.kind !== 'waste')) return false
+  const next = movePublic(position, move).position
+  if (!next.tableau[move.from.index].length) return true
+  if (!canPlayReserve(position) && canPlayReserve(next)) return true
+  const sourceIndex = move.from.index
+  return listMoves(next).some(follow => follow.from.kind === 'tableau' && follow.from.index === sourceIndex
+    && !isAceViolation(next, follow)
+    && (follow.to.kind !== 'tableau' || next.tableau[follow.to.index].length > 0))
+}
+
 function score(position: PublicPosition, move: Move, difficulty: AiDifficulty, seed: number): number {
   const weights = settings[difficulty]
   const card = exposed(position, move.from)!
@@ -60,6 +76,12 @@ function score(position: PublicPosition, move: Move, difficulty: AiDifficulty, s
     const after = listMoves(next).filter(m => m.from.kind === 'reserve').length
     value += Math.max(-3, Math.min(3, after - before)) * weights.mobility
   }
+  if (difficulty === 'expert' && move.to.kind === 'reserve') {
+    // Adding work is less useful if the new top lets a blocked opponent unload immediately.
+    const before = canPlayReserve(position, move.to.player)
+    const after = canPlayReserve(next, move.to.player)
+    if (before !== after) value += before ? weights.reserve : -weights.reserve
+  }
   return value + tieBreak(moveKey(move), seed) * 0.01
 }
 
@@ -77,11 +99,15 @@ export function chooseAction(position: PublicPosition, difficulty: AiDifficulty,
   const seed = options.seed ?? 0
   const ordered = candidates.map(move => ({ move, value: score(position, move, difficulty, seed) }))
     .sort((a, b) => b.value - a.value || moveKey(a.move).localeCompare(moveKey(b.move)))
+  // Optional loads must create public progress, not start reversible tableau rearrangements.
+  const loading = difficulty === 'expert' && result.kind === 'no-route'
+    ? ordered.find(({ move, value }) => value > 0 && usefulTableauLoad(position, move)) : undefined
   const own = position.players[position.active]
   const canDraw = position.phase === 'preDraw' && (own.stockCount > 0 || own.wasteCount > 0)
   let action: Action
   if (position.phase === 'drawn') action = ordered.length ? { kind: 'move', move: ordered[0].move } : { kind: 'discard' }
   else if (reserve.length) action = { kind: 'move', move: ordered[0].move }
+  else if (loading) action = { kind: 'move', move: loading.move }
   else if (canDraw) action = { kind: 'draw' }
   else if (ordered.length && result.kind === 'unknown') action = { kind: 'move', move: ordered[0].move }
   else action = { kind: 'pass' }

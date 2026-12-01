@@ -13,6 +13,8 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     const budget = data.budget ?? getAiSearchBudget(data.difficulty)
     const planned = session.plan(data.difficulty, data.seed, budget)
     self.postMessage({ ...session.view(session.planMessage()), id: data.id, kind: 'plan', planned, budget })
+  } else if (data.kind === 'replay') {
+    self.postMessage({ ...session.replay(data.budget), id: data.id, kind: 'replay', planned: session.hasPlan(), budget: data.budget })
   } else {
     const reply = session.advance(data.budget)
     self.postMessage({ ...reply, id: data.id, kind: 'advance', planned: session.hasPlan(), budget: data.budget })

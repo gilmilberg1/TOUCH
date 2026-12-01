@@ -46,6 +46,25 @@ describe('local table session', () => {
       expect(result.history.at(-1)).toMatchObject({ kind: 'touch', outcome: 'correct', actor: 1 })
     })
 
+    it('replays a computer proof and preserves its plan after an unauthorized command', () => {
+      const session = new Session(fixture(routeBoard()), 'computer')
+      session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(2)) } }, 10_000)
+      expect(session.plan('expert', 1, 10_000)).toBe(true)
+      const baseline = session.advance(10_000).view
+      expect(baseline.proof?.challenger).toBe(1)
+      const denied = session.execute({ kind: 'call', baseline: baseline.proof!.baseline }, 10_000)
+      expect(denied.view).toEqual(baseline)
+      expect(session.hasPlan()).toBe(true)
+      expect(session.advance(10_000).view.proof?.moves).toHaveLength(1)
+      expect(session.replay(10_000).view).toEqual(baseline)
+      expect(session.advance(10_000).view.proof?.moves).toHaveLength(1)
+      expect(session.advance(10_000).view.proof?.closed).toBe(true)
+      const finished = session.advance(10_000)
+      expect(finished.view.proof).toBeUndefined()
+      expect(finished.view.history.at(-1)).toMatchObject({ kind: 'touch', outcome: 'correct' })
+      expect(session.hasPlan()).toBe(false)
+    })
+
     it('does not challenge or spend an allowance on an inconclusive search', () => {
       const session = new Session(fixture(routeBoard()), 'computer')
       session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(2)) } }, 100)

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Action, GameState } from '../engine'
+import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Board, seats } from './Board'
 import { Back, Symbols } from './Card'
@@ -33,6 +33,9 @@ function describe(action: Action) {
   if (action.kind === 'chain') return `Chain · ${action.count} cards`
   return action.kind
 }
+function describeSlot(slot: Slot) {
+  return 'index' in slot ? `${slot.kind} ${slot.index + 1}` : `${seats[slot.player]} ${slot.kind}`
+}
 const MAX_SEARCH_BUDGET = 100_000
 export function App({ initial }: { initial?: GameState }) {
   const worker = useRef<Worker | null>(null),
@@ -56,7 +59,7 @@ export function App({ initial }: { initial?: GameState }) {
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
   const last = useRef<{ command: Command; budget: number } | undefined>(undefined)
-  const [modal, setModal] = useState<'rules' | 'restart' | 'menu'>()
+  const [modal, setModal] = useState<'rules' | 'restart' | 'settings' | 'controls'>()
   const [started, setStarted] = useState(Date.now),
     [ended, setEnded] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -118,7 +121,7 @@ export function App({ initial }: { initial?: GameState }) {
       }, delay)
     }
     retryPlan.current = () => schedule('plan', 0)
-    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command'; planned?: boolean; budget?: number }>) => {
+    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay'; planned?: boolean; budget?: number }>) => {
       if (worker.current !== w) return
       if (data.id !== undefined && data.id !== generation.current) return
       if (data.kind === 'plan') {
@@ -158,8 +161,8 @@ export function App({ initial }: { initial?: GameState }) {
       }
       if (data.kind === 'advance') setStalled(false)
       if (mode === 'computer' && !data.view.end) {
-        if (data.kind === 'advance' && data.planned) schedule('advance', settings.current.speed)
-        else if (!data.view.proof && !(data.kind === 'advance' && data.message)) schedule('plan', 0)
+        if (data.kind === 'advance' && data.planned && !data.view.proof) schedule('advance', settings.current.speed)
+        else if (!data.view.proof) schedule('plan', 0)
       }
     }
     w.onerror = () => {
@@ -205,6 +208,13 @@ export function App({ initial }: { initial?: GameState }) {
   const restart = () => {
     setModal(undefined)
     newRound((n) => n + 1)
+  }
+  const proofStep = (kind: 'advance' | 'replay') => {
+    if (pending.current || !worker.current) return
+    clearTimeout(timer.current)
+    pending.current = true
+    setBusy(true)
+    worker.current.postMessage({ kind, id: generation.current, budget: actionBudget.current } satisfies Request)
   }
   const view = reply?.view,
     proof = view?.proof,
@@ -276,9 +286,7 @@ export function App({ initial }: { initial?: GameState }) {
           {mode === 'local' ? 'Local two-player' : 'Computer · ' + difficulty} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
         </div>
         <nav>
-          <button onClick={() => setModal('rules')}>Rules</button>
-          <button onClick={() => setModal('menu')}>Settings</button>
-          <button onClick={() => setModal('restart')}>Restart</button>
+          <button aria-haspopup="dialog" onClick={() => setModal('controls')}>Table menu</button>
         </nav>
       </header>
       {view && reply && (
@@ -315,7 +323,11 @@ export function App({ initial }: { initial?: GameState }) {
                       ? 'Checking…'
                       : reply.message ||
                         (proof
-                          ? proof.closed
+                          ? computerProof
+                            ? proof.moves.length
+                              ? `Move ${proof.moves.length}: ${describeSlot(proof.moves[proof.moves.length - 1].from)} → ${describeSlot(proof.moves[proof.moves.length - 1].to)}${proof.closed ? ' · Review before continuing.' : ''}`
+                              : 'Inspect the disputed position, then advance each proof move.'
+                            : proof.closed
                             ? 'Submit or reset this demonstration.'
                             : proof.moves.length
                               ? proof.moves.length +
@@ -348,7 +360,14 @@ export function App({ initial }: { initial?: GameState }) {
                       {last.current.budget >= MAX_SEARCH_BUDGET ? 'Search limit reached' : 'Retry search'}
                     </button>
                   )}
-                  {proof ? (
+                  {computerProof ? (
+                    <>
+                      <button disabled={busy || stalled} onClick={() => proofStep('replay')}>Replay proof</button>
+                      <button className="gold" disabled={busy || stalled} onClick={() => proofStep('advance')}>
+                        {proof.closed ? 'Accept and continue' : 'Next proof move'}
+                      </button>
+                    </>
+                  ) : proof ? (
                     <>
                       <label className="baseline">
                         Before move{' '}
@@ -407,7 +426,7 @@ export function App({ initial }: { initial?: GameState }) {
       )}
       <dialog ref={dialog} onCancel={() => setModal(undefined)} aria-labelledby="dialog-title">
         <h2 id="dialog-title">
-          {modal === 'rules' ? 'Table rules' : modal === 'restart' ? 'Restart this round?' : 'Table settings'}
+          {modal === 'rules' ? 'Table rules' : modal === 'restart' ? 'Restart this round?' : modal === 'settings' ? 'Table settings' : 'Table menu'}
         </h2>
         {modal === 'rules' ? (
           rules.map(([title, body]) => (
@@ -418,7 +437,7 @@ export function App({ initial }: { initial?: GameState }) {
           ))
         ) : modal === 'restart' ? (
           <p>A new deal will replace this round.</p>
-        ) : (
+        ) : modal === 'settings' ? (
           <div className="settings">
             <label>Table color
               <select value={tableColor} onChange={(e) => setTableColor(e.target.value as typeof tableColor)}>
@@ -449,10 +468,16 @@ export function App({ initial }: { initial?: GameState }) {
               </select>
             </label>
           </div>
+        ) : (
+          <div className="menu-options">
+            <button onClick={() => setModal('rules')}>Rules</button>
+            <button onClick={() => setModal('settings')}>Settings</button>
+            <button onClick={() => setModal('restart')}>Restart</button>
+          </div>
         )}
         <div className="controls">
           <button onClick={() => setModal(undefined)}>{modal === 'rules' ? 'Close' : 'Back'}</button>
-          {modal !== 'rules' && (
+          {(modal === 'restart' || modal === 'settings') && (
             <button className="gold" onClick={restart}>
               {modal === 'restart' ? 'Restart round' : 'New round'}
             </button>

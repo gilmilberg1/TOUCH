@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chooseAction, detectTouchViolation, type AiDifficulty } from '../src/ai'
 import { simulate } from '../src/ai/simulation'
 import { applyAction, callTouch, demonstrate, finishProof, publicPosition } from '../src/engine'
-import { accepted, drawn, emptySlots, fixture, foundation, move, personal, reserve, routeBoard, table } from './fixtures'
+import { accepted, drawn, emptySlots, fixture, foundation, move, personal, reserve, routeBoard, table, waste } from './fixtures'
 
 const levels: AiDifficulty[] = ['easy', 'normal', 'hard', 'expert']
 
@@ -89,6 +89,68 @@ describe('public AI decisions', () => {
     expect(chooseAction(view, 'expert', { budget: 2000 })).toMatchObject({
       status: 'no-route', action: { kind: 'draw' },
     })
+  })
+
+  it.each(['reserve', 'waste'] as const)('Expert loads an exposed opponent %s to unblock its reserve before drawing', destination => {
+    const tableau = Array.from({ length: 8 }, (_, i) => [i + 17])
+    tableau[0] = [6]
+    tableau[1] = [47]
+    const state = fixture({ tableau, players: [
+      personal({ reserve: [0, 12], stock: [42] }), personal({ [destination]: [7], stock: [44] }),
+    ] })
+    const view = publicPosition(state.position)
+    const decision = chooseAction(view, 'expert')
+    expect(decision).toMatchObject({
+      status: 'no-route', action: { kind: 'move', move: move(table(0), destination === 'reserve' ? reserve(1) : waste()) },
+    })
+    const next = accepted(applyAction(state, 0, decision.action))
+    expect(chooseAction(publicPosition(next.position), 'expert').action).toEqual({
+      kind: 'move', move: move(reserve(), table(0)),
+    })
+    for (const level of ['easy', 'normal', 'hard'] as const) {
+      expect(chooseAction(view, level).action).toEqual({ kind: 'draw' })
+    }
+  })
+
+  it('Expert still draws when a legal load opens no useful public continuation', () => {
+    const tableau = Array.from({ length: 8 }, (_, i) => [i + 17])
+    tableau[0] = [25, 6]
+    const view = publicPosition(fixture({ tableau, players: [
+      personal({ stock: [42] }), personal({ waste: [7], stock: [44] }),
+    ] }).position)
+    expect(chooseAction(view, 'expert')).toMatchObject({ status: 'no-route', action: { kind: 'draw' } })
+  })
+
+  it('Expert prefers tableau play over a load that gives the opponent a blocked reserve escape', () => {
+    const tableau = Array.from({ length: 8 }, (_, i) => [i + 28])
+    tableau[0] = [46]
+    const state = fixture({ tableau, phase: 'drawn', players: [
+      personal({ drawn: 6, stock: [42] }), personal({ reserve: [7], stock: [44] }),
+    ] })
+    const decision = chooseAction(publicPosition(state.position), 'expert')
+    expect(decision).toMatchObject({
+      status: 'no-route', action: { kind: 'move', move: move(drawn(), table(0)) },
+    })
+    expect(applyAction(state, 0, decision.action).kind).toBe('accepted')
+  })
+
+  it('Expert takes a shortest foundation route before a useful optional opponent load', () => {
+    const tableau = emptySlots()
+    tableau[0] = [8, 20]
+    tableau[1] = [6]
+    const foundations = emptySlots()
+    foundations[0] = Array.from({ length: 8 }, (_, i) => i)
+    const state = fixture({ tableau, foundations, players: [
+      personal({ stock: [42] }), personal({ waste: [7], stock: [44] }),
+    ] })
+    let current = state
+    for (let step = 0; step < 2; step++) {
+      const decision = chooseAction(publicPosition(current.position), 'expert')
+      expect(decision.status).toBe('found')
+      expect(decision.action).toMatchObject({ kind: 'move', move: { from: table(0) } })
+      if (step === 1) expect(decision.action).toMatchObject({ move: { to: foundation() } })
+      current = accepted(applyAction(current, 0, decision.action))
+    }
   })
 })
 

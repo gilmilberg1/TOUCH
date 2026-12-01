@@ -130,3 +130,18 @@ The maximum measured decision latency was 2,388.77 ms at the 10,000-position bud
 The table settings now offer emerald, navy, burgundy and slate for the current visit, without restarting the round. The rail and lighting are more restrained, the two card backs use new geometric artwork, and the eight foundations form two horizontal rows of four. Existing illustrated card faces remain in use. Narrow screens use smaller cards and scrollable tableau fans to keep all piles accessible.
 
 Verification on Node 26.13.1: eight session tests passed, the strict TypeScript check and production build passed, and 14 targeted Chromium browser tests passed, including color changes, play inputs and proof interactions. Opening and crowded boards were inspected at 1440×900, 1920×1080, 360×800, 390×844 and 844×390; the four colors were also inspected at 390×844. Initial desktop and landscape height overflow was corrected before the final run. Node 22/24, physical devices, Safari and Firefox were not tested.
+
+## 2026-12-01 — Computer UX and Expert strategy
+
+Computer TOUCH proofs now pause for review, advance one atomic move at a time, and can be replayed before the player accepts and continues. Table actions are grouped under a compact menu; desktop card sizing and button states were adjusted for visibility and fit. Expert considers useful public tableau loads that can open its reserve or create a next move, while retaining shortest-foundation-route priority and avoiding loads without useful continuation.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 164 passed across five files |
+| Browser interactions | 32 passed in Chromium, including proof replay/manual pacing, recovery after an inconclusive proof, and control fit at 1366×768, 1440×900, 1280×720, 360×800, 390×844 and 844×390 |
+| Strict TypeScript and production build | Passed |
+| Runtime | Node 26.13.1; the project-supported Node 22/24 versions were not tested |
+
+Focused AI tests cover useful and unhelpful Expert loads, protection against opening a blocked opponent's reserve, and preservation of shortest-route priority. No new multi-game AI simulation or physical-device, Safari or Firefox test was run for this change.

@@ -1166,9 +1166,37 @@ header, footer {
 }
 @media (min-width: 701px) and (min-height: 650px) {
   .room {
-    --w: clamp(58px, min(7.2vw, calc((100svh - 305px) / 8.4)), 112px);
+    --w: clamp(44px, min(7.2vw, calc((100svh - 300px) / 8.4)), 112px);
   }
   .tableau-column {
     gap: clamp(3px, .65vh, 9px);
+  }
+
+  .menu-options {
+    display: grid;
+    gap: 8px;
+    margin: 20px 0;
+  }
+  .menu-options button {
+    text-align: left;
+    min-height: 44px;
+  }
+  nav button, footer button, dialog button, .result button {
+    border-radius: 7px;
+    background: linear-gradient(180deg, #365047, #223830);
+    border-color: #9fb3a477;
+    box-shadow: inset 0 1px #ffffff1a, 0 2px 4px #0004;
+    font-weight: 600;
+  }
+  button:hover:enabled:is(nav button, footer button, dialog button, .result button) {
+    background: linear-gradient(180deg, #48665b, #29463a);
+    border-color: #e6ca94;
+  }
+  button.gold:hover:enabled:is(nav button, footer button, dialog button, .result button) {
+    background: linear-gradient(#f8e6bd, #ddb77b);
+  }
+  button:disabled:is(nav button, footer button, dialog button, .result button) {
+    opacity: .55;
+    box-shadow: none;
   }
 }
