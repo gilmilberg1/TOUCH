@@ -145,11 +145,13 @@ test('3D table raycasts tap and drag placements to the correct empty tableau slo
   const source = await project(layout, page, 'player', [card.position[0], card.position[1] + 0.024, card.position[2]])
   const tapTarget = await project(layout, page, 'player', [layout.columnX[0], layout.top + 0.018, layout.rowZ[1]])
   await page.mouse.click(source.x, source.y)
+  await expect(page.locator('.three-stage')).toHaveAttribute('data-animating-cards', '0')
   await page.mouse.click(tapTarget.x, tapTarget.y)
   await expect(page.locator('.three-stage')).toHaveAttribute(
     'data-last-command',
     JSON.stringify({ kind: 'play', action: { kind: 'move', move: { from: { kind: 'tableau', index: 0 }, to: { kind: 'tableau', index: 1 } } } }),
   )
+  await expect(page.locator('.three-stage')).toHaveAttribute('data-animating-cards', '0')
 
   const outside = await project(layout, page, 'player', [layout.width / 2 - 1, layout.top + 0.018, 0])
   await page.mouse.move(source.x, source.y)
@@ -171,8 +173,10 @@ test('3D table raycasts tap and drag placements to the correct empty tableau slo
     'data-last-command',
     JSON.stringify({ kind: 'play', action: { kind: 'move', move: { from: { kind: 'tableau', index: 0 }, to: { kind: 'tableau', index: 2 } } } }),
   )
+  await expect(page.locator('.three-stage')).toHaveAttribute('data-animating-cards', '0')
 
   await page.mouse.click(source.x, source.y)
+  await expect(page.locator('.three-stage')).toHaveAttribute('data-animating-cards', '0')
   const finalTarget = await project(layout, page, 'player', [layout.columnX[0], layout.top + 0.018, layout.rowZ[3]])
   await page.mouse.click(finalTarget.x, finalTarget.y)
   await expect(page.locator('.three-stage')).toHaveAttribute(
@@ -335,7 +339,7 @@ test('3D proof mode demonstrates two actor-authorized public moves', async ({ pa
   const nextLayout = tableLayout(screen(afterFirst.state), aspect)
   const exposed = nextLayout.cards.find((item) => item.id === 8)!
   const exposedSource = await project(nextLayout, page, 'player', [
-    exposed.position[0] - nextLayout.cardWidth * 0.43,
+    exposed.position[0],
     exposed.position[1] + 0.024,
     exposed.position[2],
   ])
@@ -346,6 +350,7 @@ test('3D proof mode demonstrates two actor-authorized public moves', async ({ pa
     foundationCard.position[2],
   ])
   await page.mouse.click(exposedSource.x, exposedSource.y)
+  await expect(page.locator('.three-stage')).toHaveAttribute('data-animating-cards', '0')
   await page.mouse.click(foundationTarget.x, foundationTarget.y)
   await expect(page.getByRole('status')).toContainText('Submit or reset this demonstration.')
 })

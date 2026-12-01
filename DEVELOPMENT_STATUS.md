@@ -170,4 +170,17 @@ Added a selectable Three.js table renderer with player, cinematic and top camera
 | Strict TypeScript and production build | Passed; the 3D renderer is emitted as a separate lazy-loaded chunk |
 | Browser interactions | 39 of 42 passed in the first full run. A targeted follow-up after adding camera-settling waits passed the renderer-switch test; the drag-to-tableau test still did not send the requested destination, and the proof test did not complete its second move |
 
-The 3D drag issue and the incomplete second proof move remain unresolved; do not treat this renderer as fully verified.
+Those interaction failures were unresolved at the time of this preliminary run. Follow-up verification is recorded below.
+
+## 2026-12-01 — 3D browser test synchronization
+
+The Pages workflow for `4f59cfa` failed one of 42 browser tests: the drag test attempted another interaction before the previous card animation had settled. Local Chrome also exposed timing sensitivity in the proof interaction. The tests now wait for card animations before continuing and target the center of the newly exposed card. No gameplay or renderer code changed.
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 164 passed across five files |
+| Browser interactions | 42 passed in Chrome, including 3D drag, proof, renderer switching, and mobile layouts |
+| Strict TypeScript and production build | Passed on Node 26.13.1 |
+| Pages smoke check | `node scripts/check-pages.mjs` verified the app, styles, and worker under `/TOUCH/` |
+
+The local build and smoke check passed; the deployment workflow must still pass on the updated commit. Node 22/24, physical phones, Safari, and Firefox remain unverified.
