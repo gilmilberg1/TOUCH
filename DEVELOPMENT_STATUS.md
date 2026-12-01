@@ -183,4 +183,4 @@ The Pages workflow for `4f59cfa` failed one of 42 browser tests: the drag test a
 | Strict TypeScript and production build | Passed on Node 26.13.1 |
 | Pages smoke check | `node scripts/check-pages.mjs` verified the app, styles, and worker under `/TOUCH/` |
 
-The local build and smoke check passed; the deployment workflow must still pass on the updated commit. Node 22/24, physical phones, Safari, and Firefox remain unverified.
+Commit `e686a8f` passed the GitHub Pages workflow and deployed. The live app, main bundle, worker, and lazy 3D chunk returned HTTP 200. Node 22/24, physical phones, Safari, and Firefox remain unverified.
