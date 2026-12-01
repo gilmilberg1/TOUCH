@@ -145,3 +145,29 @@ Computer TOUCH proofs now pause for review, advance one atomic move at a time, a
 | Runtime | Node 26.13.1; the project-supported Node 22/24 versions were not tested |
 
 Focused AI tests cover useful and unhelpful Expert loads, protection against opening a blocked opponent's reserve, and preservation of shortest-route priority. No new multi-game AI simulation or physical-device, Safari or Firefox test was run for this change.
+
+## 2026-12-01 — Auto-select drawn card
+
+When a player draws or turns over a card, the drawn card is now selected automatically as the active source. The player can immediately choose a destination or discard it without first selecting the card. The in-game move instructions now explain this behavior.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Focused browser tests | 2 passed, covering automatic selection and direct keyboard play/discard after drawing |
+| Strict TypeScript and production build | Passed on Node 26.13.1 |
+| Browser runtime | The bundled Playwright Chromium executable was unavailable; both targeted tests passed using installed Chrome via `TOUCH_CHROMIUM` |
+
+## 2026-12-01 — Optional 3D table renderer (under review)
+
+Added a selectable Three.js table renderer with player, cinematic and top camera presets, adjustable graphics quality and animation speed, 3D card movement, touch/mouse raycast placement, proof interaction, and fallback to the 2D board when WebGL is unavailable. The 3D module is lazy-loaded so the normal 2D game does not load it at startup. The drawn card is auto-selected in both renderers.
+
+### Preliminary verification and known issues
+
+| Check | Observed result |
+| --- | --- |
+| Clean dependency install and Vitest | Install passed; 164 tests passed |
+| Strict TypeScript and production build | Passed; the 3D renderer is emitted as a separate lazy-loaded chunk |
+| Browser interactions | 39 of 42 passed in the first full run. A targeted follow-up after adding camera-settling waits passed the renderer-switch test; the drag-to-tableau test still did not send the requested destination, and the proof test did not complete its second move |
+
+The 3D drag issue and the incomplete second proof move remain unresolved; do not treat this renderer as fully verified.

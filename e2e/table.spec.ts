@@ -487,7 +487,7 @@ test('waste recycling, keyboard discard and draw result', async ({ page: p }) =>
   await open(p, fixture({ players: [personal({ waste: [42, 43] }), personal({ stock: [44] })] }))
   await p.getByRole('button', { name: 'South stock, 0 cards' }).press('Enter')
   await expect(pile(p, 'drawn-0')).toHaveAttribute('data-card', '42')
-  await pile(p, 'drawn-0').press('Enter')
+  await expect(pile(p, 'drawn-0')).toHaveClass(/selected/)
   await pile(p, 'waste-0').press('Enter')
   await expect(p.getByRole('status')).toContainText('North to play')
   const blocked = fixture({
@@ -608,7 +608,7 @@ test('touch and keyboard send placements from reserve and drawn phases through t
   await pile(page, 'tableau-0').tap()
   await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '8')
   await page.getByRole('button', { name: 'South stock, 1 cards' }).press('Enter')
-  await pile(page, 'drawn-0').press('Enter')
+  await expect(pile(page, 'drawn-0')).toHaveClass(/selected/)
   await pile(page, 'tableau-1').press('Space')
   await expect(page.getByRole('heading', { name: 'South wins' })).toBeVisible()
   await context.close()

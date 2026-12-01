@@ -112,7 +112,12 @@ export function Board({ view, send, busy, computer = false }: Props) {
   }, [])
   const previous = useRef<Frame>(undefined)
   useLayoutEffect(() => {
-    select(undefined)
+    const drawn = position.players[position.active].drawn
+    select(
+      !view.proof && position.phase === 'drawn' && drawn !== null
+        ? { slot: { kind: 'drawn', player: position.active }, count: 1, id: drawn }
+        : undefined,
+    )
     setMoving(undefined)
     gesture.current = undefined
     if (!board.current) return

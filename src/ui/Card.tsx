@@ -6,6 +6,7 @@ const suits = ['clubs', 'diamonds', 'spades', 'hearts']
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 export const nameOf = (id: ID) => `${ranks[rank(id) - 1]} of ${suits[suit(id)]}`
 const faces = import.meta.glob<string>('./deck/*.svg', { eager: true, query: '?url', import: 'default' })
+export const faceUrl = (id: ID) => faces[`./deck/${ranks[rank(id) - 1] + 'CDSH'[suit(id)]}.svg`]
 
 export function Symbols() {
   return (
@@ -39,6 +40,5 @@ export const Back = memo(function Back({ player }: { player: Player }) {
   )
 })
 export const Face = memo(function Face({ id }: { id: ID }) {
-  const filename = ranks[rank(id) - 1] + 'CDSH'[suit(id)]
-  return <img className="card face" src={faces['./deck/' + filename + '.svg']} alt="" draggable={false} />
+  return <img className="card face" src={faceUrl(id)} alt="" draggable={false} />
 })
