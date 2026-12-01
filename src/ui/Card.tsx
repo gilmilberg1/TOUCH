@@ -1,9 +1,12 @@
 /// <reference types="vite/client" />
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { rank, suit, type Card as ID, type Player } from '../engine'
 
 const suits = ['clubs', 'diamonds', 'spades', 'hearts']
+const suitMarks = ['♣', '♦', '♠', '♥']
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const loadedFaces = new Set<string>()
+const failedFaces = new Set<string>()
 export const nameOf = (id: ID) => `${ranks[rank(id) - 1]} of ${suits[suit(id)]}`
 const faces = import.meta.glob<string>('./deck/*.svg', { eager: true, query: '?url', import: 'default' })
 
@@ -39,6 +42,35 @@ export const Back = memo(function Back({ player }: { player: Player }) {
   )
 })
 export const Face = memo(function Face({ id }: { id: ID }) {
-  const filename = ranks[rank(id) - 1] + 'CDSH'[suit(id)]
-  return <img className="card face" src={faces['./deck/' + filename + '.svg']} alt="" draggable={false} />
+  const faceRank = ranks[rank(id) - 1]
+  const faceSuit = suit(id)
+  const src = faces['./deck/' + faceRank + 'CDSH'[faceSuit] + '.svg']
+  const [loaded, setLoaded] = useState(() => loadedFaces.has(src))
+  return (
+    <span className="face-art" data-face-loaded={loaded}>
+      {!loaded && (
+        <span className={'face-placeholder' + (faceSuit === 1 || faceSuit === 3 ? ' red' : '')} aria-hidden="true">
+          <span className="face-placeholder-corner"><strong>{faceRank}</strong><small>{suitMarks[faceSuit]}</small></span>
+          <span className="face-placeholder-center">{suitMarks[faceSuit]}</span>
+        </span>
+      )}
+      <img
+        className={'card face' + (loaded ? ' face-ready' : '')}
+        src={src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        onLoad={() => {
+          loadedFaces.add(src)
+          setLoaded(true)
+        }}
+        onError={() => {
+          if (!failedFaces.has(src)) {
+            failedFaces.add(src)
+            console.error('Unable to load card artwork:', src)
+          }
+        }}
+      />
+    </span>
+  )
 })

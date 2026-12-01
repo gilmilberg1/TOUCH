@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises'
 import { createGame, type GameState } from '../src/engine'
 import { fixture, personal, routeBoard } from '../tests/fixtures'
 
-async function open(page: Page, state?: GameState) {
+async function open(page: Page, state?: GameState, waitUntil: 'load' | 'domcontentloaded' = 'load') {
   // Replace only the test page's bootstrap. Production has no scenario selector.
   if (state)
     await page.route(/\/src\/main\.tsx(?:\?.*)?$/, (route) =>
@@ -18,7 +18,7 @@ async function open(page: Page, state?: GameState) {
   `,
       }),
     )
-  await page.goto('/')
+  await page.goto('/', { waitUntil })
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
 }
 const pile = (p: Page, k: string) => p.locator('button[data-slot="' + k + '"]').last()
@@ -150,8 +150,14 @@ test('table color changes without restarting and remains selected for a new roun
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
   await tableMenu(page, 'Settings')
   const colors = new Set<string>()
-  for (const color of ['navy', 'burgundy', 'slate', 'emerald']) {
-    await page.getByLabel('Table color').selectOption(color)
+  const colorNames = {
+    navy: 'Navy blue',
+    burgundy: 'Burgundy red',
+    slate: 'Slate',
+    emerald: 'Emerald',
+  } as const
+  for (const color of ['navy', 'burgundy', 'slate', 'emerald'] as const) {
+    await page.getByRole('group', { name: 'Table color' }).getByRole('button', { name: colorNames[color] }).click()
     await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
     colors.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
     await page.getByRole('button', { name: 'Back' }).click()
@@ -159,13 +165,57 @@ test('table color changes without restarting and remains selected for a new roun
     await tableMenu(page, 'Settings')
   }
   expect(colors.size).toBe(4)
-  await page.getByLabel('Table color').selectOption('navy')
+  await page.getByRole('group', { name: 'Table color' }).getByRole('button', { name: 'Navy blue' }).click()
   await page.getByRole('button', { name: 'Back' }).click()
   expect(await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))).toEqual(cards)
   await tableMenu(page, 'Restart')
   await page.getByRole('button', { name: 'Restart round' }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   await expect(page.locator('.room')).toHaveClass(/table-navy/)
+})
+
+test('card rank and suit stay visible until the face artwork loads', async ({ page }) => {
+  let releaseImage = () => {}
+  const imageGate = new Promise<void>((resolve) => {
+    releaseImage = resolve
+  })
+  await page.route('**/src/ui/deck/AC.svg', async (route) => {
+    await imageGate
+    await route.continue()
+  })
+  await open(page, fixture({ tableau: [[0], [], [], [], [], [], [], []] }), 'domcontentloaded')
+  const face = page.locator('[data-card="0"] .face-art')
+  await expect(face).toHaveAttribute('data-face-loaded', 'false')
+  await expect(face.locator('.face-placeholder-corner')).toHaveText('A♣')
+  releaseImage()
+  await expect(face).toHaveAttribute('data-face-loaded', 'true')
+})
+
+test('card rank and suit remain visible when face artwork fails to load', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await page.route('**/src/ui/deck/AC.svg', (route) => route.abort())
+  await open(page, fixture({ tableau: [[0], [], [], [], [], [], [], []] }))
+  const face = page.locator('[data-card="0"] .face-art')
+  await expect(face.locator('.face-placeholder-corner')).toHaveText('A♣')
+  await expect.poll(() => errors.some((error) => error.includes('Unable to load card artwork'))).toBe(true)
+  await expect(face).toHaveAttribute('data-face-loaded', 'false')
+})
+
+test('lobby fits portrait, landscape and desktop viewports', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [360, 800], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Choose your game' })).toBeVisible()
+    const dimensions = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    }))
+    expect(dimensions.width).toBe(width)
+    expect(dimensions.height).toBeLessThanOrEqual(height)
+  }
 })
 
 test('startup selects a mode and difficulty, then changes the layout preference', async ({ page }) => {

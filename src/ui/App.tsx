@@ -37,6 +37,13 @@ function describeSlot(slot: Slot) {
   return 'index' in slot ? `${slot.kind} ${slot.index + 1}` : `${seats[slot.player]} ${slot.kind}`
 }
 const MAX_SEARCH_BUDGET = 100_000
+const tableColors = [
+  ['emerald', 'Emerald'],
+  ['navy', 'Navy blue'],
+  ['burgundy', 'Burgundy red'],
+  ['slate', 'Slate'],
+] as const
+type TableColor = (typeof tableColors)[number][0]
 export function App({ initial }: { initial?: GameState }) {
   const worker = useRef<Worker | null>(null),
     pending = useRef(false)
@@ -51,7 +58,7 @@ export function App({ initial }: { initial?: GameState }) {
   const [difficulty, setDifficulty] = useState<AiDifficulty>('normal')
   const [speed, setSpeed] = useState(500)
   const [orientation, setOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto')
-  const [tableColor, setTableColor] = useState<'emerald' | 'navy' | 'burgundy' | 'slate'>('emerald')
+  const [tableColor, setTableColor] = useState<TableColor>('emerald')
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty, speed }
@@ -425,9 +432,19 @@ export function App({ initial }: { initial?: GameState }) {
         </>
       )}
       <dialog ref={dialog} onCancel={() => setModal(undefined)} aria-labelledby="dialog-title">
-        <h2 id="dialog-title">
-          {modal === 'rules' ? 'Table rules' : modal === 'restart' ? 'Restart this round?' : modal === 'settings' ? 'Table settings' : 'Table menu'}
-        </h2>
+        <div className="dialog-heading">
+          <div>
+            <p className="dialog-kicker">
+              {modal === 'settings' ? 'Customize your table' : modal === 'rules' ? 'How to play' : 'Round options'}
+            </p>
+            <h2 id="dialog-title">
+              {modal === 'rules' ? 'Table rules' : modal === 'restart' ? 'Restart this round?' : modal === 'settings' ? 'Table settings' : 'Table menu'}
+            </h2>
+          </div>
+          <button className="dialog-close" type="button" aria-label="Close dialog" onClick={() => setModal(undefined)}>
+            ×
+          </button>
+        </div>
         {modal === 'rules' ? (
           rules.map(([title, body]) => (
             <section key={title}>
@@ -439,14 +456,25 @@ export function App({ initial }: { initial?: GameState }) {
           <p>A new deal will replace this round.</p>
         ) : modal === 'settings' ? (
           <div className="settings">
-            <label>Table color
-              <select value={tableColor} onChange={(e) => setTableColor(e.target.value as typeof tableColor)}>
-                <option value="emerald">Emerald</option>
-                <option value="navy">Navy blue</option>
-                <option value="burgundy">Burgundy red</option>
-                <option value="slate">Slate</option>
-              </select>
-            </label>
+            <div className="settings-color-field">
+              <span>Table color</span>
+              <div className="color-options" role="group" aria-label="Table color">
+                {tableColors.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="color-choice"
+                    data-color={value}
+                    aria-label={label}
+                    aria-pressed={tableColor === value}
+                    onClick={() => setTableColor(value)}
+                  >
+                    <span className="color-swatch" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <label>Game mode
               <select value={mode} onChange={(e) => { setModal(undefined); setMode(e.target.value as Mode); newRound(n => n + 1) }}>
                 <option value="local">Local two-player</option>

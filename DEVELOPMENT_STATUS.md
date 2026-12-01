@@ -172,3 +172,19 @@ Removed the 3D renderer, settings, dependencies, and browser suite after usabili
 | GitHub Pages | Commit `b37accc` passed the Node 22 workflow and deployed; `/TOUCH/`, app bundle, and worker returned HTTP 200 |
 
 Physical-device layout checks, Safari, and Firefox remain unverified.
+
+## 2026-12-01 — Card loading and lobby/settings refresh
+
+Card faces show a rank-and-suit placeholder immediately, then fade in their illustrated SVG after it loads. If artwork fails, the placeholder stays visible and the failure is logged. Images are still requested on demand; nothing is preloaded. The 52 face assets total about 5,174 KiB, with the largest about 743 KiB, so slow connections can still take time to show the full illustration.
+
+The start screen and table settings now use a cleaner, responsive layout. Table colors are selected with labeled swatches; existing game modes, difficulty, delay, layout, and color behavior are preserved.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 164 passed across five files |
+| Browser interactions | 35 passed in Chrome, including delayed and failed card artwork, all four lobby viewports, table color changes, and existing gameplay interactions |
+| Strict TypeScript and production build | Passed with Node 26.13.1 |
+| Rendered UI | Inspected at 1440×900, 360×800, 390×844, and 844×390; the settings dialog fits portrait screens and remains scrollable in compact landscape |
+| Runtime limitations | Physical devices, Safari, and Firefox remain unverified. The root dependency restore was blocked because the active local preview held `esbuild.exe`; validation ran in an isolated copy and left the preview running. |
