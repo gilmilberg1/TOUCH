@@ -148,7 +148,7 @@ Focused AI tests cover useful and unhelpful Expert loads, protection against ope
 
 ## 2026-12-01 — Auto-select drawn card
 
-When a player draws or turns over a card, the drawn card is now selected automatically as the active source. The player can immediately choose a destination or discard it without first selecting the card. The in-game move instructions now explain this behavior.
+When a player draws or turns over a card, the 2D table selects it automatically so it can be placed or discarded immediately. The in-game move instructions describe this behavior.
 
 ### Verification
 
@@ -156,31 +156,4 @@ When a player draws or turns over a card, the drawn card is now selected automat
 | --- | --- |
 | Focused browser tests | 2 passed, covering automatic selection and direct keyboard play/discard after drawing |
 | Strict TypeScript and production build | Passed on Node 26.13.1 |
-| Browser runtime | The bundled Playwright Chromium executable was unavailable; both targeted tests passed using installed Chrome via `TOUCH_CHROMIUM` |
-
-## 2026-12-01 — Optional 3D table renderer (under review)
-
-Added a selectable Three.js table renderer with player, cinematic and top camera presets, adjustable graphics quality and animation speed, 3D card movement, touch/mouse raycast placement, proof interaction, and fallback to the 2D board when WebGL is unavailable. The 3D module is lazy-loaded so the normal 2D game does not load it at startup. The drawn card is auto-selected in both renderers.
-
-### Preliminary verification and known issues
-
-| Check | Observed result |
-| --- | --- |
-| Clean dependency install and Vitest | Install passed; 164 tests passed |
-| Strict TypeScript and production build | Passed; the 3D renderer is emitted as a separate lazy-loaded chunk |
-| Browser interactions | 39 of 42 passed in the first full run. A targeted follow-up after adding camera-settling waits passed the renderer-switch test; the drag-to-tableau test still did not send the requested destination, and the proof test did not complete its second move |
-
-Those interaction failures were unresolved at the time of this preliminary run. Follow-up verification is recorded below.
-
-## 2026-12-01 — 3D browser test synchronization
-
-The Pages workflow for `4f59cfa` failed one of 42 browser tests: the drag test attempted another interaction before the previous card animation had settled. Local Chrome also exposed timing sensitivity in the proof interaction. The tests now wait for card animations before continuing and target the center of the newly exposed card. No gameplay or renderer code changed.
-
-| Check | Observed result |
-| --- | --- |
-| Vitest | 164 passed across five files |
-| Browser interactions | 42 passed in Chrome, including 3D drag, proof, renderer switching, and mobile layouts |
-| Strict TypeScript and production build | Passed on Node 26.13.1 |
-| Pages smoke check | `node scripts/check-pages.mjs` verified the app, styles, and worker under `/TOUCH/` |
-
-Commit `e686a8f` passed the GitHub Pages workflow and deployed. The live app, main bundle, worker, and lazy 3D chunk returned HTTP 200. Node 22/24, physical phones, Safari, and Firefox remain unverified.
+| Browser runtime | Targeted tests passed using installed Chrome via `TOUCH_CHROMIUM` |

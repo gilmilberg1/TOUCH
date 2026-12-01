@@ -1,14 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Board, seats } from './Board'
 import { Back, Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
-import { RendererErrorBoundary } from './RendererErrorBoundary'
-import type { CameraPreset, GraphicsQuality, TableColor } from './threeLayout'
 import './table.css'
-
-const ThreeTable = lazy(() => import('./ThreeTable').then(({ ThreeTable }) => ({ default: ThreeTable })))
 
 const rules = [
   [
@@ -41,7 +37,6 @@ function describeSlot(slot: Slot) {
   return 'index' in slot ? `${slot.kind} ${slot.index + 1}` : `${seats[slot.player]} ${slot.kind}`
 }
 const MAX_SEARCH_BUDGET = 100_000
-
 export function App({ initial }: { initial?: GameState }) {
   const worker = useRef<Worker | null>(null),
     pending = useRef(false)
@@ -56,14 +51,7 @@ export function App({ initial }: { initial?: GameState }) {
   const [difficulty, setDifficulty] = useState<AiDifficulty>('normal')
   const [speed, setSpeed] = useState(500)
   const [orientation, setOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto')
-  const [tableColor, setTableColor] = useState<TableColor>('emerald')
-  const [renderer, setRenderer] = useState<'2d' | '3d'>('2d')
-  const [camera, setCamera] = useState<CameraPreset>('player')
-  const [quality, setQuality] = useState<GraphicsQuality>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 700 ? 'low' : 'medium',
-  )
-  const [animationSpeed, setAnimationSpeed] = useState(1)
-  const [rendererNotice, setRendererNotice] = useState('')
+  const [tableColor, setTableColor] = useState<'emerald' | 'navy' | 'burgundy' | 'slate'>('emerald')
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty, speed }
@@ -221,10 +209,6 @@ export function App({ initial }: { initial?: GameState }) {
     setModal(undefined)
     newRound((n) => n + 1)
   }
-  const rendererFailure = useCallback((error: Error) => {
-    setRenderer('2d')
-    setRendererNotice(`3D rendering failed; switched to 2D. ${error.message}`)
-  }, [])
   const proofStep = (kind: 'advance' | 'replay') => {
     if (pending.current || !worker.current) return
     clearTimeout(timer.current)
@@ -328,32 +312,14 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              {renderer === '3d' ? (
-                <RendererErrorBoundary onError={rendererFailure}>
-                  <Suspense fallback={<div className="three-stage three-loading" role="status">Loading 3D table…</div>}>
-                    <ThreeTable
-                      key={round}
-                      view={view}
-                      send={send}
-                      busy={busy || (!!computerTurn && !proof) || !!computerProof}
-                      camera={camera}
-                      quality={quality}
-                      tableColor={tableColor}
-                      animationSpeed={animationSpeed}
-                      onUnavailable={rendererFailure}
-                    />
-                  </Suspense>
-                </RendererErrorBoundary>
-              ) : (
-                <Board key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} computer={mode === 'computer'} />
-              )}
+              <Board key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} computer={mode === 'computer'} />
               <footer className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
                   <strong>
                     {proof ? 'TOUCH proof · ' + (mode === 'computer' && proof.challenger === 1 ? 'Computer' : seats[proof.challenger]) : (computerTurn ? 'Computer' : seats[view.position.active]) + ' to play'}
                   </strong>
                   <small>
-                    {rendererNotice || (busy || thinking
+                    {busy || thinking
                       ? 'Checking…'
                       : reply.message ||
                         (proof
@@ -371,7 +337,7 @@ export function App({ initial }: { initial?: GameState }) {
                               : 'Demonstrate your route, then submit.'
                           : view.phase === 'drawn'
                             ? 'Play or discard the drawn card.'
-                            : 'Select a card or draw from your stock.'))}
+                            : 'Select a card or draw from your stock.')}
                   </small>
                 </div>
                 <div className="controls">
@@ -473,19 +439,6 @@ export function App({ initial }: { initial?: GameState }) {
           <p>A new deal will replace this round.</p>
         ) : modal === 'settings' ? (
           <div className="settings">
-            <label>Rendering mode
-              <select
-                value={renderer}
-                onChange={(e) => {
-                  const next = e.target.value as '2d' | '3d'
-                  setRenderer(next)
-                  setRendererNotice('')
-                }}
-              >
-                <option value="2d">2D table</option>
-                <option value="3d">3D table</option>
-              </select>
-            </label>
             <label>Table color
               <select value={tableColor} onChange={(e) => setTableColor(e.target.value as typeof tableColor)}>
                 <option value="emerald">Emerald</option>
@@ -494,31 +447,6 @@ export function App({ initial }: { initial?: GameState }) {
                 <option value="slate">Slate</option>
               </select>
             </label>
-            <label>Camera view
-              <select value={camera} onChange={(e) => setCamera(e.target.value as CameraPreset)}>
-                <option value="player">Player</option>
-                <option value="cinematic">Cinematic</option>
-                <option value="top">Top</option>
-              </select>
-            </label>
-            <label>Graphics quality
-              <select value={quality} onChange={(e) => setQuality(e.target.value as GraphicsQuality)}>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
-            </label>
-            <label>3D animation speed · {animationSpeed.toFixed(1)}×
-              <input
-                type="range"
-                min="0.5"
-                max="1.5"
-                step="0.25"
-                value={animationSpeed}
-                onChange={(e) => setAnimationSpeed(Number(e.target.value))}
-              />
-            </label>
-            {rendererNotice && <p role="status">{rendererNotice}</p>}
             <label>Game mode
               <select value={mode} onChange={(e) => { setModal(undefined); setMode(e.target.value as Mode); newRound(n => n + 1) }}>
                 <option value="local">Local two-player</option>
