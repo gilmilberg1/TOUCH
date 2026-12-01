@@ -1,6 +1,6 @@
 # TOUCH
 
-TOUCH is a local two-player card game. North and South share eight tableau piles and eight foundations. Empty your personal piles to win. The rules reference is [RULES.md](RULES.md).
+TOUCH is a local card game with two-human and human-versus-computer play. North and South share eight tableau piles and eight foundations. Empty your personal piles to win. The rules reference is [RULES.md](RULES.md).
 
 ## Run the game
 
@@ -13,9 +13,13 @@ npm run dev
 
 Open the URL printed by Vite. To play on a phone on the same Wi-Fi as the development computer, run `npm run dev -- --host 0.0.0.0` and open the printed **Network** URL on the phone. In a cloud workspace, use its shared desktop or a configured HTTP preview instead.
 
+Choose a local two-player round or play against the computer, then select an AI difficulty. The game and AI run locally; the AI uses public board information only. If its bounded search is inconclusive, retry it with a larger search instead of treating uncertainty as proof that no foundation route exists.
+
 Drag a card, or select its rank and tap the destination. Selecting a covered tableau card picks up the chain starting there. A narrow table adds a scroll control when a pile outgrows its lane. Keyboard players can use Tab, Enter or Space, and Escape. The rulebook is available during play.
 
-The opponent can choose **Call TOUCH**, select the disputed move and demonstrate a route. **Reset proof** returns to its public baseline. **Submit proof** asks the engine to adjudicate. An inconclusive search keeps the demonstration and offers **Retry search** with a larger budget.
+Use **Settings → Table color** to choose emerald, navy blue, burgundy red or slate. The choice remains active for the current visit, including new rounds.
+
+A player can choose **Call TOUCH**, select the disputed move and demonstrate a route. **Reset proof** returns to its public baseline. **Submit proof** asks the engine to adjudicate. An inconclusive search keeps the demonstration and offers **Retry search** with a larger budget.
 
 ## Verify
 
@@ -26,9 +30,12 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 npm run bench
+npm run simulate -- --games 25 --seed 1 --move-cap 1200 --budget 10000 --north easy --south normal
 ```
 
 Browser tests start their own development server. To use an installed Chromium, set `TOUCH_CHROMIUM` to its executable. Playwright renders both initial and crowded boards at five viewport sizes. Four representative [screenshots](docs/screenshots/) are kept with the source.
+
+The simulation runs seeded AI-vs-AI rounds and reports wins, draws, incomplete games, search uncertainty, move caps, repeated public positions and decision latency. `--seed` sets the first seed; `--north` and `--south` accept `easy`, `normal`, `hard` or `expert`.
 
 To play the production build locally after building:
 
@@ -46,7 +53,7 @@ DEVELOPMENT_STATUS.md records verification and the provisional edge policies.
 
 ## GitHub Pages
 
-Every push to `touch/v2-milestone-1` triggers the Pages workflow. It installs the locked dependencies, runs the engine, integration and Chromium tests, type-checks the code, builds the game and uploads `dist`. The deployment job publishes the tested artifact to the `github-pages` environment. The seven-character revision under **Local two-player** identifies the build.
+Every push to `touch/v2-milestone-1` triggers the Pages workflow. It installs the locked dependencies, runs the engine, integration and Chromium tests, type-checks the code, builds the game and uploads `dist`. The deployment job publishes the tested artifact to the `github-pages` environment. The seven-character revision beside the current mode identifies the build.
 
 The production path is `/TOUCH/`, including the bundled game worker. Open that path when using Vite preview. The development server still serves the game at the root.
 

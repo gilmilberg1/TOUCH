@@ -2,7 +2,7 @@
 
 - [x] Milestone 1 v2 engine and automated tests
 - [x] Milestone 2 premium UI and local play
-- [ ] Milestone 3 AI and complete-game verification
+- [x] Milestone 3 AI and seeded simulation (with documented caps and uncertainty)
 
 ## 2026-11-30 — Milestone 1
 
@@ -57,7 +57,7 @@ Initial verification exposed duplicate React keys in the shared rows, missing No
 
 A benchmark run covered 32 seeded openings in 32.05 ms. The crowded 36-card foundation search reached its 10,000-position budget in 549.76 ms median (845.29 ms maximum over 11 samples). The crowded two-card transfer took 0.22 ms median. These are engine timings on the development machine. Worker searches release the browser's main thread for input and rendering. Drag previews move by CSS transform, and card animations honor reduced motion.
 
-Mobile checks used emulated viewports and touch input in Chromium. Physical devices, Safari and Firefox remain unverified. Rounds are held in memory. Provisional engine policies documented above still apply. Milestone 3 is pending.
+Mobile checks used emulated viewports and touch input in Chromium. Physical devices, Safari and Firefox remain unverified. Rounds are held in memory. Provisional engine policies documented above still apply. Milestone 3 results follow.
 
 [Initial board](docs/screenshots/desktop.png) · [Crowded board](docs/screenshots/crowded.png) · [Mobile](docs/screenshots/mobile.png) · [Proof](docs/screenshots/proof.png)
 
@@ -93,3 +93,40 @@ Opening and crowded captures use the same seeded opening and the same 104-card f
 ### Executed checks
 
 136 Vitest tests and 16 Chromium browser tests passed. Strict TypeScript, the Vite production build and the project-path smoke check passed. Geometry, image decoding, visible fan ends and both page dimensions were checked at 1440×900, 1920×1080, 360×800, 390×844 and 844×390. An intermediate run hit random deals after development-server reloads; the fixture interceptor now also matches Vite's timestamped entry URLs. Physical touch hardware, Safari and Firefox remain unverified.
+
+## Milestone 3 — computer opponent and seeded simulation
+
+The startup lobby now offers local two-player or computer play. Computer difficulty, move delay and layout preference are configurable. The game session remains in the table worker; AI decisions and TOUCH assessments use public positions only. Easy, Normal, Hard and Expert use distinct strategy weights, proof depths and default search budgets (10,000, 12,000, 15,000 and 20,000 expanded positions). An inconclusive AI turn or challenge pauses without applying a fallback or spending a TOUCH allowance and can be retried with a larger budget, capped at 100,000 per request.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 158 passed across five files |
+| Browser interactions | 22 passed in Chromium, including mode selection, all five board viewports, a complete computer turn, interrupting a computer turn, and retrying an inconclusive TOUCH search |
+| Strict TypeScript and production build | Passed with Node 26.13.1 |
+| Production path | `/TOUCH/` loaded the app and `table.worker-BvQFIWIf.js` (HTTP 200). A computer round completed a human draw/discard and computer turn with zero browser console errors |
+| Lobby layout | Visually inspected at 1036×502, 390×844 and 844×390. Board geometry tests cover opening and crowded states at 1440×900, 1920×1080, 360×800, 390×844 and 844×390 |
+
+The machine has Node 26.13.1 rather than the project's supported Node 22/24, so those versions remain unverified. Playwright's browser download failed certificate validation; the full browser suite passed using the installed Chrome selected by `TOUCH_CHROMIUM`.
+
+### AI simulation
+
+Ran four 25-game seeded batches with a 10,000-position search budget and a 1,200-action cap:
+
+| North vs South | North wins | South wins | Draws | Incomplete | Mean decision (ms) | Max decision (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Easy vs Normal (seeds 1–25) | 9 | 9 | 6 | 1 cap | 1.47 | 1,025.81 |
+| Normal vs Hard (seeds 26–50) | 10 | 6 | 8 | 1 cap | 1.21 | 487.86 |
+| Hard vs Expert (seeds 51–75) | 6 | 9 | 9 | 1 unknown | 2.97 | 2,388.77 |
+| Expert vs Easy (seeds 76–100) | 11 | 5 | 6 | 3 unknown | 1.43 | 1,299.38 |
+
+Overall, 94/100 games ended: 65 wins and 29 draws. Six remained incomplete: two reached the action cap and four stopped on an inconclusive search. There were zero invalid attempts, 1,846 repeated-public-position observations, and no TOUCH calls in these AI-vs-AI runs. Separate session and browser tests cover correct AI challenges and inconclusive challenge retries. The 29 draws use the engine's provisional repetition policy; they are not proof of true stalemate. Draw detection thresholds and other provisional edge policies remain subject to owner confirmation.
+
+The maximum measured decision latency was 2,388.77 ms at the 10,000-position budget. The worker keeps the browser UI responsive, but a synchronous search cannot be interrupted until it returns; a queued user action is then handled and the stale plan is discarded. Physical devices, Safari and Firefox remain unverified. No push or deployment was performed.
+
+## Table appearance and foundation layout
+
+The table settings now offer emerald, navy, burgundy and slate for the current visit, without restarting the round. The rail and lighting are more restrained, the two card backs use new geometric artwork, and the eight foundations form two horizontal rows of four. Existing illustrated card faces remain in use. Narrow screens use smaller cards and scrollable tableau fans to keep all piles accessible.
+
+Verification on Node 26.13.1: eight session tests passed, the strict TypeScript check and production build passed, and 14 targeted Chromium browser tests passed, including color changes, play inputs and proof interactions. Opening and crowded boards were inspected at 1440×900, 1920×1080, 360×800, 390×844 and 844×390; the four colors were also inspected at 390×844. Initial desktop and landscape height overflow was corrected before the final run. Node 22/24, physical devices, Safari and Firefox were not tested.

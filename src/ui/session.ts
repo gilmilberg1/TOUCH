@@ -4,11 +4,15 @@ import {
   demonstrate,
   finishProof,
   getPlayerView,
+  publicPosition,
   type Action,
   type GameState,
   type Move,
   type Player,
 } from '../engine'
+import { assessTouchViolation, chooseAction, type AiDifficulty } from '../ai'
+
+export type Mode = 'local' | 'computer'
 
 export type Command =
   | { kind: 'play'; action: Action }
@@ -16,7 +20,10 @@ export type Command =
   | { kind: 'prove'; move: Move }
   | { kind: 'finish' }
 export type Request =
-  { kind: 'start'; seed: number; initial?: GameState } | { kind: 'command'; command: Command; budget: number }
+  | { kind: 'start'; seed: number; initial?: GameState; mode?: Mode }
+  | { kind: 'command'; command: Command; budget: number; id?: number }
+  | { kind: 'plan'; difficulty: AiDifficulty; seed: number; budget?: number; id: number }
+  | { kind: 'advance'; budget: number; id: number }
 
 export function screen(state: GameState) {
   const actor = state.discardWindow?.actor ?? state.position.active
@@ -46,11 +53,25 @@ const rejections = {
 /** The worker keeps the full round and interruption snapshot. Only the public board leaves it. */
 export class Session {
   private interruption?: GameState
-  constructor(private state: GameState) {}
+  private planned?: { kind: 'action'; action: Action } | { kind: 'proof'; baseline: number; moves: readonly Move[]; step: number }
+  private notice = ''
+  constructor(private state: GameState, private mode: Mode = 'local') {}
   view(message = '', unknown = false): Reply {
     return { view: screen(this.state), message, unknown }
   }
   execute(command: Command, budget: number): Reply {
+    this.planned = undefined
+    const state = this.state
+    const actor = state.discardWindow?.actor ?? state.position.active
+    const player = state.proof?.challenger ?? (actor === 0 ? 1 : 0)
+    if (this.mode === 'computer' &&
+      ((command.kind === 'play' && state.position.active !== 0) ||
+       (command.kind !== 'play' && player !== 0))) {
+      return this.view('Wait for your turn.')
+    }
+    return this.transition(command, budget)
+  }
+  private transition(command: Command, budget: number): Reply {
     const state = this.state
     const actor = state.discardWindow?.actor ?? state.position.active
     const player = state.proof?.challenger ?? (actor === 0 ? 1 : 0)
@@ -81,4 +102,91 @@ export class Session {
     }
     return this.view()
   }
+
+  /** Plan from public snapshots; the candidate is not applied until a separate advance. */
+  plan(difficulty: AiDifficulty, seed: number, budget: number): boolean {
+    this.planned = undefined
+    this.notice = ''
+    const state = this.state
+    if (this.mode !== 'computer' || state.end || state.proof) return false
+    const actor = state.discardWindow?.actor ?? state.position.active
+    const start = state.discardWindow?.start ?? state.turnStart
+    if (actor === 0 && state.wrongCalls[1] < 3) {
+      const entries = state.history.map((entry, index) => ({ entry, index }))
+        .slice(start).filter(({ entry }) => entry.kind === 'action' && entry.actor === 0)
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const first = entries[i]
+        if (first.entry.kind !== 'action') continue
+        const suffix = entries.slice(i)
+        if (suffix.some(({ entry }) => entry.kind !== 'action' || !entry.moves.length) &&
+          !(suffix.length === 1 && first.entry.moves.length === 0)) continue
+        const moves = suffix.flatMap(({ entry }) => entry.moves)
+        const assessment = assessTouchViolation(publicPosition(first.entry.before), moves, difficulty, { seed, budget })
+        if (assessment.kind === 'unknown') {
+          this.notice = 'Computer TOUCH search was inconclusive. Retry with a larger search.'
+          return false
+        }
+        if (assessment.kind !== 'violation') continue
+        let trial = callTouch(state, 1, first.index)
+        if (trial.kind !== 'accepted') continue
+        let trialState = trial.state
+        for (const move of assessment.proof.route) {
+          trial = demonstrate(trialState, 1, move)
+          if (trial.kind !== 'accepted') break
+          trialState = trial.state
+        }
+        if (trial.kind !== 'accepted') continue
+        trial = finishProof(trialState, 1, { budget })
+        if (trial.kind === 'rejected' && trial.reason === 'search-unknown') {
+          this.notice = 'Computer TOUCH search was inconclusive. Retry with a larger search.'
+          return false
+        }
+        if (trial.kind !== 'accepted') continue
+        const last = trial.state.history.at(-1)
+        if (last?.kind !== 'touch' || last.outcome !== 'correct') continue
+        this.planned = { kind: 'proof', baseline: first.index, moves: assessment.proof.route, step: -1 }
+        return true
+      }
+    }
+    if (state.position.active !== 1) return false
+    const choice = chooseAction(publicPosition(state.position), difficulty, { seed, budget })
+    if (choice.status === 'unknown') {
+      this.notice = 'Computer route search was inconclusive. Retry with a larger search.'
+      return false
+    }
+    this.planned = { kind: 'action', action: choice.action }
+    return true
+  }
+
+  advance(budget: number): Reply {
+    const plan = this.planned
+    if (!plan) return this.view()
+    if (plan.kind === 'action') {
+      const result = this.transition({ kind: 'play', action: plan.action }, budget)
+      if (result.unknown) {
+        this.notice = 'Computer route search was inconclusive. Retry with a larger search.'
+        return this.view(this.notice, true)
+      }
+      this.planned = undefined
+      return result
+    }
+    if (plan.step < 0) {
+      plan.step = 0
+      return this.transition({ kind: 'call', baseline: plan.baseline }, budget)
+    }
+    if (plan.step < plan.moves.length) {
+      const move = plan.moves[plan.step++]
+      return this.transition({ kind: 'prove', move }, budget)
+    }
+    const result = this.transition({ kind: 'finish' }, budget)
+    if (result.unknown) {
+      this.notice = 'Computer TOUCH search was inconclusive. Retry with a larger search.'
+      return this.view(this.notice, true)
+    }
+    this.planned = undefined
+    return result
+  }
+
+  hasPlan() { return !!this.planned }
+  planMessage() { return this.notice }
 }

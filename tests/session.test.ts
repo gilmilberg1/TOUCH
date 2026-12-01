@@ -18,6 +18,89 @@ describe('local table session', () => {
     expect(finished.view.proof).toBeUndefined()
   })
 
+  describe('computer table session', () => {
+    it('gates human actions on the computer turn and cancels an unexecuted plan', () => {
+      const board = routeBoard()
+      const session = new Session(fixture({ ...board, active: 1 }), 'computer')
+      const before = session.view()
+      expect(session.execute({ kind: 'play', action: { kind: 'draw' } }, 100).view).toEqual(before.view)
+      expect(session.plan('expert', 1, 1000)).toBe(true)
+      session.advance(1000)
+      expect(session.plan('expert', 1, 1000)).toBe(true)
+      const proof = session.execute({ kind: 'call' }, 1000)
+      expect(proof.view.proof?.challenger).toBe(0)
+      expect(session.advance(1000).view).toEqual(proof.view)
+    })
+
+    it('only starts a computer challenge after verifying a correct public demonstration', () => {
+      const board = routeBoard()
+      const session = new Session(fixture(board), 'computer')
+      session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(2)) } }, 1000)
+      expect(session.plan('expert', 1, 1000)).toBe(true)
+      const called = session.advance(1000)
+      expect(called.view.proof?.challenger).toBe(1)
+      while (session.hasPlan()) session.advance(1000)
+      const result = session.view().view
+      expect(result.proof).toBeUndefined()
+      expect(result.wrongCalls).toEqual([0, 0])
+      expect(result.history.at(-1)).toMatchObject({ kind: 'touch', outcome: 'correct', actor: 1 })
+    })
+
+    it('does not challenge or spend an allowance on an inconclusive search', () => {
+      const session = new Session(fixture(routeBoard()), 'computer')
+      session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(2)) } }, 100)
+      expect(session.plan('expert', 1, 0)).toBe(false)
+      expect(session.view().view.proof).toBeUndefined()
+      expect(session.view().view.wrongCalls).toEqual([0, 0])
+    })
+
+    it('preserves a discard-window challenge when assessment is inconclusive, then retries it', () => {
+      const session = new Session(fixture({
+        phase: 'drawn',
+        players: [personal({ reserve: [11], stock: [42], drawn: 0 }), personal({ reserve: [50], stock: [44] })],
+      }), 'computer')
+      const interrupted = session.execute({ kind: 'play', action: { kind: 'discard' } }, 100).view
+      expect(interrupted.position.active).toBe(1)
+      expect(interrupted.challenger).toBe(1)
+      expect(session.plan('expert', 1, 0)).toBe(false)
+      expect(session.planMessage()).toContain('TOUCH search was inconclusive')
+      expect(session.advance(100).view).toEqual(interrupted)
+      expect(session.view().view.wrongCalls).toEqual([0, 0])
+      expect(session.plan('expert', 1, 100)).toBe(true)
+      expect(session.advance(100).view.proof?.challenger).toBe(1)
+      while (session.hasPlan()) session.advance(100)
+      expect(session.view().view.history.at(-1)).toMatchObject({ kind: 'touch', outcome: 'correct', actor: 1 })
+      expect(session.view().view.wrongCalls).toEqual([0, 0])
+    })
+
+    it('pauses an inconclusive computer decision without executing its fallback', () => {
+      const session = new Session(fixture({ ...routeBoard(), active: 1 }), 'computer')
+      const before = session.view().view
+      expect(session.plan('expert', 1, 0)).toBe(false)
+      expect(session.planMessage()).toContain('inconclusive')
+      expect(session.advance(100).view).toEqual(before)
+    })
+
+    it('retains a computer proof when submitting it needs a larger search', () => {
+      const session = new Session(fixture(routeBoard()), 'computer')
+      session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(2)) } }, 10_000)
+      expect(session.plan('expert', 1, 10_000)).toBe(true)
+      expect(session.advance(10_000).view.proof?.challenger).toBe(1)
+      while (!session.view().view.proof?.closed && session.hasPlan()) session.advance(10_000)
+      const before = session.view().view
+      const unresolved = session.advance(0)
+      expect(unresolved.unknown).toBe(true)
+      expect(unresolved.message).toContain('TOUCH search was inconclusive')
+      expect(unresolved.view).toEqual(before)
+      expect(session.hasPlan()).toBe(true)
+      const retried = session.advance(10_000)
+      expect(retried.unknown).toBe(false)
+      expect(retried.message).toContain('Correct TOUCH')
+      expect(retried.view.proof).toBeUndefined()
+      expect(session.hasPlan()).toBe(false)
+    })
+  })
+
   it('shows only the public reserve during proof and restores the exact interrupted view', () => {
     const session = new Session(
       fixture({ players: [personal({ stock: [43], reserve: [8, 0] }), personal({ stock: [90] })] }),

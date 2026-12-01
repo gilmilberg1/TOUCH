@@ -84,19 +84,31 @@ for (const [w, h] of [
       await p.locator('img.face').evaluateAll(async (nodes) => {
         await Promise.all(nodes.map((node) => (node as HTMLImageElement).decode()))
       })
-      const geometry = await p.locator('.table-row').evaluateAll((rows) =>
-        rows.map((row) =>
-          [...row.children].map((c) => {
-            const r = c.getBoundingClientRect()
-            return { x: r.x, end: r.right, y: r.y }
-          }),
-        ),
+      const bounds = (selector: string) => p.locator(selector).evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return { x: r.x, end: r.right, y: r.y, bottom: r.bottom }
+        }),
       )
-      for (const row of geometry)
-        for (let i = 1; i < row.length; i++) {
-          expect(row[i].x).toBeGreaterThan(row[i - 1].end)
-          expect(row[i].y).toBe(row[0].y)
+      const lanes = await bounds('.tableau-column .lane')
+      const left = lanes.slice(0, 4)
+      const right = lanes.slice(4)
+      const foundations = await bounds('.foundation-slot')
+      expect(left).toHaveLength(4)
+      expect(right).toHaveLength(4)
+      for (let i = 0; i < 8; i++) {
+        expect(foundations[i].x).toBeGreaterThan(left[0].end)
+        expect(foundations[i].end).toBeLessThan(right[0].x)
+        if (i % 4) {
+          expect(foundations[i].x).toBeGreaterThan(foundations[i - 1].end)
+          expect(foundations[i].y).toBe(foundations[i - 1].y)
         }
+      }
+      expect(foundations[4].y).toBeGreaterThan(foundations[0].bottom)
+      for (let i = 1; i < 4; i++) {
+        expect(left[i].y).toBeGreaterThan(left[i - 1].y)
+        expect(right[i].y).toBeGreaterThan(right[i - 1].y)
+      }
       for (const lane of await p.locator('.lane').all()) {
         const last = lane.locator('.piece').last()
         if (await last.count()) {
@@ -118,17 +130,185 @@ for (const [w, h] of [
         await scroll.press('End')
         await scroll.blur()
       }
-      for (let i = 1; i < 4; i++) expect(geometry[i][0].y).toBeGreaterThan(geometry[i - 1][0].y)
-      if (!dense && w === 1440) await snap(p, 'desktop')
-      else if (dense && w === 1440) await snap(p, 'crowded')
-      else if (!dense && w === 390) await snap(p, 'mobile')
-      else await p.screenshot({ path: info.outputPath((dense ? 'crowded' : 'deal') + '.png'), fullPage: true })
+      await p.screenshot({ path: info.outputPath((dense ? 'crowded' : 'deal') + '.png'), fullPage: true })
     }
     if (w === 844) await p.screenshot({ path: info.outputPath('viewport.png') })
     expect(errors).toEqual([])
     await context.close()
   })
 }
+
+test('table color changes without restarting and remains selected for a new round', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, createGame(3))
+  const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const colors = new Set<string>()
+  for (const color of ['navy', 'burgundy', 'slate', 'emerald']) {
+    await page.getByLabel('Table color').selectOption(color)
+    await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
+    colors.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
+    await page.getByRole('button', { name: 'Back' }).click()
+    await page.screenshot({ path: info.outputPath(color + '.png'), animations: 'disabled' })
+    await page.getByRole('button', { name: 'Settings' }).click()
+  }
+  expect(colors.size).toBe(4)
+  await page.getByLabel('Table color').selectOption('navy')
+  await page.getByRole('button', { name: 'Back' }).click()
+  expect(await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))).toEqual(cards)
+  await page.getByRole('button', { name: 'Restart' }).click()
+  await page.getByRole('button', { name: 'Restart round' }).click()
+  await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
+  await expect(page.locator('.room')).toHaveClass(/table-navy/)
+})
+
+test('startup selects a mode and difficulty, then changes the layout preference', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Choose your game' })).toBeVisible()
+  await expect(page.locator('.surface')).toHaveCount(0)
+  await page.getByRole('button', { name: /Play the computer/ }).click()
+  await page.getByLabel('Computer difficulty').selectOption('hard')
+  await page.getByLabel('Move delay').fill('2000')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await expect(page.locator('.surface')).toBeVisible()
+  await expect(page.getByText('Computer', { exact: true }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByLabel('Computer difficulty')).toHaveValue('hard')
+  await page.getByLabel('Layout').selectOption('portrait')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.locator('.room')).toHaveClass(/orientation-portrait/)
+  const portraitWidth = await page.locator('.foundation-slot').first().evaluate((el) => el.getBoundingClientRect().width)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByLabel('Layout').selectOption('landscape')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.locator('.room')).toHaveClass(/orientation-landscape/)
+  const landscapeWidth = await page.locator('.foundation-slot').first().evaluate((el) => el.getBoundingClientRect().width)
+  expect(landscapeWidth).toBeLessThan(portraitWidth)
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844])
+})
+
+test('startup deals a local two-player round', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /Local two-player/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
+  await expect(page.locator('.mode')).toContainText('Local two-player')
+})
+
+test('computer takes a full drawn-card turn through the worker', async ({ page }) => {
+  const state = fixture({
+    active: 1, phase: 'drawn',
+    players: [personal({ reserve: [11], stock: [42] }), personal({ reserve: [50], stock: [44], drawn: 9 })],
+    tableau: [[12], [25], [38], [51], [64], [77], [90], [103]],
+  })
+  await page.addInitScript((initial: GameState) => {
+    const NativeWorker = Worker
+    window.Worker = class extends NativeWorker {
+      override postMessage(request: TableRequest) {
+        super.postMessage(request.kind === 'start' && request.mode === 'computer' ? { ...request, initial } : request)
+      }
+    }
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Play the computer/ }).click()
+  await page.getByLabel('Move delay').fill('200')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await expect(page.getByRole('status')).toContainText('South to play', { timeout: 15000 })
+  await expect(pile(page, 'waste-1')).toHaveAttribute('data-card', '9')
+})
+
+test('computer retries proof submission when its search is inconclusive', async ({ page }) => {
+  const state = fixture(routeBoard())
+  await page.addInitScript((initial: GameState) => {
+    const NativeWorker = Worker
+    window.Worker = class extends NativeWorker {
+      advances = 0
+      limited = false
+      override postMessage(request: TableRequest) {
+        if (request.kind === 'start' && request.mode === 'computer') super.postMessage({ ...request, initial })
+        else if (request.kind === 'advance') {
+          this.advances++
+          if (this.advances === 4 && !this.limited) {
+            this.limited = true
+            super.postMessage({ ...request, budget: 0 })
+          } else super.postMessage(request)
+        } else super.postMessage(request)
+      }
+    }
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Play the computer/ }).click()
+  await page.getByLabel('Move delay').fill('200')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await transfer(page, 'reserve-0', 'tableau-2')
+  const retry = page.getByRole('button', { name: 'Retry TOUCH search' })
+  await expect(retry).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('status')).toContainText('Computer TOUCH search was inconclusive')
+  await expect(page.getByLabel('North has 3 calls left')).toBeVisible()
+  await retry.click()
+  await expect(page.getByRole('status')).toContainText('Correct TOUCH', { timeout: 15000 })
+})
+
+test('human interrupts the computer between atomic moves', async ({ page }) => {
+  const state = fixture({ active: 1, tableau: [[0], [], [], [], [], [], [], []] })
+  await page.addInitScript((initial: GameState) => {
+    const NativeWorker = Worker
+    window.Worker = class extends NativeWorker {
+      override postMessage(request: TableRequest) {
+        super.postMessage(request.kind === 'start' && request.mode === 'computer' ? { ...request, initial } : request)
+      }
+    }
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Play the computer/ }).click()
+  await page.getByLabel('Move delay').fill('2000')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await expect(pile(page, 'foundation-0')).toHaveAttribute('data-card', '0', { timeout: 15000 })
+  await page.getByRole('button', { name: 'Call TOUCH' }).click()
+  await expect(page.getByRole('status')).toContainText('TOUCH proof · South')
+  await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '0')
+  await page.waitForTimeout(2200)
+  await expect(page.getByRole('status')).toContainText('TOUCH proof · South')
+  await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '0')
+})
+
+test('computer retries an inconclusive TOUCH before acting on a discard', async ({ page }) => {
+  const state = fixture({
+    phase: 'drawn',
+    players: [personal({ reserve: [11], stock: [42], drawn: 0 }), personal({ reserve: [50], stock: [44] })],
+  })
+  await page.addInitScript((initial: GameState) => {
+    const NativeWorker = Worker
+    window.Worker = class extends NativeWorker {
+      discarded = false
+      limited = false
+      override postMessage(request: TableRequest) {
+        if (request.kind === 'start' && request.mode === 'computer') super.postMessage({ ...request, initial })
+        else if (request.kind === 'command' && request.command.kind === 'play' && request.command.action.kind === 'discard') {
+          this.discarded = true
+          super.postMessage(request)
+        } else if (request.kind === 'plan' && this.discarded && !this.limited) {
+          this.limited = true
+          super.postMessage({ ...request, budget: 0 })
+        } else super.postMessage(request)
+      }
+    }
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Play the computer/ }).click()
+  await page.getByLabel('Move delay').fill('2000')
+  await page.getByRole('button', { name: 'Deal cards' }).click()
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  const retry = page.getByRole('button', { name: 'Retry TOUCH search' })
+  await expect(retry).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('TOUCH search was inconclusive')
+  await expect(pile(page, 'waste-0')).toHaveAttribute('data-card', '0')
+  await expect(page.getByLabel('North has 3 calls left')).toBeVisible()
+  await retry.click()
+  await expect(page.getByRole('status')).toContainText('TOUCH proof · Computer', { timeout: 15000 })
+})
+
 test('draw gate, reserve play, stock, discard and turn transfer', async ({ page: p }) => {
   await open(p, fixture())
   await p.getByRole('button', { name: 'South stock, 1 cards' }).click()

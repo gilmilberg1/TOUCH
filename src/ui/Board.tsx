@@ -64,8 +64,8 @@ function TableauLane({
     </div>
   )
 }
-type Props = { view: Screen; send: (cmd: Command) => void; busy: boolean }
-export function Board({ view, send, busy }: Props) {
+type Props = { view: Screen; send: (cmd: Command) => void; busy: boolean; computer?: boolean }
+export function Board({ view, send, busy, computer = false }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
   const gesture = useRef<
@@ -261,7 +261,7 @@ export function Board({ view, send, busy }: Props) {
             {who ? '♢' : '♤'}
           </span>
           <div>
-            <strong>{seats[who]}</strong>
+            <strong>{computer && who === 1 ? 'Computer' : seats[who]}</strong>
             <small>{active ? (view.proof ? 'Disputed turn' : 'To play') : 'At table'}</small>
           </div>
         </div>
@@ -359,6 +359,7 @@ export function Board({ view, send, busy }: Props) {
     <div
       className="surface"
       ref={board}
+      aria-disabled={busy}
       onClick={choose}
       onPointerDown={down}
       onPointerMove={drag}
@@ -375,14 +376,9 @@ export function Board({ view, send, busy }: Props) {
           <span>Foundations</span>
           <span>Tableau</span>
         </div>
-        {[0, 1, 2, 3].map((i) => (
-          <div className="table-row" key={i}>
-            {lane(i)}
-            {base(i * 2)}
-            {base(i * 2 + 1)}
-            {lane(i + 4)}
-          </div>
-        ))}
+        <div className="tableau-column">{[0, 1, 2, 3].map(lane)}</div>
+        <div className="foundations">{Array.from({ length: 8 }, (_, i) => base(i))}</div>
+        <div className="tableau-column">{[4, 5, 6, 7].map(lane)}</div>
       </section>
       {player(0)}
       <div ref={ghost} className="ghost" aria-hidden="true">
