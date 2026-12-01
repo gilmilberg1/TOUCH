@@ -12,7 +12,7 @@ const hebrew: Record<string,string> = {
   "CARDS": "קלפים",
   "YOUR NEXT MATCH": "המשחק הבא שלך",
   "Set up your game": "הגדרות המשחק",
-  "Choose how challenging the computer should be.": "בחרו את רמת הקושי של היריב.",
+  "Choose how challenging the computer should be.": "בחרו את רמת הקושי של המחשב.",
   "Computer difficulty": "רמת המחשב",
   "Move delay": "השהיה בין מהלכים",
   "Deal cards": "חלק קלפים",
@@ -54,8 +54,8 @@ const hebrew: Record<string,string> = {
   "Starting tie unresolved": "השוויון בחלוקת הפתיחה לא הוכרע",
   "Local two-player": "שני שחקנים",
   "Computer": "מחשב",
-  "South": "דרום",
-  "North": "צפון",
+  "Me": "אני", "Your turn": "התור שלך", "You win": "ניצחת!", "Playing now": "בתור עכשיו",
+  "Partner": "שותף", "Partner’s turn": "התור של השותף", "Partner wins": "השותף ניצח", "Proving": "בהוכחה",
   "Disputed turn": "התור שבמחלוקת",
   "To play": "בתור",
   "At table": "בהמתנה",
@@ -89,7 +89,7 @@ const hebrew: Record<string,string> = {
   "Inspect the disputed position, then advance each proof move.": "בדקו את המצב שבמחלוקת והתקדמו בהוכחה מהלך אחר מהלך.",
   "Play your reserve before drawing.": "יש לשחק מהרזרבה לפני משיכה.",
   "That action is unavailable in this phase.": "הפעולה אינה זמינה בשלב הזה.",
-  "It is the other player’s turn.": "עכשיו תור היריב.",
+  "It is the other player’s turn.": "עכשיו התור של השותף.",
   "That move cannot be made.": "אי אפשר לבצע את המהלך הזה.",
   "The turn cannot pass from this position.": "אי אפשר להעביר תור במצב הזה.",
   "Play a move before calling TOUCH.": "יש לבצע מהלך לפני קריאת TOUCH.",
@@ -112,6 +112,6 @@ const hebrew: Record<string,string> = {
   "Foundations run from ace to king in one suit. Tableau cards descend in alternating colors. An empty tableau accepts any rank. You may load an adjacent rank of the same suit onto the opponent’s exposed waste or reserve.": "ערימות היסוד נבנות מאס עד מלך באותה סדרה. בערימות המשחק יורדים בדרגה ומחליפים צבע בכל קלף. ערימה ריקה מקבלת כל דרגה. לערימת הזריקה או לרזרבה של היריב אפשר להוסיף קלף מאותה סדרה בדרגה סמוכה.",
   "Take the shortest available route to a foundation. Before drawing, play your reserve if possible. Play or discard the drawn card. Discarding passes the turn. An empty stock recycles the waste in order.": "קודם יש לבחור במסלול הקצר ביותר לערימת יסוד. לפני משיכה יש לשחק מהרזרבה אם אפשר. אפשר לשחק בקלף שנמשך או לזרוק אותו ולהעביר תור. כשהקופה ריקה הופכים את ערימת הזריקה לפי הסדר.",
   "Drag a card or tap it and then its destination. A drawn card is selected automatically. Select a covered tableau card to move its chain. Use Tab and Enter with a keyboard, or Escape to cancel selection. Long fans scroll sideways.": "גררו קלף או הקישו עליו ואז על היעד. הקלף שנמשך נבחר אוטומטית. בחירת קלף מכוסה בוחרת את הרצף שממנו והלאה. במקלדת משתמשים בטאב ובאנטר, ובאסקייפ לביטול. אפשר לגלול ערימות ארוכות לצדדים.",
-  "Challenge a missed foundation route. Choose the disputed move and demonstrate the shortest route one card at a time. A correct call transfers the turn. Each player can make three incorrect calls.": "אם היריב פספס מסלול לערימת יסוד, אפשר לקרוא TOUCH. בחרו את המהלך שבמחלוקת והדגימו את המסלול הקצר ביותר, קלף אחד בכל פעם. קריאה נכונה מעבירה את התור. לכל שחקן מותרות שלוש קריאות שגויות."
+  "Challenge a missed foundation route. Choose the disputed move and demonstrate the shortest route one card at a time. A correct call transfers the turn. Each player can make three incorrect calls.": "אם השותף פספס מסלול לערימת יסוד, אפשר לקרוא TOUCH. בחרו את המהלך שבמחלוקת והדגימו את המסלול הקצר ביותר, קלף אחד בכל פעם. קריאה נכונה מעבירה את התור. לכל שחקן מותרות שלוש קריאות שגויות."
 }
 export const translate = (language:Language, text:string) => language === 'he' ? hebrew[text] ?? text : text

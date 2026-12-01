@@ -341,7 +341,7 @@ export function App({ initial }: { initial?: GameState }) {
               <div className="big-spade">♠</div>
               <h1>
                 {view.end.kind === 'win'
-                  ? (mode === 'computer' && view.end.player === 1 ? t('Computer') : t(seats[view.end.player])) + (language==='he'?' ניצח':' wins')
+                  ? t(view.end.player === 0 ? 'You win' : 'Partner wins')
                   : view.end.kind === 'draw'
                     ? t('Round drawn')
                     : t('Starting tie unresolved')}
@@ -357,11 +357,11 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              <Board language={language} key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} computer={mode === 'computer'} />
+              <Board language={language} key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
                   <strong>
-                    {proof ? (language==='he'?'הוכחת TOUCH · ':'TOUCH proof · ') + (mode === 'computer' && proof.challenger === 1 ? t('Computer') : t(seats[proof.challenger])) : (computerTurn ? t('Computer') : t(seats[view.position.active])) + (language==='he'?' בתור':' to play')}
+                    {proof ? (language==='he'?'הוכחת TOUCH · ':'TOUCH proof · ') + t(seats[proof.challenger]) : t(view.position.active === 0 ? 'Your turn' : 'Partner’s turn')}
                   </strong>
                   <small>
                     {busy || thinking

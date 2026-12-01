@@ -60,3 +60,9 @@ The production path is `/TOUCH/`, including the bundled game worker. Open that p
 In repository **Settings → Pages**, the publishing source is **GitHub Actions**. Enabling Pages on a private repository requires an eligible account plan and repository permissions. If the environment has deployment branch restrictions, it must allow `touch/v2-milestone-1`. The successful deployment job reports the site URL.
 
 The workflow declares `workflow_dispatch` for manual runs targeting the development branch. GitHub exposes that trigger only once the workflow file exists on the default branch. While the file exists only on the development branch, use **Actions → an existing push run → Re-run all jobs** to redeploy that revision.
+
+### Android APK
+
+Download the [signed Android build](https://gilmilberg1.github.io/TOUCH/downloads/TOUCH.apk) on an Android 8 or newer device with an up-to-date Android System WebView. Open the download to install. The APK bundles the game, card artwork and game worker and requests no network permission.
+
+To package the current checkout, run `npm ci`, `npm run build`, then `android/build.sh /tmp/TOUCH-unsigned.apk` with JDK and Android SDK platform/build-tools 35 installed and `ANDROID_HOME` set. Sign the aligned APK with Android's `apksigner` and the existing private signing key before distributing an update. Increment the manifest version code for each update. The APK download is a snapshot, updated separately from the website.

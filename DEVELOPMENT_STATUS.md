@@ -208,3 +208,7 @@ The normal start screen now offers only a computer match; the local-play choice 
 The new computer lobby supports English and Hebrew, with a persistent language preference that can also be changed in table settings during play. The production smoke test now locates the current lobby heading before dealing. During a delayed card-art request, the large center mark now shows the actual rank instead of a lone suit pip. The image and readiness state are keyed to the asset to avoid reusing another face during a transition.
 
 Local verification passed 164 unit/integration tests, strict TypeScript and the production build and smoke check. Browser tests exercised the delayed nine of clubs and switching languages mid-game. The first language test exposed an ambiguous accessible name on the selector. Both targeted tests passed after adding the explicit localized label.
+
+## Player names, active turn and Android package
+
+The two seats are Me and Partner (אני and שותף). The active seat has a high-contrast outline and a persistent turn banner. During a TOUCH proof the outline follows the challenger. The Android launcher bundles the same Vite production assets and dedicated worker under a local HTTPS origin. Its manifest requests no permissions. Engine and integration suite: 164 passed. The Android package was compiled against platform 35.

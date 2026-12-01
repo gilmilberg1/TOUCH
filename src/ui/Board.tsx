@@ -5,7 +5,7 @@ import { Back, Face, nameOf } from './Card'
 import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
 
-export const seats = ['South', 'North']
+export const seats = ['Me', 'Partner']
 type Pick = { slot: Slot; count: number; id: number }
 const label = (slot: Slot, language: Language) =>
   'index' in slot ? `${translate(language, slot.kind)} ${slot.index + 1}` : `${translate(language,seats[slot.player])} ${translate(language, slot.kind)}`
@@ -66,8 +66,8 @@ function TableauLane({ language,
     </div>
   )
 }
-type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; computer?: boolean }
-export function Board({ language, view, send, busy, computer = false }: Props) {
+type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean }
+export function Board({ language, view, send, busy }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -261,7 +261,7 @@ export function Board({ language, view, send, busy, computer = false }: Props) {
   }
   function player(who: Player) {
     const p = position.players[who]
-    const active = who === position.active
+    const active = who === (view.proof?.challenger ?? position.active)
     return (
       <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={t(seats[who])}>
         <div className="seat-name">
@@ -269,8 +269,8 @@ export function Board({ language, view, send, busy, computer = false }: Props) {
             {who ? '♢' : '♤'}
           </span>
           <div>
-            <strong>{t(computer && who === 1 ? 'Computer' : seats[who])}</strong>
-            <small>{t(active ? (view.proof ? 'Disputed turn' : 'To play') : 'At table')}</small>
+            <strong>{t(seats[who])}</strong>
+            <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}</small>
           </div>
         </div>
         <div className="personal">
@@ -319,7 +319,7 @@ export function Board({ language, view, send, busy, computer = false }: Props) {
             )
           })}
         </div>
-        <div className="allowance" aria-label={language==='he' ? `ל${t(seats[who])} נותרו ${3-view.wrongCalls[who]} קריאות` : seats[who] + ' has ' + (3 - view.wrongCalls[who]) + ' calls left'}>
+        <div className="allowance" aria-label={language==='he' ? `${t(seats[who])} · נותרו ${3-view.wrongCalls[who]} קריאות` : seats[who] + ' · ' + (3 - view.wrongCalls[who]) + ' calls left'}>
           <span>{t("TOUCH calls")}</span>
           <span className="dots">
             {[0, 1, 2].map((i) => (
