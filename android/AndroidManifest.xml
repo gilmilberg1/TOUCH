@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.gilmilberg1.touch" android:versionCode="1" android:versionName="2.0.1">
+    package="io.github.gilmilberg1.touch" android:versionCode="2" android:versionName="2.0.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <application android:label="TOUCH" android:icon="@drawable/touch_icon"
         android:allowBackup="false" android:usesCleartextTraffic="false"
