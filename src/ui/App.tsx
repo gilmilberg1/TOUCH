@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Board, seats } from './Board'
-import { Back, Symbols } from './Card'
+import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import './table.css'
 
@@ -54,7 +54,8 @@ export function App({ initial }: { initial?: GameState }) {
   const actionBudget = useRef(10_000)
   const settings = useRef({ difficulty: 'normal' as AiDifficulty, speed: 500 })
   const [playing, setPlaying] = useState(!!initial)
-  const [mode, setMode] = useState<Mode>('local')
+  // Seeded initial states are the browser-test fixtures for two-seat interactions.
+  const mode: Mode = initial ? 'local' : 'computer'
   const [difficulty, setDifficulty] = useState<AiDifficulty>('normal')
   const [speed, setSpeed] = useState(500)
   const [orientation, setOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto')
@@ -233,42 +234,67 @@ export function App({ initial }: { initial?: GameState }) {
         <Symbols />
         <section className="lobby-shell" aria-labelledby="lobby-title">
           <div className="lobby-intro">
-            <div className="lobby-brand"><span aria-hidden="true">♠</span> TOUCH</div>
-            <div className="lobby-cards" aria-hidden="true">
-              <Back player={1} /><Back player={0} />
+            <div className="lobby-topline">
+              <div className="lobby-brand"><span aria-hidden="true">♠</span> TOUCH</div>
+              <span className="lobby-tag">SOLO PLAY</span>
             </div>
-            <p className="lobby-eyebrow">A game of opportunity</p>
-            <h1 id="lobby-title">A place at the table.</h1>
-            <p>Two decks. Shared foundations. Every move is a chance to call TOUCH.</p>
+            <div className="lobby-stage">
+              <div className="lobby-headline">
+                <p className="lobby-eyebrow">STRATEGY · TWO DECKS</p>
+                <h1 id="lobby-title" aria-label="Outplay the computer.">Outplay<br />the computer.</h1>
+                <p>Plan your moves. Call TOUCH when the computer misses a route.</p>
+              </div>
+              <div className="lobby-visual" aria-hidden="true">
+                <div className="lobby-halo" />
+                <div className="lobby-card lobby-card-back">
+                  <span className="lobby-card-emblem">♠</span>
+                  <span className="lobby-card-back-label">TOUCH</span>
+                </div>
+                <div className="lobby-card lobby-card-front">
+                  <span className="lobby-card-corner"><strong>A</strong><small>♣</small></span>
+                  <span className="lobby-card-center">♣</span>
+                  <span className="lobby-card-caption">YOUR MOVE</span>
+                </div>
+                <span className="lobby-orbit-mark">01</span>
+              </div>
+            </div>
+            <div className="lobby-footer">
+              <span>ONE TABLE · EVERY MOVE MATTERS</span>
+              <span className="lobby-card-count">104 <small>CARDS</small></span>
+            </div>
           </div>
           <div className="lobby-setup">
-            <p className="lobby-eyebrow">New round</p>
-            <h2>Choose your game</h2>
-            <div className="mode-options" role="group" aria-label="Game mode">
-              <button type="button" className={'mode-choice' + (mode === 'local' ? ' chosen' : '')}
-                aria-pressed={mode === 'local'} onClick={() => setMode('local')}>
-                <span aria-hidden="true">♧</span><strong>Local two-player</strong><small>Share this device</small>
-              </button>
-              <button type="button" className={'mode-choice' + (mode === 'computer' ? ' chosen' : '')}
-                aria-pressed={mode === 'computer'} onClick={() => setMode('computer')}>
-                <span aria-hidden="true">♢</span><strong>Play the computer</strong><small>Take the South seat</small>
-              </button>
+            <div className="lobby-setup-heading">
+              <p className="lobby-eyebrow">YOUR NEXT MATCH</p>
+              <h2>Set up your game</h2>
+              <p>Choose how challenging the computer should be.</p>
             </div>
-            {mode === 'computer' && (
-              <div className="lobby-options">
-                <label>Computer difficulty
-                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as AiDifficulty)}>
-                    <option value="easy">Easy</option><option value="normal">Normal</option>
-                    <option value="hard">Hard</option><option value="expert">Expert</option>
-                  </select>
-                </label>
-                <label>Move delay · {speed} ms
-                  <input type="range" min="200" max="2000" step="100" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
-                </label>
+            <div className="lobby-options">
+              <div className="difficulty-field">
+                <div className="lobby-label-row">
+                  <span>Computer difficulty</span>
+                  <strong>{difficulty}</strong>
+                </div>
+                <div className="difficulty-options" role="group" aria-label="Computer difficulty">
+                  {(['easy', 'normal', 'hard', 'expert'] as const).map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      aria-pressed={difficulty === level}
+                      onClick={() => setDifficulty(level)}
+                    >
+                      {level[0].toUpperCase() + level.slice(1)}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
+              <label className="lobby-speed">
+                <span>Move delay</span><strong>{speed} ms</strong>
+                <input type="range" min="200" max="2000" step="100" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
+              </label>
+            </div>
             <button className="gold deal" onClick={() => setPlaying(true)}>Deal cards <span aria-hidden="true">→</span></button>
-            <p className="lobby-note">Local play · No account required</p>
+            <p className="lobby-note">A solo match, played right here in your browser.</p>
           </div>
         </section>
       </main>
@@ -475,12 +501,6 @@ export function App({ initial }: { initial?: GameState }) {
                 ))}
               </div>
             </div>
-            <label>Game mode
-              <select value={mode} onChange={(e) => { setModal(undefined); setMode(e.target.value as Mode); newRound(n => n + 1) }}>
-                <option value="local">Local two-player</option>
-                <option value="computer">Human vs computer</option>
-              </select>
-            </label>
             <label>Computer difficulty
               <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as AiDifficulty)}>
                 <option value="easy">Easy</option><option value="normal">Normal</option>

@@ -208,7 +208,8 @@ test('lobby fits portrait, landscape and desktop viewports', async ({ page }) =>
   for (const [width, height] of [[1440, 900], [360, 800], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'Choose your game' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Deal cards' })).toBeVisible()
     const dimensions = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
       height: document.documentElement.scrollHeight,
@@ -218,18 +219,23 @@ test('lobby fits portrait, landscape and desktop viewports', async ({ page }) =>
   }
 })
 
-test('startup selects a mode and difficulty, then changes the layout preference', async ({ page }) => {
+test('computer-only startup selects difficulty and changes the layout preference', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Choose your game' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up your game' })).toBeVisible()
   await expect(page.locator('.surface')).toHaveCount(0)
-  await page.getByRole('button', { name: /Play the computer/ }).click()
-  await page.getByLabel('Computer difficulty').selectOption('hard')
+  await expect(page.getByRole('button', { name: /Local two-player/ })).toHaveCount(0)
+  await expect(page.getByLabel('Game mode')).toHaveCount(0)
+  const difficultyOptions = page.getByRole('group', { name: 'Computer difficulty' })
+  await difficultyOptions.getByRole('button', { name: 'Hard' }).click()
+  await expect(difficultyOptions.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('Move delay').fill('2000')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await expect(page.locator('.surface')).toBeVisible()
   await expect(page.getByText('Computer', { exact: true }).first()).toBeVisible()
+  await expect(page.locator('.mode')).toContainText('Computer · hard')
   await tableMenu(page, 'Settings')
+  await expect(page.getByLabel('Game mode')).toHaveCount(0)
   await expect(page.getByLabel('Computer difficulty')).toHaveValue('hard')
   await page.getByLabel('Layout').selectOption('portrait')
   await page.getByRole('button', { name: 'Back' }).click()
@@ -244,12 +250,11 @@ test('startup selects a mode and difficulty, then changes the layout preference'
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844])
 })
 
-test('startup deals a local two-player round', async ({ page }) => {
+test('startup deals a computer-only round by default', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: /Local two-player/ })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
-  await expect(page.locator('.mode')).toContainText('Local two-player')
+  await expect(page.locator('.mode')).toContainText('Computer · normal')
 })
 
 test('computer takes a full drawn-card turn through the worker', async ({ page }) => {
@@ -267,7 +272,6 @@ test('computer takes a full drawn-card turn through the worker', async ({ page }
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: /Play the computer/ }).click()
   await page.getByLabel('Move delay').fill('200')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await expect(page.getByRole('status')).toContainText('South to play', { timeout: 15000 })
@@ -294,7 +298,6 @@ test('computer retries proof submission when its search is inconclusive', async 
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: /Play the computer/ }).click()
   await page.getByLabel('Move delay').fill('200')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await transfer(page, 'reserve-0', 'tableau-2')
@@ -321,7 +324,6 @@ test('computer proof waits for review, replays, and resumes the round', async ({
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: /Play the computer/ }).click()
   await page.getByLabel('Move delay').fill('200')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await transfer(page, 'reserve-0', 'tableau-2')
@@ -361,7 +363,6 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1280, 720], [360, 800]
       }
     }, fixture(routeBoard()))
     await page.goto('/')
-    await page.getByRole('button', { name: /Play the computer/ }).click()
     await page.getByLabel('Move delay').fill('200')
     await page.getByRole('button', { name: 'Deal cards' }).click()
     await transfer(page, 'reserve-0', 'tableau-2')
@@ -388,7 +389,6 @@ test('human interrupts the computer between atomic moves', async ({ page }) => {
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: /Play the computer/ }).click()
   await page.getByLabel('Move delay').fill('2000')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await expect(pile(page, 'foundation-0')).toHaveAttribute('data-card', '0', { timeout: 15000 })
@@ -423,7 +423,6 @@ test('computer retries an inconclusive TOUCH before acting on a discard', async 
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: /Play the computer/ }).click()
   await page.getByLabel('Move delay').fill('2000')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await page.getByRole('button', { name: 'Discard', exact: true }).click()

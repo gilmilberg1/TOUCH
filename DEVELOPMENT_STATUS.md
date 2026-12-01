@@ -188,3 +188,17 @@ The start screen and table settings now use a cleaner, responsive layout. Table 
 | Strict TypeScript and production build | Passed with Node 26.13.1 |
 | Rendered UI | Inspected at 1440×900, 360×800, 390×844, and 844×390; the settings dialog fits portrait screens and remains scrollable in compact landscape |
 | Runtime limitations | Physical devices, Safari, and Firefox remain unverified. The root dependency restore was blocked because the active local preview held `esbuild.exe`; validation ran in an isolated copy and left the preview running. |
+
+## 2026-12-01 — Computer-only lobby redesign
+
+The normal start screen now offers only a computer match; the local-play choice and game-mode selector were removed. The lobby was redesigned with a two-panel strategy-game layout, custom card illustration, difficulty buttons, and a move-delay control. Seeded local sessions remain available only to the browser-test fixture so existing interaction tests can exercise both seats without an automated turn.
+
+### Verification
+
+| Check | Observed result |
+| --- | --- |
+| Vitest | 164 passed across five files |
+| Browser interactions | 35 passed in Chrome, including computer-only startup, difficulty selection, all four lobby viewports, and existing gameplay interactions |
+| Strict TypeScript and production build | Passed with Node 26.13.1 |
+| Rendered lobby | Inspected at 1440×900, 360×800, 390×844, and 844×390; the page fits each viewport without scrolling |
+| Runtime limitations | Node 22/24, physical devices, Safari, and Firefox remain unverified. Dependencies and checks ran in an isolated copy because the active preview holds the workspace's `esbuild.exe`. |
