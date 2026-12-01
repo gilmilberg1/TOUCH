@@ -12,9 +12,11 @@ import android.webkit.*;
 import java.io.IOException;
 import java.util.Locale;
 
-/** Serves the bundled table on one HTTPS origin, including dedicated worker scripts. */
+/** Opens the online table and keeps the bundled table as an offline fallback. */
 public final class TableActivity extends Activity {
-    private static final String HOST = "appassets.androidplatform.net";
+    private static final String LOCAL_HOST = "appassets.androidplatform.net";
+    private static final String REMOTE_HOST = "touch-game.onrender.com";
+    private static final String REMOTE_URL = "https://" + REMOTE_HOST + "/TOUCH/";
     private WebView table;
 
     @Override public void onCreate(Bundle state) {
@@ -38,12 +40,13 @@ public final class TableActivity extends Activity {
         settings.setAllowContentAccess(false);
         table.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return true;
+                String host = request.getUrl().getHost();
+                return !REMOTE_HOST.equals(host) && !LOCAL_HOST.equals(host);
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String path = uri.getPath();
-                if (HOST.equals(uri.getHost()) && "https".equals(uri.getScheme()) && path != null
+                if (LOCAL_HOST.equals(uri.getHost()) && "https".equals(uri.getScheme()) && path != null
                         && path.startsWith("/TOUCH/") && !path.contains("..")) {
                     String asset = path.substring("/TOUCH/".length());
                     if (asset.isEmpty()) asset = "index.html";
@@ -53,12 +56,18 @@ public final class TableActivity extends Activity {
                         // Return a local 404 for missing assets, including unknown requests.
                     }
                 }
+                if (REMOTE_HOST.equals(uri.getHost()) && "https".equals(uri.getScheme())) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame() && REMOTE_HOST.equals(request.getUrl().getHost())) {
+                    view.loadUrl("https://" + LOCAL_HOST + "/TOUCH/");
+                }
             }
         });
         setContentView(table);
         hideSystemBars();
-        table.loadUrl("https://" + HOST + "/TOUCH/");
+        table.loadUrl(REMOTE_URL);
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {

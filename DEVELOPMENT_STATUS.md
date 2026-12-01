@@ -217,6 +217,8 @@ The signed 2.0.1 APK contains build 94dbcea. All 34 bundled production files mat
 
 Android 2.0.2 hides the status and navigation bars on launch and focus return, supports temporary edge-swipe navigation and keeps content clear of display cutouts. Verified the signed package, increased version code, matching update certificate and all 34 unchanged game assets. System bar behavior has not been verified on a physical Android device.
 
+Android 2.0.3 opens the hosted room service so Play with a friend works inside the APK. If the initial network load fails, it falls back to the bundled solo table.
+
 ## Private two-player rooms
 
 The local room server now creates private invitation links, assigns two stable seats, authoritatively validates moves, persists rounds and TOUCH interruption state in SQLite, and restores clients after a disconnect. Concealed cards and the full audit history remain on the server. Focused verification passed with 2 server tests, strict TypeScript checking, and one two-browser flow covering invitation, room capacity, synchronized play and reconnect. Public hosting is still pending provider selection.
