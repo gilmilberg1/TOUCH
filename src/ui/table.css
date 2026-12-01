@@ -1594,3 +1594,7 @@ dialog .color-choice[aria-pressed='true'] {
     box-shadow: none;
   }
 }
+.language-picker {display:inline-flex;align-items:center;gap:.5em;font-size:.85rem}
+.language-picker select {width:auto;min-height:32px;padding:3px 7px}
+.lobby[dir="rtl"] .lobby-headline {text-align:start;letter-spacing:normal}
+.lobby[dir="rtl"] .lobby-card,.lobby[dir="rtl"] .lobby-visual {direction:ltr}

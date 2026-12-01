@@ -1,3 +1,4 @@
+import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Player, Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
@@ -6,8 +7,8 @@ import type { Command, Screen } from './session'
 
 export const seats = ['South', 'North']
 type Pick = { slot: Slot; count: number; id: number }
-const label = (slot: Slot) =>
-  'index' in slot ? `${slot.kind} ${slot.index + 1}` : `${seats[slot.player]} ${slot.kind}`
+const label = (slot: Slot, language: Language) =>
+  'index' in slot ? `${translate(language, slot.kind)} ${slot.index + 1}` : `${translate(language,seats[slot.player])} ${translate(language, slot.kind)}`
 const key = (slot: Slot) => slot.kind + '-' + ('index' in slot ? slot.index : slot.player)
 const parse = (value: string): Slot => {
   const [kind, n] = value.split('-')
@@ -15,13 +16,14 @@ const parse = (value: string): Slot => {
     ? { kind, index: Number(n) }
     : { kind: kind as 'reserve' | 'waste' | 'drawn', player: Number(n) as Player }
 }
-function TableauLane({
+function TableauLane({ language,
   slot,
   width,
   laneWidth,
   length,
   children,
 }: {
+  language:Language
   slot: Slot
   width: number
   laneWidth: number
@@ -36,7 +38,7 @@ function TableauLane({
     if (slider.current) slider.current.value = String(overflow)
   }, [length, overflow])
   return (
-    <div className="lane" data-slot={key(slot)} aria-label={label(slot)}>
+    <div className="lane" data-slot={key(slot)} aria-label={label(slot,language)}>
       <div
         className="fan-scroll"
         ref={scroll}
@@ -53,7 +55,7 @@ function TableauLane({
           type="range"
           className="fan-slider"
           ref={slider}
-          aria-label={'Scroll ' + label(slot)}
+          aria-label={(language==='he'?'גלילה ':'Scroll ') + label(slot,language)}
           min={0}
           max={overflow}
           onInput={(e) => {
@@ -64,8 +66,9 @@ function TableauLane({
     </div>
   )
 }
-type Props = { view: Screen; send: (cmd: Command) => void; busy: boolean; computer?: boolean }
-export function Board({ view, send, busy, computer = false }: Props) {
+type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; computer?: boolean }
+export function Board({ language, view, send, busy, computer = false }: Props) {
+  const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
   const gesture = useRef<
@@ -241,7 +244,7 @@ export function Board({ view, send, busy, computer = false }: Props) {
         data-source={source ? key(slot) : undefined}
         data-card={id}
         data-count={count}
-        aria-label={`${label(slot)}, ${nameOf(id)}${count > 1 ? ', ' + count + ' card chain' : ''}`}
+        aria-label={`${label(slot,language)}, ${nameOf(id,language)}${count > 1 ? ', ' + count + (language==='he'?' קלפים ברצף':' card chain') : ''}`}
       >
         <span className="visual" data-visual={'card-' + id}>
           <Face id={id} />
@@ -251,7 +254,7 @@ export function Board({ view, send, busy, computer = false }: Props) {
   }
   function vacant(slot: Slot, mark: string) {
     return (
-      <button className="vacant" data-slot={key(slot)} aria-label={label(slot) + ', empty'}>
+      <button className="vacant" data-slot={key(slot)} aria-label={label(slot,language) + (language==='he'?', ריקה':', empty')}>
         <span>{mark}</span>
       </button>
     )
@@ -260,14 +263,14 @@ export function Board({ view, send, busy, computer = false }: Props) {
     const p = position.players[who]
     const active = who === position.active
     return (
-      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={seats[who]}>
+      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={t(seats[who])}>
         <div className="seat-name">
           <span className={'seal seat-' + who} aria-hidden="true">
             {who ? '♢' : '♤'}
           </span>
           <div>
-            <strong>{computer && who === 1 ? 'Computer' : seats[who]}</strong>
-            <small>{active ? (view.proof ? 'Disputed turn' : 'To play') : 'At table'}</small>
+            <strong>{t(computer && who === 1 ? 'Computer' : seats[who])}</strong>
+            <small>{t(active ? (view.proof ? 'Disputed turn' : 'To play') : 'At table')}</small>
           </div>
         </div>
         <div className="personal">
@@ -276,7 +279,7 @@ export function Board({ view, send, busy, computer = false }: Props) {
               <button
                 data-stock={who}
                 className={'stock ' + (p.stockCount ? 'stocked' : 'vacant')}
-                aria-label={seats[who] + ' stock, ' + p.stockCount + ' cards'}
+                aria-label={language==='he' ? `קופה ${t(seats[who])}, ${p.stockCount} קלפים` : seats[who] + ' stock, ' + p.stockCount + ' cards'}
                 disabled={busy || !!view.proof || !active || position.phase === 'drawn'}
               >
                 {p.stockCount ? (
@@ -290,7 +293,7 @@ export function Board({ view, send, busy, computer = false }: Props) {
               {p.drawn !== null && <div className="drawn">{card({ kind: 'drawn', player: who }, p.drawn)}</div>}
             </div>
             <small>
-              Stock <b>{p.stockCount}</b>
+              {t("Stock")} <b>{p.stockCount}</b>
             </small>
           </div>
           {(['waste', 'reserve'] as const).map((kind) => {
@@ -302,7 +305,7 @@ export function Board({ view, send, busy, computer = false }: Props) {
                   {id !== null ? (
                     card(slot, id)
                   ) : kind === 'reserve' && p.reserveCount > 0 ? (
-                    <div role="img" className="concealed" aria-label={label(slot) + ', concealed'}>
+                    <div role="img" className="concealed" aria-label={label(slot,language) + (language==='he'?', מוסתר':', concealed')}>
                       <Back player={who} />
                     </div>
                   ) : (
@@ -310,14 +313,14 @@ export function Board({ view, send, busy, computer = false }: Props) {
                   )}
                 </div>
                 <small>
-                  {kind} <b>{p[kind === 'reserve' ? 'reserveCount' : 'wasteCount']}</b>
+                  {t(kind)} <b>{p[kind === 'reserve' ? 'reserveCount' : 'wasteCount']}</b>
                 </small>
               </div>
             )
           })}
         </div>
-        <div className="allowance" aria-label={seats[who] + ' has ' + (3 - view.wrongCalls[who]) + ' calls left'}>
-          <span>TOUCH calls</span>
+        <div className="allowance" aria-label={language==='he' ? `ל${t(seats[who])} נותרו ${3-view.wrongCalls[who]} קריאות` : seats[who] + ' has ' + (3 - view.wrongCalls[who]) + ' calls left'}>
+          <span>{t("TOUCH calls")}</span>
           <span className="dots">
             {[0, 1, 2].map((i) => (
               <i key={i} className={i < 3 - view.wrongCalls[who] ? 'on' : ''} />
@@ -336,7 +339,7 @@ export function Board({ view, send, busy, computer = false }: Props) {
     )
     const width = size.card + step * Math.max(0, pile.length - 1)
     return (
-      <TableauLane key={key(slot)} slot={slot} width={width} laneWidth={size.lane} length={pile.length}>
+      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} length={pile.length}>
         {pile.length
           ? pile.map((id, n) =>
               card(slot, id, pile.length - n, {
@@ -375,11 +378,11 @@ export function Board({ view, send, busy, computer = false }: Props) {
       }}
     >
       {player(1)}
-      <section className="rows" aria-label="Shared playing area">
+      <section className="rows" aria-label={language==="he"?"לוח המשחק":"Shared playing area"}>
         <div className="row-labels">
-          <span>Tableau</span>
-          <span>Foundations</span>
-          <span>Tableau</span>
+          <span>{t("Tableau")}</span>
+          <span>{t("Foundations")}</span>
+          <span>{t("Tableau")}</span>
         </div>
         <div className="tableau-column">{[0, 1, 2, 3].map(lane)}</div>
         <div className="foundations">{Array.from({ length: 8 }, (_, i) => base(i))}</div>

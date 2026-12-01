@@ -7,7 +7,7 @@ const suitMarks = ['♣', '♦', '♠', '♥']
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 const loadedFaces = new Set<string>()
 const failedFaces = new Set<string>()
-export const nameOf = (id: ID) => `${ranks[rank(id) - 1]} of ${suits[suit(id)]}`
+export const nameOf = (id: ID, language="en") => language==="he" ? `${["אס","2","3","4","5","6","7","8","9","10","נסיך","מלכה","מלך"][rank(id)-1]} ${["תלתן","יהלום","עלה","לב"][suit(id)]}` : `${ranks[rank(id) - 1]} of ${suits[suit(id)]}`
 const faces = import.meta.glob<string>('./deck/*.svg', { eager: true, query: '?url', import: 'default' })
 
 export function Symbols() {
@@ -45,16 +45,17 @@ export const Face = memo(function Face({ id }: { id: ID }) {
   const faceRank = ranks[rank(id) - 1]
   const faceSuit = suit(id)
   const src = faces['./deck/' + faceRank + 'CDSH'[faceSuit] + '.svg']
-  const [loaded, setLoaded] = useState(() => loadedFaces.has(src))
+  const [readySrc, setReadySrc] = useState(() => loadedFaces.has(src) ? src : undefined)
+  const loaded = readySrc === src || loadedFaces.has(src)
   return (
     <span className="face-art" data-face-loaded={loaded}>
       {!loaded && (
         <span className={'face-placeholder' + (faceSuit === 1 || faceSuit === 3 ? ' red' : '')} aria-hidden="true">
           <span className="face-placeholder-corner"><strong>{faceRank}</strong><small>{suitMarks[faceSuit]}</small></span>
-          <span className="face-placeholder-center">{suitMarks[faceSuit]}</span>
+          <span className="face-placeholder-center">{faceRank}</span>
         </span>
       )}
-      <img
+      <img key={src}
         className={'card face' + (loaded ? ' face-ready' : '')}
         src={src}
         alt=""
@@ -62,7 +63,7 @@ export const Face = memo(function Face({ id }: { id: ID }) {
         decoding="async"
         onLoad={() => {
           loadedFaces.add(src)
-          setLoaded(true)
+          setReadySrc(src)
         }}
         onError={() => {
           if (!failedFaces.has(src)) {

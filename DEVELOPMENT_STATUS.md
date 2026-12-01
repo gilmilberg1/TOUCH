@@ -202,3 +202,9 @@ The normal start screen now offers only a computer match; the local-play choice 
 | Strict TypeScript and production build | Passed with Node 26.13.1 |
 | Rendered lobby | Inspected at 1440×900, 360×800, 390×844, and 844×390; the page fits each viewport without scrolling |
 | Runtime limitations | Node 22/24, physical devices, Safari, and Firefox remain unverified. Dependencies and checks ran in an isolated copy because the active preview holds the workspace's `esbuild.exe`. |
+
+## Hebrew interface and lobby release
+
+The new computer lobby supports English and Hebrew, with a persistent language preference that can also be changed in table settings during play. The production smoke test now locates the current lobby heading before dealing. During a delayed card-art request, the large center mark now shows the actual rank instead of a lone suit pip. The image and readiness state are keyed to the asset to avoid reusing another face during a transition.
+
+Local verification passed 164 unit/integration tests, strict TypeScript and the production build and smoke check. Browser tests exercised the delayed nine of clubs and switching languages mid-game. The first language test exposed an ambiguous accessible name on the selector. Both targeted tests passed after adding the explicit localized label.

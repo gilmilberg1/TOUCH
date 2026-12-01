@@ -17,7 +17,7 @@ try {
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
   })
   await page.goto(origin + '/TOUCH/')
-  await page.getByRole('heading', { name: 'Choose your game' }).waitFor()
+  await page.getByRole('heading', { name: 'Outplay the computer.' }).waitFor()
   const workerReady = page.waitForEvent('worker')
   await page.getByRole('button', { name: 'Deal cards' }).click()
   await page.getByRole('button', { name: 'Call TOUCH' }).waitFor()

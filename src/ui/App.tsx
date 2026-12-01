@@ -4,6 +4,7 @@ import type { AiDifficulty } from '../ai'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
+import {translate,type Language} from './language'
 import './table.css'
 
 const rules = [
@@ -28,13 +29,13 @@ const rules = [
     'Challenge a missed foundation route. Choose the disputed move and demonstrate the shortest route one card at a time. A correct call transfers the turn. Each player can make three incorrect calls.',
   ],
 ]
-function describe(action: Action) {
-  if (action.kind === 'move') return `${action.move.from.kind} → ${action.move.to.kind}`
-  if (action.kind === 'chain') return `Chain · ${action.count} cards`
-  return action.kind
+function describe(action: Action,t:(text:string)=>string) {
+  if (action.kind === 'move') return `${t(action.move.from.kind)} → ${t(action.move.to.kind)}`
+  if (action.kind === 'chain') return `${t("Chain")} · ${action.count} ${t("cards")}`
+  return t(action.kind)
 }
-function describeSlot(slot: Slot) {
-  return 'index' in slot ? `${slot.kind} ${slot.index + 1}` : `${seats[slot.player]} ${slot.kind}`
+function describeSlot(slot: Slot,t:(text:string)=>string) {
+  return 'index' in slot ? `${t(slot.kind)} ${slot.index + 1}` : `${t(seats[slot.player])} ${t(slot.kind)}`
 }
 const MAX_SEARCH_BUDGET = 100_000
 const tableColors = [
@@ -45,6 +46,17 @@ const tableColors = [
 ] as const
 type TableColor = (typeof tableColors)[number][0]
 export function App({ initial }: { initial?: GameState }) {
+  const [language,setLanguage] = useState<Language>(() => {
+    try {return localStorage.getItem('touch-language')==='he'?'he':'en'} catch {return 'en'}
+  })
+  const t = (text:string) => translate(language,text)
+  useEffect(()=>{document.documentElement.lang=language
+    try {localStorage.setItem('touch-language',language)} catch { /* Storage is optional. */ }
+  },[language])
+  const languagePicker=<label className="language-picker">{language==='he'?'שפה':'Language'}
+    <select aria-label={language==='he'?'שפה':'Language'} value={language} onChange={e=>setLanguage(e.target.value as Language)}>
+      <option value="en">English</option><option value="he">עברית</option>
+    </select></label>
   const worker = useRef<Worker | null>(null),
     pending = useRef(false)
   const generation = useRef(0)
@@ -230,19 +242,19 @@ export function App({ initial }: { initial?: GameState }) {
     computerProof = mode === 'computer' && proof?.challenger === 1
   if (!playing) {
     return (
-      <main className="lobby">
+      <main className="lobby" dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         <section className="lobby-shell" aria-labelledby="lobby-title">
           <div className="lobby-intro">
             <div className="lobby-topline">
               <div className="lobby-brand"><span aria-hidden="true">♠</span> TOUCH</div>
-              <span className="lobby-tag">SOLO PLAY</span>
+              {languagePicker}<span className="lobby-tag">{t("SOLO PLAY")}</span>
             </div>
             <div className="lobby-stage">
               <div className="lobby-headline">
-                <p className="lobby-eyebrow">STRATEGY · TWO DECKS</p>
-                <h1 id="lobby-title" aria-label="Outplay the computer.">Outplay<br />the computer.</h1>
-                <p>Plan your moves. Call TOUCH when the computer misses a route.</p>
+                <p className="lobby-eyebrow">{t("STRATEGY \u00b7 TWO DECKS")}</p>
+                <h1 id="lobby-title" aria-label={t("Outplay the computer.")}>{t("Outplay")}<br />{t("the computer.")}</h1>
+                <p>{t("Plan your moves. Call TOUCH when the computer misses a route.")}</p>
               </div>
               <div className="lobby-visual" aria-hidden="true">
                 <div className="lobby-halo" />
@@ -253,29 +265,29 @@ export function App({ initial }: { initial?: GameState }) {
                 <div className="lobby-card lobby-card-front">
                   <span className="lobby-card-corner"><strong>A</strong><small>♣</small></span>
                   <span className="lobby-card-center">♣</span>
-                  <span className="lobby-card-caption">YOUR MOVE</span>
+                  <span className="lobby-card-caption">{t("YOUR MOVE")}</span>
                 </div>
                 <span className="lobby-orbit-mark">01</span>
               </div>
             </div>
             <div className="lobby-footer">
-              <span>ONE TABLE · EVERY MOVE MATTERS</span>
-              <span className="lobby-card-count">104 <small>CARDS</small></span>
+              <span>{t("ONE TABLE \u00b7 EVERY MOVE MATTERS")}</span>
+              <span className="lobby-card-count">104 <small>{t("CARDS")}</small></span>
             </div>
           </div>
           <div className="lobby-setup">
             <div className="lobby-setup-heading">
-              <p className="lobby-eyebrow">YOUR NEXT MATCH</p>
-              <h2>Set up your game</h2>
-              <p>Choose how challenging the computer should be.</p>
+              <p className="lobby-eyebrow">{t("YOUR NEXT MATCH")}</p>
+              <h2>{t("Set up your game")}</h2>
+              <p>{t("Choose how challenging the computer should be.")}</p>
             </div>
             <div className="lobby-options">
               <div className="difficulty-field">
                 <div className="lobby-label-row">
-                  <span>Computer difficulty</span>
-                  <strong>{difficulty}</strong>
+                  <span>{t("Computer difficulty")}</span>
+                  <strong>{language==="he"?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty}</strong>
                 </div>
-                <div className="difficulty-options" role="group" aria-label="Computer difficulty">
+                <div className="difficulty-options" role="group" aria-label={t("Computer difficulty")}>
                   {(['easy', 'normal', 'hard', 'expert'] as const).map((level) => (
                     <button
                       key={level}
@@ -283,18 +295,18 @@ export function App({ initial }: { initial?: GameState }) {
                       aria-pressed={difficulty === level}
                       onClick={() => setDifficulty(level)}
                     >
-                      {level[0].toUpperCase() + level.slice(1)}
+                      {t(level[0].toUpperCase() + level.slice(1))}
                     </button>
                   ))}
                 </div>
               </div>
               <label className="lobby-speed">
-                <span>Move delay</span><strong>{speed} ms</strong>
+                <span>{t("Move delay")}</span><strong>{speed} {t("ms")}</strong>
                 <input type="range" min="200" max="2000" step="100" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
               </label>
             </div>
-            <button className="gold deal" onClick={() => setPlaying(true)}>Deal cards <span aria-hidden="true">→</span></button>
-            <p className="lobby-note">A solo match, played right here in your browser.</p>
+            <button className="gold deal" onClick={() => setPlaying(true)}>{t("Deal cards")} <span aria-hidden="true">→</span></button>
+            <p className="lobby-note">{t("A solo match, played right here in your browser.")}</p>
           </div>
         </section>
       </main>
@@ -316,10 +328,10 @@ export function App({ initial }: { initial?: GameState }) {
           <span aria-hidden="true">♠</span> TOUCH
         </div>
         <div className="mode">
-          {mode === 'local' ? 'Local two-player' : 'Computer · ' + difficulty} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
+          {mode === 'local' ? t('Local two-player') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
         </div>
         <nav>
-          <button aria-haspopup="dialog" onClick={() => setModal('controls')}>Table menu</button>
+          <button aria-haspopup="dialog" onClick={() => setModal('controls')}>{t("Table menu")}</button>
         </nav>
       </header>
       {view && reply && (
@@ -329,48 +341,48 @@ export function App({ initial }: { initial?: GameState }) {
               <div className="big-spade">♠</div>
               <h1>
                 {view.end.kind === 'win'
-                  ? (mode === 'computer' && view.end.player === 1 ? 'Computer' : seats[view.end.player]) + ' wins'
+                  ? (mode === 'computer' && view.end.player === 1 ? t('Computer') : t(seats[view.end.player])) + (language==='he'?' ניצח':' wins')
                   : view.end.kind === 'draw'
-                    ? 'Round drawn'
-                    : 'Starting tie unresolved'}
+                    ? t('Round drawn')
+                    : t('Starting tie unresolved')}
               </h1>
               <p>
-                {Math.max(0, Math.round((ended - started) / 1000))} seconds ·{' '}
-                {view.history.filter((e) => e.kind === 'action').length} actions
+                {Math.max(0, Math.round((ended - started) / 1000))} {t("seconds ·")}{' '}
+                {view.history.filter((e) => e.kind === 'action').length} {t("actions")}
               </p>
               <button className="gold" onClick={restart}>
-                Rematch
+                {t("Rematch")}
               </button>
-              <button onClick={() => { setModal(undefined); setPlaying(false); newRound(n => n + 1) }}>Menu</button>
+              <button onClick={() => { setModal(undefined); setPlaying(false); newRound(n => n + 1) }}>{t("Menu")}</button>
             </section>
           ) : (
             <>
-              <Board key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} computer={mode === 'computer'} />
-              <footer className={proof ? 'proof' : ''}>
+              <Board language={language} key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} computer={mode === 'computer'} />
+              <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
                   <strong>
-                    {proof ? 'TOUCH proof · ' + (mode === 'computer' && proof.challenger === 1 ? 'Computer' : seats[proof.challenger]) : (computerTurn ? 'Computer' : seats[view.position.active]) + ' to play'}
+                    {proof ? (language==='he'?'הוכחת TOUCH · ':'TOUCH proof · ') + (mode === 'computer' && proof.challenger === 1 ? t('Computer') : t(seats[proof.challenger])) : (computerTurn ? t('Computer') : t(seats[view.position.active])) + (language==='he'?' בתור':' to play')}
                   </strong>
                   <small>
                     {busy || thinking
-                      ? 'Checking…'
-                      : reply.message ||
+                      ? t('Checking…')
+                      : t(reply.message) ||
                         (proof
                           ? computerProof
                             ? proof.moves.length
-                              ? `Move ${proof.moves.length}: ${describeSlot(proof.moves[proof.moves.length - 1].from)} → ${describeSlot(proof.moves[proof.moves.length - 1].to)}${proof.closed ? ' · Review before continuing.' : ''}`
-                              : 'Inspect the disputed position, then advance each proof move.'
+                              ? `${t("Move")} ${proof.moves.length}: ${describeSlot(proof.moves[proof.moves.length - 1].from,t)} → ${describeSlot(proof.moves[proof.moves.length - 1].to,t)}${proof.closed ? ' · '+t('Review before continuing.') : ''}`
+                              : t('Inspect the disputed position, then advance each proof move.')
                             : proof.closed
-                            ? 'Submit or reset this demonstration.'
+                            ? t('Submit or reset this demonstration.')
                             : proof.moves.length
-                              ? proof.moves.length +
+                              ? language==='he' ? `מהלכים בהוכחה: ${proof.moves.length} · אפשר להמשיך או להגיש.` : proof.moves.length +
                                 ' proof move' +
                                 (proof.moves.length === 1 ? '' : 's') +
                                 ' · Continue or submit.'
-                              : 'Demonstrate your route, then submit.'
+                              : t('Demonstrate your route, then submit.')
                           : view.phase === 'drawn'
-                            ? 'Play or discard the drawn card.'
-                            : 'Select a card or draw from your stock.')}
+                            ? t('Play or discard the drawn card.')
+                            : t('Select a card or draw from your stock.'))}
                   </small>
                 </div>
                 <div className="controls">
@@ -378,8 +390,8 @@ export function App({ initial }: { initial?: GameState }) {
                     <button disabled={busy || thinking || actionBudget.current >= MAX_SEARCH_BUDGET}
                       onClick={() => retryPlan.current?.()}>
                       {actionBudget.current >= MAX_SEARCH_BUDGET
-                        ? 'Search limit reached'
-                        : reply.message.includes('TOUCH') ? 'Retry TOUCH search' : 'Retry computer search'}
+                        ? t('Search limit reached')
+                        : reply.message.includes('TOUCH') ? t('Retry TOUCH search') : t('Retry computer search')}
                     </button>
                   )}
                   {reply.unknown && last.current && !stalled && (
@@ -390,38 +402,38 @@ export function App({ initial }: { initial?: GameState }) {
                         send(attempt.command, Math.min(MAX_SEARCH_BUDGET, attempt.budget * 2))
                       }}
                     >
-                      {last.current.budget >= MAX_SEARCH_BUDGET ? 'Search limit reached' : 'Retry search'}
+                      {last.current.budget >= MAX_SEARCH_BUDGET ? t('Search limit reached') : t('Retry search')}
                     </button>
                   )}
                   {computerProof ? (
                     <>
-                      <button disabled={busy || stalled} onClick={() => proofStep('replay')}>Replay proof</button>
+                      <button disabled={busy || stalled} onClick={() => proofStep('replay')}>{t("Replay proof")}</button>
                       <button className="gold" disabled={busy || stalled} onClick={() => proofStep('advance')}>
-                        {proof.closed ? 'Accept and continue' : 'Next proof move'}
+                        {proof.closed ? t('Accept and continue') : t('Next proof move')}
                       </button>
                     </>
                   ) : proof ? (
                     <>
                       <label className="baseline">
-                        Before move{' '}
+                        {t("Before move")}{' '}
                         <select
-                          aria-label="Disputed move"
+                          aria-label={t("Disputed move")}
                           value={proof.baseline}
                           disabled={busy}
                           onChange={(e) => send({ kind: 'call', baseline: Number(e.target.value) })}
                         >
                           {view.decisions.map((d) => (
                             <option key={d.index} value={d.index}>
-                              {d.index + 1} · {describe(d.action)}
+                              {d.index + 1} · {describe(d.action,t)}
                             </option>
                           ))}
                         </select>
                       </label>
                       <button disabled={busy || !!computerProof} onClick={() => send({ kind: 'call', baseline: proof.baseline })}>
-                        Reset proof
+                        {t("Reset proof")}
                       </button>
                       <button className="gold" disabled={busy || !!computerProof} onClick={() => send({ kind: 'finish' })}>
-                        Submit proof
+                        {t("Submit proof")}
                       </button>
                     </>
                   ) : (
@@ -431,14 +443,14 @@ export function App({ initial }: { initial?: GameState }) {
                           disabled={busy || !!computerTurn}
                           onClick={() => send({ kind: 'play', action: { kind: 'discard' } })}
                         >
-                          Discard
+                          {t("Discard")}
                         </button>
                       ) : (
                         view.position.players[view.position.active].stockCount +
                           view.position.players[view.position.active].wasteCount ===
                           0 && (
                           <button disabled={busy || !!computerTurn} onClick={() => send({ kind: 'play', action: { kind: 'pass' } })}>
-                            Pass turn
+                            {t("Pass turn")}
                           </button>
                         )
                       )}
@@ -447,7 +459,7 @@ export function App({ initial }: { initial?: GameState }) {
                         disabled={busy || view.wrongCalls[view.challenger] >= 3 || (mode === 'computer' && view.challenger !== 0)}
                         onClick={() => send({ kind: 'call' })}
                       >
-                        Call TOUCH
+                        {t("Call TOUCH")}
                       </button>
                     </>
                   )}
@@ -457,77 +469,77 @@ export function App({ initial }: { initial?: GameState }) {
           )}
         </>
       )}
-      <dialog ref={dialog} onCancel={() => setModal(undefined)} aria-labelledby="dialog-title">
+      <dialog dir={language==="he"?"rtl":"ltr"} ref={dialog} onCancel={() => setModal(undefined)} aria-labelledby="dialog-title">
         <div className="dialog-heading">
           <div>
             <p className="dialog-kicker">
-              {modal === 'settings' ? 'Customize your table' : modal === 'rules' ? 'How to play' : 'Round options'}
+              {modal === 'settings' ? t('Customize your table') : modal === 'rules' ? t('How to play') : t('Round options')}
             </p>
             <h2 id="dialog-title">
-              {modal === 'rules' ? 'Table rules' : modal === 'restart' ? 'Restart this round?' : modal === 'settings' ? 'Table settings' : 'Table menu'}
+              {modal === 'rules' ? t('Table rules') : modal === 'restart' ? t('Restart this round?') : modal === 'settings' ? t('Table settings') : t('Table menu')}
             </h2>
           </div>
-          <button className="dialog-close" type="button" aria-label="Close dialog" onClick={() => setModal(undefined)}>
+          <button className="dialog-close" type="button" aria-label={t("Close dialog")} onClick={() => setModal(undefined)}>
             ×
           </button>
         </div>
         {modal === 'rules' ? (
           rules.map(([title, body]) => (
             <section key={title}>
-              <h3>{title}</h3>
-              <p>{body}</p>
+              <h3>{t(title)}</h3>
+              <p>{t(body)}</p>
             </section>
           ))
         ) : modal === 'restart' ? (
-          <p>A new deal will replace this round.</p>
+          <p>{t("A new deal will replace this round.")}</p>
         ) : modal === 'settings' ? (
-          <div className="settings">
+          <div className="settings">{languagePicker}
             <div className="settings-color-field">
-              <span>Table color</span>
-              <div className="color-options" role="group" aria-label="Table color">
+              <span>{t("Table color")}</span>
+              <div className="color-options" role="group" aria-label={t("Table color")}>
                 {tableColors.map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
                     className="color-choice"
                     data-color={value}
-                    aria-label={label}
+                    aria-label={t(label)}
                     aria-pressed={tableColor === value}
                     onClick={() => setTableColor(value)}
                   >
                     <span className="color-swatch" aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{t(label)}</span>
                   </button>
                 ))}
               </div>
             </div>
-            <label>Computer difficulty
+            <label>{t("Computer difficulty")}
               <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as AiDifficulty)}>
-                <option value="easy">Easy</option><option value="normal">Normal</option>
-                <option value="hard">Hard</option><option value="expert">Expert</option>
+                <option value="easy">{t("Easy")}</option><option value="normal">{t("Normal")}</option>
+                <option value="hard">{t("Hard")}</option><option value="expert">{t("Expert")}</option>
               </select>
             </label>
-            <label>Computer move delay · {speed} ms
+            <label>{t("Computer move delay ·")} {speed} {t("ms")}
               <input type="range" min="200" max="2000" step="100" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
             </label>
-            <label>Layout
+            <label>{t("Layout")}
               <select value={orientation} onChange={(e) => setOrientation(e.target.value as typeof orientation)}>
-                <option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape (compact)</option>
+                <option value="auto">{t("Auto")}</option><option value="portrait">{t("Portrait")}</option><option value="landscape">{t("Landscape (compact)")}</option>
               </select>
             </label>
           </div>
         ) : (
           <div className="menu-options">
-            <button onClick={() => setModal('rules')}>Rules</button>
-            <button onClick={() => setModal('settings')}>Settings</button>
-            <button onClick={() => setModal('restart')}>Restart</button>
+            <button onClick={() => setModal('rules')}>{t("Rules")}</button>
+            <button onClick={() => setModal('settings')}>{t("Settings")}</button>
+            <button onClick={() => setModal('restart')}>{t("Restart")}</button>
           </div>
         )}
         <div className="controls">
-          <button onClick={() => setModal(undefined)}>{modal === 'rules' ? 'Close' : 'Back'}</button>
+          <button onClick={() => setModal(undefined)}>{modal === 'rules' ? t('Close') : t('Back')}</button>
           {(modal === 'restart' || modal === 'settings') && (
             <button className="gold" onClick={restart}>
-              {modal === 'restart' ? 'Restart round' : 'New round'}
+              {modal === 'restart' ? t('Restart round') : t('New round')}
             </button>
           )}
         </div>

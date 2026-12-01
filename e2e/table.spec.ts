@@ -662,3 +662,33 @@ test('touch and keyboard send placements from reserve and drawn phases through t
   await expect(page.getByRole('heading', { name: 'South wins' })).toBeVisible()
   await context.close()
 })
+
+test('Hebrew persists on reload and can switch back during a match',async({page})=>{
+  await page.setViewportSize({width:360,height:800})
+  await page.goto('/')
+  await page.getByLabel('Language',{exact:true}).selectOption('he')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang','he')
+  await page.getByRole('button',{name:'חלק קלפים'}).click()
+  await page.getByRole('button',{name:'תפריט המשחק'}).click()
+  await page.getByRole('button',{name:'הגדרות',exact:true}).click()
+  const cards=await page.locator('.lane [data-card]').count()
+  await page.getByLabel('שפה',{exact:true}).selectOption('en')
+  await page.getByRole('button',{name:'Back'}).click()
+  await expect(page.locator('.lane [data-card]')).toHaveCount(cards)
+})
+
+test('drawing a nine displays its rank while its artwork is delayed',async({page})=>{
+  let release!:()=>void
+  const gate=new Promise<void>(resolve=>{release=resolve})
+  await page.route('**/src/ui/deck/9C.svg',async route=>{await gate;await route.continue()})
+  try {
+    await open(page,fixture({players:[personal({stock:[8]}),personal({stock:[42]})]}))
+    await page.getByRole('button',{name:'South stock, 1 cards'}).click()
+    const face=page.locator('[data-slot="drawn-0"] .face-art')
+    await expect(face.locator('.face-placeholder-center')).toHaveText('9')
+    release()
+    await expect(face).toHaveAttribute('data-face-loaded','true')
+    await expect(face.locator('img')).toHaveAttribute('src',/9C\.svg/)
+  } finally {release()}
+})
