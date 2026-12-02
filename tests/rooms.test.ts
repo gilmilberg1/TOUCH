@@ -43,3 +43,29 @@ describe('private rooms', () => {
     expect(ended.revision).toBe(4)
   })
 })
+
+describe('random matchmaking',()=>{
+  it('pairs two players into one authoritative room and keeps their seats stable',()=>{
+    const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+    const first='4'.repeat(64),second='5'.repeat(64)
+    expect(rooms.match(first)).toEqual({room:null})
+    const guest=rooms.match(second)
+    expect(guest.operation).toBe('join')
+    expect(guest.room).toMatch(/^[a-f0-9]{32}$/)
+    expect(rooms.match(first)).toEqual({room:guest.room,operation:'create'})
+    expect(rooms.request(guest.room!,first,'state',{},-1).self).toBe(0)
+    expect(rooms.request(guest.room!,second,'state',{},-1).self).toBe(1)
+    expect(rooms.match(second)).toEqual(guest)
+  })
+  it('does not match a player with an abandoned search',()=>{
+    let now=1_000
+    const realNow=Date.now
+    Date.now=()=>now
+    try {
+      const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+      expect(rooms.match('6'.repeat(64))).toEqual({room:null})
+      now+=4_001
+      expect(rooms.match('7'.repeat(64))).toEqual({room:null})
+    } finally { Date.now=realNow }
+  })
+})

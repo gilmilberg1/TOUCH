@@ -228,3 +228,9 @@ The lobby and table menu open a nine-step guided lesson in English and Hebrew. D
 ## Private two-player rooms
 
 The local room server now creates private invitation links, assigns two stable seats, authoritatively validates moves, persists rounds and TOUCH interruption state in SQLite, and restores clients after a disconnect. Concealed cards and the full audit history remain on the server. Focused verification passed with 2 server tests, strict TypeScript checking, and one two-browser flow covering invitation, room capacity, synchronized play and reconnect. Public hosting is still pending provider selection.
+
+## Random online matchmaking
+
+The shared room service now has a persistent first-in matchmaking queue. Quick Match pairs the next distinct browser into the same authoritative room, assigns stable seats and starts the existing synchronized game automatically. Private invitation rooms remain available. GitHub Pages uses the Render room API with an origin-restricted CORS policy, so the website and Android-hosted version expose the same online choices. The opening tagline now has a higher-contrast treatment.
+
+Verification passed 168 Vitest tests, including stable-seat and abandoned-search matchmaking regressions, strict TypeScript checking, the server bundle and production build. A local HTTP check paired two independent tokens into the same room and verified the GitHub Pages CORS preflight. Public Render deployment and physical two-device play remain to be verified after deployment.

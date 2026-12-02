@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
-import { OnlineRoom, roomsEnabled } from './OnlineRoom'
+import { Matchmaking, OnlineRoom, roomsEnabled } from './OnlineRoom'
 import { Tutorial } from './Tutorial'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
@@ -65,6 +65,7 @@ const paceOptions = [['slow',1200],['normal',500],['fast',250]] as const
 export function App({ initial }: { initial?: GameState }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
+  const [matching,setMatching] = useState(false)
   const [tutorial, setTutorial] = useState(false)
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
@@ -287,6 +288,7 @@ export function App({ initial }: { initial?: GameState }) {
     <section className="preference-group compact"><div><strong>{t('Language')}</strong></div>{languagePicker}</section>
   </div>
   if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => { setOnline(false); setLastRoom(storedRoom()) }} />
+  if (matching) return <Matchmaking language={language} picker={languagePicker} exit={()=>setMatching(false)} matched={()=>{setMatching(false);setOnline(true)}} />
   if (tutorial) return <Tutorial language={language} picker={languagePicker} close={() => setTutorial(false)} />
   if (!playing) {
     return (
@@ -298,10 +300,12 @@ export function App({ initial }: { initial?: GameState }) {
           <div className="entry-mark"><span>♠</span><small>{t('ONE TABLE · EVERY MOVE MATTERS')}</small></div>
         </section>
         <section className="entry-actions">
-          {roomsEnabled ? <button className="entry-primary" onClick={()=>setOnline(true)}><span>{t('Open a table with a friend')}</span><i aria-hidden="true">↗</i></button>
+          {roomsEnabled ? <button className="entry-primary" onClick={()=>setMatching(true)}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
             : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
           {roomsEnabled ? <div className="entry-minor-actions">
             <button onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>
+            <span aria-hidden="true">·</span>
+            <button onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>
             <span aria-hidden="true">·</span>
             <button onClick={()=>setPlaying(true)}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}

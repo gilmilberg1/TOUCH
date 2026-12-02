@@ -5,7 +5,9 @@ import { Symbols } from './Card'
 import { translate, type Language } from './language'
 import type { Command, Screen } from './session'
 
-export const roomsEnabled = !!document.querySelector('meta[name="touch-rooms"]')
+const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
+export const roomsEnabled = hostedRooms || location.hostname === 'gilmilberg1.github.io'
+export const roomsApi = hostedRooms ? '' : 'https://touch-game.onrender.com'
 const hex = (n:number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('')
 type Seat = { token:string; operation:'create'|'join' }
 type Update = {revision:number;self:Player;view:Screen|null;message?:string}
@@ -32,7 +34,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
   }
   async function api(op:string, payload?:object) {
     const get = op === 'state'
-    const res = await fetch('/api/rooms/'+id+'/'+op+(get?'?since='+revision.current:''), {
+    const res = await fetch(roomsApi+'/api/rooms/'+id+'/'+op+(get?'?since='+revision.current:''), {
       method:get?'GET':'POST',headers:{Authorization:'Bearer '+seat!.token,'Content-Type':'application/json'},
       body:get ? undefined : JSON.stringify(payload ?? {}),signal:AbortSignal.timeout(9000),cache:'no-store'
     })
@@ -137,4 +139,39 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
           <button disabled={blocked} onClick={()=>send({kind:'play',action:{kind:'pass'}})}>{t('Pass turn')}</button>}
         <button className="gold touch" disabled={blocked || self!==view.challenger || view.wrongCalls[self]>=3}
           onClick={()=>send({kind:'call'})}>{t('Call TOUCH')}</button></>}</div></footer></main>
+}
+
+export function Matchmaking({language,picker,matched,exit}:{language:Language;picker:ReactNode;matched:()=>void;exit:()=>void}) {
+  const t=(key:string)=>translate(language,key)
+  const [token]=useState(()=>hex(32))
+  const [notice,setNotice]=useState('Looking for another player…')
+  useEffect(()=>{
+    let stopped=false,timer:ReturnType<typeof setTimeout>
+    async function find() {
+      try {
+        const response=await fetch(roomsApi+'/api/matchmaking',{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(9000),cache:'no-store'})
+        const result=await response.json() as {room?:string|null;operation?:'create'|'join';error?:string}
+        if (!response.ok) throw new Error(result.error)
+        if (stopped) return
+        if (result.room && result.operation) {
+          localStorage.setItem('touch-seat-'+result.room,JSON.stringify({token,operation:result.operation}))
+          history.replaceState(null,'','#room='+result.room)
+          matched()
+          return
+        }
+        setNotice('Looking for another player…')
+      } catch { if (!stopped) setNotice('Reconnecting…') }
+      timer=setTimeout(find,1200)
+    }
+    void find()
+    return()=>{stopped=true;clearTimeout(timer)}
+  },[token,matched])
+  return <main className="online-lobby invite-lobby" dir={language==='he'?'rtl':'ltr'}>
+    <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div>{picker}</header>
+    <div className="invite-table matchmaking-table" aria-hidden="true"><i/><i/><span>♠</span><i/><i/></div>
+    <section className="invite-panel"><div className="invite-status-dot searching"/><small>{t('QUICK MATCH')}</small><h1>{t('Finding a player')}</h1>
+      <p>{t('Keep this screen open. The match starts automatically when another player joins.')}</p>
+      <p className="invite-notice" role="status">{t(notice)}</p><button className="invite-leave" onClick={exit}>{t('Cancel')}</button>
+    </section>
+  </main>
 }

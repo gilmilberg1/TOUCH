@@ -14,6 +14,21 @@ const server = createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff')
   try {
     const url = new URL(req.url || '/', 'http://localhost')
+    const origin = req.headers.origin
+    if (origin === 'https://gilmilberg1.github.io') {
+      res.setHeader('Access-Control-Allow-Origin',origin)
+      res.setHeader('Access-Control-Allow-Headers','authorization,content-type')
+      res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS')
+      res.setHeader('Vary','Origin')
+    }
+    if (req.method === 'OPTIONS') { res.writeHead(204).end(); return }
+    if (url.pathname === '/api/matchmaking') {
+      if (req.method !== 'POST') throw new RoomError(405,'Invalid matchmaking request')
+      const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+      res.setHeader('Content-Type','application/json')
+      res.end(JSON.stringify(rooms.match(token)))
+      return
+    }
     if (url.pathname.startsWith('/api/')) {
       const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command)$/.exec(url.pathname)
       if (!match) throw new RoomError(404,'Room expired')
