@@ -24,7 +24,7 @@ import java.util.Locale;
 /** Opens the online table and keeps the bundled table as an offline fallback. */
 public final class TableActivity extends Activity {
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
-    private static final String REMOTE_HOST = "touch-game.onrender.com";
+    private static final String REMOTE_HOST = "gilmilberg1.github.io";
     private static final String REMOTE_URL = "https://" + REMOTE_HOST + "/TOUCH/";
     private WebView table;
     private View splash;
@@ -55,7 +55,7 @@ public final class TableActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
-                return !REMOTE_HOST.equals(host) && !LOCAL_HOST.equals(host);
+                return !(request.getUrl().toString().startsWith(REMOTE_URL) || LOCAL_HOST.equals(host));
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -70,7 +70,8 @@ public final class TableActivity extends Activity {
                         // Return a local 404 for missing assets, including unknown requests.
                     }
                 }
-                if (REMOTE_HOST.equals(uri.getHost()) && "https".equals(uri.getScheme())) return null;
+                if (uri.toString().startsWith(REMOTE_URL) ||
+                    uri.toString().startsWith("https://touch-game.onrender.com/api/")) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {

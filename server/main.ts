@@ -60,6 +60,7 @@ const server = createServer(async (req,res) => {
     }
     if (!path.startsWith(root+sep) || !(await stat(path).catch(()=>null))?.isFile()) throw new RoomError(404,'Not found')
     res.setHeader('Content-Type',types[extname(path)] ?? 'application/octet-stream')
+    if (url.pathname.startsWith('/TOUCH/assets/')) res.setHeader('Cache-Control','public, max-age=31536000, immutable')
     createReadStream(path).on('error',()=>res.destroy()).pipe(res)
   } catch (error) {
     const known = error instanceof RoomError

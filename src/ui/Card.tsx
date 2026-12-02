@@ -10,6 +10,25 @@ const failedFaces = new Set<string>()
 export const nameOf = (id: ID, language="en") => language==="he" ? `${["אס","2","3","4","5","6","7","8","9","10","נסיך","מלכה","מלך"][rank(id)-1]} ${["תלתן","יהלום","עלה","לב"][suit(id)]}` : `${ranks[rank(id) - 1]} of ${suits[suit(id)]}`
 const faces = import.meta.glob<string>('./deck/*.svg', { eager: true, query: '?url', import: 'default' })
 
+// Warm a few faces at a time while the player is in the lobby.
+const warmedFaces: HTMLImageElement[] = []
+export function warmDeck() {
+  const pending = Object.values(faces)
+  async function decodeNext() {
+    for (let src = pending.pop(); src; src = pending.pop()) {
+      const image = new Image()
+      image.fetchPriority = 'low'
+      image.src = src
+      try {
+        await image.decode()
+        warmedFaces.push(image)
+        loadedFaces.add(src)
+      } catch { /* A visible face retries through its normal image element. */ }
+    }
+  }
+  for (let i = 0; i < 3; i++) void decodeNext()
+}
+
 export function Symbols() {
   return (
     <svg className="symbols" width="0" height="0" aria-hidden="true">
@@ -60,7 +79,7 @@ export const Face = memo(function Face({ id }: { id: ID }) {
         src={src}
         alt=""
         draggable={false}
-        decoding="async"
+        decoding="sync"
         onLoad={() => {
           loadedFaces.add(src)
           setReadySrc(src)

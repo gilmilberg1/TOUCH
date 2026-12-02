@@ -891,7 +891,6 @@ footer {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity .12s ease;
 }
 .card.face.face-ready { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
@@ -1744,7 +1743,7 @@ footer:not(.proof) .status strong {
 @media(prefers-reduced-motion:reduce){.entry-card{animation:none}}
 .entry-actions .entry-tagline {
   grid-column:1/-1; margin:0 0 4px; color:#fff4dc; text-align:center;
-  display:flex; align-items:center; justify-content:center; gap:.5rem;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
   font-family:inherit; font-size:.68rem; font-weight:750; letter-spacing:.16em; text-shadow:0 1px 4px #000;
 }
 .entry-tagline span { color:var(--entry-gold); font-size:1.45rem; line-height:1 }
