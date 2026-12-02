@@ -12,6 +12,16 @@ export class RoomError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 export class Rooms {
+  // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
+  private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
+  private lastFlush = Date.now()
+  private flush(id:string) {
+    const p=this.presence.get(id)
+    if (!p?.dirty) return
+    this.db.prepare('UPDATE rooms SET hostSeen=?,guestSeen=?,expires=? WHERE id=?')
+      .run(p.hostSeen,p.guestSeen,Math.max(p.hostSeen,p.guestSeen)+GRACE,id)
+    p.dirty=false
+  }
   constructor(private db: DatabaseSync, private deal = () => createGame(() => randomInt(0x100000000) / 0x100000000)) {
     db.exec("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, host TEXT, guest TEXT, revision INTEGER, snapshot TEXT, message TEXT, expires INTEGER); CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires); CREATE TABLE IF NOT EXISTS matchmaking (token TEXT PRIMARY KEY, room TEXT, operation TEXT, matched INTEGER, expires INTEGER); CREATE INDEX IF NOT EXISTS matchmaking_waiting ON matchmaking(matched,expires)")
     if (!db.prepare('PRAGMA table_info(rooms)').all().some(column=>column.name==='hostSeen')) {
@@ -23,6 +33,17 @@ export class Rooms {
     db.exec('CREATE TRIGGER IF NOT EXISTS cleanup_room_queue AFTER DELETE ON rooms BEGIN DELETE FROM matchmaking WHERE room=OLD.id; END')
   }
   sweep() {
+    if (Date.now()-this.lastFlush>=5_000) {
+      this.db.exec('BEGIN')
+      try {
+        for (const id of this.presence.keys()) this.flush(id)
+        this.db.exec('COMMIT')
+      } catch(error) { this.db.exec('ROLLBACK'); throw error }
+      this.lastFlush=Date.now()
+    }
+    for (const [id,p] of this.presence) {
+      if (Math.max(p.hostSeen,p.guestSeen)<=Date.now()-GRACE) this.presence.delete(id)
+    }
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
   }
   match(token: string) {
@@ -56,6 +77,17 @@ export class Rooms {
     const digest = createHash('sha256').update(token).digest('hex')
     const db = this.db
     const now = Date.now()
+    const cached=this.presence.get(id)
+    if (cached && operation==='state' && since===cached.revision &&
+        Math.min(cached.hostSeen,cached.guestSeen)>now-GRACE) {
+      if (cached.host===digest) cached.hostSeen=now
+      else if (cached.guest===digest) cached.guestSeen=now
+      else throw new RoomError(403,'Seat unavailable')
+      cached.dirty=true
+      return {revision:cached.revision}
+    }
+    this.flush(id)
+    this.presence.delete(id)
     let row = db.prepare('SELECT * FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as Row | undefined
     if (operation === 'create' && !row) {
       db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
@@ -85,6 +117,11 @@ export class Rooms {
     if (row.winner===null || row.winner===self) {
       const seen=self===0?'hostSeen':'guestSeen'
       db.prepare('UPDATE rooms SET '+seen+'=?,expires=? WHERE id=?').run(now,now+GRACE,id)
+      row[seen]=now
+    }
+    if (row.guest && row.winner===null && operation!=='command') {
+      const {host,guest,revision,hostSeen,guestSeen}=row
+      this.presence.set(id,{host,guest,revision,hostSeen,guestSeen,dirty:false})
     }
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
     if (!row.snapshot) {

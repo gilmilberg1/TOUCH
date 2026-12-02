@@ -31,6 +31,22 @@ describe('private rooms', () => {
       expect(db.prepare('SELECT id FROM rooms').get()).toBeUndefined()
     } finally {vi.useRealTimers()}
   })
+  it('coalesces unchanged authenticated polls and persists the latest heartbeat',()=>{
+    vi.useFakeTimers()
+    try {
+      const {rooms,db}=setup()
+      const changes=()=>db.prepare('SELECT total_changes() AS n').get()?.n
+      const before=changes()
+      for(let i=0;i<8;i++) {
+        vi.advanceTimersByTime(650)
+        expect(rooms.request(id,guest,'state',{},1)).toEqual({revision:1})
+      }
+      expect(changes()).toBe(before)
+      expect(()=>rooms.request(id,'3'.repeat(64),'state',{},1)).toThrow('Seat unavailable')
+      rooms.sweep()
+      expect(db.prepare('SELECT guestSeen FROM rooms WHERE id=?').get(id)?.guestSeen).toBe(Date.now())
+    } finally {vi.useRealTimers()}
+  })
   it('assigns two stable seats and never serves the concealed position',()=>{
     const {rooms,start}=setup()
     expect(start.self).toBe(1)
