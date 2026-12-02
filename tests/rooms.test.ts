@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Rooms } from '../server/rooms'
 import { createGame, listMoves, publicPosition } from '../src/engine'
 
@@ -12,6 +12,25 @@ describe('private rooms', () => {
     const start=rooms.request(id,guest,'join',{},-1)
     return {db,rooms,start}
   }
+  it('allows reconnect before 90s, awards the present player at timeout and releases after their exit',()=>{
+    vi.useFakeTimers()
+    try {
+      const {rooms,db}=setup()
+      vi.advanceTimersByTime(89_999)
+      expect(rooms.request(id,guest,'state',{},1)).toEqual({revision:1})
+      rooms.request(id,host,'state',{},1)
+      vi.advanceTimersByTime(80_000)
+      rooms.request(id,guest,'state',{},1)
+      vi.advanceTimersByTime(10_000)
+      expect(rooms.request(id,host,'state',{},1).view?.end).toEqual({kind:'win',player:1})
+      rooms.request(id,guest,'state',{},1)
+      vi.advanceTimersByTime(89_999)
+      rooms.request(id,host,'state',{},2)
+      vi.advanceTimersByTime(1)
+      rooms.sweep()
+      expect(db.prepare('SELECT id FROM rooms').get()).toBeUndefined()
+    } finally {vi.useRealTimers()}
+  })
   it('assigns two stable seats and never serves the concealed position',()=>{
     const {rooms,start}=setup()
     expect(start.self).toBe(1)

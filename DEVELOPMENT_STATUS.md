@@ -1,5 +1,7 @@
 # Development status
 
+Online room presence uses authenticated polls with a 90-second reconnect grace. A timeout awards the remaining seat the win. Only that seat keeps a forfeited room alive. Empty rooms expire after 90 seconds; admission limit increased to 1,000 rooms. Five room tests passed, including timeout and reclamation with a simulated clock. Typecheck and server build passed. The cap is not a measured throughput figure.
+
 Android 2.0.9 opens the Pages frontend and uses Render for room requests. Card art warms and decodes during lobby time, and the reveal no longer fades from zero opacity. Four focused Chromium tests passed. A production lobby-to-game check found all ten opening faces ready after warmup. Client/server builds and APK signature verification passed. Physical Android and concurrent-player capacity were not tested.
 
 Lobby actions now place the tagline above matchmaking, with a full-width friend invitation and two secondary buttons. The production build and the focused portrait, landscape and desktop lobby viewport test passed in Chromium.

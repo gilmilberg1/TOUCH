@@ -9,7 +9,7 @@ const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
 export const roomsEnabled = hostedRooms || location.hostname === 'gilmilberg1.github.io'
 export const roomsApi = hostedRooms ? '' : 'https://touch-game.onrender.com'
 const hex = (n:number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('')
-type Seat = { token:string; operation:'create'|'join' }
+type Seat = { token:string; operation:'create'|'join'|'state' }
 type Update = {revision:number;self:Player;view:Screen|null;message?:string}
 
 export function OnlineRoom({language,picker,exit}:{language:Language;picker:ReactNode;exit:()=>void}) {
@@ -53,6 +53,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
         const next=await api(initialized?'state':seat!.operation)
         if (stopped) return
         initialized=true
+        if (seat!.operation!=='state') localStorage.setItem('touch-seat-'+id,JSON.stringify({...seat,operation:'state'}))
         localStorage.setItem('touch-last-room',id)
         update(next)
         setConnected(true)
@@ -61,6 +62,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
         const key=error instanceof Error ? error.message : ''
         if (key==='Seat unavailable' || key==='Room expired') {
           if (key==='Room expired') {
+            setData(null)
             localStorage.removeItem('touch-last-room')
             localStorage.removeItem('touch-seat-'+id)
           }
@@ -113,8 +115,8 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
     <section className="invite-panel">
       <div className="invite-status-dot" data-connected={connected}/>
       <small>{t(!seat?'PRIVATE INVITATION':view?.end?'ROUND COMPLETE':'PRIVATE TABLE')}</small>
-      <h1>{t(view?.end ? view.end.kind==='win' ? view.end.player===self?'You win':'Partner wins':'Round drawn' : !seat?'You’re invited to the table':data?'Your table is ready':'Preparing your table…')}</h1>
-      <p>{t(!seat?'Join your friend at the shared TOUCH table.':data&&!view?'Send the invitation. The game begins when your partner joins.':'Waking the table and securing your seat.')}</p>
+      <h1>{t(notice==='Room expired' ? notice : view?.end ? view.end.kind==='win' ? view.end.player===self?'You win':'Partner wins':'Round drawn' : !seat?'You’re invited to the table':data?'Your table is ready':'Preparing your table…')}</h1>
+      <p>{t(view?.end ? data?.message || '' : !seat?'Join your friend at the shared TOUCH table.':data&&!view?'Send the invitation. The game begins when your partner joins.':'Waking the table and securing your seat.')}</p>
       {!seat && <button className="invite-primary" onClick={()=>setSeat({operation:'join',token:hex(32)})}>{t('Join the table')}</button>}
       {data && !view && <div className="invite-actions"><button className="invite-primary" onClick={share}>{t('Share invitation')}</button><button className="invite-secondary" onClick={copy}>{t('Copy link')}</button></div>}
       <p className="invite-notice" role="status">{t(notice || (seat&&!connected?'Reconnecting…':data&&!view?'Waiting for partner':''))}</p>

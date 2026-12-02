@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { RoomError, Rooms } from './rooms'
 
 const rooms = new Rooms(new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite'))
+setInterval(()=>rooms.sweep(),1000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
 const server = createServer(async (req,res) => {

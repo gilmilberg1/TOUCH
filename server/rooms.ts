@@ -4,7 +4,9 @@ import { createGame, type GameState, type Player } from '../src/engine'
 import { Session } from '../src/ui/session'
 import { isCommand } from './command'
 
-type Row = { host: string; guest: string | null; revision: number; snapshot: string | null; message: string }
+type Row = { host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen:number; guestSeen:number; winner:Player|null }
+const GRACE = 90_000
+const MAX_ROOMS = 1_000
 const DAY = 86_400_000
 export class RoomError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -12,6 +14,16 @@ export class RoomError extends Error {
 export class Rooms {
   constructor(private db: DatabaseSync, private deal = () => createGame(() => randomInt(0x100000000) / 0x100000000)) {
     db.exec("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, host TEXT, guest TEXT, revision INTEGER, snapshot TEXT, message TEXT, expires INTEGER); CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires); CREATE TABLE IF NOT EXISTS matchmaking (token TEXT PRIMARY KEY, room TEXT, operation TEXT, matched INTEGER, expires INTEGER); CREATE INDEX IF NOT EXISTS matchmaking_waiting ON matchmaking(matched,expires)")
+    if (!db.prepare('PRAGMA table_info(rooms)').all().some(column=>column.name==='hostSeen')) {
+      db.exec('BEGIN; ALTER TABLE rooms ADD COLUMN hostSeen INTEGER; ALTER TABLE rooms ADD COLUMN guestSeen INTEGER; ALTER TABLE rooms ADD COLUMN winner INTEGER')
+      const now=Date.now()
+      db.prepare('UPDATE rooms SET hostSeen=?,guestSeen=?,expires=min(expires,?)').run(now,now,now+GRACE)
+      db.exec('COMMIT')
+    }
+    db.exec('CREATE TRIGGER IF NOT EXISTS cleanup_room_queue AFTER DELETE ON rooms BEGIN DELETE FROM matchmaking WHERE room=OLD.id; END')
+  }
+  sweep() {
+    this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
   }
   match(token: string) {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400,'Invalid matchmaking request')
@@ -20,7 +32,10 @@ export class Rooms {
     this.db.prepare('DELETE FROM matchmaking WHERE expires<=?').run(now)
     const existing = this.db.prepare('SELECT room,operation,matched FROM matchmaking WHERE token=?').get(digest) as {room:string;operation:'create'|'join';matched:number}|undefined
     if (existing) {
-      if (!existing.matched) this.db.prepare('UPDATE matchmaking SET expires=? WHERE token=?').run(now+4_000,digest)
+      if (!existing.matched) {
+        this.db.prepare('UPDATE matchmaking SET expires=? WHERE token=?').run(now+4_000,digest)
+        this.db.prepare('UPDATE rooms SET hostSeen=?,expires=? WHERE id=?').run(now,now+GRACE,existing.room)
+      }
       return existing.matched ? {room:existing.room,operation:existing.operation} : {room:null}
     }
     const waiting = this.db.prepare('SELECT token,room FROM matchmaking WHERE matched=0 AND token<>? AND expires>? ORDER BY rowid LIMIT 1').get(digest,now) as {token:string;room:string}|undefined
@@ -40,22 +55,37 @@ export class Rooms {
     if (!/^[a-f0-9]{32}$/.test(id) || !/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400,'Invalid room request')
     const digest = createHash('sha256').update(token).digest('hex')
     const db = this.db
+    const now = Date.now()
     let row = db.prepare('SELECT * FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as Row | undefined
     if (operation === 'create' && !row) {
       db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
-      if (Number(db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= 300) throw new RoomError(503,'Rooms are busy')
-      db.prepare("INSERT INTO rooms VALUES (?,?,NULL,0,NULL,'',?)").run(id,digest,Date.now()+DAY)
-      row = {host:digest,guest:null,revision:0,snapshot:null,message:''}
+      if (Number(db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
+      db.prepare("INSERT INTO rooms(id,host,revision,message,expires,hostSeen,guestSeen) VALUES (?,?,0,'',?,?,?)").run(id,digest,now+GRACE,now,now)
+      row = {host:digest,guest:null,revision:0,snapshot:null,message:'',hostSeen:now,guestSeen:now,winner:null}
     }
     if (!row) throw new RoomError(404,'Room expired')
     if (operation === 'join' && !row.guest && row.host !== digest) {
       row.guest = digest
       row.revision++
       row.snapshot = JSON.stringify({state:this.deal()})
-      db.prepare('UPDATE rooms SET guest=?,revision=?,snapshot=?,expires=? WHERE id=?').run(digest,row.revision,row.snapshot,Date.now()+DAY,id)
+      row.guestSeen=now
+      db.prepare('UPDATE rooms SET guest=?,revision=?,snapshot=?,guestSeen=? WHERE id=?').run(digest,row.revision,row.snapshot,now,id)
     }
     const self: Player = digest === row.host ? 0 : 1
     if (self && row.guest !== digest) throw new RoomError(403,'Seat unavailable')
+    if (row.snapshot && row.winner===null && Math.min(row.hostSeen,row.guestSeen)<=now-GRACE) {
+      const saved=JSON.parse(row.snapshot) as {state:GameState}
+      if (!saved.state.end) {
+        row.winner=row.hostSeen>row.guestSeen?0:1
+        row.snapshot=JSON.stringify({state:{...saved.state,proof:undefined,end:{kind:'win',player:row.winner}}})
+        row.message='Partner disconnected'
+        db.prepare('UPDATE rooms SET winner=?,snapshot=?,message=?,revision=? WHERE id=?').run(row.winner,row.snapshot,row.message,++row.revision,id)
+      }
+    }
+    if (row.winner===null || row.winner===self) {
+      const seen=self===0?'hostSeen':'guestSeen'
+      db.prepare('UPDATE rooms SET '+seen+'=?,expires=? WHERE id=?').run(now,now+GRACE,id)
+    }
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
     if (!row.snapshot) {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
@@ -74,7 +104,7 @@ export class Rooms {
       const next = session.checkpoint()
       if (state !== next.state) {
         row.revision++
-        db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=?,expires=? WHERE id=?').run(row.revision,JSON.stringify(next),reply.message,Date.now()+DAY,id)
+        db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=? WHERE id=?').run(row.revision,JSON.stringify(next),reply.message,id)
       }
     }
     return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message }
