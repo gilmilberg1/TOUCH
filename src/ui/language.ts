@@ -1,5 +1,8 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Open a table with a friend":"פתחו שולחן עם חבר", "Play now":"שחקו עכשיו", "Play against the computer":"משחק מול המחשב", "Continue your table":"המשך השולחן", "Return to the last room":"חזרה לחדר האחרון", "Dismiss":"הסרה", "Private rooms · No account needed":"חדרים פרטיים · בלי הרשמה", "TOUCH card table":"שולחן הקלפים של TOUCH",
+  "Game":"משחק", "Choose how the computer plays.":"בחרו איך המחשב ישחק.", "Pace":"קצב משחק", "Slow":"איטי", "Fast":"מהיר", "Table":"שולחן", "Make the table feel like yours.":"התאימו את השולחן לטעם שלכם.", "Language":"שפה", "YOUR TABLE":"השולחן שלכם", "Done":"סיום",
+  "PRIVATE INVITATION":"הזמנה פרטית", "PRIVATE TABLE":"שולחן פרטי", "ROUND COMPLETE":"הסיבוב הסתיים", "You’re invited to the table":"הוזמנתם לשולחן", "Your table is ready":"השולחן מוכן", "Preparing your table…":"מכינים את השולחן…", "Join your friend at the shared TOUCH table.":"הצטרפו לחבר בשולחן TOUCH המשותף.", "Send the invitation. The game begins when your partner joins.":"שלחו את ההזמנה. המשחק יתחיל כשהשותף יצטרף.", "Waking the table and securing your seat.":"מעירים את השולחן ושומרים לכם מקום.", "Join the table":"הצטרפות לשולחן", "Copy link":"העתקת קישור", "Copy this invitation link":"העתיקו את קישור ההזמנה", "Back to home":"חזרה למסך הראשי",
   "Learn to play":"למדו לשחק", "Guided tutorial":"הדרכה מודרכת", "LEARN TO PLAY":"לומדים לשחק", "Skip":"דילוג", "Previous":"הקודם", "Next":"הבא", "Start playing":"מתחילים לשחק",
   "Welcome to TOUCH":"ברוכים הבאים ל־TOUCH",
   "Be the first to empty your stock, waste, reserve and drawn card. Both players use the same central table.":"המטרה היא לרוקן ראשונים את הקופה, ערימת הזריקה, הרזרבה והקלף שנמשך. שני השחקנים משתמשים יחד במרכז השולחן.",

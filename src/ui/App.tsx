@@ -4,9 +4,13 @@ import type { AiDifficulty } from '../ai'
 import { OnlineRoom, roomsEnabled } from './OnlineRoom'
 import { Tutorial } from './Tutorial'
 import { Board, seats } from './Board'
-import { Symbols } from './Card'
+import { Face, Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
+import '@fontsource/instrument-sans/400.css'
+import '@fontsource/instrument-sans/600.css'
+import '@fontsource/instrument-sans/700.css'
+import '@fontsource/instrument-serif/400.css'
 import './table.css'
 
 const rules = [
@@ -47,12 +51,24 @@ const tableColors = [
   ['slate', 'Slate'],
 ] as const
 type TableColor = (typeof tableColors)[number][0]
+type Orientation = 'auto' | 'portrait' | 'landscape'
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald' }
+function storedPreferences(): Preferences {
+  try {
+    const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
+    return { ...defaultPreferences, ...saved, language: localStorage.getItem('touch-language') === 'he' ? 'he' : saved.language === 'he' ? 'he' : 'en' }
+  } catch { return defaultPreferences }
+}
+function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
+const paceOptions = [['slow',1200],['normal',500],['fast',250]] as const
 export function App({ initial }: { initial?: GameState }) {
+  const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
   const [tutorial, setTutorial] = useState(false)
-  const [language,setLanguage] = useState<Language>(() => {
-    try {return localStorage.getItem('touch-language')==='he'?'he':'en'} catch {return 'en'}
-  })
+  const [lobbySettings,setLobbySettings] = useState(false)
+  const [lastRoom,setLastRoom] = useState(storedRoom)
+  const [language,setLanguage] = useState<Language>(preferences.language)
   const t = (text:string) => translate(language,text)
   useEffect(()=>{document.documentElement.lang=language
     try {localStorage.setItem('touch-language',language)} catch { /* Storage is optional. */ }
@@ -72,13 +88,16 @@ export function App({ initial }: { initial?: GameState }) {
   const [playing, setPlaying] = useState(!!initial)
   // Seeded initial states are the browser-test fixtures for two-seat interactions.
   const mode: Mode = initial ? 'local' : 'computer'
-  const [difficulty, setDifficulty] = useState<AiDifficulty>('normal')
-  const [speed, setSpeed] = useState(500)
-  const [orientation, setOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto')
-  const [tableColor, setTableColor] = useState<TableColor>('emerald')
+  const [difficulty, setDifficulty] = useState<AiDifficulty>(preferences.difficulty)
+  const [speed, setSpeed] = useState(preferences.speed)
+  const [orientation, setOrientation] = useState<Orientation>(preferences.orientation)
+  const [tableColor, setTableColor] = useState<TableColor>(preferences.tableColor)
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty, speed }
+  useEffect(() => {
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -244,13 +263,53 @@ export function App({ initial }: { initial?: GameState }) {
     proof = view?.proof,
     computerTurn = mode === 'computer' && !!view && view.position.active === 1,
     computerProof = mode === 'computer' && proof?.challenger === 1
-  if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => setOnline(false)} />
+  const preferenceControls = (showComputer = true) => <div className="preference-groups">
+    {showComputer && <section className="preference-group">
+      <div><strong>{t('Game')}</strong><small>{t('Choose how the computer plays.')}</small></div>
+      <div className="preference-field"><span>{t('Computer difficulty')}</span>
+        <div className="preference-segments" role="group" aria-label={t('Computer difficulty')}>
+          {(['easy','normal','hard','expert'] as const).map(level=><button key={level} aria-pressed={difficulty===level} onClick={()=>setDifficulty(level)}>{t(level[0].toUpperCase()+level.slice(1))}</button>)}
+        </div>
+      </div>
+      <div className="preference-field"><span>{t('Pace')}</span>
+        <div className="preference-segments" role="group" aria-label={t('Pace')}>
+          {paceOptions.map(([label,value])=><button key={label} aria-pressed={speed===value} onClick={()=>setSpeed(value)}>{t(label[0].toUpperCase()+label.slice(1))}</button>)}
+        </div>
+      </div>
+    </section>}
+    <section className="preference-group">
+      <div><strong>{t('Table')}</strong><small>{t('Make the table feel like yours.')}</small></div>
+      <div className="settings-color-field"><span>{t('Table color')}</span><div className="color-options" role="group" aria-label={t('Table color')}>
+        {tableColors.map(([value,label])=><button key={value} className="color-choice" data-color={value} aria-label={t(label)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}><span className="color-swatch"/><span>{t(label)}</span></button>)}
+      </div></div>
+      <label>{t('Layout')}<select value={orientation} onChange={e=>setOrientation(e.target.value as Orientation)}><option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option></select></label>
+    </section>
+    <section className="preference-group compact"><div><strong>{t('Language')}</strong></div>{languagePicker}</section>
+  </div>
+  if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => { setOnline(false); setLastRoom(storedRoom()) }} />
   if (tutorial) return <Tutorial language={language} picker={languagePicker} close={() => setTutorial(false)} />
   if (!playing) {
     return (
-      <main className="lobby" dir={language==='he'?'rtl':'ltr'}>
+      <main className="lobby entry-lobby" dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
-        <section className="lobby-shell" aria-labelledby="lobby-title">
+        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>setLobbySettings(true)}>⚙</button></div></header>
+        <section className="entry-scene" aria-label={t('TOUCH card table')}>
+          <div className="entry-glow"/><div className="entry-card card-left"><Face id={11}/></div><div className="entry-card card-center"><Face id={38}/></div><div className="entry-card card-right"><Face id={25}/></div>
+          <div className="entry-mark"><span>♠</span><small>{t('ONE TABLE · EVERY MOVE MATTERS')}</small></div>
+        </section>
+        <section className="entry-actions">
+          {roomsEnabled ? <button className="entry-primary" onClick={()=>setOnline(true)}><span>{t('Open a table with a friend')}</span><i aria-hidden="true">↗</i></button>
+            : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
+          <button className="entry-secondary" onClick={()=>roomsEnabled ? setPlaying(true) : setTutorial(true)}>{t(roomsEnabled?'Play against the computer':'Learn to play')}</button>
+          {roomsEnabled && <button className="entry-learn" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
+          {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
+        </section>
+        <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span><small className="build-version">{__BUILD_SHA__}</small></footer>
+        {lobbySettings && <div className="settings-backdrop" onClick={()=>setLobbySettings(false)}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
+          <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>setLobbySettings(false)}>×</button></div>
+          {preferenceControls(true)}<button className="settings-done" onClick={()=>setLobbySettings(false)}>{t('Done')}</button>
+        </section></div>}
+        {false && <section className="lobby-shell legacy-lobby" aria-labelledby="lobby-title">
           <div className="lobby-intro">
             <div className="lobby-topline">
               <div className="lobby-brand"><span aria-hidden="true">♠</span> TOUCH</div>
@@ -320,7 +379,7 @@ export function App({ initial }: { initial?: GameState }) {
             }}>{t("Resume room")}</button>}
             <p className="lobby-note">{t("A solo match, played right here in your browser.")}</p>
           </div>
-        </section>
+        </section>}
       </main>
     )
   }
@@ -505,41 +564,7 @@ export function App({ initial }: { initial?: GameState }) {
         ) : modal === 'restart' ? (
           <p>{t("A new deal will replace this round.")}</p>
         ) : modal === 'settings' ? (
-          <div className="settings">{languagePicker}
-            <div className="settings-color-field">
-              <span>{t("Table color")}</span>
-              <div className="color-options" role="group" aria-label={t("Table color")}>
-                {tableColors.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className="color-choice"
-                    data-color={value}
-                    aria-label={t(label)}
-                    aria-pressed={tableColor === value}
-                    onClick={() => setTableColor(value)}
-                  >
-                    <span className="color-swatch" aria-hidden="true" />
-                    <span>{t(label)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label>{t("Computer difficulty")}
-              <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as AiDifficulty)}>
-                <option value="easy">{t("Easy")}</option><option value="normal">{t("Normal")}</option>
-                <option value="hard">{t("Hard")}</option><option value="expert">{t("Expert")}</option>
-              </select>
-            </label>
-            <label>{t("Computer move delay ·")} {speed} {t("ms")}
-              <input type="range" min="200" max="2000" step="100" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
-            </label>
-            <label>{t("Layout")}
-              <select value={orientation} onChange={(e) => setOrientation(e.target.value as typeof orientation)}>
-                <option value="auto">{t("Auto")}</option><option value="portrait">{t("Portrait")}</option><option value="landscape">{t("Landscape (compact)")}</option>
-              </select>
-            </label>
-          </div>
+          preferenceControls(mode === 'computer')
         ) : (
           <div className="menu-options">
             <button onClick={() => { setModal(undefined); setTutorial(true) }}>{t("Guided tutorial")}</button>
@@ -549,12 +574,9 @@ export function App({ initial }: { initial?: GameState }) {
           </div>
         )}
         <div className="controls">
-          <button onClick={() => setModal(undefined)}>{modal === 'rules' ? t('Close') : t('Back')}</button>
-          {(modal === 'restart' || modal === 'settings') && (
-            <button className="gold" onClick={restart}>
-              {modal === 'restart' ? t('Restart round') : t('New round')}
-            </button>
-          )}
+          {modal !== 'settings' && <button onClick={() => setModal(undefined)}>{modal === 'rules' ? t('Close') : t('Back')}</button>}
+          {modal === 'restart' && <button className="gold" onClick={restart}>{t('Restart round')}</button>}
+          {modal === 'settings' && <button className="gold" onClick={()=>setModal(undefined)}>{t('Done')}</button>}
         </div>
       </dialog>
     </main>

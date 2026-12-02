@@ -58,6 +58,10 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
         if (stopped) return
         const key=error instanceof Error ? error.message : ''
         if (key==='Seat unavailable' || key==='Room expired') {
+          if (key==='Room expired') {
+            localStorage.removeItem('touch-last-room')
+            localStorage.removeItem('touch-seat-'+id)
+          }
           setConnected(false)
           setNotice(key)
           return
@@ -94,18 +98,26 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
       else {await navigator.clipboard.writeText(invite);setNotice('Link copied')}
     } catch { /* The selectable invitation remains available. */ }
   }
+  async function copy() {
+    try { await navigator.clipboard.writeText(invite); setNotice('Link copied') } catch { setNotice('Copy this invitation link') }
+  }
   const view=data?.view, self=data?.self ?? 0
   const actor=view?.proof?.challenger ?? view?.position.active
   const blocked=busy || !connected
   const dir=language==='he'?'rtl':'ltr'
-  if (!view || view.end) return <main className="online-lobby" dir={dir}>
-    <section><div className="online-brand">♠ TOUCH</div>{picker}
-    <h1>{t(view?.end ? view.end.kind==='win' ? view.end.player===self?'You win':'Partner wins':'Round drawn' : !seat?'Join a friend’s table':data?'Waiting for partner':'Connecting…')}</h1>
-    {!seat && <button onClick={()=>setSeat({operation:'join',token:hex(32)})}>{t('Join game')}</button>}
-    {data && !view && <><button onClick={share}>{t('Share invitation')}</button>
-      <input aria-label={t('Invitation link')} value={invite} readOnly onFocus={e=>e.target.select()} /></>}
-    <p role="status">{t(notice || (seat && !connected?'Reconnecting…':''))}</p>
-    <button onClick={leave}>{t('Menu')}</button></section>
+  if (!view || view.end) return <main className="online-lobby invite-lobby" dir={dir}>
+    <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div>{picker}</header>
+    <div className="invite-table" aria-hidden="true"><i/><i/><span>♠</span><i/><i/></div>
+    <section className="invite-panel">
+      <div className="invite-status-dot" data-connected={connected}/>
+      <small>{t(!seat?'PRIVATE INVITATION':view?.end?'ROUND COMPLETE':'PRIVATE TABLE')}</small>
+      <h1>{t(view?.end ? view.end.kind==='win' ? view.end.player===self?'You win':'Partner wins':'Round drawn' : !seat?'You’re invited to the table':data?'Your table is ready':'Preparing your table…')}</h1>
+      <p>{t(!seat?'Join your friend at the shared TOUCH table.':data&&!view?'Send the invitation. The game begins when your partner joins.':'Waking the table and securing your seat.')}</p>
+      {!seat && <button className="invite-primary" onClick={()=>setSeat({operation:'join',token:hex(32)})}>{t('Join the table')}</button>}
+      {data && !view && <div className="invite-actions"><button className="invite-primary" onClick={share}>{t('Share invitation')}</button><button className="invite-secondary" onClick={copy}>{t('Copy link')}</button></div>}
+      <p className="invite-notice" role="status">{t(notice || (seat&&!connected?'Reconnecting…':data&&!view?'Waiting for partner':''))}</p>
+      <button className="invite-leave" onClick={leave}>{t('Back to home')}</button>
+    </section>
   </main>
   const proof=view.proof
   return <main className="room orientation-auto table-emerald">
