@@ -3,6 +3,8 @@ import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Matchmaking, OnlineRoom, roomsEnabled } from './OnlineRoom'
 import { Tutorial } from './Tutorial'
+import { CinematicIntro } from './Cinema'
+import { WinCascade } from './Celebration'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
@@ -46,6 +48,11 @@ function describe(action: Action,t:(text:string)=>string) {
 function describeSlot(slot: Slot,t:(text:string)=>string) {
   return 'index' in slot ? `${t(slot.kind)} ${slot.index + 1}` : `${t(seats[slot.player])} ${t(slot.kind)}`
 }
+/** Cards that fly in the win celebration: foundation tops, else exposed tableau ends. */
+function celebrationCards(board: { foundations: readonly (readonly number[])[]; tableau: readonly (readonly number[])[] }) {
+  const tops = board.foundations.flatMap((pile) => pile.slice(-1))
+  return tops.length ? tops : board.tableau.flatMap((pile) => pile.slice(-1)).slice(0, 8)
+}
 const MAX_SEARCH_BUDGET = 100_000
 const tableColors = [
   ['emerald', 'Emerald'],
@@ -56,8 +63,8 @@ const tableColors = [
 ] as const
 type TableColor = (typeof tableColors)[number][0]
 type Orientation = 'auto' | 'portrait' | 'landscape'
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald' }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -101,18 +108,26 @@ export function App({ initial }: { initial?: GameState }) {
   const actionBudget = useRef(10_000)
   const settings = useRef({ difficulty: 'normal' as AiDifficulty, speed: 500 })
   const [playing, setPlaying] = useState(!!initial)
+  // Cinematic zoom from the lobby illustration into the table: 'zoom' holds the
+  // opening deal, 'fade' releases it while the illustration dissolves.
+  const [intro, setIntro] = useState<'off' | 'zoom' | 'fade'>('off')
+  const startFromLobby = () => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setIntro('zoom')
+    setPlaying(true)
+  }
   // Seeded initial states are the browser-test fixtures for two-seat interactions.
   const mode: Mode = initial ? 'local' : 'computer'
   const [difficulty, setDifficulty] = useState<AiDifficulty>(preferences.difficulty)
   const [speed, setSpeed] = useState(preferences.speed)
   const [orientation, setOrientation] = useState<Orientation>(preferences.orientation)
   const [tableColor, setTableColor] = useState<TableColor>(preferences.tableColor)
+  const [sound, setSound] = useState(preferences.sound !== false)
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -301,6 +316,11 @@ export function App({ initial }: { initial?: GameState }) {
       <div className="settings-color-field"><span>{t('Table color')}</span><div className="color-options" role="group" aria-label={t('Table color')}>
         {tableColors.map(([value,label])=><button key={value} className="color-choice" data-color={value} aria-label={t(label)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}><span className="color-swatch"/><span>{t(label)}</span></button>)}
       </div></div>
+      <div className="preference-field"><span>{t('Sound')}</span>
+        <div className="preference-segments" role="group" aria-label={t('Sound')}>
+          {([[true,'On'],[false,'Off']] as const).map(([value,label])=><button key={label} aria-pressed={sound===value} onClick={()=>setSound(value)}>{t(label)}</button>)}
+        </div>
+      </div>
       <label>{t('Layout')}<select value={orientation} onChange={e=>setOrientation(e.target.value as Orientation)}><option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option></select></label>
     </section>
     <section className="preference-group compact"><div><strong>{t('Language')}</strong></div>{languagePicker}</section>
@@ -317,11 +337,11 @@ export function App({ initial }: { initial?: GameState }) {
         <section className="entry-actions">
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <button className="entry-primary" onClick={()=>setMatching(true)}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
-            : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
+            : <button className="entry-primary" onClick={startFromLobby}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
           {roomsEnabled && <button className="entry-friend" onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>}
           {roomsEnabled ? <div className="entry-utilities">
             <button onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>
-            <button onClick={()=>setPlaying(true)}>{t('Play against the computer')}</button>
+            <button onClick={startFromLobby}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
         </section>
@@ -415,6 +435,7 @@ export function App({ initial }: { initial?: GameState }) {
       }}
     >
       <Symbols />
+      {intro !== 'off' && <CinematicIntro onPhase={setIntro} />}
       <header>
         <div className="brand">
           <span aria-hidden="true">♠</span> TOUCH
@@ -430,6 +451,9 @@ export function App({ initial }: { initial?: GameState }) {
         <>
           {view.end ? (
             <section className="result">
+              {view.end.kind === 'win' && (mode === 'local' || view.end.player === 0) && (
+                <WinCascade ids={celebrationCards(view.position)} />
+              )}
               <div className="big-spade">♠</div>
               <h1>
                 {view.end.kind === 'win'
@@ -449,7 +473,7 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || (!!computerTurn && !proof) || !!computerProof} />
+              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} holdDeal={intro === 'zoom'} sound={sound} busy={busy || (!!computerTurn && !proof) || !!computerProof} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
                   <strong>

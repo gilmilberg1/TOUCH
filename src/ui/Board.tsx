@@ -1,3 +1,4 @@
+import { shimmer, slam, thud } from './drama'
 import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Player, Slot } from '../engine'
@@ -66,12 +67,21 @@ function TableauLane({ language,
     </div>
   )
 }
+/** CSS variables that draw a pile's visible card edges, thicker as it grows. */
+function pileDepth(count: number): CSSProperties {
+  const step = Math.min(5, Math.max(0, count - 1) * 0.14) / 4
+  return Object.fromEntries([1, 2, 3, 4].map((n) => ['--edge-' + n, (step * n).toFixed(2) + 'px'])) as CSSProperties
+}
 type Props = {
   language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined]
   /** Reports whether the opening deal animation is running, so automated play can wait for it. */
   onDealing?: (active: boolean) => void
+  /** Keeps the opening deal waiting (for example behind the cinematic intro). */
+  holdDeal?: boolean
+  /** Plays the TOUCH knock sound. */
+  sound?: boolean
 }
-export function Board({ language, view, send, busy, self = 0, names, onDealing }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, onDealing, holdDeal = false, sound = true }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -86,10 +96,12 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
         height: number
         dragging: boolean
         pointer: number
+        lastX?: number
       }
     | undefined
   >(undefined)
   const ghost = useRef<HTMLDivElement>(null)
+  const tiltRest = useRef<number | undefined>(undefined)
   const [moving, setMoving] = useState<Pick>()
   const drop = useRef<Drop | undefined>(undefined)
   const ignoreClick = useRef(false)
@@ -129,6 +141,11 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
     if (!openingDeal || !board.current || !dealLayer.current) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setOpeningDeal(false)
+      return
+    }
+    if (holdDeal) {
+      // Computer play already waits; the deal itself starts once released.
+      onDealing?.(true)
       return
     }
     const root = board.current
@@ -266,7 +283,60 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
       layer.replaceChildren()
       onDealing?.(false)
     }
-  }, [openingDeal])
+  }, [openingDeal, holdDeal])
+  // Lamp light follows the device tilt (or the mouse on desktop): sets --lx/--ly in [-1, 1].
+  useEffect(() => {
+    const root = board.current
+    if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let target = { x: 0, y: 0 }
+    const now = { x: 0, y: 0 }
+    let frame = 0
+    const step = () => {
+      now.x += (target.x - now.x) * 0.12
+      now.y += (target.y - now.y) * 0.12
+      root.style.setProperty('--lx', now.x.toFixed(3))
+      root.style.setProperty('--ly', now.y.toFixed(3))
+      frame = Math.abs(target.x - now.x) + Math.abs(target.y - now.y) > 0.002 ? requestAnimationFrame(step) : 0
+    }
+    const aim = (x: number, y: number) => {
+      target = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) }
+      if (!frame) frame = requestAnimationFrame(step)
+    }
+    // Phones are usually held tilted ~40 degrees toward the face; treat that as level.
+    const tilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null || e.beta === null) return
+      aim(e.gamma / 30, (e.beta - 40) / 30)
+    }
+    const mouse = (e: globalThis.PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)
+    }
+    addEventListener('deviceorientation', tilt)
+    addEventListener('pointermove', mouse)
+    return () => {
+      removeEventListener('deviceorientation', tilt)
+      removeEventListener('pointermove', mouse)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  // Dramatic moments, driven by changes between consecutive views.
+  const lastView = useRef(view)
+  useEffect(() => {
+    const before = lastView.current
+    lastView.current = view
+    const root = board.current
+    if (!root || before === view || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (view.proof && !before.proof) {
+      slam(root)
+      if (sound) thud()
+    }
+    view.position.foundations.forEach((pile, i) => {
+      if (pile.length === 13 && before.position.foundations[i].length < 13) {
+        const slot = root.querySelector<HTMLElement>(`[data-slot="foundation-${i}"]`)
+        if (slot) shimmer(slot)
+      }
+    })
+  }, [view, sound])
   const previous = useRef<Frame>(undefined)
   useLayoutEffect(() => {
     const drawn = position.players[position.active].drawn
@@ -360,6 +430,12 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
       el.style.width = g.width + 'px'
       el.style.height = g.height + 'px'
       el.style.transform = `translate3d(${e.clientX - g.dx}px,${e.clientY - g.dy}px,0)`
+      // Lean into horizontal motion like a card held between fingers, then settle.
+      const lean = Math.max(-12, Math.min(12, (e.clientX - (g.lastX ?? e.clientX)) * 0.9))
+      g.lastX = e.clientX
+      el.style.setProperty('--tilt', lean.toFixed(1) + 'deg')
+      window.clearTimeout(tiltRest.current)
+      tiltRest.current = window.setTimeout(() => el.style.setProperty('--tilt', '0deg'), 90)
     }
   }
   function up(e: PointerEvent) {
@@ -433,7 +509,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
         </div>
         <div className="personal">
           <div className="personal-pile">
-            <div className="cell">
+            <div className="cell" style={pileDepth(p.stockCount)}>
               <button
                 data-stock={who}
                 className={'stock ' + (p.stockCount ? 'stocked' : 'vacant')}
@@ -459,7 +535,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
               id = p[kind]
             return (
               <div className="personal-pile" key={kind}>
-                <div className="cell">
+                <div className="cell" style={pileDepth(p[kind === 'reserve' ? 'reserveCount' : 'wasteCount'])}>
                   {id !== null ? (
                     card(slot, id)
                   ) : kind === 'reserve' && p.reserveCount > 0 ? (
