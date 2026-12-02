@@ -1,5 +1,11 @@
 # Development status
 
+## Event-driven room synchronization and sustained load
+
+Online seats now hold a server request for up to 15 seconds and receive the next room revision immediately when a join, move or disconnect result changes the board. The request also serves as the presence heartbeat. Older deployed clients continue to receive short polling responses through the same endpoint. A local integration check passed join notification, authenticated seat rejection and the 15-second idle heartbeat.
+
+The deployed Render service sustained 250 simulated players in 125 rooms for 10 minutes. Five independent load-generator processes completed 34,552 successful requests and 2,374 state-changing moves with zero reported errors. A separate probe made 970 requests during the 250-player interval with 113 ms median and 144 ms p95 latency. One generator shard measured 122 ms median and 218 ms p95 opponent-delivery latency. These are client-observed end-to-end results from one run, not a capacity guarantee or a measurement of server CPU and memory.
+
 Online room presence uses authenticated polls with a 90-second reconnect grace. A timeout awards the remaining seat the win. Only that seat keeps a forfeited room alive. Empty rooms expire after 90 seconds; admission limit increased to 1,000 rooms. Five room tests passed, including timeout and reclamation with a simulated clock. Typecheck and server build passed. The cap is not a measured throughput figure.
 
 Android 2.0.9 opens the Pages frontend and uses Render for room requests. Card art warms and decodes during lobby time, and the reveal no longer fades from zero opacity. Four focused Chromium tests passed. A production lobby-to-game check found all ten opening faces ready after warmup. Client/server builds and APK signature verification passed. Physical Android and concurrent-player capacity were not tested.
