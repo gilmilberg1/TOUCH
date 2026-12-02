@@ -70,6 +70,9 @@ export class Rooms {
       }
       return existing.matched ? {room:existing.room,operation:existing.operation} : {room:null}
     }
+    // A client upgrading from the former per-search token must not match its own abandoned search.
+    const sameProfile=this.db.prepare("SELECT m.room FROM matchmaking m JOIN rooms r ON r.id=m.room WHERE m.matched=0 AND m.expires>? AND r.hostProfile=? LIMIT 1").get(now,JSON.stringify(profile))
+    if (sameProfile) return {room:null}
     const waiting = this.db.prepare('SELECT token,room FROM matchmaking WHERE matched=0 AND token<>? AND expires>? ORDER BY rowid LIMIT 1').get(digest,now) as {token:string;room:string}|undefined
     if (waiting) {
       this.request(waiting.room,token,'join',{},-1)

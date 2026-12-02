@@ -106,4 +106,11 @@ describe('random matchmaking',()=>{
       expect(rooms.match('7'.repeat(64))).toEqual({room:null})
     } finally { Date.now=realNow }
   })
+  it('never pairs a new token with an abandoned search from the same player identity',()=>{
+    const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+    const profile={name:'Gil',tag:'8837'}
+    expect(rooms.match('9'.repeat(64),{profile})).toEqual({room:null})
+    expect(rooms.match('a'.repeat(64),{profile})).toEqual({room:null})
+    expect(rooms.match('b'.repeat(64),{profile:{name:'Dana',tag:'1042'}}).operation).toBe('join')
+  })
 })

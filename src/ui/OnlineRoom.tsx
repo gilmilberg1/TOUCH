@@ -9,6 +9,7 @@ const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
 export const roomsEnabled = hostedRooms || location.hostname === 'gilmilberg1.github.io'
 export const roomsApi = hostedRooms ? '' : 'https://touch-game.onrender.com'
 const hex = (n:number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('')
+const matchToken=()=>{const saved=localStorage.getItem('touch-match-token');if(saved && /^[a-f0-9]{64}$/.test(saved))return saved;const token=hex(32);localStorage.setItem('touch-match-token',token);return token}
 type Seat = { token:string; operation:'create'|'join'|'state' }
 type Profile = {name:string;tag:string}
 type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]}
@@ -152,7 +153,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
 
 export function Matchmaking({language,picker,matched,exit}:{language:Language;picker:ReactNode;matched:()=>void;exit:()=>void}) {
   const t=(key:string)=>translate(language,key)
-  const [token]=useState(()=>hex(32))
+  const [token]=useState(matchToken)
   const [profile,setProfile]=useState<Profile|null>(()=>storedProfile())
   const [draft,setDraft]=useState('')
   const [notice,setNotice]=useState('Looking for another player…')

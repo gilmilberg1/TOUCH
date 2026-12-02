@@ -1,5 +1,9 @@
 # Development status
 
+## Matchmaking self-pair regression
+
+Cancelling Quick Match and immediately reopening it previously created a second token while the first token remained queued for four seconds, allowing both searches from one device to pair. Quick Match now keeps one device token across cancellations. The server also refuses to pair a new token with a queued search carrying the same player identity, covering clients upgrading from the earlier behavior. Seven room tests include this regression.
+
 ## Anonymous player identity
 
 Quick Match asks a first-time player for a display name, stores it on that device and adds a four-digit identifier. Both identities are stored with the authoritative room and the opponent's `Name#1234` label appears on their seat and in the turn status. Older clients receive a generated Player identity. Server validation limits normalized names to 20 characters and rejects control characters. Six room tests, strict TypeScript, both production builds and a real two-browser match with Gil and Dana passed.
