@@ -2,6 +2,7 @@
     package="io.github.gilmilberg1.touch" android:versionCode="10" android:versionName="2.0.10">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application android:label="TOUCH" android:icon="@drawable/touch_icon"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">

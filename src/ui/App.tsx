@@ -7,6 +7,7 @@ import { Board, seats } from './Board'
 import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
+import { cue, cueFor, setSoundEnabled } from './sound'
 import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, totals, type Highlights } from './progress'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/600.css'
@@ -57,8 +58,8 @@ const tableColors = [
 ] as const
 type TableColor = (typeof tableColors)[number][0]
 type Orientation = 'auto' | 'portrait' | 'landscape'
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald' }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -117,12 +118,14 @@ export function App({ initial }: { initial?: GameState }) {
   const [speed, setSpeed] = useState(preferences.speed)
   const [orientation, setOrientation] = useState<Orientation>(preferences.orientation)
   const [tableColor, setTableColor] = useState<TableColor>(preferences.tableColor)
+  const [sound, setSound] = useState(preferences.sound !== false)
+  setSoundEnabled(sound)
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty: daily ? 'normal' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -323,6 +326,16 @@ export function App({ initial }: { initial?: GameState }) {
     setBusy(true)
     worker.current.postMessage({ kind, id: generation.current, budget: actionBudget.current } satisfies Request)
   }
+  // Play a cue for whatever the latest reply changed on the table.
+  const heard = useRef<Reply['view'] | undefined>(undefined)
+  useEffect(() => {
+    const before = heard.current
+    heard.current = reply?.view
+    if (!reply || !before) return
+    const kind = cueFor(before, reply.view, reply.message) ??
+      ((reply.view.proof?.moves.length ?? 0) > (before.proof?.moves.length ?? 0) ? 'place' : undefined)
+    if (kind) cue(kind)
+  }, [reply])
   const view = reply?.view,
     proof = view?.proof,
     computerTurn = mode === 'computer' && !!view && view.position.active === 1,
@@ -347,6 +360,11 @@ export function App({ initial }: { initial?: GameState }) {
         {tableColors.map(([value,label])=><button key={value} className="color-choice" data-color={value} aria-label={t(label)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}><span className="color-swatch"/><span>{t(label)}</span></button>)}
       </div></div>
       <label>{t('Layout')}<select value={orientation} onChange={e=>setOrientation(e.target.value as Orientation)}><option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option></select></label>
+    </section>
+    <section className="preference-group compact"><div><strong>{t('Sound & vibration')}</strong></div>
+      <div className="preference-segments" role="group" aria-label={t('Sound & vibration')}>
+        {([[true,'On'],[false,'Off']] as const).map(([value,label])=><button key={label} aria-pressed={sound===value} onClick={()=>{ setSound(value); setSoundEnabled(value); if (value) cue('place') }}>{t(label)}</button>)}
+      </div>
     </section>
     <section className="preference-group compact"><div><strong>{t('Language')}</strong></div>{languagePicker}</section>
   </div>

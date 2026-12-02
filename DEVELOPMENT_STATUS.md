@@ -308,3 +308,7 @@ Verification:
 - Lobby screenshots were inspected in English and Hebrew.
 
 Not checked on a physical device.
+
+## Sound and vibration
+
+`src/ui/sound.ts` synthesizes quiet table sounds with Web Audio; there are no audio files. The sounds are a soft card slap for moves, a lighter one for draws, a low thud for a refused move, a two-note chime for TOUCH, a rising arpeggio for a win and a falling pair for a loss. Short vibrations accompany them. The Android app vibrates through a new `TouchAndroid.vibrate` bridge and declares the normal `VIBRATE` permission. Browsers use the Vibration API where it exists. Settings have a "Sound & vibration" On/Off switch, saved with the other preferences. The bridge also gained `shareText` for sharing results. Verification: 185 Vitest tests passed, including cue selection. The production build and 39 Chromium end-to-end tests passed, with no console errors. The Java change was checked for syntax only here, since no Android SDK is available; the release workflow compiles it. The sounds were not listened to here, and vibration was not tried on a device.

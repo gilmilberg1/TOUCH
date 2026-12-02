@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
@@ -124,6 +126,31 @@ public final class TableActivity extends Activity {
                 intent.putExtra(Intent.EXTRA_TEXT, url);
                 startActivity(Intent.createChooser(intent, "Share TOUCH invitation"));
             });
+        }
+
+        /** Share a short plain-text message, such as a result with a link to the game. */
+        @JavascriptInterface public void shareText(String text) {
+            if (text == null || text.isEmpty() || text.length() > 500) return;
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_SEND);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(intent, "Share TOUCH"));
+            });
+        }
+
+        /** Vibrate with a comma-separated on/off pattern in milliseconds, e.g. "18,40,18". */
+        @JavascriptInterface public void vibrate(String pattern) {
+            if (pattern == null || pattern.isEmpty() || pattern.length() > 64) return;
+            String[] parts = pattern.split(",");
+            long[] timings = new long[parts.length + 1];
+            try {
+                for (int i = 0; i < parts.length; i++) timings[i + 1] = Math.max(0, Math.min(200, Long.parseLong(parts[i].trim())));
+            } catch (NumberFormatException e) {
+                return;
+            }
+            Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vibrator != null && vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createWaveform(timings, -1));
         }
     }
 
