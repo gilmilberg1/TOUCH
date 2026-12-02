@@ -296,3 +296,15 @@ Verification:
 - Screenshots of every lesson were inspected at 390x844 (English and Hebrew) and 1440x900.
 
 Not checked on a physical device.
+
+## Resume, records and the daily deal
+
+Games against the computer now persist locally (`src/ui/progress.ts`). The worker attaches the full round to each reply while no TOUCH dispute is open. The page saves it under `touch-saved-game-v1` with the difficulty and elapsed time, and the lobby offers "Continue your game" after a reload or after leaving to the menu. Finished games are recorded per difficulty: games, wins, draws, current and best streak, best winning time. The result screen celebrates a new personal best and win streaks and shows the record for the difficulty, and the lobby shows the overall record. A Daily deal deals the same date-seeded round to everyone, played at Normal. Only the first finished attempt each day counts toward a day streak, and the lobby shows whether today's deal is done and the live streak. Everything is local; no account or server is involved.
+
+Verification:
+- 184 Vitest tests passed, with new progress tests for save and restore, corrupt saves, records and streaks, daily seeds and day streaks.
+- Production build passed.
+- 39 Chromium end-to-end tests passed. A new test reloads mid-game, resumes the same cards and opens the daily deal.
+- Lobby screenshots were inspected in English and Hebrew.
+
+Not checked on a physical device.

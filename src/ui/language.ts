@@ -1,5 +1,18 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Daily deal":"חלוקה יומית",
+  "Played today":"שוחק היום",
+  "streak":"רצף",
+  "Keep your streak":"שמרו על הרצף",
+  "The same deal for everyone today":"אותה חלוקה לכולם היום",
+  "Continue your game":"המשך המשחק",
+  "min played":"דק׳ משחק",
+  "Your record":"המאזן שלכם",
+  "wins in":"ניצחונות מתוך",
+  "games":"משחקים",
+  "New personal best":"שיא אישי חדש",
+  "wins in a row":"ניצחונות ברצף",
+  "Daily streak":"רצף יומי",
   "Two players race on one shared table. Be the first to empty your reserve, stock and waste. In the next few lessons you will make every move yourself.":"שני שחקנים מתחרים על שולחן משותף אחד. מי שמרוקן ראשון את הרזרבה, הקופה וערימת הזריקה מנצח. בשיעורים הבאים תבצעו כל מהלך בעצמכם.",
   "Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: it must be played whenever it can.":"הקופה, ערימת הזריקה והרזרבה שלכם הכי קרובות אליכם. הרזרבה (13 קלפים, העליון גלוי) היא הערימה שמכריעה משחקים: חייבים לשחק ממנה בכל פעם שאפשר.",
   "Tableau piles build downward one rank at a time, alternating color.":"ערימות המשחק נבנות כלפי מטה, דרגה אחת בכל פעם, בצבעים מתחלפים.",

@@ -7,6 +7,7 @@ import { Board, seats } from './Board'
 import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
+import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, totals, type Highlights } from './progress'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/600.css'
 import '@fontsource/instrument-sans/700.css'
@@ -103,6 +104,13 @@ export function App({ initial }: { initial?: GameState }) {
   const actionBudget = useRef(10_000)
   const settings = useRef({ difficulty: 'normal' as AiDifficulty, speed: 500 })
   const [playing, setPlaying] = useState(!!initial)
+  // What the next computer round starts from: a saved round to resume and/or the daily deal's seed.
+  const launch = useRef<{ state?: GameState; elapsed?: number; seed?: number }>({})
+  const [daily, setDaily] = useState<string>()
+  const [highlights, setHighlights] = useState<Highlights & { dailyStreak?: number }>()
+  const [saved, setSaved] = useState(loadSaved)
+  const startedAt = useRef(Date.now())
+  const recorded = useRef(false)
   // Seeded initial states are the browser-test fixtures for two-seat interactions.
   const mode: Mode = initial ? 'local' : 'computer'
   const [difficulty, setDifficulty] = useState<AiDifficulty>(preferences.difficulty)
@@ -111,7 +119,7 @@ export function App({ initial }: { initial?: GameState }) {
   const [tableColor, setTableColor] = useState<TableColor>(preferences.tableColor)
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
-  settings.current = { difficulty, speed }
+  settings.current = { difficulty: daily ? 'normal' : difficulty, speed }
   useEffect(() => {
     try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor})) } catch { /* Storage is optional. */ }
   },[language,difficulty,speed,orientation,tableColor])
@@ -162,7 +170,12 @@ export function App({ initial }: { initial?: GameState }) {
     setStalled(false)
     planBudget.current = 0
     actionBudget.current = 10_000
-    setStarted(Date.now())
+    const from = launch.current
+    launch.current = { seed: from.seed }
+    startedAt.current = Date.now() - (from.elapsed ?? 0)
+    setStarted(startedAt.current)
+    recorded.current = false
+    setHighlights(undefined)
     last.current = undefined
     const schedule = (kind: 'plan' | 'advance', delay: number) => {
       const id = generation.current
@@ -185,7 +198,7 @@ export function App({ initial }: { initial?: GameState }) {
       }, delay)
     }
     retryPlan.current = () => schedule('plan', 0)
-    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay'; planned?: boolean; budget?: number }>) => {
+    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay'; planned?: boolean; budget?: number; saved?: GameState }>) => {
       if (worker.current !== w) return
       if (data.id !== undefined && data.id !== generation.current) return
       if (data.kind === 'plan') {
@@ -209,6 +222,7 @@ export function App({ initial }: { initial?: GameState }) {
       setBusy(false)
       setReply(data)
       if (data.view.end) setEnded(Date.now())
+      if (mode === 'computer') keep(data.view, data.saved)
       if (data.kind === 'advance' && data.unknown && data.planned) {
         setStalled(true)
         planBudget.current = Math.min(
@@ -238,8 +252,8 @@ export function App({ initial }: { initial?: GameState }) {
     }
     w.postMessage({
       kind: 'start',
-      seed: crypto.getRandomValues(new Uint32Array(1))[0],
-      initial: round === 0 ? initial : undefined,
+      seed: from.seed ?? crypto.getRandomValues(new Uint32Array(1))[0],
+      initial: round === 0 && initial ? initial : from.state,
       mode,
     } satisfies Request)
     return () => {
@@ -257,6 +271,35 @@ export function App({ initial }: { initial?: GameState }) {
     if (modal && !dialog.current?.open) dialog.current?.showModal()
     else if (!modal) dialog.current?.close()
   }, [modal])
+  function startGame(from: { state?: GameState; elapsed?: number; seed?: number }, date?: string) {
+    launch.current = from
+    setDaily(date)
+    setPlaying(true)
+  }
+  function leaveGame() {
+    setModal(undefined)
+    setPlaying(false)
+    launch.current = {}
+    setDaily(undefined)
+    setSaved(loadSaved())
+    newRound(n => n + 1)
+  }
+  /** Save the round after every change and record the result once it ends (games against the computer only). */
+  function keep(view: Reply['view'], state?: GameState) {
+    if (view.end) {
+      clearSaved()
+      if (recorded.current) return
+      recorded.current = true
+      const seconds = Math.round((Date.now() - startedAt.current) / 1000)
+      const outcome = view.end.kind === 'win' ? (view.end.player === 0 ? 'win' : 'loss') : 'draw'
+      if (view.end.kind === 'unresolved') return
+      if (daily) {
+        const before = loadDaily().results[daily]
+        const after = recordDaily(daily, outcome === 'win', seconds)
+        setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
+      } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
+    } else if (state) saveGame({ state, difficulty: settings.current.difficulty, elapsed: Date.now() - startedAt.current, daily })
+  }
   const send = useCallback((command: Command, budget = 10000) => {
     if (pending.current || !worker.current) return
     clearTimeout(timer.current)
@@ -309,8 +352,9 @@ export function App({ initial }: { initial?: GameState }) {
   </div>
   if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => { setOnline(false); setLastRoom(storedRoom()) }} />
   if (matching) return <Matchmaking language={language} picker={languagePicker} exit={()=>setMatching(false)} matched={()=>{setMatching(false);setOnline(true)}} />
-  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => setTutorial(false)} play={() => { setTutorial(false); setPlaying(true) }} />
+  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => setTutorial(false)} play={() => { setTutorial(false); startGame({}) }} />
   if (!playing) {
+    const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState), record = totals()
     return (
       <main className="lobby entry-lobby" dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
@@ -319,12 +363,21 @@ export function App({ initial }: { initial?: GameState }) {
         <section className="entry-actions">
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <button className="entry-primary" onClick={()=>setMatching(true)}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
-            : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
+            : <button className="entry-primary" onClick={()=>startGame({})}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
           {roomsEnabled && <button className="entry-friend" onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>}
           {roomsEnabled ? <div className="entry-utilities">
             <button onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
-            <button onClick={()=>setPlaying(true)}>{t('Play against the computer')}</button>
+            <button onClick={()=>startGame({})}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
+          <button className="entry-daily" onClick={()=>startGame({ seed: dailySeed(today()) }, today())}>
+            <span className="entry-daily-mark" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
+            <span><b>{t('Daily deal')}</b><small>{dailyDone
+              ? `${t('Played today')}${dailyStreak ? ' · ' + t('streak') + ' ' + dailyStreak : ''}`
+              : dailyStreak ? `${t('Keep your streak')}: ${dailyStreak}` : t('The same deal for everyone today')}</small></span>
+            <i aria-hidden="true">→</i>
+          </button>
+          {saved && <div className="entry-resume entry-continue"><button onClick={()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }}><span>{t('Continue your game')}</span><small>{saved.daily ? t('Daily deal') : t(saved.difficulty[0].toUpperCase()+saved.difficulty.slice(1))} · {Math.max(1, Math.round(saved.elapsed / 60000))} {t('min played')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>}
+          {record.played > 0 && <p className="entry-record">{t('Your record')}: <b>{record.wins}</b> {t('wins in')} <b>{record.played}</b> {t('games')}</p>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
         </section>
         <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<small className="build-version">{__BUILD_SHA__}</small></footer>
@@ -422,7 +475,7 @@ export function App({ initial }: { initial?: GameState }) {
           <span aria-hidden="true">♠</span> TOUCH
         </div>
         <div className="mode">
-          {mode === 'local' ? t('Local two-player') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
+          {mode === 'local' ? t('Local two-player') : daily ? t('Daily deal') + ' · ' + daily : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
         </div>
         <nav>
           <button aria-haspopup="dialog" onClick={() => setModal('controls')}>{t("Table menu")}</button>
@@ -444,10 +497,16 @@ export function App({ initial }: { initial?: GameState }) {
                 {Math.max(0, Math.round((ended - started) / 1000))} {t("seconds ·")}{' '}
                 {view.history.filter((e) => e.kind === 'action').length} {t("actions")}
               </p>
+              {highlights && <div className="result-highlights">
+                {highlights.newBest && <span className="result-badge">{t('New personal best')}</span>}
+                {highlights.streak > 1 && <span className="result-badge">{highlights.streak} {t('wins in a row')}</span>}
+                {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
+                {!daily && highlights.record.played > 0 && <small>{t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}: {highlights.record.wins} {t('wins in')} {highlights.record.played} {t('games')}</small>}
+              </div>}
               <button className="gold" onClick={restart}>
                 {t("Rematch")}
               </button>
-              <button onClick={() => { setModal(undefined); setPlaying(false); newRound(n => n + 1) }}>{t("Menu")}</button>
+              <button onClick={leaveGame}>{t("Menu")}</button>
             </section>
           ) : (
             <>
@@ -594,7 +653,7 @@ export function App({ initial }: { initial?: GameState }) {
             <button onClick={() => setModal('rules')}>{t("Rules")}</button>
             <button onClick={() => setModal('settings')}>{t("Settings")}</button>
             <button onClick={() => setModal('restart')}>{t("Restart")}</button>
-            {mode === 'computer' && <button onClick={() => { setModal(undefined); setPlaying(false); newRound(n => n + 1) }}>{t("Main menu")}</button>}
+            {mode === 'computer' && <button onClick={leaveGame}>{t("Main menu")}</button>}
           </div>
         )}
         <div className="controls">
