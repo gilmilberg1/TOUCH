@@ -297,7 +297,7 @@ export function App({ initial }: { initial?: GameState }) {
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>setLobbySettings(true)}>⚙</button></div></header>
         <div aria-hidden="true" />
         <section className="entry-actions">
-          <p className="entry-tagline">{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
+          <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <button className="entry-primary" onClick={()=>setMatching(true)}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
             : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
           {roomsEnabled && <button className="entry-friend" onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>}
