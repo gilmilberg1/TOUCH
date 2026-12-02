@@ -1,5 +1,6 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Choose your player name":"בחרו שם שחקן", "Player name":"שם השחקן", "Start searching":"התחלת חיפוש",
   "Partner disconnected":"המשחק הסתיים עקב ניתוק",
   "Open a table with a friend":"פתחו שולחן עם חבר", "Play now":"שחקו עכשיו", "Find a player":"מצאו שחקן", "QUICK MATCH":"משחק מהיר", "Finding a player":"מחפשים שחקן", "Looking for another player…":"מחפשים שחקן נוסף…", "Keep this screen open. The match starts automatically when another player joins.":"השאירו את המסך פתוח. המשחק יתחיל אוטומטית כששחקן נוסף יצטרף.", "Cancel":"ביטול", "Play against the computer":"משחק מול המחשב", "Continue your table":"המשך השולחן", "Return to the last room":"חזרה לחדר האחרון", "Dismiss":"הסרה", "Private rooms · No account needed":"חדרים פרטיים · בלי הרשמה", "TOUCH card table":"שולחן הקלפים של TOUCH",
   "Game":"משחק", "Choose how the computer plays.":"בחרו איך המחשב ישחק.", "Pace":"קצב משחק", "Slow":"איטי", "Fast":"מהיר", "Table":"שולחן", "Make the table feel like yours.":"התאימו את השולחן לטעם שלכם.", "Language":"שפה", "YOUR TABLE":"השולחן שלכם", "Done":"סיום",

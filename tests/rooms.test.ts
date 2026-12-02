@@ -83,14 +83,17 @@ describe('random matchmaking',()=>{
   it('pairs two players into one authoritative room and keeps their seats stable',()=>{
     const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
     const first='4'.repeat(64),second='5'.repeat(64)
-    expect(rooms.match(first)).toEqual({room:null})
-    const guest=rooms.match(second)
+    expect(rooms.match(first,{profile:{name:'Gil',tag:'4821'}})).toEqual({room:null})
+    const guest=rooms.match(second,{profile:{name:'Dana',tag:'7314'}})
     expect(guest.operation).toBe('join')
     expect(guest.room).toMatch(/^[a-f0-9]{32}$/)
     expect(rooms.match(first)).toEqual({room:guest.room,operation:'create'})
-    expect(rooms.request(guest.room!,first,'state',{},-1).self).toBe(0)
+    const hostState=rooms.request(guest.room!,first,'state',{},-1)
+    expect(hostState.self).toBe(0)
+    expect(hostState.players).toEqual([{name:'Gil',tag:'4821'},{name:'Dana',tag:'7314'}])
     expect(rooms.request(guest.room!,second,'state',{},-1).self).toBe(1)
-    expect(rooms.match(second)).toEqual(guest)
+    expect(rooms.match(second,{profile:{name:'Dana',tag:'7314'}})).toEqual(guest)
+    expect(()=>rooms.match('8'.repeat(64),{profile:{name:'',tag:'1234'}})).toThrow('Invalid player name')
   })
   it('does not match a player with an abandoned search',()=>{
     let now=1_000

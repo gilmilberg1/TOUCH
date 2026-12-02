@@ -4,7 +4,8 @@ import { createGame, type GameState, type Player } from '../src/engine'
 import { Session } from '../src/ui/session'
 import { isCommand } from './command'
 
-type Row = { host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen:number; guestSeen:number; winner:Player|null }
+type Profile = {name:string;tag:string}
+type Row = { host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen:number; guestSeen:number; winner:Player|null; hostProfile:string|null; guestProfile:string|null }
 const GRACE = 90_000
 const MAX_ROOMS = 1_000
 const DAY = 86_400_000
@@ -31,6 +32,9 @@ export class Rooms {
       db.prepare('UPDATE rooms SET hostSeen=?,guestSeen=?,expires=min(expires,?)').run(now,now,now+GRACE)
       db.exec('COMMIT')
     }
+    if (!db.prepare('PRAGMA table_info(rooms)').all().some(column=>column.name==='hostProfile')) {
+      db.exec('ALTER TABLE rooms ADD COLUMN hostProfile TEXT; ALTER TABLE rooms ADD COLUMN guestProfile TEXT')
+    }
     db.exec('CREATE TRIGGER IF NOT EXISTS cleanup_room_queue AFTER DELETE ON rooms BEGIN DELETE FROM matchmaking WHERE room=OLD.id; END')
   }
   sweep() {
@@ -47,9 +51,14 @@ export class Rooms {
     }
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
   }
-  match(token: string) {
+  match(token: string, input:Record<string,unknown>={}) {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400,'Invalid matchmaking request')
     const digest = createHash('sha256').update(token).digest('hex')
+    const supplied=input.profile as Record<string,unknown>|undefined
+    const rawName=typeof supplied?.name==='string' ? supplied.name.normalize('NFKC').trim() : 'Player'
+    const rawTag=typeof supplied?.tag==='string' ? supplied.tag.toUpperCase() : digest.slice(0,4).toUpperCase()
+    if (!rawName || Array.from(rawName).length>20 || /[\p{C}]/u.test(rawName) || !/^[A-Z0-9]{4}$/.test(rawTag)) throw new RoomError(400,'Invalid player name')
+    const profile:Profile={name:rawName,tag:rawTag}
     const now = Date.now()
     this.db.prepare('DELETE FROM matchmaking WHERE expires<=?').run(now)
     const existing = this.db.prepare('SELECT room,operation,matched FROM matchmaking WHERE token=?').get(digest) as {room:string;operation:'create'|'join';matched:number}|undefined
@@ -57,18 +66,21 @@ export class Rooms {
       if (!existing.matched) {
         this.db.prepare('UPDATE matchmaking SET expires=? WHERE token=?').run(now+4_000,digest)
         this.db.prepare('UPDATE rooms SET hostSeen=?,expires=? WHERE id=?').run(now,now+GRACE,existing.room)
+        this.db.prepare('UPDATE rooms SET hostProfile=? WHERE id=?').run(JSON.stringify(profile),existing.room)
       }
       return existing.matched ? {room:existing.room,operation:existing.operation} : {room:null}
     }
     const waiting = this.db.prepare('SELECT token,room FROM matchmaking WHERE matched=0 AND token<>? AND expires>? ORDER BY rowid LIMIT 1').get(digest,now) as {token:string;room:string}|undefined
     if (waiting) {
       this.request(waiting.room,token,'join',{},-1)
+      this.db.prepare('UPDATE rooms SET guestProfile=? WHERE id=?').run(JSON.stringify(profile),waiting.room)
       this.db.prepare('UPDATE matchmaking SET matched=1,expires=? WHERE token=?').run(now+DAY,waiting.token)
       this.db.prepare("INSERT INTO matchmaking VALUES (?,?,'join',1,?)").run(digest,waiting.room,now+DAY)
       return {room:waiting.room,operation:'join' as const}
     }
     const room = randomBytes(16).toString('hex')
     this.request(room,token,'create',{},-1)
+    this.db.prepare('UPDATE rooms SET hostProfile=? WHERE id=?').run(JSON.stringify(profile),room)
     this.db.prepare("INSERT INTO matchmaking VALUES (?,?,'create',0,?)").run(digest,room,now+4_000)
     return {room:null}
   }
@@ -94,7 +106,7 @@ export class Rooms {
       db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
       if (Number(db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
       db.prepare("INSERT INTO rooms(id,host,revision,message,expires,hostSeen,guestSeen) VALUES (?,?,0,'',?,?,?)").run(id,digest,now+GRACE,now,now)
-      row = {host:digest,guest:null,revision:0,snapshot:null,message:'',hostSeen:now,guestSeen:now,winner:null}
+      row = {host:digest,guest:null,revision:0,snapshot:null,message:'',hostSeen:now,guestSeen:now,winner:null,hostProfile:null,guestProfile:null}
     }
     if (!row) throw new RoomError(404,'Room expired')
     if (operation === 'join' && !row.guest && row.host !== digest) {
@@ -148,6 +160,8 @@ export class Rooms {
         this.onRevision?.(id)
       }
     }
-    return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message }
+    const parseProfile=(value:string|null):Profile|null=>value ? JSON.parse(value) as Profile : null
+    return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message,
+      players:[parseProfile(row.hostProfile),parseProfile(row.guestProfile)] }
   }
 }

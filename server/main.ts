@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'
+import { createServer, type IncomingMessage } from 'node:http'
 import { EventEmitter } from 'node:events'
 import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -12,6 +12,20 @@ rooms.onRevision = id => { updates.emit(id) }
 setInterval(()=>rooms.sweep(),1000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
+async function bodyOf(req:IncomingMessage) {
+  const chunks:Buffer[]=[]
+  let size=0
+  for await (const chunk of req) {
+    size+=chunk.length
+    if (size>2048) throw new RoomError(413,'Invalid room request')
+    chunks.push(chunk)
+  }
+  try {
+    const body=JSON.parse(Buffer.concat(chunks).toString() || '{}')
+    if (!body || typeof body!=='object' || Array.isArray(body)) throw new Error()
+    return body as Record<string,unknown>
+  } catch { throw new RoomError(400,'Invalid room request') }
+}
 const server = createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Referrer-Policy','no-referrer')
@@ -30,7 +44,7 @@ const server = createServer(async (req,res) => {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid matchmaking request')
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       res.setHeader('Content-Type','application/json')
-      res.end(JSON.stringify(rooms.match(token)))
+      res.end(JSON.stringify(rooms.match(token,await bodyOf(req))))
       return
     }
     if (url.pathname.startsWith('/api/')) {
@@ -38,16 +52,7 @@ const server = createServer(async (req,res) => {
       if (!match) throw new RoomError(404,'Room expired')
       const [,id,op] = match
       if (req.method !== (op === 'state' ? 'GET' : 'POST')) throw new RoomError(405,'Invalid room request')
-      const chunks: Buffer[] = []
-      let size = 0
-      for await (const chunk of req) {
-        size += chunk.length
-        if (size > 2048) throw new RoomError(413,'Invalid room request')
-        chunks.push(chunk)
-      }
-      let body
-      try {body = JSON.parse(Buffer.concat(chunks).toString() || '{}')} catch {throw new RoomError(400,'Invalid room request')}
-      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RoomError(400,'Invalid room request')
+      const body=await bodyOf(req)
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       const since = Number(url.searchParams.get('since') ?? -1)
       let result = rooms.request(id,token,op,body,since)

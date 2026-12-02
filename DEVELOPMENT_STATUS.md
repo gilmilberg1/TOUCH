@@ -1,5 +1,9 @@
 # Development status
 
+## Anonymous player identity
+
+Quick Match asks a first-time player for a display name, stores it on that device and adds a four-digit identifier. Both identities are stored with the authoritative room and the opponent's `Name#1234` label appears on their seat and in the turn status. Older clients receive a generated Player identity. Server validation limits normalized names to 20 characters and rejects control characters. Six room tests, strict TypeScript, both production builds and a real two-browser match with Gil and Dana passed.
+
 ## Event-driven room synchronization and sustained load
 
 Online seats now hold a server request for up to 15 seconds and receive the next room revision immediately when a join, move or disconnect result changes the board. The request also serves as the presence heartbeat. Older deployed clients continue to receive short polling responses through the same endpoint. A local integration check passed join notification, authenticated seat rejection and the 15-second idle heartbeat.

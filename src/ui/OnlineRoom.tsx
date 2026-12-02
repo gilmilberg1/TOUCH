@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Player } from '../engine'
 import { Board } from './Board'
 import { Symbols } from './Card'
@@ -10,7 +10,9 @@ export const roomsEnabled = hostedRooms || location.hostname === 'gilmilberg1.gi
 export const roomsApi = hostedRooms ? '' : 'https://touch-game.onrender.com'
 const hex = (n:number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('')
 type Seat = { token:string; operation:'create'|'join'|'state' }
-type Update = {revision:number;self:Player;view:Screen|null;message?:string}
+type Profile = {name:string;tag:string}
+type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]}
+const storedProfile=():Profile|null=>{try{return JSON.parse(localStorage.getItem('touch-profile') || 'null')}catch{return null}}
 
 export function OnlineRoom({language,picker,exit}:{language:Language;picker:ReactNode;exit:()=>void}) {
   const t = (key:string) => translate(language,key)
@@ -110,6 +112,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
     try { await navigator.clipboard.writeText(invite); setNotice('Link copied') } catch { setNotice('Copy this invitation link') }
   }
   const view=data?.view, self=data?.self ?? 0
+  const opponent=data?.players?.[self ? 0 : 1]
   const actor=view?.proof?.challenger ?? view?.position.active
   const blocked=busy || !connected
   const dir=language==='he'?'rtl':'ltr'
@@ -130,9 +133,9 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
   const proof=view.proof
   return <main className="room orientation-auto table-emerald">
     <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav><button onClick={leave}>{t('Menu')}</button></nav></header>
-    <Board language={language} view={view} self={self} busy={blocked || actor!==self} send={send}/>
+    <Board language={language} view={view} self={self} names={data?.players?.map(p=>p ? `${p.name}#${p.tag}` : undefined) as [string|undefined,string|undefined]|undefined} busy={blocked || actor!==self} send={send}/>
     <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
-      <strong>{proof?t('TOUCH proof')+' · '+t(actor===self?'Me':'Partner'):t(actor===self?'Your turn':'Partner’s turn')}</strong>
+      <strong>{proof?t('TOUCH proof')+' · '+(actor===self?t('Me'):opponent?`${opponent.name}#${opponent.tag}`:t('Partner')):actor===self?t('Your turn'):`${opponent?.name || t('Partner')}${opponent ? '#'+opponent.tag : ''} · ${t('Partner’s turn')}`}</strong>
       <small>{t(!connected?'Reconnecting…':notice || data?.message || '')}</small></div>
       <div className="controls">{proof ? actor===self && <>
         <select aria-label={t('Disputed move')} value={proof.baseline} disabled={blocked}
@@ -150,12 +153,15 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
 export function Matchmaking({language,picker,matched,exit}:{language:Language;picker:ReactNode;matched:()=>void;exit:()=>void}) {
   const t=(key:string)=>translate(language,key)
   const [token]=useState(()=>hex(32))
+  const [profile,setProfile]=useState<Profile|null>(()=>storedProfile())
+  const [draft,setDraft]=useState('')
   const [notice,setNotice]=useState('Looking for another player…')
   useEffect(()=>{
+    if (!profile) return
     let stopped=false,timer:ReturnType<typeof setTimeout>
     async function find() {
       try {
-        const response=await fetch(roomsApi+'/api/matchmaking',{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(9000),cache:'no-store'})
+        const response=await fetch(roomsApi+'/api/matchmaking',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({profile}),signal:AbortSignal.timeout(9000),cache:'no-store'})
         const result=await response.json() as {room?:string|null;operation?:'create'|'join';error?:string}
         if (!response.ok) throw new Error(result.error)
         if (stopped) return
@@ -171,13 +177,22 @@ export function Matchmaking({language,picker,matched,exit}:{language:Language;pi
     }
     void find()
     return()=>{stopped=true;clearTimeout(timer)}
-  },[token,matched])
+  },[token,matched,profile])
+  function saveProfile(event:FormEvent) {
+    event.preventDefault()
+    const name=draft.normalize('NFKC').trim()
+    if (!name) return
+    const next={name:Array.from(name).slice(0,20).join(''),tag:Math.floor(1000+Math.random()*9000).toString()}
+    localStorage.setItem('touch-profile',JSON.stringify(next))
+    setProfile(next)
+  }
   return <main className="online-lobby invite-lobby" dir={language==='he'?'rtl':'ltr'}>
     <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div>{picker}</header>
     <div className="invite-table matchmaking-table" aria-hidden="true"><i/><i/><span>♠</span><i/><i/></div>
-    <section className="invite-panel"><div className="invite-status-dot searching"/><small>{t('QUICK MATCH')}</small><h1>{t('Finding a player')}</h1>
-      <p>{t('Keep this screen open. The match starts automatically when another player joins.')}</p>
-      <p className="invite-notice" role="status">{t(notice)}</p><button className="invite-leave" onClick={exit}>{t('Cancel')}</button>
+    <section className="invite-panel"><div className={'invite-status-dot'+(profile?' searching':'')}/><small>{t('QUICK MATCH')}</small><h1>{t(profile?'Finding a player':'Choose your player name')}</h1>
+      {profile ? <><p className="player-identity">{profile.name}<b>#{profile.tag}</b></p><p>{t('Keep this screen open. The match starts automatically when another player joins.')}</p>
+      <p className="invite-notice" role="status">{t(notice)}</p></> : <form className="profile-form" onSubmit={saveProfile}><label>{t('Player name')}<input autoFocus maxLength={20} value={draft} onChange={e=>setDraft(e.target.value)} autoComplete="nickname"/></label><button className="invite-primary" disabled={!draft.trim()}>{t('Start searching')}</button></form>}
+      <button className="invite-leave" onClick={exit}>{t('Cancel')}</button>
     </section>
   </main>
 }

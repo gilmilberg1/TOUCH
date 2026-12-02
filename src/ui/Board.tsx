@@ -66,8 +66,8 @@ function TableauLane({ language,
     </div>
   )
 }
-type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player }
-export function Board({ language, view, send, busy, self = 0 }: Props) {
+type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined] }
+export function Board({ language, view, send, busy, self = 0, names }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -91,6 +91,7 @@ export function Board({ language, view, send, busy, self = 0 }: Props) {
   const ignoreClick = useRef(false)
   const [size, setSize] = useState({ lane: 200, card: 65 })
   const position = view.position
+  const seatName=(who:Player)=>who===self?t('Me'):names?.[who] || t('Partner')
   useLayoutEffect(() => {
     const lane = board.current?.querySelector<HTMLElement>('.lane')
     const foundation = board.current?.querySelector<HTMLElement>('.foundation-slot')
@@ -263,13 +264,13 @@ export function Board({ language, view, send, busy, self = 0 }: Props) {
     const p = position.players[who]
     const active = who === (view.proof?.challenger ?? position.active)
     return (
-      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={t(seats[Number(who !== self)])}>
+      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={seatName(who)}>
         <div className="seat-name">
           <span className={'seal seat-' + who} aria-hidden="true">
             {who ? '♢' : '♤'}
           </span>
           <div>
-            <strong>{t(seats[Number(who !== self)])}</strong>
+            <strong>{seatName(who)}</strong>
             <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}</small>
           </div>
         </div>
