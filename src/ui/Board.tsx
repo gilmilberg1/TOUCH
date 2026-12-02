@@ -142,16 +142,17 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
       layer.append(clone)
       return clone
     }
-    const deal = async (target: HTMLElement, back: HTMLElement, face?: HTMLElement, duration = 110) => {
+    const deal = async (target: HTMLElement, source: HTMLElement, face?: HTMLElement, duration = 85) => {
       if (cancelled) return
       const rootBox = root.getBoundingClientRect()
       const box = target.getBoundingClientRect()
-      const clone = back.cloneNode(true) as HTMLElement
+      const sourceBox = source.getBoundingClientRect()
+      const clone = source.cloneNode(true) as HTMLElement
       clone.className += ' opening-card'
       Object.assign(clone.style, {
         position: 'absolute',
-        left: `${rootBox.width / 2 - box.width / 2}px`,
-        top: `${rootBox.height / 2 - box.height / 2}px`,
+        left: `${sourceBox.left - rootBox.left}px`,
+        top: `${sourceBox.top - rootBox.top}px`,
         width: `${box.width}px`,
         height: `${box.height}px`,
         margin: '0',
@@ -159,8 +160,8 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
       layer.append(clone)
       await clone.animate(
         [
-          { transform: 'translate3d(0,-12px,0) scale(.96)', opacity: 1 },
-          { transform: `translate3d(${box.left - rootBox.left - (rootBox.width / 2 - box.width / 2)}px,${box.top - rootBox.top - (rootBox.height / 2 - box.height / 2)}px,0) scale(1)`, opacity: 1 },
+          { transform: 'translate3d(0,0,0) scale(.98)', opacity: 1 },
+          { transform: `translate3d(${box.left - sourceBox.left}px,${box.top - sourceBox.top}px,0) scale(1)`, opacity: 1 },
         ],
         { duration, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' },
       ).finished.catch(() => undefined)
@@ -169,28 +170,28 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
         const revealed = placeClone(target, face)
         await revealed.animate(
           [{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(0)' }],
-          { duration: 80, easing: 'ease-out', fill: 'forwards' },
+          { duration: 65, easing: 'ease-out', fill: 'forwards' },
         ).finished.catch(() => undefined)
       }
     }
     const run = async () => {
-      const back = root.querySelector<HTMLElement>('[data-stock="0"]')
-      if (!back) return setOpeningDeal(false)
-      for (let i = 0; i < 8 && !cancelled; i++) {
-        const target = root.querySelector<HTMLElement>(`[data-slot="tableau-${i}"] .piece`)
-        if (target) await deal(target, back, target)
-        await wait(20)
-      }
       for (const who of [0, 1] as Player[]) {
+        const source = root.querySelector<HTMLElement>(`[data-stock="${who}"]`)
+        if (!source) continue
+        for (let row = 0; row < 4 && !cancelled; row++) {
+          const target = root.querySelector<HTMLElement>(`[data-slot="tableau-${row + who * 4}"] .piece`)
+          if (target) await deal(target, source, target)
+          await wait(15)
+        }
         const target = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
         if (!target) continue
         for (let n = 0; n < 12 && !cancelled; n++) {
-          await deal(target, back, undefined, 45)
-          await wait(5)
+          await deal(target, source, undefined, 35)
+          await wait(4)
         }
         if (!cancelled) {
-          await deal(target, back, target, 100)
-          await wait(40)
+          await deal(target, source, target, 75)
+          await wait(30)
         }
       }
       for (const who of [0, 1] as Player[]) {
