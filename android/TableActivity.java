@@ -3,6 +3,8 @@ package io.github.gilmilberg1.touch;
 import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.content.Intent;
@@ -98,28 +100,17 @@ public final class TableActivity extends Activity {
     /** Native first frame: the table is visible before WebView or network assets exist. */
     private final class OpeningView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Bitmap artwork = BitmapFactory.decodeResource(getResources(),
+            getResources().getIdentifier("opening_table", "drawable", getPackageName()));
         OpeningView() { super(TableActivity.this); paint.setTypeface(android.graphics.Typeface.create("serif", 0)); }
         @Override protected void onDraw(Canvas canvas) {
-            float w=getWidth(), h=getHeight(), cx=w/2f, cy=h*.48f;
+            float w=getWidth(), h=getHeight(), cx=w/2f;
             canvas.drawColor(Color.rgb(5,15,12));
-            paint.setColor(Color.rgb(12,50,37));
-            canvas.drawOval(new RectF(w*.06f,h*.12f,w*.94f,h*.85f),paint);
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(Math.max(2,w*.004f)); paint.setColor(Color.rgb(116,94,51));
-            canvas.drawOval(new RectF(w*.06f,h*.12f,w*.94f,h*.85f),paint); paint.setStyle(Paint.Style.FILL);
+            canvas.drawBitmap(artwork,null,new RectF(0,0,w,h),paint);
             paint.setTextAlign(Paint.Align.CENTER); paint.setColor(Color.rgb(225,197,130)); paint.setTextSize(w*.055f);
-            canvas.drawText("♠  T O U C H",cx,h*.14f,paint);
-            card(canvas,cx-w*.20f,cy,w*.28f,w*.39f,-9,"J","♠",Color.rgb(24,24,22));
-            card(canvas,cx,cy-h*.025f,w*.30f,w*.42f,0,"Q","♥",Color.rgb(155,30,42));
-            card(canvas,cx+w*.20f,cy,w*.28f,w*.39f,9,"K","♣",Color.rgb(24,24,22));
+            canvas.drawText("♠  T O U C H",cx,h*.12f,paint);
             paint.setColor(Color.rgb(166,181,171)); paint.setTextSize(w*.032f);
-            canvas.drawText("PREPARING YOUR TABLE",cx,h*.80f,paint);
-        }
-        private void card(Canvas c,float x,float y,float width,float height,float angle,String rank,String suit,int ink) {
-            c.save(); c.rotate(angle,x,y); RectF r=new RectF(x-width/2,y-height/2,x+width/2,y+height/2);
-            paint.setShadowLayer(width*.08f,0,width*.06f,Color.BLACK); setLayerType(View.LAYER_TYPE_SOFTWARE,paint);
-            paint.setColor(Color.rgb(249,246,236)); c.drawRoundRect(r,width*.07f,width*.07f,paint); paint.clearShadowLayer();
-            paint.setTextAlign(Paint.Align.LEFT); paint.setColor(ink); paint.setTextSize(width*.25f); c.drawText(rank,r.left+width*.10f,r.top+height*.18f,paint);
-            paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(width*.43f); c.drawText(suit,x,y+height*.08f,paint); c.restore();
+            canvas.drawText("PREPARING YOUR TABLE",cx,h*.88f,paint);
         }
     }
 

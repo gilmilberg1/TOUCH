@@ -4,7 +4,7 @@ import type { AiDifficulty } from '../ai'
 import { OnlineRoom, roomsEnabled } from './OnlineRoom'
 import { Tutorial } from './Tutorial'
 import { Board, seats } from './Board'
-import { Face, Symbols } from './Card'
+import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
 import '@fontsource/instrument-sans/400.css'
@@ -73,7 +73,7 @@ export function App({ initial }: { initial?: GameState }) {
   useEffect(()=>{document.documentElement.lang=language
     try {localStorage.setItem('touch-language',language)} catch { /* Storage is optional. */ }
   },[language])
-  const languagePicker=<label className="language-picker">{language==='he'?'שפה':'Language'}
+  const languagePicker=<label className="language-picker"><span className="language-icon" aria-hidden="true">◎</span><span className="language-label">{language==='he'?'שפה':'Language'}</span>
     <select aria-label={language==='he'?'שפה':'Language'} value={language} onChange={e=>setLanguage(e.target.value as Language)}>
       <option value="en">English</option><option value="he">עברית</option>
     </select></label>
@@ -294,7 +294,7 @@ export function App({ initial }: { initial?: GameState }) {
         <Symbols />
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>setLobbySettings(true)}>⚙</button></div></header>
         <section className="entry-scene" aria-label={t('TOUCH card table')}>
-          <div className="entry-glow"/><div className="entry-card card-left"><Face id={11}/></div><div className="entry-card card-center"><Face id={38}/></div><div className="entry-card card-right"><Face id={25}/></div>
+          <div className="entry-glow"/>
           <div className="entry-mark"><span>♠</span><small>{t('ONE TABLE · EVERY MOVE MATTERS')}</small></div>
         </section>
         <section className="entry-actions">
@@ -543,7 +543,7 @@ export function App({ initial }: { initial?: GameState }) {
           )}
         </>
       )}
-      <dialog dir={language==="he"?"rtl":"ltr"} ref={dialog} onCancel={() => setModal(undefined)} aria-labelledby="dialog-title">
+      <dialog className={`game-dialog${modal ? ` game-dialog-${modal}` : ''}`} dir={language==="he"?"rtl":"ltr"} ref={dialog} onCancel={() => setModal(undefined)} aria-labelledby="dialog-title">
         <div className="dialog-heading">
           <div>
             <p className="dialog-kicker">

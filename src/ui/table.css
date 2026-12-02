@@ -502,6 +502,11 @@ dialog p,
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+.game-dialog-settings { width:min(620px,94vw); padding:0; overflow:hidden; background:linear-gradient(155deg,#18362b,#091a14 82%); border-color:#d8ba7152 }
+.game-dialog-settings .dialog-heading { margin:0; padding:24px 24px 18px; border-bottom:1px solid #ffffff12; background:#ffffff05 }
+.game-dialog-settings .preference-groups { padding:18px 24px 0; grid-template-columns:1fr 1fr }
+.game-dialog-settings .preference-group:first-child { grid-column:1/-1 }
+.game-dialog-settings > .controls { margin:18px 24px 24px }
 dialog button.dialog-close {
   flex: 0 0 40px;
   min-width: 40px;
@@ -527,6 +532,11 @@ dialog > .controls button {
   color: var(--gold);
 }
 @media (max-width: 700px) {
+  .game-dialog-settings { width:100%; max-width:none; max-height:92svh; margin:auto 0 0; border-radius:24px 24px 0 0; border-bottom:0 }
+  .game-dialog-settings .dialog-heading { padding:20px 18px 15px }
+  .game-dialog-settings .preference-groups { padding:14px 16px 0; grid-template-columns:1fr }
+  .game-dialog-settings .preference-group:first-child { grid-column:auto }
+  .game-dialog-settings > .controls { margin:14px 16px max(16px,env(safe-area-inset-bottom)) }
   .room {
     --w: clamp(46px, 12.8vw, 70px);
   }
@@ -1655,21 +1665,21 @@ footer:not(.proof) .status strong {
 .entry-lobby {
   --entry-gold:#e7c886; min-height:100svh; padding:0; display:grid; grid-template-rows:auto minmax(250px,1fr) auto auto;
   overflow:hidden; color:#f8f2e5; background:
-    radial-gradient(circle at 50% 42%,#296b526b 0 15%,transparent 48%),
-    radial-gradient(circle at 14% 85%,#1a493763,transparent 34%),
-    linear-gradient(155deg,#07120f,#0b241b 52%,#07110e);
+    linear-gradient(180deg,#04100ccc 0,#06130f18 38%,#06130f38 62%,#04100ff2 100%),
+    url('./touch-splash.png') center 52%/cover no-repeat,
+    #07120f;
 }
 .entry-lobby::before { content:''; position:fixed; inset:0; pointer-events:none; opacity:.14; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Cpath d='M0 9 9 0M-3 3 3-3M6 12l6-6' stroke='%23d6c898' stroke-width='.35'/%3E%3C/svg%3E") }
 .entry-topbar { width:100%; height:auto; min-height:64px; padding:max(14px,env(safe-area-inset-top)) clamp(18px,4vw,52px) 10px; display:flex; align-items:center; justify-content:space-between; background:transparent; border:0; z-index:3 }
 .entry-topbar>div:last-child { display:flex; align-items:center; gap:10px }
 .entry-brand { font:700 .86rem/1 'Instrument Sans','Source Sans 3',sans-serif; letter-spacing:.26em }
 .entry-brand span { color:var(--entry-gold); font-size:1.05rem }
-.entry-topbar .language-picker { color:#bdc9c1; font-size:0 }
-.entry-topbar .language-picker select { min-height:40px; padding:5px 28px 5px 10px; color:#e9e2d2; border:1px solid #ffffff1f; border-radius:999px; background:#ffffff0b }
+.entry-topbar .language-picker { min-height:40px; padding-inline-start:11px; gap:6px; color:#d9e2dc; border:1px solid #ffffff1f; border-radius:999px; background:#07140fc2; font-size:.7rem }
+.entry-topbar .language-picker select { min-height:38px; padding:4px 28px 4px 4px; color:#f2ebdc; border:0; background:transparent; font-size:.75rem;font-weight:650 }
+.entry-topbar .language-icon { color:#e2c57e;font-size:.95rem }.entry-topbar .language-label{display:none}
 .entry-icon { width:40px; height:40px; padding:0; border:1px solid #ffffff1f; border-radius:50%; color:#e7deca; background:#ffffff0b; font-size:1rem }
 .entry-scene { position:relative; display:grid; place-items:center; min-height:0; isolation:isolate; perspective:900px }
-.entry-scene::before { content:''; position:absolute; width:min(82vw,720px); height:min(62%,390px); border:1px solid #d5b96f38; border-radius:50%; background:
-  radial-gradient(ellipse at center,#1d6046 0,#124532 58%,#09251b 76%); box-shadow:inset 0 0 55px #0009,0 35px 70px #0008; transform:rotateX(58deg) translateY(-2%); transform-origin:center }
+.entry-scene::before { content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 53%,transparent 0 35%,#06120f42 76%,#06120fba); pointer-events:none }
 .entry-scene::after { content:'A♣    2♥    3♠    ◇    ◇    ◇    ◇    ◇'; position:absolute; top:23%; width:min(66vw,540px); padding:9px 0; color:#dec77a78; border-top:1px solid #e0c9831c; border-bottom:1px solid #e0c9831c; font:600 clamp(.58rem,1.2vw,.76rem)/1 'Instrument Sans',sans-serif; letter-spacing:clamp(.18em,.7vw,.55em); text-align:center; transform:rotateX(54deg); white-space:nowrap }
 .entry-glow { position:absolute; width:min(62vw,490px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,#d4b96d2b,transparent 64%); filter:blur(3px) }
 .entry-card { --w:clamp(118px,12vw,178px); position:absolute; width:var(--w); aspect-ratio:.714; border-radius:calc(var(--w)*.07); box-shadow:0 32px 54px #0009,0 5px 12px #0008; animation:entry-deal .75s cubic-bezier(.2,.8,.2,1) both }
