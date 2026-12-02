@@ -32,25 +32,29 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
       setData(next)
     }
   }
-  async function api(op:string, payload?:object) {
+  async function api(op:string, payload?:object, lifecycle?:AbortSignal) {
     const get = op === 'state'
-    const res = await fetch(roomsApi+'/api/rooms/'+id+'/'+op+(get?'?since='+revision.current:''), {
+    const timeout=AbortSignal.timeout(get?25_000:9000)
+    const res = await fetch(roomsApi+'/api/rooms/'+id+'/'+op+(get?'?wait=1&since='+revision.current:''), {
       method:get?'GET':'POST',headers:{Authorization:'Bearer '+seat!.token,'Content-Type':'application/json'},
-      body:get ? undefined : JSON.stringify(payload ?? {}),signal:AbortSignal.timeout(9000),cache:'no-store'
+      body:get ? undefined : JSON.stringify(payload ?? {}),signal:lifecycle && typeof AbortSignal.any==='function'?AbortSignal.any([lifecycle,timeout]):timeout,cache:'no-store'
     })
     const result = await res.json()
     if (!res.ok) throw new Error(result.error || 'Room service unavailable')
-    return result as Update
+    return result as Update & {waitSupported?:boolean}
   }
   useEffect(()=>{
     if (!seat) return
     localStorage.setItem('touch-seat-'+id,JSON.stringify(seat))
     history.replaceState(null,'','#room='+id)
     let stopped=false, initialized=false
+    const lifecycle=new AbortController()
     let timer:ReturnType<typeof setTimeout>
     async function poll() {
+      let delay=1500
       try {
-        const next=await api(initialized?'state':seat!.operation)
+        const next=await api(initialized?'state':seat!.operation,undefined,lifecycle.signal)
+        delay=next.waitSupported?0:650
         if (stopped) return
         initialized=true
         if (seat!.operation!=='state') localStorage.setItem('touch-seat-'+id,JSON.stringify({...seat,operation:'state'}))
@@ -72,10 +76,10 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
         }
         setConnected(false)
       }
-      timer=setTimeout(poll,initialized?650:1500)
+      timer=setTimeout(poll,delay)
     }
     void poll()
-    return ()=>{stopped=true;clearTimeout(timer)}
+    return ()=>{stopped=true;lifecycle.abort();clearTimeout(timer)}
   },[seat,id])
   async function send(command:Command) {
     if (sending.current || !connected) return

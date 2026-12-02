@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { EventEmitter } from 'node:events'
 import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
@@ -6,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { RoomError, Rooms } from './rooms'
 
 const rooms = new Rooms(new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite'))
+const updates = new EventEmitter()
+rooms.onRevision = id => { updates.emit(id) }
 setInterval(()=>rooms.sweep(),1000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
@@ -45,9 +48,29 @@ const server = createServer(async (req,res) => {
       let body
       try {body = JSON.parse(Buffer.concat(chunks).toString() || '{}')} catch {throw new RoomError(400,'Invalid room request')}
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RoomError(400,'Invalid room request')
-      const result = rooms.request(id,req.headers.authorization?.replace(/^Bearer /,'') || '',op,body,Number(url.searchParams.get('since') ?? -1))
+      const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+      const since = Number(url.searchParams.get('since') ?? -1)
+      let result = rooms.request(id,token,op,body,since)
+      if (op==='state' && url.searchParams.get('wait')==='1' && result.revision===since) {
+        // Register synchronously after the revision check so no intervening move is lost.
+        const changed = await new Promise<boolean>(resolve=>{
+          function finish(changed:boolean) {
+            clearTimeout(timer)
+            updates.off(id,wake)
+            res.off('close',closed)
+            resolve(changed)
+          }
+          const wake=()=>finish(true)
+          const closed=()=>finish(false)
+          const timer=setTimeout(closed,15_000)
+          updates.once(id,wake)
+          res.once('close',closed)
+        })
+        if (res.destroyed) return
+        if (changed) result=rooms.request(id,token,'state',{},since)
+      }
       res.setHeader('Content-Type','application/json')
-      res.end(JSON.stringify(result))
+      res.end(JSON.stringify({...result,waitSupported:true}))
       return
     }
     if (url.pathname === '/') { res.writeHead(302,{Location:'/TOUCH/'}).end(); return }

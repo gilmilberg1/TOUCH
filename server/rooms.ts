@@ -12,6 +12,7 @@ export class RoomError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 export class Rooms {
+  onRevision?: (id:string)=>void
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
   private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
   private lastFlush = Date.now()
@@ -102,6 +103,7 @@ export class Rooms {
       row.snapshot = JSON.stringify({state:this.deal()})
       row.guestSeen=now
       db.prepare('UPDATE rooms SET guest=?,revision=?,snapshot=?,guestSeen=? WHERE id=?').run(digest,row.revision,row.snapshot,now,id)
+      this.onRevision?.(id)
     }
     const self: Player = digest === row.host ? 0 : 1
     if (self && row.guest !== digest) throw new RoomError(403,'Seat unavailable')
@@ -112,6 +114,7 @@ export class Rooms {
         row.snapshot=JSON.stringify({state:{...saved.state,proof:undefined,end:{kind:'win',player:row.winner}}})
         row.message='Partner disconnected'
         db.prepare('UPDATE rooms SET winner=?,snapshot=?,message=?,revision=? WHERE id=?').run(row.winner,row.snapshot,row.message,++row.revision,id)
+        this.onRevision?.(id)
       }
     }
     if (row.winner===null || row.winner===self) {
@@ -142,6 +145,7 @@ export class Rooms {
       if (state !== next.state) {
         row.revision++
         db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=? WHERE id=?').run(row.revision,JSON.stringify(next),reply.message,id)
+        this.onRevision?.(id)
       }
     }
     return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message }
