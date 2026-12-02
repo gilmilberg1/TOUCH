@@ -1683,7 +1683,9 @@ footer:not(.proof) .status strong {
 .entry-primary { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; padding:0 20px; border:1px solid #f4d99c; color:#17251e; background:linear-gradient(120deg,#f3d899,#cfae69); box-shadow:0 12px 32px #0007, inset 0 1px #fff9 }
 .entry-primary i { font-style:normal; font-size:1.2rem }
 .entry-secondary { padding:0 18px; color:#f4eddf; border:1px solid #ffffff26; background:#ffffff0c }
-.entry-learn { min-width:110px; padding:0 16px; color:#c7d3cb; border:0; background:transparent; text-decoration:underline; text-underline-offset:4px }
+.entry-minor-actions { grid-column:1/-1; min-height:38px; display:flex; align-items:center; justify-content:center; gap:12px; color:#647c70 }
+.entry-minor-actions button { min-height:38px; padding:0 4px; border:0; border-radius:0; color:#a9bbb1; background:transparent; font-size:.76rem; font-weight:500 }
+.entry-minor-actions button:last-child { color:#82998d }
 .entry-resume { grid-column:1/-1; display:grid; grid-template-columns:1fr 42px; align-items:center; margin-top:3px; border:1px solid #ffffff18; border-radius:13px; background:#0817129c; overflow:hidden }
 .entry-resume button { min-height:54px; border:0; color:#e6dfd1; background:transparent; text-align:start }
 .entry-resume button:first-child { display:grid; align-content:center; gap:3px; padding:8px 14px }

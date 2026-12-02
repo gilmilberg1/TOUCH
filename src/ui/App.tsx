@@ -300,8 +300,11 @@ export function App({ initial }: { initial?: GameState }) {
         <section className="entry-actions">
           {roomsEnabled ? <button className="entry-primary" onClick={()=>setOnline(true)}><span>{t('Open a table with a friend')}</span><i aria-hidden="true">↗</i></button>
             : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
-          <button className="entry-secondary" onClick={()=>roomsEnabled ? setPlaying(true) : setTutorial(true)}>{t(roomsEnabled?'Play against the computer':'Learn to play')}</button>
-          {roomsEnabled && <button className="entry-learn" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
+          {roomsEnabled ? <div className="entry-minor-actions">
+            <button onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>
+            <span aria-hidden="true">·</span>
+            <button onClick={()=>setPlaying(true)}>{t('Play against the computer')}</button>
+          </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
         </section>
         <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span><small className="build-version">{__BUILD_SHA__}</small></footer>
