@@ -1774,7 +1774,8 @@ footer:not(.proof) .status strong {
 }
 
 .opening-deal-active .piece,
-.opening-deal-active [data-stock] {
+.opening-deal-active [data-stock],
+.opening-deal-active .personal-pile small b {
   visibility: hidden;
 }
 
