@@ -82,6 +82,16 @@ export function App({ initial }: { initial?: GameState }) {
     pending = useRef(false)
   const generation = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // Computer moves wait while the opening deal animation runs.
+  const dealing = useRef(false)
+  const afterDeal = useRef<(() => void) | undefined>(undefined)
+  const onDealing = useCallback((active: boolean) => {
+    dealing.current = active
+    if (active) return
+    const resume = afterDeal.current
+    afterDeal.current = undefined
+    resume?.()
+  }, [])
   const retryPlan = useRef<(() => void) | undefined>(undefined)
   const planBudget = useRef(0)
   const actionBudget = useRef(10_000)
@@ -151,8 +161,12 @@ export function App({ initial }: { initial?: GameState }) {
     const schedule = (kind: 'plan' | 'advance', delay: number) => {
       const id = generation.current
       clearTimeout(timer.current)
-      timer.current = setTimeout(() => {
+      timer.current = setTimeout(function fire() {
         if (worker.current !== w || generation.current !== id) return
+        if (kind === 'advance' && dealing.current) {
+          afterDeal.current = fire
+          return
+        }
         if (kind === 'plan') {
           setThinking(true)
           w.postMessage({ kind, id, difficulty: settings.current.difficulty,
@@ -431,7 +445,7 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              <Board language={language} key={round} view={view} send={send} busy={busy || (!!computerTurn && !proof) || !!computerProof} />
+              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || (!!computerTurn && !proof) || !!computerProof} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
                   <strong>

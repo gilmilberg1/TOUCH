@@ -66,8 +66,12 @@ function TableauLane({ language,
     </div>
   )
 }
-type Props = { language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined] }
-export function Board({ language, view, send, busy, self = 0, names }: Props) {
+type Props = {
+  language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined]
+  /** Reports whether the opening deal animation is running, so automated play can wait for it. */
+  onDealing?: (active: boolean) => void
+}
+export function Board({ language, view, send, busy, self = 0, names, onDealing }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -94,7 +98,8 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
   const freshDeal =
     position.tableau.every((pile) => pile.length === 1) &&
     position.foundations.every((pile) => pile.length === 0) &&
-    position.players.every((p) => p.stockCount === 35 && p.reserveCount === 13 && p.wasteCount === 0 && p.drawn === null)
+    // Opening tie-breaks move extra stock cards to the reserve, so only the total is fixed.
+    position.players.every((p) => p.stockCount + p.reserveCount === 48 && p.wasteCount === 0 && p.drawn === null)
   const [openingDeal, setOpeningDeal] = useState(freshDeal)
   const dealLayer = useRef<HTMLDivElement>(null)
   const seatName=(who:Player)=>who===self?t('Me'):names?.[who] || t('Partner')
@@ -129,11 +134,20 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
     const root = board.current
     const layer = dealLayer.current
     let cancelled = false
+    onDealing?.(true)
     const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
+    /** Copies a card element for the deal layer without its interactive identity. */
+    const copy = (template: HTMLElement) => {
+      const clone = template.cloneNode(true) as HTMLElement
+      for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('*')]) {
+        for (const attr of ['data-card', 'data-slot', 'data-stock', 'data-visual', 'id']) el.removeAttribute(attr)
+      }
+      return clone
+    }
     const placeClone = (target: HTMLElement, template: HTMLElement) => {
       const rootBox = root.getBoundingClientRect()
       const box = target.getBoundingClientRect()
-      const clone = template.cloneNode(true) as HTMLElement
+      const clone = copy(template)
       clone.className += ' opening-card'
       Object.assign(clone.style, {
         position: 'absolute', left: `${box.left - rootBox.left}px`, top: `${box.top - rootBox.top}px`,
@@ -142,26 +156,52 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
       layer.append(clone)
       return clone
     }
-    const deal = async (target: HTMLElement, source: HTMLElement, face?: HTMLElement, duration = 85) => {
-      if (cancelled) return
+    const box = (el: HTMLElement) => {
       const rootBox = root.getBoundingClientRect()
-      const box = target.getBoundingClientRect()
-      const sourceBox = source.getBoundingClientRect()
-      const clone = source.cloneNode(true) as HTMLElement
+      const b = el.getBoundingClientRect()
+      return { left: b.left - rootBox.left, top: b.top - rootBox.top, width: b.width, height: b.height }
+    }
+    /** Builds a thick face-down pack of 52 cards on the player's waste slot. */
+    const buildPack = (who: Player, template: HTMLElement, at: HTMLElement) => {
+      const place = box(at)
+      const pack = document.createElement('div')
+      pack.className = 'opening-pack'
+      Object.assign(pack.style, {
+        left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, height: `${place.height}px`,
+      })
+      const layers: HTMLElement[] = []
+      for (let i = 0; i < 6; i++) {
+        const sheet = copy(template)
+        sheet.className += ' opening-pack-layer'
+        sheet.style.transform = `translate(${-i * 0.9}px,${-i * 1.1}px)`
+        pack.append(sheet)
+        layers.push(sheet)
+      }
+      pack.dataset.player = String(who)
+      layer.append(pack)
+      // Thinner pack as cards leave: one layer per ~9 remaining cards.
+      const setRemaining = (remaining: number) => {
+        const visible = Math.max(1, Math.ceil(remaining / 9))
+        layers.forEach((sheet, i) => (sheet.style.visibility = i < visible ? 'visible' : 'hidden'))
+      }
+      return { pack, setRemaining }
+    }
+    /** Flies one card from the pack to `target`, optionally flipping it to `face`. */
+    const deal = async (pack: HTMLElement, template: HTMLElement, target: HTMLElement, face?: HTMLElement, duration = 85) => {
+      if (cancelled) return
+      const from = box(pack)
+      const to = box(target)
+      const clone = copy(template)
       clone.className += ' opening-card'
       Object.assign(clone.style, {
-        position: 'absolute',
-        left: `${sourceBox.left - rootBox.left}px`,
-        top: `${sourceBox.top - rootBox.top}px`,
-        width: `${box.width}px`,
-        height: `${box.height}px`,
-        margin: '0',
+        position: 'absolute', left: `${from.left}px`, top: `${from.top}px`,
+        width: `${to.width}px`, height: `${to.height}px`, margin: '0',
       })
       layer.append(clone)
       await clone.animate(
         [
-          { transform: 'translate3d(0,0,0) scale(.98)', opacity: 1 },
-          { transform: `translate3d(${box.left - sourceBox.left}px,${box.top - sourceBox.top}px,0) scale(1)`, opacity: 1 },
+          { transform: 'translate3d(0,0,0) scale(.98)' },
+          { transform: `translate3d(${to.left - from.left}px,${to.top - from.top}px,0) scale(1)` },
         ],
         { duration, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' },
       ).finished.catch(() => undefined)
@@ -175,43 +215,56 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
       }
     }
     const run = async () => {
+      // Each side in turn: pack appears on the waste slot, deals 4 tableau cards,
+      // then the reserve (13 cards, more after opening ties; the last turned
+      // face up), then the remaining pack slides onto the stock slot.
       for (const who of [0, 1] as Player[]) {
-        const source = root.querySelector<HTMLElement>(`[data-stock="${who}"]`)
-        if (!source) continue
+        const stock = root.querySelector<HTMLElement>(`[data-stock="${who}"]`)
+        const template = stock?.querySelector<HTMLElement>('.visual') ?? stock
+        const waste = root.querySelector<HTMLElement>(`[data-slot="waste-${who}"]`)
+        const reserve = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
+        if (!stock || !template || !waste || cancelled) continue
+        const { pack, setRemaining } = buildPack(who, template, waste)
+        let remaining = 52
+        setRemaining(remaining)
+        await pack.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }],
+          { duration: 160, easing: 'ease-out' }).finished.catch(() => undefined)
+        await wait(80)
         for (let row = 0; row < 4 && !cancelled; row++) {
           const target = root.querySelector<HTMLElement>(`[data-slot="tableau-${row + who * 4}"] .piece`)
-          if (target) await deal(target, source, target)
+          if (target) {
+            setRemaining(--remaining)
+            await deal(pack, template, target, target)
+          }
           await wait(15)
         }
-        const target = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
-        if (!target) continue
-        for (let n = 0; n < 12 && !cancelled; n++) {
-          await deal(target, source, undefined, 35)
-          await wait(4)
+        if (reserve) {
+          const count = position.players[who].reserveCount
+          for (let n = 0; n < count && !cancelled; n++) {
+            setRemaining(--remaining)
+            const last = n === count - 1
+            await deal(pack, template, reserve, last ? reserve : undefined, last ? 75 : 35)
+            await wait(last ? 30 : 4)
+          }
         }
-        if (!cancelled) {
-          await deal(target, source, target, 75)
-          await wait(30)
-        }
+        if (cancelled) return
+        const from = box(pack)
+        const to = box(stock.querySelector<HTMLElement>('.visual') ?? stock)
+        await pack.animate(
+          [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${to.left - from.left}px,${to.top - from.top}px,0)` }],
+          { duration: 220, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' },
+        ).finished.catch(() => undefined)
+        await wait(60)
       }
-      for (const who of [0, 1] as Player[]) {
-        const target = root.querySelector<HTMLElement>(`[data-stock="${who}"]`)
-        if (target) {
-          const stock = placeClone(target, target)
-          await stock.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'scale(1)' }],
-            { duration: 130, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => undefined)
-        }
-      }
-      if (!cancelled) {
-        layer.classList.add('finished')
-        await wait(180)
-        setOpeningDeal(false)
-      }
+      // Clones now sit exactly over the real cards; swap without a fade so the
+      // table never shows an empty frame.
+      if (!cancelled) setOpeningDeal(false)
     }
     void run()
     return () => {
       cancelled = true
       layer.replaceChildren()
+      onDealing?.(false)
     }
   }, [openingDeal])
   const previous = useRef<Frame>(undefined)
