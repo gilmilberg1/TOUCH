@@ -1,0 +1,101 @@
+name: Build and release Android APK
+
+on:
+  push:
+    branches: [touch/v2-milestone-1]
+    # Documentation-only pushes do not need a new APK.
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: touch-android-release
+  cancel-in-progress: false
+
+env:
+  # SHA-256 of the signing certificate in the published 2.0.9 APK. Every update
+  # must carry the same certificate or Android refuses to install it over 2.0.9.
+  EXPECTED_CERT_SHA256: 2893879bdf942f9c5130d6138eb8a1934d3b7c946333934cc328af67d59f7da8
+  PACKAGE_NAME: io.github.gilmilberg1.touch
+  BUILD_TOOLS: '35.0.0'
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/touch/v2-milestone-1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android platform and build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;$BUILD_TOOLS" > /dev/null
+      - name: Set version
+        id: version
+        run: |
+          # The run number keeps every release above the previous one (2.0.9 used 9).
+          code=$((9 + GITHUB_RUN_NUMBER))
+          name="2.0.$code"
+          sed -i -E "s/android:versionCode=\"[0-9]+\"/android:versionCode=\"$code\"/; s/android:versionName=\"[^\"]+\"/android:versionName=\"$name\"/" android/AndroidManifest.xml
+          grep -q "android:versionCode=\"$code\"" android/AndroidManifest.xml
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run build
+      - name: Package APK
+        run: ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/$BUILD_TOOLS" android/build.sh "$RUNNER_TEMP/TOUCH-unsigned.apk"
+      - name: Sign APK with the existing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/touch.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          mkdir -p release
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
+            --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled true --v1-signer-name TOUCH \
+            --out release/TOUCH.apk "$RUNNER_TEMP/TOUCH-unsigned.apk"
+      - name: Verify signature, certificate and version
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          certs="$("$tools/apksigner" verify --verbose --print-certs release/TOUCH.apk)"
+          echo "$certs" | grep -E 'Verified using|Number of signers|certificate SHA-256'
+          echo "$certs" | grep -q 'Number of signers: 1'
+          actual="$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Signing certificate $actual does not match the 2.0.9 certificate $EXPECTED_CERT_SHA256"
+            exit 1
+          fi
+          badging="$("$tools/aapt2" dump badging release/TOUCH.apk | head -1)"
+          echo "$badging"
+          echo "$badging" | grep -q "name='$PACKAGE_NAME' versionCode='$CODE'"
+          sha256sum release/TOUCH.apk
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          tag="android-v$NAME"
+          notes="TOUCH for Android $NAME (version code $CODE), built from ${GITHUB_SHA::7}. Signed with the same certificate as 2.0.9 (SHA-256 $EXPECTED_CERT_SHA256), so it installs over earlier versions."
+          gh release create "$tag" release/TOUCH.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "TOUCH Android $NAME" --notes "$notes" --latest

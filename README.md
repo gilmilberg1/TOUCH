@@ -63,10 +63,10 @@ The workflow declares `workflow_dispatch` for manual runs targeting the developm
 
 ### Android APK
 
-Download the [signed Android build](https://gilmilberg1.github.io/TOUCH/downloads/TOUCH.apk) on an Android 8 or newer device with an up-to-date Android System WebView. Open the download to install. The APK bundles the game, card artwork and game worker and requests no network permission.
+Download the [signed Android build](https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk) on an Android 8 or newer device with an up-to-date Android System WebView. Open the download to install; it updates an installed 2.0.9 or later in place. The app opens the hosted table and falls back to its bundled copy of the game, card artwork and worker when offline. The lobby's Download for Android link points to the same permanent address.
 
 ### Private rooms
 
 Run `npm run build`, `npm run rooms:build`, then `npm run rooms:start` to serve the game and its two-player room service. A player can create a private room, share its invitation link and resume after reconnecting. Room state is stored in SQLite for 24 hours. Public use requires deploying this server behind HTTPS with persistent storage.
 
-To package the current checkout, run `npm ci`, `npm run build`, then `android/build.sh /tmp/TOUCH-unsigned.apk` with JDK and Android SDK platform/build-tools 35 installed and `ANDROID_HOME` set. Sign the aligned APK with Android's `apksigner` and the existing private signing key before distributing an update. Increment the manifest version code for each update. The APK download is a snapshot, updated separately from the website.
+To package the current checkout, run `npm ci`, `npm run build`, then `android/build.sh /tmp/TOUCH-unsigned.apk` with JDK and Android SDK platform/build-tools 35 installed and `ANDROID_HOME` set. Releases are automated: `.github/workflows/android.yml` runs on every push to `touch/v2-milestone-1` and on manual dispatch. It sets version code 9 + the workflow run number (version name 2.0.<code>), builds and packages the app, signs it with the existing key from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` Actions secrets, refuses to publish unless the signing certificate SHA-256 matches the 2.0.9 certificate, and publishes the APK as the latest GitHub release.

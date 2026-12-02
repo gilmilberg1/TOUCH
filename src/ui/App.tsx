@@ -11,6 +11,9 @@ import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/600.css'
 import '@fontsource/instrument-sans/700.css'
 import '@fontsource/instrument-serif/400.css'
+/** Permanent link to the newest signed APK published by the Android release workflow. */
+const ANDROID_DOWNLOAD = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
+const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
 
 const rules = [
@@ -321,7 +324,7 @@ export function App({ initial }: { initial?: GameState }) {
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
         </section>
-        <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span><small className="build-version">{__BUILD_SHA__}</small></footer>
+        <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<small className="build-version">{__BUILD_SHA__}</small></footer>
         {lobbySettings && <div className="settings-backdrop" onClick={()=>setLobbySettings(false)}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
           <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>setLobbySettings(false)}>×</button></div>
           {preferenceControls(true)}<button className="settings-done" onClick={()=>setLobbySettings(false)}>{t('Done')}</button>

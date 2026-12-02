@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOUCH</title>
+<script>
+  // The APK used to be served from /TOUCH/downloads/TOUCH.apk. It now lives in
+  // GitHub Releases; send old links there and everything else to the game.
+  var apk = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
+  location.replace(/\/downloads\/?(TOUCH\.apk)?$/.test(location.pathname) ? apk : '/TOUCH/')
+</script>
+</head>
+<body style="background:#113b30;color:#f3ead4;font-family:sans-serif">
+<p><a style="color:#f3d899" href="https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk">Download TOUCH for Android</a> · <a style="color:#f3d899" href="/TOUCH/">Play TOUCH</a></p>
+</body>
+</html>
