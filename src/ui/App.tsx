@@ -295,18 +295,14 @@ export function App({ initial }: { initial?: GameState }) {
       <main className="lobby entry-lobby" dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>setLobbySettings(true)}>⚙</button></div></header>
-        <section className="entry-scene" aria-label={t('TOUCH card table')}>
-          <div className="entry-glow"/>
-          <div className="entry-mark"><span>♠</span><small>{t('ONE TABLE · EVERY MOVE MATTERS')}</small></div>
-        </section>
+        <div aria-hidden="true" />
         <section className="entry-actions">
+          <p className="entry-tagline">{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <button className="entry-primary" onClick={()=>setMatching(true)}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
             : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
-          {roomsEnabled ? <div className="entry-minor-actions">
+          {roomsEnabled && <button className="entry-friend" onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>}
+          {roomsEnabled ? <div className="entry-utilities">
             <button onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>
-            <span aria-hidden="true">·</span>
-            <button onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>
-            <span aria-hidden="true">·</span>
             <button onClick={()=>setPlaying(true)}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}

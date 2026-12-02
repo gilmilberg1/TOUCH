@@ -1742,3 +1742,19 @@ footer:not(.proof) .status strong {
   .entry-lobby { grid-template-columns:1fr minmax(320px,42%);grid-template-rows:auto 1fr auto }.entry-topbar{grid-column:1/-1}.entry-scene{grid-column:1;grid-row:2}.entry-actions{grid-column:2;grid-row:2;align-self:center}.entry-foot{grid-column:1/-1}.entry-card{--w:min(22vh,105px)}.entry-mark{display:none}
 }
 @media(prefers-reduced-motion:reduce){.entry-card{animation:none}}
+.entry-actions .entry-tagline {
+  grid-column:1/-1; margin:0 0 4px; color:#fff4dc; text-align:center;
+  font:500 clamp(17px,2vw,22px)/1.2 'Instrument Serif',Georgia,serif;
+  text-transform:lowercase; font-variant:small-caps; letter-spacing:.045em; text-shadow:0 1px 5px #100c08;
+}
+.entry-actions .entry-friend {
+  grid-column:1/-1; background:#15332c; border:1px solid #bda77d;
+  color:#fff4dc; box-shadow:0 2px 6px #0005;
+}
+.entry-utilities { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.entry-utilities button {
+  min-height:44px; color:#ede8dd; background:#171e1cee; border:1px solid #777c72;
+  border-radius:10px; font-size:.82rem; padding:6px 10px;
+}
+.entry-actions button:focus-visible { outline:2px solid ivory; outline-offset:2px }
+.entry-actions button:active { transform:translateY(1px) }

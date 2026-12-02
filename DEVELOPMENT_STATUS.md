@@ -1,5 +1,7 @@
 # Development status
 
+Lobby actions now place the tagline above matchmaking, with a full-width friend invitation and two secondary buttons. The production build and the focused portrait, landscape and desktop lobby viewport test passed in Chromium.
+
 - [x] Milestone 1 v2 engine and automated tests
 - [x] Milestone 2 premium UI and local play
 - [x] Milestone 3 AI and seeded simulation (with documented caps and uncertainty)
