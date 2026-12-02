@@ -52,6 +52,7 @@ const tableColors = [
   ['navy', 'Navy blue'],
   ['burgundy', 'Burgundy red'],
   ['slate', 'Slate'],
+  ['wood', 'Wood'],
 ] as const
 type TableColor = (typeof tableColors)[number][0]
 type Orientation = 'auto' | 'portrait' | 'landscape'

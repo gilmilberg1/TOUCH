@@ -1805,3 +1805,67 @@ footer:not(.proof) .status strong {
 }
 .entry-download { color:#d8ba71; text-decoration:none; border-bottom:1px solid #d8ba7155; font-weight:600 }
 .entry-download:hover, .entry-download:focus-visible { color:#f3d899; border-bottom-color:#f3d899 }
+
+/* Wood table: polished mahogany under a warm lamp, with the opponent's side of
+   the room softly out of focus beyond the far edge. */
+.room.table-wood { background: #0c0705; }
+.table-wood header, .table-wood footer { background: #150d09; }
+.table-wood .surface {
+  background-color: #2c120a;
+  background-image:
+    radial-gradient(ellipse 70% 52% at 50% 46%, #ffbf7a26, #ffbf7a00 72%),
+    radial-gradient(ellipse 120% 95% at 50% 48%, #08030200 52%, #080302a8 100%),
+    url('./wood.webp');
+  background-size: cover, cover, 1100px auto;
+  background-blend-mode: normal;
+  border-inline: clamp(4px, 0.8vw, 14px) solid #1b0c07;
+  box-shadow: inset 0 2px 4px #0009, inset 0 0 60px #0007;
+}
+.table-wood .surface::before {
+  border: 1px solid #d9b56a3d;
+  box-shadow: none;
+}
+.table-wood .surface::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(110px, 24%, 280px);
+  z-index: -1;
+  pointer-events: none;
+  border: 0;
+  box-shadow: none;
+  background: url('./room.webp') center 78% / cover no-repeat;
+  opacity: .5;
+  filter: saturate(.85);
+  -webkit-mask-image: linear-gradient(#000 0 25%, #0000);
+  mask-image: linear-gradient(#000 0 25%, #0000);
+}
+.color-choice[data-color='wood'] .color-swatch { background: url('./wood.webp') center / 260px auto, #4a2012; }
+.table-wood .surface::after {
+  inset: 0 0 auto 50%;
+  width: min(100%, 980px);
+  transform: translateX(-50%);
+  background-size: cover;
+  -webkit-mask-image: radial-gradient(ellipse 58% 100% at 50% 0, #000 45%, #0000 100%);
+  mask-image: radial-gradient(ellipse 58% 100% at 50% 0, #000 45%, #0000 100%);
+}
+.table-wood .foundations {
+  padding: clamp(5px, .9vw, 12px);
+  margin: calc(-1 * clamp(5px, .9vw, 12px));
+  border: 1px solid #d9ae5c80;
+  border-radius: 3px;
+}
+.table-wood .foundation-slot .vacant {
+  background: #1a0a0526;
+  border-color: #d9ae5c8c;
+}
+.table-wood .foundation-slot .vacant span { color: #d9ae5ccc; border-color: #d9ae5c8c; }
+.table-wood .card {
+  box-shadow: 0 1px 1px #0b0402d9, 2px 5px 9px #0b04028c;
+}
+.table-wood :is(nav, footer) button:not(.gold) {
+  background: #2a1810;
+  border-color: #6f5134;
+  color: #f1e3c6;
+}
+.table-wood .surface::after { opacity: .72; background-position: center 72%; }
