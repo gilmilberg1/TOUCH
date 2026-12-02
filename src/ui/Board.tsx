@@ -91,6 +91,12 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
   const ignoreClick = useRef(false)
   const [size, setSize] = useState({ lane: 200, card: 65 })
   const position = view.position
+  const freshDeal =
+    position.tableau.every((pile) => pile.length === 1) &&
+    position.foundations.every((pile) => pile.length === 0) &&
+    position.players.every((p) => p.stockCount === 35 && p.reserveCount === 13 && p.wasteCount === 0 && p.drawn === null)
+  const [openingDeal, setOpeningDeal] = useState(freshDeal)
+  const dealLayer = useRef<HTMLDivElement>(null)
   const seatName=(who:Player)=>who===self?t('Me'):names?.[who] || t('Partner')
   useLayoutEffect(() => {
     const lane = board.current?.querySelector<HTMLElement>('.lane')
@@ -114,6 +120,76 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
   }, [])
+  useEffect(() => {
+    if (!openingDeal || !board.current || !dealLayer.current) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setOpeningDeal(false)
+      return
+    }
+    const root = board.current
+    const layer = dealLayer.current
+    let cancelled = false
+    const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
+    const deal = async (target: HTMLElement, template: HTMLElement, duration = 210) => {
+      if (cancelled) return
+      const rootBox = root.getBoundingClientRect()
+      const box = target.getBoundingClientRect()
+      const clone = template.cloneNode(true) as HTMLElement
+      clone.className += ' opening-card'
+      Object.assign(clone.style, {
+        position: 'absolute',
+        left: `${rootBox.width / 2 - box.width / 2}px`,
+        top: `${rootBox.height / 2 - box.height / 2}px`,
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+        margin: '0',
+      })
+      layer.append(clone)
+      await clone.animate(
+        [
+          { transform: 'translate3d(0,-18px,0) scale(.92)', opacity: 0 },
+          { transform: `translate3d(${box.left - rootBox.left - (rootBox.width / 2 - box.width / 2)}px,${box.top - rootBox.top - (rootBox.height / 2 - box.height / 2)}px,0) scale(1)`, opacity: 1 },
+        ],
+        { duration, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' },
+      ).finished.catch(() => undefined)
+    }
+    const run = async () => {
+      const stockTemplates = ([0, 1] as Player[]).map((who) =>
+        root.querySelector<HTMLElement>(`[data-stock="${who}"]`),
+      )
+      for (let row = 0; row < 4 && !cancelled; row++) {
+        const targets = [row, row + 4].map((i) => root.querySelector<HTMLElement>(`[data-slot="tableau-${i}"] .piece`))
+        await Promise.all(targets.map((target) => target && deal(target, target)))
+        await wait(55)
+      }
+      for (let n = 0; n < 12 && !cancelled; n++) {
+        await Promise.all(([0, 1] as Player[]).map((who) => {
+          const target = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
+          return target && stockTemplates[who] ? deal(target, stockTemplates[who]!, 105) : undefined
+        }))
+        await wait(18)
+      }
+      await Promise.all(([0, 1] as Player[]).map((who) => {
+        const target = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
+        return target ? deal(target, target, 210) : undefined
+      }))
+      await wait(120)
+      await Promise.all(([0, 1] as Player[]).map((who) => {
+        const target = root.querySelector<HTMLElement>(`[data-stock="${who}"]`)
+        return target ? deal(target, target, 260) : undefined
+      }))
+      if (!cancelled) {
+        layer.classList.add('finished')
+        await wait(180)
+        setOpeningDeal(false)
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
+      layer.replaceChildren()
+    }
+  }, [openingDeal])
   const previous = useRef<Frame>(undefined)
   useLayoutEffect(() => {
     const drawn = position.players[position.active].drawn
@@ -153,7 +229,7 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
       ignoreClick.current = false
       return
     }
-    if (busy) return
+    if (busy || openingDeal) return
     const hit = e.target as Element
     if (hit.closest('input')) return
     const el = hit.closest<HTMLElement>('button,[data-slot]')
@@ -170,7 +246,7 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
     else select(selection?.id === pick?.id ? undefined : pick)
   }
   function down(e: PointerEvent) {
-    if (busy || !e.isPrimary || e.button !== 0) return
+    if (busy || openingDeal || !e.isPrimary || e.button !== 0) return
     const el = (e.target as Element).closest<HTMLElement>('[data-source]')
     const pick = el && pickFrom(el)
     ignoreClick.current = false
@@ -366,9 +442,9 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
   }
   return (
     <div
-      className="surface"
+      className={'surface' + (openingDeal ? ' opening-deal-active' : '')}
       ref={board}
-      aria-disabled={busy}
+      aria-disabled={busy || openingDeal}
       onClick={choose}
       onPointerDown={down}
       onPointerMove={drag}
@@ -390,6 +466,7 @@ export function Board({ language, view, send, busy, self = 0, names }: Props) {
         <div className="tableau-column">{[4, 5, 6, 7].map(lane)}</div>
       </section>
       {player(self)}
+      {openingDeal && <div ref={dealLayer} className="opening-deal-layer" aria-hidden="true" />}
       <div ref={ghost} className="ghost" aria-hidden="true">
         {moving && (
           <>

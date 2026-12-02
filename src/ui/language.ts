@@ -82,6 +82,7 @@ const hebrew: Record<string,string> = {
   "ms": "מ״ש",
   "Rematch": "משחק חוזר",
   "Menu": "תפריט",
+  "Main menu": "חזרה לתפריט הראשי",
   "Round drawn": "הסיבוב הסתיים בתיקו",
   "Starting tie unresolved": "השוויון בחלוקת הפתיחה לא הוכרע",
   "Local two-player": "שני שחקנים",

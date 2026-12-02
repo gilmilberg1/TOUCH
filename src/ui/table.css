@@ -1760,3 +1760,28 @@ footer:not(.proof) .status strong {
 }
 .entry-actions button:focus-visible { outline:2px solid ivory; outline-offset:2px }
 .entry-actions button:active { transform:translateY(1px) }
+.opening-deal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 180ms ease;
+}
+
+.opening-deal-layer.finished {
+  opacity: 0;
+}
+
+.opening-deal-active .piece,
+.opening-deal-active [data-stock] {
+  visibility: hidden;
+}
+
+.opening-deal-layer .opening-card {
+  visibility: visible;
+  display: block;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: 0 7px 16px rgb(0 0 0 / 38%);
+}

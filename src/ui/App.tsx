@@ -574,6 +574,7 @@ export function App({ initial }: { initial?: GameState }) {
             <button onClick={() => setModal('rules')}>{t("Rules")}</button>
             <button onClick={() => setModal('settings')}>{t("Settings")}</button>
             <button onClick={() => setModal('restart')}>{t("Restart")}</button>
+            {mode === 'computer' && <button onClick={() => { setModal(undefined); setPlaying(false); newRound(n => n + 1) }}>{t("Main menu")}</button>}
           </div>
         )}
         <div className="controls">
