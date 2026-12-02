@@ -284,3 +284,15 @@ Every table color now sits inside a polished mahogany rail with rounded corners,
 One static design language now covers the whole table, built from shared CSS tokens (brass, ivory, ink, mahogany) and the already bundled Instrument Serif and Instrument Sans fonts (the in-game `:root` previously named an unloaded font). Buttons have two tiers: brass for the primary action (Call TOUCH, Rematch, Done) and mahogany with a brass edge for the rest. Header and footer are dark wood with brass rules. Seats are recessed trays with a brass nameplate and brass coin tokens for TOUCH calls. Empty places are dashed brass outlines, and the foundation block has a brass frame on every table color. The room around the table is a dim, warm space using the existing blurred room image. Cards share one soft shadow, and the card back was redrawn in the existing inline SVG (interlocking-circle guilloche, double brass frame, corner pips, oval T medallion; blue for the player, burgundy for the partner). The Table menu, game settings and lobby settings sheet are an ivory card in a mahogany frame, with pill segmented controls and ringed color swatches. The result screen is a small framed card table. The language select in settings now shows its value; it used to render empty. No new animations, assets or dependencies.
 
 Verification: 171 Vitest tests, strict TypeScript production build and 38 Chromium end-to-end tests passed. Screenshots were inspected for game (Emerald, Wood, Navy at 390x844, 1440x900, 844x390), Table menu, settings (including Hebrew), result screen and lobby. The fit check matches the previous state: no overflow at 1440x900, 1280x720, 1366x768, 1920x1080, 390x844, 360x800 or 844x390, and 800x360 still overflows by 7px. Not checked on a physical device.
+
+## Hands-on tutorial
+
+The guided tutorial is now interactive. Its ten lessons live in `src/ui/lessons.ts`; each task lesson runs a real local `Session` on the main thread, spotlights its targets and waits until the player's own move completes it. The lessons cover tableau building, foundations, the reserve-first rule (a premature draw shows the engine's refusal), drawing and playing, discarding, loading the partner, and a full TOUCH call with a demonstrated proof. Each completed lesson shows praise, and the player can retry a lesson. The lesson card uses the ivory menu-card design and moves to whichever screen edge covers less of the targets. The final lesson goes straight into a game against the computer. Until the tutorial has been finished or skipped once, the lobby marks Learn to play with a "New? Start here" badge. All strings are in Hebrew too.
+
+Verification:
+- 180 Vitest tests passed, including new lesson tests: every task lesson is incomplete at the start and completes with its scripted solution, the reserve lesson refuses an early draw, and the TOUCH lesson guards ordinary moves.
+- Production build passed.
+- 38 Chromium end-to-end tests passed. The old tutorial test was replaced by one that plays all lessons through the UI.
+- Screenshots of every lesson were inspected at 390x844 (English and Hebrew) and 1440x900.
+
+Not checked on a physical device.

@@ -2292,3 +2292,67 @@ footer:not(.proof) .status strong {
     url('./room.webp') center 30% / cover no-repeat,
     #120a06;
 }
+
+/* Hands-on tutorial: the lesson card is the same ivory menu card as the dialogs. */
+.tutorial-stage.room { overflow: hidden; }
+.room .tutorial-card {
+  --frame: 6px;
+  color: var(--ink);
+  border: var(--frame) solid transparent;
+  border-radius: var(--radius-panel);
+  padding: 18px 20px 16px;
+  background:
+    linear-gradient(var(--ivory), var(--ivory-lo)) padding-box,
+    linear-gradient(180deg, #ffffff26, #0000 40%, #0006) border-box,
+    url('./wood.webp') center / 600px auto border-box,
+    #3a1709 border-box;
+  box-shadow: inset 0 0 0 1px var(--brass), inset 0 0 0 4px var(--ivory), inset 0 0 0 5px #c9a35b80, var(--panel-shadow);
+}
+.room .tutorial-card > p { margin: 10px 0 2px; color: #8a6428; font: 700 0.66rem var(--sans); letter-spacing: 0.15em; }
+.room .tutorial-card h2 { margin: 0 0 6px; font: 400 1.75rem/1.05 var(--serif); color: var(--ink); }
+.room .tutorial-card .tutorial-body { color: var(--ink-soft); font-size: 0.92rem; line-height: 1.45; }
+.tutorial-task,
+.tutorial-result,
+.tutorial-hint {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  margin-top: 11px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.tutorial-task { border: 1px solid #c9a35b; background: #fffaf0; color: var(--ink); box-shadow: inset 3px 0 0 #c9a35b; }
+[dir='rtl'] .tutorial-task { box-shadow: inset -3px 0 0 #c9a35b; }
+.tutorial-task b { flex: none; color: #8a6428; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.tutorial-result { border: 1px solid #5d8a5a; background: #eaf3e2; color: #1f3d1c; font-weight: 600; }
+.tutorial-result b { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #3f7a3b; color: #fff; font-size: 0.75rem; }
+.tutorial-hint { border: 1px solid #c98a5b; background: #fbeee3; color: #6b2f14; font-weight: 600; }
+.room .tutorial-progress i { background: #c9a35b40; height: 4px; }
+.room .tutorial-progress i.on { background: #c9a35b; }
+.room .tutorial-progress i.now { background: #7a5a22; }
+.room .tutorial-card nav { flex-wrap: wrap; margin-top: 14px; }
+.room .tutorial-card nav button { min-height: 42px; }
+.room .tutorial-card nav .tutorial-skip { margin-inline-end: auto; background: transparent; border-color: transparent; box-shadow: none; color: #7a654c; text-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+.room .tutorial-card nav button:disabled { opacity: 0.45; }
+/* A calm, static spotlight: the first target dims the room, any others get a brass ring. */
+.tutorial-focus { animation: none; box-shadow: 0 0 0 3px #f3d58a, 0 0 0 200vmax #07040399; }
+.tutorial-ring { position: relative; z-index: 9; border-radius: 10px; box-shadow: 0 0 0 3px #f3d58a, 0 0 18px #f3d58a66; }
+@media (max-width: 700px) {
+  .room .tutorial-card { padding: 13px 14px 12px; }
+  .room .tutorial-card h2 { font-size: 1.4rem; }
+  .room .tutorial-card .tutorial-body { font-size: 0.84rem; }
+  .tutorial-task, .tutorial-result, .tutorial-hint { font-size: 0.82rem; padding: 7px 10px; margin-top: 8px; }
+}
+.entry-new { margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: #e2c581; color: #17251e; font-size: 0.62rem; font-weight: 750; letter-spacing: 0.08em; vertical-align: 1px; }
+.room .tutorial-card > :is(.tutorial-task, .tutorial-hint, .tutorial-result) { font-size: 0.9rem; }
+.room .tutorial-card > .tutorial-task { color: var(--ink); }
+.room .tutorial-card > .tutorial-hint { color: #6b2f14; }
+.room .tutorial-card > .tutorial-result { color: #1f3d1c; }
+.room header select { background: #24130a; border: 1px solid #c9a35b8c; color: var(--ivory); border-radius: var(--radius-btn); }
+.room header .language-picker { color: #d8c9a8; }
+@media (max-width: 700px) {
+  .room .tutorial-card > :is(.tutorial-task, .tutorial-hint, .tutorial-result) { font-size: 0.82rem; }
+  .tutorial-stage header .language-label { display: none; }
+}

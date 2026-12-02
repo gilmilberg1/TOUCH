@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Matchmaking, OnlineRoom, roomsEnabled } from './OnlineRoom'
@@ -71,6 +71,8 @@ export function App({ initial }: { initial?: GameState }) {
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
   const [matching,setMatching] = useState(false)
   const [tutorial, setTutorial] = useState(false)
+  // Until the tutorial is finished or skipped once, the lobby points new players to it.
+  const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' } catch { return false } }, [tutorial])
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
   const [language,setLanguage] = useState<Language>(preferences.language)
@@ -307,7 +309,7 @@ export function App({ initial }: { initial?: GameState }) {
   </div>
   if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => { setOnline(false); setLastRoom(storedRoom()) }} />
   if (matching) return <Matchmaking language={language} picker={languagePicker} exit={()=>setMatching(false)} matched={()=>{setMatching(false);setOnline(true)}} />
-  if (tutorial) return <Tutorial language={language} picker={languagePicker} close={() => setTutorial(false)} />
+  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => setTutorial(false)} play={() => { setTutorial(false); setPlaying(true) }} />
   if (!playing) {
     return (
       <main className="lobby entry-lobby" dir={language==='he'?'rtl':'ltr'}>
@@ -320,9 +322,9 @@ export function App({ initial }: { initial?: GameState }) {
             : <button className="entry-primary" onClick={()=>setPlaying(true)}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
           {roomsEnabled && <button className="entry-friend" onClick={()=>setOnline(true)}>{t('Play with a friend')}</button>}
           {roomsEnabled ? <div className="entry-utilities">
-            <button onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>
+            <button onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
             <button onClick={()=>setPlaying(true)}>{t('Play against the computer')}</button>
-          </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}</button>}
+          </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
         </section>
         <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<small className="build-version">{__BUILD_SHA__}</small></footer>
