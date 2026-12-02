@@ -273,12 +273,4 @@ First workflow run (Actions run 46969441600, commit ee359a3) succeeded and publi
 
 Table settings offer a fifth table color, Wood: a procedurally generated, seamlessly tiling mahogany texture (`src/ui/wood.webp`) under a warm central light and dark vignette, a softly blurred crop of the opening illustration's room and opponent beyond the far edge (`src/ui/room.webp`), a gold frame around the foundations, deeper card shadows and warm header and footer controls. Emerald remains the default. Online rooms and the tutorial still use Emerald, and dialogs keep their green styling. Verification: strict TypeScript, 171 Vitest tests, production build and 38 Chromium end-to-end tests passed; screenshots were inspected at 1440x900, 390x844 and 844x390. Not checked on a physical device.
 
-## Presentation effects
-
-- Cinematic intro (`src/ui/Cinema.tsx`): Play now or Play against the computer zooms into the lobby illustration toward the table for 1.25 s, then dissolves into the live table over 0.65 s. The opening deal and computer moves wait until the dissolve starts.
-- Card motion (`src/ui/animateTable.ts`): moved cards arc up with a growing shadow and land with a small bounce; revealed cards turn over in 3D from their owner's back. The dragged card scales up, casts a deeper shadow and leans into horizontal motion. Personal piles show stacked card edges that thin as they shrink.
-- Lamp light: device tilt (mouse position on desktop) moves the lamp pool on the wood table and a light-and-shade sweep across cards. iOS motion permission is not requested, so iOS shows the static light.
-- Drama (`src/ui/drama.ts`, `src/ui/Celebration.tsx`): a TOUCH call shakes the table, stamps TOUCH and plays a short synthesized knock (new Sound On/Off setting, default On); a foundation reaching its King glows gold; a win for the human player (either seat in local play) launches bouncing foundation cards on the result screen.
-- All effects are skipped under reduced motion and never block input.
-
-Verification: strict TypeScript, 171 Vitest tests, production build, Pages smoke check and 38 Chromium end-to-end tests passed. Frame sequences at 390x844 were inspected for the intro, TOUCH stamp, King glow, win cascade and tilt lighting (tilt simulated with synthetic orientation events). Not checked on a physical device; the knock sound was not listened to.
+Presentation effects were reverted after a phone recording showed no meaningful impact: the intro felt weak, dragging felt worse, tilt lighting was not noticeable on the Emerald table, and small stray dots appeared on Android WebView (not reproduced in desktop Chromium; cause unconfirmed). The opening deal and the Wood skin remain.
