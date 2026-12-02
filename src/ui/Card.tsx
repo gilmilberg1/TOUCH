@@ -30,33 +30,44 @@ export function warmDeck() {
 }
 
 export function Symbols() {
+  // Shared definitions for every card back: interlocking-circle guilloche and a soft sheen.
   return (
     <svg className="symbols" width="0" height="0" aria-hidden="true">
       <defs>
-        <pattern id="weave" width="12" height="12" patternUnits="userSpaceOnUse">
-          <path
-            d="M0 6 6 0 12 6 6 12Z"
-            fill="none"
-            stroke="#e9d6a6"
-            strokeWidth=".45"
-          />
+        <pattern id="guilloche" width="8" height="8" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#e2c27f" strokeWidth=".32" strokeOpacity=".55">
+            <circle cx="0" cy="0" r="4" />
+            <circle cx="8" cy="0" r="4" />
+            <circle cx="0" cy="8" r="4" />
+            <circle cx="8" cy="8" r="4" />
+            <circle cx="4" cy="4" r="4" />
+          </g>
         </pattern>
+        <radialGradient id="back-sheen" cx="50%" cy="42%" r="65%">
+          <stop offset="0" stopColor="#fff" stopOpacity=".16" />
+          <stop offset="1" stopColor="#000" stopOpacity=".22" />
+        </radialGradient>
       </defs>
     </svg>
   )
 }
+const corners = [[13, 13], [87, 13], [13, 127], [87, 127]]
 export const Back = memo(function Back({ player }: { player: Player }) {
-  const ink = player ? '#622632' : '#15384a'
+  const ink = player ? '#5e1f2a' : '#16314a'
   return (
     <svg className="card back" viewBox="0 0 100 140" aria-hidden="true">
-      <rect width="100" height="140" rx="6" fill="#ede2c9" />
-      <rect x="3" y="3" width="94" height="134" rx="4" fill={ink} />
-      <rect x="7" y="7" width="86" height="126" rx="3" fill="url(#weave)" stroke="#dec99f" />
-      <rect x="11" y="11" width="78" height="118" rx="2" fill="none" stroke="#dec99f" strokeWidth=".6" />
-      <path d="M50 32 78 70 50 108 22 70Z" fill={ink} stroke="#d7bd88" strokeWidth="1.2" />
-      <path d="M50 38 73 70 50 102 27 70Z" fill="none" stroke="#d7bd88" strokeWidth=".6" />
-      <circle cx="50" cy="70" r="13" fill="none" stroke="#d7bd88" strokeWidth=".7" />
-      <path d="M44 62h12M50 62v16" fill="none" stroke="#f0ddb3" strokeWidth="2" strokeLinecap="round" />
+      <rect width="100" height="140" rx="6" fill="#f3ead6" />
+      <rect x="4" y="4" width="92" height="132" rx="4" fill={ink} />
+      <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#guilloche)" />
+      <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#back-sheen)" />
+      <rect x="8" y="8" width="84" height="124" rx="2.5" fill="none" stroke="#d9b56a" strokeWidth=".9" />
+      <rect x="10.5" y="10.5" width="79" height="119" rx="1.5" fill="none" stroke="#d9b56a" strokeWidth=".4" />
+      {corners.map(([x, y]) => (
+        <path key={x * 1000 + y} d={`M${x} ${y - 3.2} ${x + 3.2} ${y} ${x} ${y + 3.2} ${x - 3.2} ${y}Z`} fill="#d9b56a" />
+      ))}
+      <ellipse cx="50" cy="70" rx="19" ry="25" fill={ink} stroke="#d9b56a" strokeWidth="1.1" />
+      <ellipse cx="50" cy="70" rx="15.5" ry="21.5" fill="none" stroke="#d9b56a" strokeWidth=".4" />
+      <text x="50" y="79" textAnchor="middle" fill="#e8c983" fontFamily="'Instrument Serif', Georgia, serif" fontSize="27">T</text>
     </svg>
   )
 })

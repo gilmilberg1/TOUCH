@@ -1945,3 +1945,350 @@ footer:not(.proof) .status strong {
 @media (orientation: landscape) and (max-height: 380px) and (min-width: 700px) {
   .room .surface { --rail: 5px; --gap: 2px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Mahogany & Brass: one design language for the whole table. Every surface
+   below draws on the same tokens: brass for edges and the primary action,
+   ivory paper for menus and the result plaque, mahogany for secondary controls
+   and the room, Instrument Serif for names and titles. Static styling only.
+   --------------------------------------------------------------------------- */
+:root {
+  --brass-hi: #f3d58a;
+  --brass: #c9a35b;
+  --brass-lo: #7a5a22;
+  --ivory: #f6efdf;
+  --ivory-lo: #e9dcc0;
+  --ink: #2a1a0e;
+  --ink-soft: #5c4631;
+  --mahogany: #3a1709;
+  --mahogany-hi: #6b2f14;
+  --panel-shadow: 0 18px 50px #000a, 0 3px 8px #0007;
+  --radius-panel: 16px;
+  --radius-btn: 9px;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --sans: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--sans);
+}
+.room { --gold: #e2c27f; --edge: #c9a35b55; --muted: #d8c9a8; }
+
+/* The room: a dim, warm space with the lamp-lit table at its centre. */
+.room,
+.room.table-wood {
+  background:
+    radial-gradient(ellipse 85% 70% at 50% 45%, #2a170d00 30%, #070403d9 100%),
+    linear-gradient(#0d0806cc, #0d0806cc),
+    url('./room.webp') center 30% / cover no-repeat,
+    #120a06;
+}
+.room :is(header, footer),
+.table-wood :is(header, footer) {
+  background:
+    linear-gradient(180deg, #1d110ae8, #110a06f2),
+    url('./wood.webp') center / 900px auto,
+    #150c07;
+  border-color: #c9a35b59;
+}
+.room header { box-shadow: 0 1px 0 #00000080, 0 6px 14px #0006; }
+.room footer { box-shadow: 0 -1px 0 #00000080, 0 -6px 14px #0006; }
+.room .brand { font: 400 1.55rem/1 var(--serif); letter-spacing: 0.2em; color: var(--ivory); }
+.room .brand span {
+  font-size: 0.8em;
+  color: var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff1c4, #d9b264 50%, #8a6428);
+  border: 1px solid #5a3f14;
+  box-shadow: 0 1px 2px #0009, inset 0 1px #fff6;
+}
+.room .mode { border-color: #c9a35b40; color: #d8c9a8; }
+
+/* Buttons: brass for the one action that matters, mahogany for the rest. */
+.room :is(nav, footer, .result, dialog > .controls) button,
+.settings-sheet .settings-done {
+  border: 1px solid #c9a35b8c;
+  border-radius: var(--radius-btn);
+  background: linear-gradient(180deg, #4a2414, #2a140a);
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px #ffffff1c, inset 0 -1px #0006, 0 2px 4px #0007;
+  text-shadow: 0 1px #0008;
+}
+.room button:hover:enabled:is(nav button, footer button, .result button, dialog > .controls button) {
+  border-color: var(--brass-hi);
+  background: linear-gradient(180deg, #5c2e19, #331a0d);
+}
+.room :is(nav, footer, .result, dialog > .controls) button.gold,
+.settings-sheet .settings-done {
+  border-color: #6e4f1c;
+  background: linear-gradient(180deg, #f8e2a6 0%, #e0b96b 48%, #b88b40 100%);
+  color: var(--ink);
+  font-weight: 700;
+  text-shadow: 0 1px #fff5;
+  box-shadow: inset 0 1px #fff7d6, inset 0 -1px #8a652a, 0 2px 5px #0008;
+}
+.room button.gold:hover:enabled:is(nav button, footer button, .result button, dialog > .controls button) {
+  border-color: #6e4f1c;
+  background: linear-gradient(180deg, #fff0c2 0%, #ecc67a 48%, #c3974b 100%);
+}
+.room :is(nav, footer, .result, dialog > .controls) button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+.room button:disabled:is(nav button, footer button, .result button, dialog > .controls button) { opacity: 0.5; box-shadow: none; }
+.room footer:not(.proof) .status strong {
+  padding: 1px 0.6em 2px;
+  border: 1px solid #6e4f1c;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #f8e2a6, #d6ad62);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 700;
+  box-shadow: inset 0 1px #fff7d6, 0 1px 3px #0007;
+}
+.room .status small { color: #d8c9a8; }
+.room footer.proof { background: linear-gradient(180deg, #2a1a0f, #160d07); border-top: 2px solid var(--brass); }
+.room footer select { background: #24130a; border-color: #c9a35b8c; color: var(--ivory); border-radius: var(--radius-btn); }
+
+/* Seats: a recessed tray in the felt, a brass nameplate and brass call tokens. */
+.room .seat {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0000002e, #00000014);
+  box-shadow: inset 0 1px 4px #0007, inset 0 0 0 1px #c9a35b38, 0 1px 0 #ffffff0d;
+}
+.room .active-seat {
+  background: linear-gradient(180deg, #e7c47724, #e7c47712);
+  box-shadow: inset 0 0 0 1.5px #ecc979, inset 0 0 22px #e7c47726, inset 0 1px 4px #0006;
+}
+.room .seat-name strong { font: 400 1.45rem/1.05 var(--serif); letter-spacing: 0.03em; color: var(--ivory); }
+.room .active-seat .seat-name strong { color: #fff0c8; font-weight: 400; }
+.room .seat-name small { font-family: var(--sans); color: #d8c9a8cc; }
+.room .active-seat .seat-name small { color: var(--brass-hi); }
+.room .active-seat .seat-name small::before { background: var(--brass-hi); box-shadow: 0 0 0 2px #f3d58a33; }
+.room .seal {
+  border: 1.5px solid var(--brass);
+  box-shadow: 0 0 0 2px #0000004d, 0 2px 4px #0009, inset 0 0 0 2px #00000040, inset 0 1px 6px #0006;
+  color: var(--brass-hi);
+  font-family: var(--serif);
+}
+.room .active-seat .seal { box-shadow: 0 0 0 2px #00000059, 0 0 0 3.5px #ecc979, inset 0 0 0 2px #00000040; }
+.room .personal-pile small {
+  font-family: var(--sans);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #efe2c4a6;
+}
+.room .personal-pile b { color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.room .allowance { font-family: var(--sans); color: #d8c9a8cc; }
+.room .dots { gap: 6px; }
+.room .dots i {
+  width: 10px;
+  height: 10px;
+  transform: none;
+  border-radius: 50%;
+  border: 1px solid #c9a35b99;
+  background: #0000004d;
+  box-shadow: inset 0 1px 2px #0008;
+}
+.room .dots .on {
+  border-color: #6e4f1c;
+  background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 45%, #8a6428);
+  box-shadow: 0 1px 2px #0009, inset 0 0 0 1px #fff3;
+}
+
+/* Felt furniture: engraved row labels, dashed empty places, a brass-framed
+   foundation block on every table color. */
+.room .row-labels span { font-family: var(--sans); font-weight: 600; color: #efe2c499; letter-spacing: 0.2em; }
+.room .row-labels span::before,
+.room .row-labels span::after { background: linear-gradient(90deg, #c9a35b00, #c9a35b99, #c9a35b00); }
+.room .vacant {
+  border: 1px dashed #d9b56a66;
+  background: #0000001f;
+  box-shadow: inset 0 1px 5px #0006;
+  color: #d9b56a8c;
+}
+.room .vacant span { font-family: var(--serif); }
+.room .foundations {
+  padding: clamp(5px, 0.9vw, 12px);
+  margin: calc(-1 * clamp(5px, 0.9vw, 12px));
+  border: 1px solid #c9a35b8c;
+  border-radius: 4px;
+  background: #00000014;
+  box-shadow: 0 0 0 3px #00000026, inset 0 0 0 3px #0000001f, inset 0 0 0 4px #c9a35b33;
+}
+.room .foundation-slot .vacant {
+  border: 1px solid #d9ae5c73;
+  background: #0000001a;
+}
+.room .foundation-slot .vacant span {
+  border-color: #d9ae5c73;
+  color: #e3bd6dcc;
+  font-family: var(--serif);
+  font-style: italic;
+  text-shadow: 0 1px #0007;
+}
+
+/* Cards: one soft two-layer shadow on every table. */
+.room .card,
+.room.table-wood .card {
+  box-shadow: 0 0 0 0.5px #0000004d, 0 1px 1px #0b0402cc, 1px 4px 8px #0b040270;
+}
+.room .piece.selected { outline: 2px solid var(--brass-hi); outline-offset: 1px; }
+
+/* Result: a small framed card table with the outcome engraved on the felt. */
+.room .result {
+  --rail: 12px;
+  position: relative;
+  border: var(--rail) solid transparent;
+  border-radius: 22px;
+  padding: 2.4rem 1.6rem 2rem;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 30%, #ffffff1c, #ffffff00 70%) padding-box,
+    url('./nap.webp') padding-box,
+    radial-gradient(ellipse at 50% 35%, var(--felt-light, #27705a), var(--felt-dark, #0a3029)) padding-box,
+    linear-gradient(180deg, #ffffff26, #0000 40%, #0006) border-box,
+    url('./wood.webp') center / 600px auto border-box,
+    #3a1709 border-box;
+  background-blend-mode: normal, soft-light, normal, normal, normal, normal;
+  box-shadow: inset 0 0 0 1px #c9a35bd9, inset 0 0 0 5px #0000002e, inset 0 0 0 6px #c9a35b4d, inset 0 3px 10px #0008, var(--panel-shadow);
+}
+.room .result h1 { font: 400 clamp(2.3rem, 9vw, 3rem)/1.05 var(--serif); color: var(--ivory); letter-spacing: 0.02em; text-shadow: 0 2px 6px #0008; }
+.room .result p { color: #e9dcc0; font-family: var(--sans); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; margin-bottom: 1.4rem; }
+.room .result p::before,
+.room .result p::after { content: ''; display: inline-block; width: 28px; height: 1px; margin: 0 10px; vertical-align: middle; background: #c9a35bb3; }
+.room .result button { min-width: 118px; min-height: 44px; margin: 5px 6px; }
+.room .big-spade {
+  color: var(--ink);
+  border: 1px solid #5a3f14;
+  background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 50%, #8a6428);
+  box-shadow: 0 0 0 4px #00000033, 0 0 0 5px #c9a35b66, 0 4px 10px #0008, inset 0 1px #fff8;
+  text-shadow: 0 1px #fff6;
+}
+
+/* Menus and settings: an ivory menu card in a mahogany frame. */
+.room dialog,
+.room .game-dialog-settings,
+.settings-sheet {
+  --frame: 7px;
+  color: var(--ink);
+  border: var(--frame) solid transparent;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0, #fffdf6, #fffdf600 70%) padding-box,
+    linear-gradient(var(--ivory), var(--ivory-lo)) padding-box,
+    linear-gradient(180deg, #ffffff26, #0000 40%, #0006) border-box,
+    url('./wood.webp') center / 700px auto border-box,
+    #3a1709 border-box;
+  box-shadow: inset 0 0 0 1px var(--brass), inset 0 0 0 4px var(--ivory), inset 0 0 0 5px #c9a35b80, var(--panel-shadow);
+}
+.room .game-dialog-settings .dialog-heading,
+.room dialog .dialog-heading { background: transparent; border-bottom: 1px solid #c9a35b80; padding-bottom: 14px; }
+.room dialog h2,
+.settings-sheet-heading h2 { font: 400 clamp(1.8rem, 6vw, 2.2rem)/1.05 var(--serif); color: var(--ink); letter-spacing: 0.01em; }
+.room dialog h3 { font: 400 1.3rem var(--serif); color: var(--mahogany-hi); }
+.room dialog p { color: var(--ink-soft); }
+.room .dialog-kicker,
+.settings-sheet-heading small { color: #8a6428; font-family: var(--sans); }
+.room dialog button.dialog-close,
+.settings-sheet-heading button {
+  background: transparent;
+  border: 1px solid #c9a35b;
+  color: var(--ink);
+  box-shadow: none;
+}
+.room dialog button.dialog-close:hover:enabled,
+.settings-sheet-heading button:hover { background: #c9a35b26; border-color: var(--brass-lo); }
+.room dialog::backdrop { background: #070403cc; backdrop-filter: blur(5px); }
+:is(.room dialog, .settings-sheet) .preference-group {
+  border: 1px solid #c9a35b66;
+  border-radius: 12px;
+  background: #fffaf0a6;
+  box-shadow: inset 0 1px #fff, 0 1px 2px #6b4a2014;
+}
+:is(.room dialog, .settings-sheet) .preference-group strong { font: 400 1.25rem/1.1 var(--serif); color: var(--ink); }
+:is(.room dialog, .settings-sheet) .preference-group small { color: #7a654c; }
+:is(.room dialog, .settings-sheet) .preference-group :is(label, .preference-field, .settings-color-field) { color: var(--ink-soft); letter-spacing: 0.03em; }
+:is(.room dialog, .settings-sheet) .preference-segments {
+  padding: 3px;
+  border: 1px solid #c9a35b80;
+  border-radius: 999px;
+  background: #efe4cc;
+  box-shadow: inset 0 1px 3px #6b4a2026;
+}
+:is(.room dialog, .settings-sheet) .preference-segments button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6a5640;
+  font-weight: 600;
+  box-shadow: none;
+  text-shadow: none;
+}
+:is(.room dialog, .settings-sheet) .preference-segments button:hover:enabled { background: #c9a35b26; color: var(--ink); }
+:is(.room dialog, .settings-sheet) .preference-segments button[aria-pressed='true'] {
+  color: var(--ink);
+  background: linear-gradient(180deg, #f8e2a6, #d6ad62);
+  box-shadow: inset 0 1px #fff7d6, 0 1px 3px #6b4a2066, 0 0 0 1px #8a6428;
+}
+:is(.room dialog, .settings-sheet) .preference-group .color-choice {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  box-shadow: none;
+}
+:is(.room dialog, .settings-sheet) .preference-group .color-choice:hover:enabled { background: #c9a35b1f; }
+:is(.room dialog, .settings-sheet) .preference-group .color-choice[aria-pressed='true'] {
+  border-color: #c9a35b;
+  background: #fffaf0;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #6b4a2033;
+}
+:is(.room dialog, .settings-sheet) .color-swatch {
+  width: 32px;
+  height: 32px;
+  border: 2px solid #f6efdf;
+  box-shadow: 0 0 0 1px #8a6428, inset 0 2px 5px #0006, 0 2px 4px #6b4a2059;
+}
+:is(.room dialog, .settings-sheet) .color-choice[aria-pressed='true'] .color-swatch { box-shadow: 0 0 0 2px #c9a35b, 0 0 0 3px #7a5a22, inset 0 2px 5px #0006; }
+:is(.room dialog, .settings-sheet) select {
+  min-height: 42px;
+  border: 1px solid #c9a35b99;
+  border-radius: var(--radius-btn);
+  background-color: #fffaf0;
+  color: var(--ink);
+  color-scheme: light;
+}
+:is(.room dialog, .settings-sheet) .language-picker { color: var(--ink); }
+.room dialog .menu-options button {
+  min-height: 48px;
+  padding-inline: 16px;
+  text-align: start;
+  font-size: 0.95rem;
+}
+.room .menu-options { display: grid; gap: 8px; margin: 18px 0; }
+.settings-sheet { border-radius: 22px; }
+.settings-sheet .settings-done { min-height: 48px; border-radius: 12px; }
+@media (max-width: 700px) {
+  .room .game-dialog-settings { border-bottom: 0; border-radius: 22px 22px 0 0; }
+  .settings-sheet { border-bottom: 0; }
+  .room .seat-name strong { font-size: 1.25rem; }
+}
+/* Menu entries read as lines on the ivory card rather than heavy wooden bars. */
+.room dialog .menu-options button {
+  border: 1px solid #c9a35b99;
+  border-radius: var(--radius-btn);
+  font-weight: 600;
+  background: linear-gradient(180deg, #fffaf0, #f1e6cd);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: inset 0 1px #fff, 0 1px 2px #6b4a2026;
+}
+.room dialog .menu-options button { display: flex; align-items: center; justify-content: space-between; }
+.room .menu-options button::after { content: ''; width: 7px; height: 7px; border: solid #8a6428; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+[dir='rtl'] .room .menu-options button::after, .room[dir='rtl'] .menu-options button::after { transform: rotate(-135deg); }
+.room dialog .menu-options button:hover:enabled { background: #fffaf0; border-color: var(--brass-lo); }
+:is(.room dialog, .settings-sheet) .preference-group.compact .language-picker select { font-size: 0.9rem; padding-inline: 10px; }
+.room,
+.room.table-wood {
+  background:
+    radial-gradient(ellipse 85% 70% at 50% 45%, #2a170d00 30%, #070403e6 100%),
+    linear-gradient(#0d0806e0, #0d0806e0),
+    url('./room.webp') center 30% / cover no-repeat,
+    #120a06;
+}
