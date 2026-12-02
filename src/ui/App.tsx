@@ -179,6 +179,7 @@ export function App({ initial }: { initial?: GameState }) {
     setStarted(startedAt.current)
     recorded.current = false
     setHighlights(undefined)
+    setShared(false)
     last.current = undefined
     const schedule = (kind: 'plan' | 'advance', delay: number) => {
       const id = generation.current
@@ -274,6 +275,29 @@ export function App({ initial }: { initial?: GameState }) {
     if (modal && !dialog.current?.open) dialog.current?.showModal()
     else if (!modal) dialog.current?.close()
   }, [modal])
+  const [shared, setShared] = useState(false)
+  /** Share the result as text with a link: natively in the Android app, else the Web Share API, else the clipboard. */
+  async function shareResult(end: NonNullable<Reply['view']['end']>) {
+    const seconds = Math.max(0, Math.round((ended - started) / 1000))
+    const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    const url = 'https://gilmilberg1.github.io/TOUCH/'
+    const won = end.kind === 'win' && end.player === 0
+    const streak = liveStreak(loadDaily())
+    const level = t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))
+    const he = language === 'he'
+    const text = daily
+      ? won
+        ? he ? `החלוקה היומית של TOUCH ‏${daily}: ניצחתי ב־${time}${streak > 1 ? ` · רצף של ${streak} ימים` : ''}. תצליחו לנצח? ${url}`
+          : `TOUCH daily deal ${daily}: won in ${time}${streak > 1 ? ` · ${streak}-day streak` : ''}. Can you beat it? ${url}`
+        : he ? `החלוקה היומית של TOUCH ‏${daily}: המחשב ניצח אותי היום. נסו בעצמכם: ${url}`
+          : `TOUCH daily deal ${daily}: the computer got me today. Try it yourself: ${url}`
+      : he ? `ניצחתי את המחשב ב־TOUCH ברמת ${level} ב־${time}${highlights?.newBest ? ' (שיא אישי!)' : ''}. תצליחו? ${url}`
+        : `I beat the TOUCH computer on ${level} in ${time}${highlights?.newBest ? ' (personal best!)' : ''}. Can you? ${url}`
+    const bridge = (window as unknown as { TouchAndroid?: { shareText?: (text: string) => void } }).TouchAndroid
+    if (typeof bridge?.shareText === 'function') return bridge.shareText(text)
+    if (navigator.share) { try { await navigator.share({ text }) } catch { /* dismissed */ } return }
+    try { await navigator.clipboard.writeText(text); setShared(true) } catch { /* unavailable */ }
+  }
   function startGame(from: { state?: GameState; elapsed?: number; seed?: number }, date?: string) {
     launch.current = from
     setDaily(date)
@@ -525,6 +549,8 @@ export function App({ initial }: { initial?: GameState }) {
                 {t("Rematch")}
               </button>
               <button onClick={leaveGame}>{t("Menu")}</button>
+              {mode === 'computer' && (daily || (view.end.kind === 'win' && view.end.player === 0)) &&
+                <button className="result-share" onClick={() => shareResult(view.end!)}>{t(shared ? 'Copied' : 'Share')}</button>}
             </section>
           ) : (
             <>

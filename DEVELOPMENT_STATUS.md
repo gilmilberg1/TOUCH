@@ -312,3 +312,14 @@ Not checked on a physical device.
 ## Sound and vibration
 
 `src/ui/sound.ts` synthesizes quiet table sounds with Web Audio; there are no audio files. The sounds are a soft card slap for moves, a lighter one for draws, a low thud for a refused move, a two-note chime for TOUCH, a rising arpeggio for a win and a falling pair for a loss. Short vibrations accompany them. The Android app vibrates through a new `TouchAndroid.vibrate` bridge and declares the normal `VIBRATE` permission. Browsers use the Vibration API where it exists. Settings have a "Sound & vibration" On/Off switch, saved with the other preferences. The bridge also gained `shareText` for sharing results. Verification: 185 Vitest tests passed, including cue selection. The production build and 39 Chromium end-to-end tests passed, with no console errors. The Java change was checked for syntax only here, since no Android SDK is available; the release workflow compiles it. The sounds were not listened to here, and vibration was not tried on a device.
+
+## Sharing and link previews
+
+The result screen offers Share after a win against the computer or after any daily deal. It sends a short text with the time, difficulty or daily streak, a personal-best note and the game link. The Android app uses the native share sheet through `TouchAndroid.shareText`, browsers use the Web Share API, and otherwise the text is copied to the clipboard ("Copied"). Hebrew players get Hebrew text. `index.html` now has a proper title, a description, Open Graph and Twitter card tags with a 1200x630 preview image (`public/og.jpg`), and an Apple touch icon. Icons are also provided at 192 and 512 px (`public/`). The images were rendered in code from the existing table illustration and the brass spade coin.
+
+Verification:
+- 185 Vitest tests and the production build passed.
+- 40 Chromium end-to-end tests passed. A new test wins a resumed Hard game and checks the best-time badge, the record, the exact copied share text and that the save is cleared.
+- The result screen and preview image were inspected.
+
+Not checked: the native share sheet on a device and real link unfurls in messaging apps.
