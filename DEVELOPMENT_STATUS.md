@@ -323,3 +323,15 @@ Verification:
 - The result screen and preview image were inspected.
 
 Not checked: the native share sheet on a device and real link unfurls in messaging apps.
+
+## Store readiness
+
+- `public/privacy.html` is a bilingual (English and Hebrew) privacy policy that matches the code. Local data stays on the device. Online rooms keep the chosen display name, tag, hashed seat key and game position until expiry, about 24 hours at most. The Android app uses the Internet and Vibration permissions. There are no ads, analytics or tracking. The lobby footer links to it. The Android app now opens other https pages, such as the privacy policy, in the device browser instead of ignoring them.
+- `docs/store/LISTING.md` holds the Google Play name, short and full descriptions in English and Hebrew, category, data-safety answers, content-rating notes and a pre-submission checklist. `docs/store/` also has the 512 px icon, a 1024x500 feature graphic and twelve 1080x1920 captioned screenshots (six per language), rendered from the real game.
+- `android/bundle.sh` builds an Android App Bundle: protobuf resources, the bundletool module layout and validation. The release workflow runs it after publishing the APK, signs the bundle with the existing key, checks the certificate and attaches `TOUCH.aab` to the release. This step is `continue-on-error` so it can never block the APK.
+- The Sound & vibration switch in settings got a wider segmented control.
+
+Verification:
+- 185 Vitest tests, the production build (which ships `privacy.html`) and 40 Chromium end-to-end tests passed.
+- The Java change was syntax-checked only.
+- The AAB step could not run here: Google's Android tool downloads are blocked in this environment. Its first CI run is unverified.

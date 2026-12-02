@@ -2406,3 +2406,6 @@ footer:not(.proof) .status strong {
 }
 .result-highlights small { flex-basis: 100%; color: #e9dcc0; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .room .result .result-share { display: block; margin: 10px auto 0; min-height: 36px; min-width: 0; padding: 4px 16px; background: transparent; border-color: #c9a35b99; box-shadow: none; font-size: 0.85rem; }
+.entry-privacy { color: #a8977a; text-decoration: none; border-bottom: 1px solid #a8977a55; }
+.entry-privacy:hover, .entry-privacy:focus-visible { color: #f3d899; }
+.preference-group.compact .preference-segments { min-width: 150px; }

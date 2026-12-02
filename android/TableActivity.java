@@ -56,8 +56,15 @@ public final class TableActivity extends Activity {
                 view.postDelayed(() -> revealTable(), 180);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String host = request.getUrl().getHost();
-                return !(request.getUrl().toString().startsWith(REMOTE_URL) || LOCAL_HOST.equals(host));
+                Uri uri = request.getUrl();
+                String path = uri.getPath() == null ? "" : uri.getPath();
+                boolean table = uri.toString().startsWith(REMOTE_URL) && !path.endsWith(".html") || LOCAL_HOST.equals(uri.getHost());
+                if (table) return false;
+                // Other https pages (privacy policy, project page) open in the device browser.
+                if ("https".equals(uri.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (RuntimeException ignored) { }
+                }
+                return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();

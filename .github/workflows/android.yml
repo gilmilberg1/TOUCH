@@ -99,3 +99,27 @@ jobs:
           gh release create "$tag" release/TOUCH.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "TOUCH Android $NAME" --notes "$notes" --latest
+      # Google Play needs an Android App Bundle. This step must never block the APK release above.
+      - name: Build, sign and attach the Google Play bundle
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.version.outputs.name }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          BUNDLETOOL_JAR="$RUNNER_TEMP/bundletool.jar" ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/$BUILD_TOOLS" android/bundle.sh release/TOUCH.aab
+          keystore="$RUNNER_TEMP/touch.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          jarsigner -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD release/TOUCH.aab "$KEY_ALIAS"
+          jarsigner -verify release/TOUCH.aab
+          actual="$(keytool -printcert -jarfile release/TOUCH.aab | sed -n 's/^[[:space:]]*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Bundle certificate $actual does not match $EXPECTED_CERT_SHA256"
+            exit 1
+          fi
+          gh release upload "android-v$NAME" release/TOUCH.aab --repo "$GITHUB_REPOSITORY"

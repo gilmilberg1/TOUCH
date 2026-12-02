@@ -1,5 +1,6 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Privacy":"פרטיות",
   "Share":"שיתוף",
   "Copied":"הועתק",
   "Sound & vibration":"צליל ורטט",
