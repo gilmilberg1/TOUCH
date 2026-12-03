@@ -14,7 +14,7 @@ import { cardAt, routeCards } from './proofStory'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
 import { cue, cueFor, setSoundEnabled } from './sound'
-import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, totals, type Highlights } from './progress'
+import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, type Highlights } from './progress'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/600.css'
 import '@fontsource/instrument-sans/700.css'
@@ -578,20 +578,20 @@ export function App({ initial }: { initial?: GameState }) {
   if (matching) return <Matchmaking language={language} picker={languagePicker} exit={()=>go(()=>setMatching(false), 'back')} matched={()=>go(()=>{setMatching(false);setOnline(true)}, 'push')} />
   if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => setTutorial(false), 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
   if (!playing) {
-    const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState), record = totals()
+    const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
     return (
       <main className={'lobby entry-lobby' + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
-        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'sheet')}>⚙</button></div></header>
+        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
-        <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'sheet')} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
+        <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
           <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
-        {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'sheet')} />}
-        {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'sheet')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
+        {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'close')} />}
+        {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
         <section className="entry-actions">
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <button className="entry-primary" onClick={()=>go(()=>setMatching(true), 'push')}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
@@ -601,15 +601,15 @@ export function App({ initial }: { initial?: GameState }) {
             <button onClick={()=>go(()=>setTutorial(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
             <button onClick={()=>go(()=>startGame({}), 'table')}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>go(()=>setTutorial(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
-          {saved && <div className="entry-resume entry-continue"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><span>{t('Continue your game')}</span><small>{saved.daily ? t('Daily deal') : t(saved.difficulty[0].toUpperCase()+saved.difficulty.slice(1))} · {Math.max(1, Math.round(saved.elapsed / 60000))} {t('min played')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>}
-          <button className="entry-progress" onClick={()=>go(()=>setProgressOpen(true), 'sheet')}><span aria-hidden="true">★</span>{t('My progress')}<small dir="ltr">{Object.keys(loadAchievements()).length}/{achievements.length}</small></button>
-          {record.played > 0 && <p className="entry-record">{t('Your record')}: <b>{record.wins}</b> {t('wins in')} <b>{record.played}</b> {t('games')}</p>}
-          {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
+          <button className="entry-progress" onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span>{t('My progress')}<small dir="ltr">{Object.keys(loadAchievements()).length}/{achievements.length}</small></button>
+          {/* One unfinished thing at most, floating above the buttons so they never move. */}
+          {saved ? <div className="entry-resume entry-chip entry-continue"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><span>{t('Continue your game')}</span><small>{saved.daily ? t('Daily deal') : t(saved.difficulty[0].toUpperCase()+saved.difficulty.slice(1))} · {Math.max(1, Math.round(saved.elapsed / 60000))} {t('min played')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
+            : roomsEnabled && lastRoom ? <div className="entry-resume entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div> : null}
         </section>
         <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<a className="entry-privacy" href="https://gilmilberg1.github.io/TOUCH/privacy.html">{t('Privacy')}</a><small className="build-version">{__BUILD_SHA__}</small></footer>
-        {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'sheet')}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
-          <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setLobbySettings(false), 'sheet')}>×</button></div>
-          {preferenceControls(true)}<button className="settings-done" onClick={()=>go(()=>setLobbySettings(false), 'sheet')}>{t('Done')}</button>
+        {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
+          <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setLobbySettings(false), 'close')}>×</button></div>
+          {preferenceControls(true)}<button className="settings-done" onClick={()=>go(()=>setLobbySettings(false), 'close')}>{t('Done')}</button>
         </section></div>}
         {false && <section className="lobby-shell legacy-lobby" aria-labelledby="lobby-title">
           <div className="lobby-intro">
@@ -705,7 +705,7 @@ export function App({ initial }: { initial?: GameState }) {
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
-          <button aria-haspopup="dialog" onClick={() => go(() => setModal('controls'), 'sheet')}>{t("Table menu")}</button>
+          <button aria-haspopup="dialog" onClick={() => go(() => setModal('controls'), 'open')}>{t("Table menu")}</button>
         </nav>
       </header>
       {view && reply && (
@@ -742,8 +742,8 @@ export function App({ initial }: { initial?: GameState }) {
               <button onClick={() => go(leaveGame, 'back')}>{t("Menu")}</button>
               {mode === 'computer' && (daily || (view.end.kind === 'win' && view.end.player === 0)) &&
                 <button className="result-share" onClick={() => shareResult(view.end!)}>{t(shared ? 'Copied' : 'Share')}</button>}
-              {daily && <button className="result-share" onClick={() => go(() => setBoardOpen(true), 'sheet')}>{t('Leaderboard')}</button>}
-              {daily && boardOpen && <DailyBoard language={language} date={daily} streak={liveStreak(loadDaily())} close={() => go(() => setBoardOpen(false), 'sheet')} />}
+              {daily && <button className="result-share" onClick={() => go(() => setBoardOpen(true), 'open')}>{t('Leaderboard')}</button>}
+              {daily && boardOpen && <DailyBoard language={language} date={daily} streak={liveStreak(loadDaily())} close={() => go(() => setBoardOpen(false), 'close')} />}
             </section>
           ) : (
             <>
@@ -878,7 +878,7 @@ export function App({ initial }: { initial?: GameState }) {
           )}
         </>
       )}
-      <dialog className={`game-dialog${modal ? ` game-dialog-${modal}` : ''}`} dir={language==="he"?"rtl":"ltr"} ref={dialog} onCancel={e => { e.preventDefault(); go(() => setModal(undefined), 'sheet') }} aria-labelledby="dialog-title">
+      <dialog className={`game-dialog${modal ? ` game-dialog-${modal}` : ''}`} dir={language==="he"?"rtl":"ltr"} ref={dialog} onCancel={e => { e.preventDefault(); go(() => setModal(undefined), 'close') }} aria-labelledby="dialog-title">
         <div className="dialog-heading">
           <div>
             <p className="dialog-kicker">
@@ -888,7 +888,7 @@ export function App({ initial }: { initial?: GameState }) {
               {modal === 'rules' ? t('Table rules') : modal === 'restart' ? t('Restart this round?') : modal === 'settings' ? t('Table settings') : t('Table menu')}
             </h2>
           </div>
-          <button className="dialog-close" type="button" aria-label={t("Close dialog")} onClick={() => go(() => setModal(undefined), 'sheet')}>
+          <button className="dialog-close" type="button" aria-label={t("Close dialog")} onClick={() => go(() => setModal(undefined), 'close')}>
             ×
           </button>
         </div>
@@ -905,17 +905,17 @@ export function App({ initial }: { initial?: GameState }) {
           preferenceControls(mode === 'computer')
         ) : (
           <div className="menu-options">
-            <button onClick={() => go(() => { setModal(undefined); setTutorial(true) }, 'push')}>{t("Guided tutorial")}</button>
-            <button onClick={() => go(() => setModal('rules'), 'sheet')}>{t("Rules")}</button>
-            <button onClick={() => go(() => setModal('settings'), 'sheet')}>{t("Settings")}</button>
-            <button onClick={() => go(() => setModal('restart'), 'sheet')}>{t("Restart")}</button>
+            <button onClick={() => go(() => setModal('settings'), 'open')}>{t("Settings")}</button>
+            <button onClick={() => go(() => setModal('restart'), 'open')}>{t("Restart")}</button>
+            <button onClick={() => go(() => setModal('rules'), 'open')}>{t("Rules")}</button>
             {mode === 'computer' && <button onClick={() => go(leaveGame, 'back')}>{t("Main menu")}</button>}
           </div>
         )}
         <div className="controls">
-          {modal !== 'settings' && <button onClick={() => go(() => setModal(undefined), 'sheet')}>{modal === 'rules' ? t('Close') : t('Back')}</button>}
+          {modal !== 'settings' && <button onClick={() => go(() => setModal(undefined), 'close')}>{modal === 'rules' ? t('Close') : t('Back')}</button>}
+          {modal === 'rules' && <button className="gold" onClick={() => go(() => { setModal(undefined); setTutorial(true) }, 'push')}>{t('Guided tutorial')}</button>}
           {modal === 'restart' && <button className="gold" onClick={() => go(restart, 'table')}>{t('Restart round')}</button>}
-          {modal === 'settings' && <button className="gold" onClick={()=>go(()=>setModal(undefined), 'sheet')}>{t('Done')}</button>}
+          {modal === 'settings' && <button className="gold" onClick={()=>go(()=>setModal(undefined), 'close')}>{t('Done')}</button>}
         </div>
       </dialog>
     </main>

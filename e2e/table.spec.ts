@@ -791,7 +791,7 @@ test('winning against the computer records a best time and the result can be sha
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^I beat the TOUCH computer on Hard in 1:0\d \(personal best!\)\. Can you\? https:\/\/gilmilberg1\.github\.io\/TOUCH\/$/)
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
-  await expect(page.locator('.entry-record')).toContainText('Your record: 1 wins in 1 games')
+  await expect(page.locator('main.entry-lobby')).toBeVisible()
   await context.close()
 })
 test('a won daily deal shows the time and posts it to the leaderboard', async ({ page }) => {
@@ -1014,15 +1014,17 @@ test('the lobby has no stripes over the picture and animates in only on the firs
   await expect(lobby).toBeVisible()
   await expect(lobby).not.toHaveClass(/entry-first/)
 })
-test('every screen change runs an animated transition of the right kind', async ({ page }) => {
-  await page.addInitScript(() => {
-    const log: string[] = (window as unknown as { motions: string[] }).motions = []
-    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown }
-    const original = doc.startViewTransition?.bind(doc)
-    if (original) doc.startViewTransition = update => { log.push(document.documentElement.dataset.motion ?? ''); return original(update) }
-  })
+test('every screen change fades the old screen at once, then brings the new one in', async ({ page }) => {
   await page.goto('/')
-  const motions = () => page.evaluate(() => (window as unknown as { motions: string[] }).motions)
+  await page.evaluate(() => {
+    const log: string[] = (window as unknown as { motions: string[] }).motions = []
+    new MutationObserver(() => {
+      const { leave } = document.documentElement.dataset
+      if (leave && log[log.length - 1] !== leave) log.push(leave)
+      if (!leave && log.length && log[log.length - 1] !== '') log.push('')
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-leave'] })
+  })
+  const motions = async () => (await page.evaluate(() => (window as unknown as { motions: string[] }).motions)).filter(Boolean)
   await page.getByRole('button', { name: /Learn to play/ }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -1033,9 +1035,59 @@ test('every screen change runs an animated transition of the right kind', async 
   await page.getByRole('button', { name: 'Table menu' }).click()
   await page.getByRole('button', { name: 'Main menu' }).click()
   await expect(page.locator('main.entry-lobby')).toBeVisible()
-  expect(await motions()).toEqual(['push', 'back', 'sheet', 'sheet', 'table', 'sheet', 'back'])
-  expect(await page.evaluate(() => document.documentElement.dataset.rtl)).toBe('false')
+  expect(await motions()).toEqual(['push', 'back', 'close', 'table', 'back'])
+  // The old screen reacts in the frame of the tap: it is already leaving right after the click.
+  const leaving = await page.evaluate(() => {
+    (document.querySelector('.entry-primary') as HTMLElement).click()
+    return document.documentElement.dataset.leave
+  })
+  expect(leaving).toBe('table')
 })
+test('a new game deals both sides at once in under a second', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    const w = window as unknown as { dealt?: number; started?: number }
+    new MutationObserver(() => {
+      const busy = !!document.querySelector('.opening-pack')
+      if (busy && w.started === undefined) w.started = performance.now()
+      if (!busy && w.started !== undefined && w.dealt === undefined) w.dealt = performance.now() - w.started
+    }).observe(document.body, { subtree: true, childList: true })
+  })
+  await page.getByRole('button', { name: 'Play now' }).click()
+  await page.waitForFunction(() => (window as unknown as { dealt?: number }).dealt !== undefined)
+  const dealt = await page.evaluate(() => (window as unknown as { dealt: number }).dealt)
+  expect(dealt).toBeLessThan(1100)
+  await expect(page.locator('.opening-card')).toHaveCount(0)
+})
+test('the lobby buttons stay put with an unfinished game, which shows as one chip', async ({ page }) => {
+  await page.goto('/')
+  const before = await page.locator('.entry-primary').boundingBox()
+  await page.evaluate(state => localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state, difficulty: 'normal', elapsed: 120000, savedAt: Date.now() })), fixture({}))
+  await page.reload()
+  await expect(page.locator('.entry-chip')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /Continue your game/ })).toBeVisible()
+  expect(await page.locator('.entry-primary').boundingBox()).toEqual(before)
+  await expect(page.locator('.entry-record')).toHaveCount(0)
+})
+for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  test(`the table menu is short and its settings scroll to Done at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await open(page, fixture({}))
+    await page.getByRole('button', { name: 'Table menu' }).click()
+    await expect(page.locator('.menu-options button')).toHaveText(['Settings', 'Restart', 'Rules'])
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const dialog = page.locator('dialog.game-dialog')
+    const done = dialog.getByRole('button', { name: 'Done' })
+    const box = (await dialog.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
+    await expect(done).toBeInViewport({ ratio: 1 })
+    await done.click()
+    await page.getByRole('button', { name: 'Table menu' }).click()
+    await page.getByRole('button', { name: 'Rules' }).click()
+    await expect(dialog.getByRole('button', { name: 'Guided tutorial' })).toBeVisible()
+  })
+}
 test('in the Android app the lobby waits for the opening picture to fade, then enters under the same title', async ({ page }) => {
   await page.addInitScript(() => { (window as unknown as { TouchAndroid: object }).TouchAndroid = {} })
   await page.goto('/', { waitUntil: 'load' })

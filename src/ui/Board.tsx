@@ -254,47 +254,39 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
       }
     }
     const run = async () => {
-      // Each side in turn: pack appears on the waste slot, deals 4 tableau cards,
-      // then the reserve (13 cards, more after opening ties; the last turned
-      // face up), then the remaining pack slides onto the stock slot.
-      for (const who of [0, 1] as Player[]) {
+      // Both sides deal at once, in well under a second: the pack appears on the waste slot,
+      // the four tableau cards fly out together, the reserve goes over as one stack with its
+      // top card turned up, then the remaining pack slides onto the stock slot.
+      const side = async (who: Player) => {
         const stock = root.querySelector<HTMLElement>(`[data-stock="${who}"]`)
         const template = stock?.querySelector<HTMLElement>('.visual') ?? stock
         const waste = root.querySelector<HTMLElement>(`[data-slot="waste-${who}"]`)
         const reserve = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
-        if (!stock || !template || !waste || cancelled) continue
+        if (!stock || !template || !waste || cancelled) return
         const { pack, setRemaining } = buildPack(who, template, waste)
         let remaining = 52
         setRemaining(remaining)
         await pack.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }],
-          { duration: 160, easing: 'ease-out' }).finished.catch(() => undefined)
-        await wait(80)
-        for (let row = 0; row < 4 && !cancelled; row++) {
+          { duration: 110, easing: 'ease-out' }).finished.catch(() => undefined)
+        const flights: Promise<void>[] = []
+        for (let row = 0; row < 4; row++) {
           const target = root.querySelector<HTMLElement>(`[data-slot="tableau-${row + who * 4}"] .piece`)
-          if (target) {
-            setRemaining(--remaining)
-            await deal(pack, template, target, target)
-          }
-          await wait(15)
+          if (target) flights.push(wait(row * 45).then(() => { setRemaining(--remaining); return deal(pack, template, target, target, 170) }))
         }
-        if (reserve) {
-          const count = position.players[who].reserveCount
-          for (let n = 0; n < count && !cancelled; n++) {
-            setRemaining(--remaining)
-            const last = n === count - 1
-            await deal(pack, template, reserve, last ? reserve : undefined, last ? 75 : 35)
-            await wait(last ? 30 : 4)
-          }
+        const count = position.players[who].reserveCount
+        if (reserve && count > 0) {
+          flights.push(wait(180).then(() => { remaining -= count; setRemaining(remaining); return deal(pack, template, reserve, reserve, 190) }))
         }
+        await Promise.all(flights)
         if (cancelled) return
         const from = box(pack)
         const to = box(stock.querySelector<HTMLElement>('.visual') ?? stock)
         await pack.animate(
           [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${to.left - from.left}px,${to.top - from.top}px,0)` }],
-          { duration: 220, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' },
+          { duration: 180, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' },
         ).finished.catch(() => undefined)
-        await wait(60)
       }
+      await Promise.all([side(0), side(1)])
       // Clones now sit exactly over the real cards; swap without a fade so the
       // table never shows an empty frame.
       if (!cancelled) setOpeningDeal(false)

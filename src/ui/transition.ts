@@ -2,37 +2,40 @@ import { flushSync } from 'react-dom'
 
 /**
  * How a screen change moves:
- * - push: into a sub-screen (the new screen slides in from the reading end)
- * - back: out of it again
- * - table: onto the card table (the lobby leans in and fades, the table settles)
- * - sheet: a settings sheet or menu rises or falls over the current screen
+ * - push: into a sub-screen; back: out of it again (short slides along the reading direction)
+ * - table: onto the card table (fade only, so the opening deal measures a still table)
+ * - open: a sheet or menu opens at once and rises in through CSS
+ * - close: the open sheet or menu falls away, then closes
  */
-export type Motion = 'push' | 'back' | 'table' | 'sheet'
+export type Motion = 'push' | 'back' | 'table' | 'open' | 'close'
 
-type ViewTransition = { finished: Promise<unknown> }
-type TransitionDocument = Document & { startViewTransition?: (update: () => void) => ViewTransition }
+/** How long the current screen (or sheet) takes to leave before the change applies. */
+export const LEAVE_MS: Record<Exclude<Motion, 'open'>, number> = { push: 120, back: 120, table: 150, close: 160 }
+const ENTER_MS = 320
 
-let current = 0
+let pending: ReturnType<typeof setTimeout> | undefined
+let entering: ReturnType<typeof setTimeout> | undefined
 
 /**
- * Apply a screen change with an animated View Transition where the browser supports one.
- * Without support the change applies at once and the stylesheet fades the new screen in;
- * with reduced motion it simply applies.
+ * Apply a screen change without freezing the screen. The current screen starts leaving in the same
+ * frame as the tap (compositor-only opacity and transform), the change is applied once it has gone,
+ * and the new screen then enters. Heavy rendering of the new screen happens while the old one is
+ * already faded out, so a slow phone shows no frozen frame. Taps during a change are ignored.
  */
 export function go(update: () => void, motion: Motion): void {
-  const doc = typeof document === 'undefined' ? undefined : document as TransitionDocument
+  const root = typeof document === 'undefined' ? undefined : document.documentElement
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!doc || still) { update(); return }
-  const root = doc.documentElement
-  root.dataset.motion = motion
-  root.dataset.rtl = String(!!doc.querySelector('[dir="rtl"]'))
-  if (typeof doc.startViewTransition !== 'function') {
-    root.dataset.vt = 'off'
-    update()
-    return
-  }
-  const token = ++current
-  const transition = doc.startViewTransition(() => flushSync(update))
-  // A newer transition replaces this one; only the latest clears the marker.
-  void transition.finished.catch(() => undefined).then(() => { if (token === current) delete root.dataset.motion })
+  if (motion === 'open' || !root || still) { if (!pending) update(); return }
+  if (pending) return
+  root.dataset.rtl = String(!!document.querySelector('[dir="rtl"]'))
+  root.dataset.leave = motion
+  pending = setTimeout(() => {
+    pending = undefined
+    delete root.dataset.leave
+    clearTimeout(entering)
+    if (motion === 'close') delete root.dataset.enter
+    else root.dataset.enter = motion
+    flushSync(update)
+    entering = setTimeout(() => { delete root.dataset.enter }, ENTER_MS)
+  }, LEAVE_MS[motion])
 }

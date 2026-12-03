@@ -539,3 +539,46 @@ Verification:
   - the table menu
   - Main menu
 - Not yet verified on a physical phone.
+
+## Lighter game entry, transitions that do not freeze, a steady lobby and a shorter table menu
+
+A phone recording showed the View Transitions from the previous change freezing the screen. Tapping "Play against the computer" left a dimmed, frozen lobby for about a second before the table popped in. "Play with a friend" and "Learn to play" held the pressed button for about 0.6 s, then switched without visible motion.
+
+- **Transitions without freezing.** `startViewTransition` is gone. `go(update, motion)` in `src/ui/transition.ts` now works in three steps:
+  1. In the same frame as the tap, it marks `html[data-leave]`, and the current screen fades with opacity and transform only.
+  2. After 120–150 ms it applies the change with `flushSync`.
+  3. It marks `data-enter`, and the new screen comes in over 260 ms: a 28 px slide for push and back, a fade for the table.
+
+  The heavy first render of the new screen happens after the old one has faded. Taps during a change are ignored.
+  - Sheets and the table menu rise in when they open (`open` is immediate). They fall away over 160 ms before closing (`close`), and also when the screen changes.
+- **Opening deal.**
+  - Both sides now deal at once.
+  - The four tableau cards fly out together, 45 ms apart.
+  - The reserve goes over as one stack with its top card turned, instead of 13 separate flights.
+  - The pack then slides to the stock.
+
+  Measured from the tap to the end of the deal on production builds (median of 3):
+
+  | CPU | Previous commit | This change |
+  | --- | --- | --- |
+  | Desktop speed | 5.5 s | 1.1 s |
+  | 4x slower | 6.6 s | 1.6 s |
+- **Steady lobby.** The button block is the same in every visit. At most one unfinished thing (a saved game against the computer, else the last room) shows as a chip floating above the buttons, with a dismiss button. The "Your record" line left the lobby; the records stay in My progress.
+- **Table menu.** The order is now Settings, Restart, Rules, Main menu. The guided tutorial is a button on the rules page.
+- **In-game settings scroll.** Settings and other long table dialogs now scroll inside their frame (`overflow-y: auto`, `overscroll-behavior: contain`). The phone sheet was cut off by `overflow: hidden`.
+
+Verification:
+- 198 Vitest tests passed, with the `go` tests rewritten for the new flow (fake timers):
+  - leave, change, enter
+  - ignored double taps
+  - immediate open and delayed close
+  - reduced motion
+- Typecheck and the production build passed.
+- 59 Chromium end-to-end tests passed. New tests cover:
+  - the leave sequence (push, back, close, table, back), with the old screen leaving in the same frame as the tap
+  - the opening deal ending in under 1.1 s
+  - the lobby primary button keeping its exact position with a saved game
+  - the table menu order
+  - wheel-scrolling the in-game settings to Done at 390x844 and 844x390
+  - the tutorial button on the rules page
+- A recording at 390x844 in Hebrew with the CPU slowed 4x was inspected: the lobby fades, then the table fades in and deals. This is not a real phone.

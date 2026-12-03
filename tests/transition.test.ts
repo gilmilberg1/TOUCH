@@ -1,55 +1,52 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { go } from '../src/ui/transition'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LEAVE_MS, go } from '../src/ui/transition'
 
-type Fake = { documentElement: { dataset: Record<string, string> }; querySelector: (s: string) => unknown; startViewTransition?: (update: () => void) => { finished: Promise<unknown> } }
+type Fake = { documentElement: { dataset: Record<string, string | undefined> }; querySelector: (s: string) => unknown }
 const scope = globalThis as unknown as { document?: Fake; matchMedia?: (q: string) => { matches: boolean } }
-function fake(rtl = false): Fake {
-  return { documentElement: { dataset: {} }, querySelector: () => rtl ? {} : null }
-}
-afterEach(() => { delete scope.document; delete scope.matchMedia })
+let doc: Fake
+beforeEach(() => {
+  vi.useFakeTimers()
+  doc = { documentElement: { dataset: {} }, querySelector: () => null }
+  scope.document = doc
+  scope.matchMedia = () => ({ matches: false })
+})
+afterEach(() => { vi.runOnlyPendingTimers(); vi.useRealTimers(); delete scope.document; delete scope.matchMedia })
 
-describe('screen transitions', () => {
-  it('runs the change inside a view transition and clears the marker when it ends', async () => {
-    const doc = fake(true), calls: string[] = []
-    let finish = () => {}
-    doc.startViewTransition = update => {
-      calls.push('start:' + doc.documentElement.dataset.motion)
-      update()
-      return { finished: new Promise<void>(resolve => { finish = resolve }) }
-    }
-    scope.document = doc
-    scope.matchMedia = () => ({ matches: false })
-    go(() => calls.push('update'), 'push')
-    expect(calls).toEqual(['start:push', 'update'])
-    expect(doc.documentElement.dataset.rtl).toBe('true')
-    finish()
-    await new Promise(resolve => setTimeout(resolve))
-    expect(doc.documentElement.dataset.motion).toBeUndefined()
+describe('screen changes', () => {
+  it('starts leaving at once, applies the change after the fade, then enters', () => {
+    const calls: string[] = []
+    go(() => calls.push('update:' + doc.documentElement.dataset.enter), 'push')
+    expect(doc.documentElement.dataset.leave).toBe('push')
+    expect(calls).toEqual([])
+    vi.advanceTimersByTime(LEAVE_MS.push)
+    expect(calls).toEqual(['update:push'])
+    expect(doc.documentElement.dataset.leave).toBeUndefined()
+    vi.advanceTimersByTime(400)
+    expect(doc.documentElement.dataset.enter).toBeUndefined()
   })
-  it('keeps the newest marker when a second transition replaces the first', async () => {
-    const doc = fake(), endings: (() => void)[] = []
-    doc.startViewTransition = update => { update(); return { finished: new Promise<void>(resolve => endings.push(resolve)) } }
-    scope.document = doc
-    go(() => {}, 'push')
-    go(() => {}, 'sheet')
-    endings[0]()
-    await new Promise(resolve => setTimeout(resolve))
-    expect(doc.documentElement.dataset.motion).toBe('sheet')
+  it('ignores taps while a change is under way', () => {
+    const calls: string[] = []
+    go(() => calls.push('first'), 'table')
+    go(() => calls.push('second'), 'back')
+    go(() => calls.push('sheet'), 'open')
+    vi.advanceTimersByTime(500)
+    expect(calls).toEqual(['first'])
   })
-  it('applies the change at once without browser support and marks the fallback', () => {
-    const doc = fake(), calls: string[] = []
-    scope.document = doc
+  it('opens sheets at once and closes them after they fall away, without an entrance', () => {
+    const calls: string[] = []
+    go(() => calls.push('open'), 'open')
+    expect(calls).toEqual(['open'])
+    go(() => calls.push('close'), 'close')
+    expect(doc.documentElement.dataset.leave).toBe('close')
+    vi.advanceTimersByTime(LEAVE_MS.close)
+    expect(calls).toEqual(['open', 'close'])
+    expect(doc.documentElement.dataset.enter).toBeUndefined()
+  })
+  it('applies changes at once with reduced motion', () => {
+    scope.matchMedia = () => ({ matches: true })
+    const calls: string[] = []
     go(() => calls.push('update'), 'back')
     expect(calls).toEqual(['update'])
-    expect(doc.documentElement.dataset.vt).toBe('off')
-  })
-  it('skips the animation with reduced motion', () => {
-    const doc = fake(), calls: string[] = []
-    doc.startViewTransition = () => { calls.push('transition'); return { finished: Promise.resolve() } }
-    scope.document = doc
-    scope.matchMedia = () => ({ matches: true })
-    go(() => calls.push('update'), 'table')
-    expect(calls).toEqual(['update'])
-    expect(doc.documentElement.dataset.motion).toBeUndefined()
+    expect(doc.documentElement.dataset.leave).toBeUndefined()
   })
 })
