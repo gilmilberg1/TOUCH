@@ -94,8 +94,10 @@ type Props = {
   guide?: boolean
   /** A suggested action to point at briefly. */
   hint?: Hint
+  /** Play the win wave over the foundations. */
+  celebrate?: boolean
 }
-export function Board({ language, view, send, busy, self = 0, names, onDealing, guide, hint }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, onDealing, guide, hint, celebrate }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -571,7 +573,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     const slot: Slot = { kind: 'foundation', index: i },
       id = position.foundations[i].at(-1)
     return (
-      <div className="foundation-slot" key={key(slot)} data-slot={key(slot)}>
+      <div className="foundation-slot" key={key(slot)} data-slot={key(slot)} style={{ '--i': i } as CSSProperties}>
         {id === undefined ? vacant(slot, 'A') : card(slot, id)}
       </div>
     )
@@ -639,7 +641,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
   }, [hint, selection, moving, view, shake])
   return (
     <div
-      className={'surface' + (openingDeal ? ' opening-deal-active' : '')}
+      className={'surface' + (openingDeal ? ' opening-deal-active' : '') + (celebrate ? ' celebrating' : '')}
       ref={board}
       aria-disabled={busy || openingDeal}
       onClick={choose}

@@ -769,6 +769,8 @@ test('winning against the computer records a best time and the result can be sha
   await page.getByRole('button', { name: /Continue your game/ }).click()
   await pile(page, 'reserve-0').click()
   await pile(page, 'reserve-1').click()
+  // The foundations hold a short wave before the result screen.
+  await expect(page.locator('.surface.celebrating')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'You win' })).toBeVisible()
   await expect(page.locator('.result-badge')).toHaveText('New personal best')
   await expect(page.locator('.result-highlights small')).toContainText('Hard: 1 wins in 1 games')

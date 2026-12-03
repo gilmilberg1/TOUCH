@@ -140,6 +140,9 @@ export function App({ initial }: { initial?: GameState }) {
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
   const last = useRef<{ command: Command; budget: number } | undefined>(undefined)
+  const [celebrating, setCelebrating] = useState(false)
+  const celebration = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const lastEnd = useRef(false)
   const [modal, setModal] = useState<'rules' | 'restart' | 'settings' | 'controls'>()
   const [finalMs, setFinalMs] = useState(0)
   const [dealingNow, setDealingNow] = useState(false)
@@ -240,6 +243,14 @@ export function App({ initial }: { initial?: GameState }) {
       }
       pending.current = false
       setBusy(false)
+      // A player's win holds the table for a short foundation wave before the result screen.
+      if (data.view.end?.kind === 'win' && data.view.end.player === 0 && !lastEnd.current &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setCelebrating(true)
+        clearTimeout(celebration.current)
+        celebration.current = setTimeout(() => setCelebrating(false), 1400)
+      }
+      lastEnd.current = !!data.view.end
       setReply(data)
       if (data.view.end) { gameClock.current.run(false); setFinalMs(gameClock.current.elapsed) }
       if (mode === 'computer') keep(data.view, data.saved)
@@ -279,6 +290,9 @@ export function App({ initial }: { initial?: GameState }) {
     return () => {
       generation.current++
       clearTimeout(timer.current)
+      clearTimeout(celebration.current)
+      setCelebrating(false)
+      lastEnd.current = false
       retryPlan.current = undefined
       setThinking(false)
       setStalled(false)
@@ -599,7 +613,7 @@ export function App({ initial }: { initial?: GameState }) {
       </header>
       {view && reply && (
         <>
-          {view.end ? (
+          {view.end && !celebrating ? (
             <section className="result">
               <div className="big-spade">♠</div>
               <h1>
@@ -632,7 +646,7 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || (!!computerTurn && !proof) || !!computerProof}
+              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating}
                 guide={mode === 'computer' && !daily} hint={hint?.pass ? undefined : hint} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
