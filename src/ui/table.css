@@ -2782,3 +2782,63 @@ footer .controls > button.hint-source {
   .surface.celebrating .foundation-slot .piece,
   .room > .surface { animation: none; }
 }
+
+/* Reward table colors and card backs. */
+.table-royal { --felt-light: #574775; --felt-dark: #33284a; }
+.table-midnight { --felt-light: #2c3a4c; --felt-dark: #121a26; }
+.color-choice[data-color='royal'] .color-swatch { background: linear-gradient(145deg, #7a64a3, #33284a); }
+.color-choice[data-color='midnight'] .color-swatch { background: linear-gradient(145deg, #3d5068, #0e141d); }
+.back-jade { --my-back: #1d5446; }
+.back-onyx { --my-back: #26262b; }
+.color-swatch, .back-swatch { position: relative; display: inline-grid; place-items: center; }
+.back-swatch { width: 26px; height: 36px; }
+.back-swatch .card { width: 100%; height: 100%; }
+.back-choice[data-back='jade'] .back-swatch { --my-back: #1d5446; }
+.back-choice[data-back='onyx'] .back-swatch { --my-back: #26262b; }
+.back-choice[data-back='classic'] .back-swatch { --my-back: #16314a; }
+.color-choice.locked { opacity: .62; cursor: not-allowed; }
+.color-choice.locked .color-swatch, .color-choice.locked .back-swatch { filter: grayscale(.7); }
+.color-choice.locked i { position: absolute; font-size: 13px; font-style: normal; filter: none; }
+
+/* Lobby link to "My progress". */
+.entry-progress {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #c9a35b80;
+  border-radius: 999px;
+  color: #f3d58a;
+  background: #140b0699;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.entry-progress small { color: #cdbd98; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* "My progress" sheet. */
+.progress-sheet { max-width: 460px; max-height: min(92svh, 760px); overflow-y: auto; }
+.progress-title { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid #c9a35b66; color: #6b2f14; font: 400 1.2rem/1.1 'Instrument Serif', Georgia, serif; }
+.progress-title:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
+.progress-title small { color: #8a6428; font: 600 0.72rem 'Instrument Sans', sans-serif; letter-spacing: 0.04em; }
+.progress-title b { color: #2a1a0e; }
+.progress-calendar { list-style: none; max-width: 330px; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.progress-calendar li { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; color: #8a7457; background: #efe4cc; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.progress-calendar .day-won { color: #2a1a0e; font-weight: 700; background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 55%, #a77a33); box-shadow: 0 1px 3px #6b4a2066; }
+.progress-calendar .day-lost { color: #a1475055; text-decoration: line-through; }
+.progress-calendar .today { outline: 2px solid #6b2f14; outline-offset: 1px; }
+.progress-records { width: 100%; border-collapse: collapse; color: #2a1a0e; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+.progress-records th, .progress-records td { padding: 6px 4px; text-align: center; border-bottom: 1px solid #c9a35b40; }
+.progress-records thead th { color: #8a6428; font-size: 0.66rem; letter-spacing: 0.04em; font-weight: 700; }
+.progress-records tbody th { text-align: start; font-weight: 600; }
+.progress-achievements { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.progress-achievements li { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #efe4cc; color: #2a1a0e; }
+.progress-achievements li.locked { opacity: .62; }
+.progress-achievements strong { display: block; font-size: 0.9rem; }
+.progress-achievements small { display: block; color: #5c4631; font-size: 0.74rem; line-height: 1.3; }
+.progress-achievements .achievement-reward { color: #8a6428; font-weight: 600; }
+.achievement-seal { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 1rem; background: #e2d3b2; }
+.earned .achievement-seal { color: #2a1a0e; background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 55%, #a77a33); }
+.achievement-badge { background: linear-gradient(135deg, #fff1c4, #dcb468); color: #2a1a0e; }

@@ -57,7 +57,8 @@ export const Back = memo(function Back({ player }: { player: Player }) {
   return (
     <svg className="card back" viewBox="0 0 100 140" aria-hidden="true">
       <rect width="100" height="140" rx="6" fill="#f3ead6" />
-      <rect x="4" y="4" width="92" height="132" rx="4" fill={ink} />
+      {/* The player's own back follows the chosen card back (a CSS variable); the opponent's stays red. */}
+      <rect x="4" y="4" width="92" height="132" rx="4" fill={ink} style={player ? undefined : { fill: `var(--my-back, ${ink})` }} />
       <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#guilloche)" />
       <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#back-sheen)" />
       <rect x="8" y="8" width="84" height="124" rx="2.5" fill="none" stroke="#d9b56a" strokeWidth=".9" />
@@ -65,7 +66,7 @@ export const Back = memo(function Back({ player }: { player: Player }) {
       {corners.map(([x, y]) => (
         <path key={x * 1000 + y} d={`M${x} ${y - 3.2} ${x + 3.2} ${y} ${x} ${y + 3.2} ${x - 3.2} ${y}Z`} fill="#d9b56a" />
       ))}
-      <ellipse cx="50" cy="70" rx="19" ry="25" fill={ink} stroke="#d9b56a" strokeWidth="1.1" />
+      <ellipse cx="50" cy="70" rx="19" ry="25" fill={ink} style={player ? undefined : { fill: `var(--my-back, ${ink})` }} stroke="#d9b56a" strokeWidth="1.1" />
       <ellipse cx="50" cy="70" rx="15.5" ry="21.5" fill="none" stroke="#d9b56a" strokeWidth=".4" />
       <text x="50" y="79" textAnchor="middle" fill="#e8c983" fontFamily="'Instrument Serif', Georgia, serif" fontSize="27">T</text>
     </svg>

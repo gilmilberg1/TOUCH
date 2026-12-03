@@ -4,9 +4,11 @@ import type { AiDifficulty } from '../ai'
 import { Matchmaking, OnlineRoom, roomsEnabled, storedProfile } from './OnlineRoom'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
+import { ProgressSheet } from './ProgressSheet'
+import { achievements, available, loadAchievements, recordAchievements, unlockedBy, type AchievementId } from './achievements'
 import { Tutorial } from './Tutorial'
 import { Board, seats, type Hint } from './Board'
-import { Symbols } from './Card'
+import { Back, Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
 import { cue, cueFor, setSoundEnabled } from './sound'
@@ -57,11 +59,15 @@ const tableColors = [
   ['burgundy', 'Burgundy red'],
   ['slate', 'Slate'],
   ['wood', 'Wood'],
+  ['royal', 'Royal purple'],
+  ['midnight', 'Midnight'],
 ] as const
+const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx']] as const
+type CardBack = (typeof cardBacks)[number][0]
 type TableColor = (typeof tableColors)[number][0]
 type Orientation = 'auto' | 'portrait' | 'landscape'
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; largeIndices: boolean }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, largeIndices:false }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; largeIndices: boolean; cardBack: CardBack }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, largeIndices:false, cardBack:'classic' }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -124,18 +130,26 @@ export function App({ initial }: { initial?: GameState }) {
   const [difficulty, setDifficulty] = useState<AiDifficulty>(preferences.difficulty)
   const [speed, setSpeed] = useState(preferences.speed)
   const [orientation, setOrientation] = useState<Orientation>(preferences.orientation)
-  const [tableColor, setTableColor] = useState<TableColor>(preferences.tableColor)
+  const [tableColor, setTableColor] = useState<TableColor>(available(preferences.tableColor) ? preferences.tableColor : 'emerald')
   const [sound, setSound] = useState(preferences.sound !== false)
   setSoundEnabled(sound)
   // Large rank and suit marks in each card's corner, in every mode (set on the document so the tutorial and online tables follow).
   const [largeIndices, setLargeIndices] = useState(preferences.largeIndices === true)
   useEffect(() => { document.documentElement.classList.toggle('cards-large', largeIndices) }, [largeIndices])
+  // Locked rewards fall back to the defaults, so a copied preference file cannot skip an achievement.
+  const [cardBack, setCardBack] = useState<CardBack>(available(preferences.cardBack) ? preferences.cardBack : 'classic')
+  useEffect(() => {
+    const root = document.documentElement
+    for (const [value] of cardBacks) root.classList.toggle('back-' + value, value === cardBack)
+  }, [cardBack])
+  const [progressOpen, setProgressOpen] = useState(false)
+  const [newAchievements, setNewAchievements] = useState<AchievementId[]>([])
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,cardBack})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,cardBack])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -193,6 +207,7 @@ export function App({ initial }: { initial?: GameState }) {
     setFinalMs(0)
     recorded.current = false
     setHighlights(undefined)
+    setNewAchievements([])
     setDailyRank(undefined)
     setShared(false)
     last.current = undefined
@@ -351,13 +366,17 @@ export function App({ initial }: { initial?: GameState }) {
       const seconds = Math.round(gameClock.current.elapsed / 1000)
       const outcome = view.end.kind === 'win' ? (view.end.player === 0 ? 'win' : 'loss') : 'draw'
       if (view.end.kind === 'unresolved') return
+      const correctCalls = view.history.filter(entry => entry.kind === 'touch' && entry.actor === 0 && entry.outcome === 'correct').length
+      const facts = { won: outcome === 'win', difficulty: settings.current.difficulty, seconds, correctCalls, dailyStreak: 0 }
       if (daily) {
         const before = loadDaily().results[daily]
         const after = recordDaily(daily, outcome === 'win', seconds)
         const profile = storedProfile()
         if (!before && profile) submitDaily(daily, profile, outcome === 'win', Math.max(20, seconds)).then(board => setDailyRank(board.you?.rank || undefined), () => { /* retried when the board opens */ })
         setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
+        facts.dailyStreak = after.streak
       } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
+      setNewAchievements(recordAchievements(facts))
     } else if (state) {
       lastState.current = state
       saveGame({ state, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
@@ -447,6 +466,7 @@ export function App({ initial }: { initial?: GameState }) {
     document.addEventListener('visibilitychange', store)
     return () => document.removeEventListener('visibilitychange', store)
   }, [mode, playing, daily])
+  const earned = loadAchievements()
   const preferenceControls = (showComputer = true) => <div className="preference-groups">
     {showComputer && <section className="preference-group">
       <div><strong>{t('Game')}</strong><small>{t('Choose how the computer plays.')}</small></div>
@@ -464,7 +484,20 @@ export function App({ initial }: { initial?: GameState }) {
     <section className="preference-group">
       <div><strong>{t('Table')}</strong><small>{t('Make the table feel like yours.')}</small></div>
       <div className="settings-color-field"><span>{t('Table color')}</span><div className="color-options" role="group" aria-label={t('Table color')}>
-        {tableColors.map(([value,label])=><button key={value} className="color-choice" data-color={value} aria-label={t(label)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}><span className="color-swatch"/><span>{t(label)}</span></button>)}
+        {tableColors.map(([value,label])=>{
+          const open = available(value, earned), by = unlockedBy(value)
+          return <button key={value} className={'color-choice' + (open ? '' : ' locked')} data-color={value} disabled={!open}
+            aria-label={t(label) + (open || !by ? '' : ` · ${t('Unlocks with')} ${t(by.title)}`)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}>
+            <span className="color-swatch">{!open && <i aria-hidden="true">🔒</i>}</span><span>{open || !by ? t(label) : t(by.title)}</span></button>
+        })}
+      </div></div>
+      <div className="settings-color-field"><span>{t('Card back')}</span><div className="color-options back-options" role="group" aria-label={t('Card back')}>
+        {cardBacks.map(([value,label])=>{
+          const open = available(value, earned), by = unlockedBy(value)
+          return <button key={value} className={'color-choice back-choice' + (open ? '' : ' locked')} data-back={value} disabled={!open}
+            aria-label={t(label) + (open || !by ? '' : ` · ${t('Unlocks with')} ${t(by.title)}`)} aria-pressed={cardBack===value} onClick={()=>setCardBack(value)}>
+            <span className="back-swatch"><Back player={0} />{!open && <i aria-hidden="true">🔒</i>}</span><span>{open || !by ? t(label) : t(by.title)}</span></button>
+        })}
       </div></div>
       <div className="preference-field"><span>{t('Card marks')}</span>
         <div className="preference-segments" role="group" aria-label={t('Card marks')}>
@@ -495,6 +528,7 @@ export function App({ initial }: { initial?: GameState }) {
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
+        {progressOpen && <ProgressSheet language={language} close={()=>setProgressOpen(false)} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>setBoardOpen(false)} play={()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}} />}
         <section className="entry-actions">
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
@@ -506,6 +540,7 @@ export function App({ initial }: { initial?: GameState }) {
             <button onClick={()=>startGame({})}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
           {saved && <div className="entry-resume entry-continue"><button onClick={()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }}><span>{t('Continue your game')}</span><small>{saved.daily ? t('Daily deal') : t(saved.difficulty[0].toUpperCase()+saved.difficulty.slice(1))} · {Math.max(1, Math.round(saved.elapsed / 60000))} {t('min played')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>}
+          <button className="entry-progress" onClick={()=>setProgressOpen(true)}><span aria-hidden="true">★</span>{t('My progress')}<small>{Object.keys(loadAchievements()).length}/{achievements.length}</small></button>
           {record.played > 0 && <p className="entry-record">{t('Your record')}: <b>{record.wins}</b> {t('wins in')} <b>{record.played}</b> {t('games')}</p>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
         </section>
@@ -633,6 +668,7 @@ export function App({ initial }: { initial?: GameState }) {
                 {highlights.streak > 1 && <span className="result-badge">{highlights.streak} {t('wins in a row')}</span>}
                 {!!dailyRank && <span className="result-badge">#{dailyRank} {t('today')}</span>}
                 {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
+                {newAchievements.map(id => <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(achievements.find(a => a.id === id)!.title)}</span>)}
                 {!daily && highlights.record.played > 0 && <small>{t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}: {highlights.record.wins} {t('wins in')} {highlights.record.played} {t('games')}</small>}
               </div>}
               <button className="gold" onClick={restart}>
