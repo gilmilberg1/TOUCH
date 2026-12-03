@@ -369,3 +369,18 @@ Verification:
 - 187 Vitest tests, typecheck and the production build passed.
 - 41 Chromium end-to-end tests passed. The daily test checks the Expert label and the clock with a mocked best time. A new test wins a resumed daily game and checks the large time, the automatic leaderboard submission, the rank badge and the Leaderboard sheet.
 - The clock was inspected against the local rooms server at 390x844 (Hebrew), 1440x900 and 844x390.
+
+## Full-screen table in phone landscape
+
+On phones in landscape (height up to 540 px, width at least 700 px), games against the computer and online games now use the whole screen for the table. The side column is gone:
+- The header becomes a round brass menu button on the left side of the felt that opens the existing table menu. In online rooms it is the existing Menu button. During a daily deal the clock sits under it. The brand, mode line and language picker are hidden there; the language can still be changed from the lobby.
+- The turn status becomes a slim floating note on the left side, between the seats.
+- Call TOUCH becomes a large brass coin (92 px) on the right side of the felt, within easy reach of the right thumb. It is dimmed and desaturated when calling is not allowed. Discard and Pass appear under the coin when needed.
+- The placement is the same in English and Hebrew.
+- Tableau fans grow toward the center, so the side controls stay clear. This was checked with eight-card piles at 844x390.
+- The TOUCH proof and the tutorial keep the previous side-panel layout, because they need more controls and space.
+
+Verification:
+- Typecheck, the production build, 187 Vitest tests and 41 Chromium end-to-end tests passed.
+- Screenshots were inspected at 740x360, 844x390 (English and Hebrew, daily clock) and 932x430, with Call TOUCH enabled and disabled, plus a crowded tableau and the tutorial.
+- Not verified on a physical phone (notches and safe areas).

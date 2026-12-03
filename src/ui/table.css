@@ -2523,3 +2523,134 @@ footer:not(.proof) .status strong {
 .room .result .result-time { display: grid; justify-items: center; gap: 4px; margin: 0.5rem 0 0.6rem; font: 400 clamp(2.6rem, 11vw, 3.4rem)/1 var(--serif); color: #f3d58a; letter-spacing: 0.03em; text-shadow: 0 2px 8px #000a; }
 .room .result .result-time::before, .room .result .result-time::after { display: none; }
 .room .result .result-time small { font: 700 0.62rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: #cdbd98; }
+
+/* Phone landscape: the table fills the screen. The header shrinks to a floating menu button,
+   the turn status becomes a slim floating note and Call TOUCH a large brass coin at the side.
+   The TOUCH proof and the tutorial keep the side panel, since they need the room. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) {
+    display: block;
+    position: relative;
+    height: 100svh;
+    overflow: hidden;
+    --w: clamp(35px, calc((100svh - 80px) / 8.4), 56px);
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) .surface { min-height: calc(100svh - 2 * var(--gap)); height: calc(100svh - 2 * var(--gap)); }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header {
+    position: absolute;
+    z-index: 30;
+    top: 21%;
+    left: max(14px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header > :not(nav, .daily-clock) { display: none; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header nav { order: -1; margin: 0; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header nav button {
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    border: 1px solid #c9a35b;
+    background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06);
+    box-shadow: 0 4px 12px #000a;
+    position: relative;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header nav button::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 13px;
+    height: 2px;
+    border-radius: 1px;
+    background: #f3d58a;
+    box-shadow: 0 6px 0 #f3d58a, 0 12px 0 #f3d58a;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header .daily-clock { padding: 3px 10px 3px 4px; column-gap: 6px; box-shadow: 0 4px 12px #000a; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header .daily-clock-face { width: 24px; height: 24px; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header .daily-clock b { font-size: 0.95rem; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header .daily-clock small { font-size: 0.52rem; }
+
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer {
+    position: absolute;
+    z-index: 30;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .status {
+    position: absolute;
+    top: 62%;
+    left: max(14px, env(safe-area-inset-left));
+    transform: translateY(-50%);
+    width: clamp(104px, calc((100vw - 18 * var(--w)) / 2 - 36px), 180px);
+    padding: 8px 10px;
+    border: 1px solid #c9a35b66;
+    border-radius: 12px;
+    background: #140b06d9;
+    box-shadow: 0 6px 16px #0009;
+    pointer-events: auto;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .status strong { font-size: 0.86rem; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .status small { font-size: 0.66rem; line-height: 1.3; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls {
+    position: absolute;
+    top: 50%;
+    right: max(14px, env(safe-area-inset-right));
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    pointer-events: auto;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button:not(.touch) { width: auto; min-width: 96px; min-height: 38px; padding: 0 14px; font-size: 0.78rem; }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch,
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch:disabled {
+    order: -1;
+    flex: none;
+    min-width: 0;
+    max-width: none;
+    aspect-ratio: 1;
+    width: 92px;
+    height: 92px;
+    min-height: 0;
+    padding: 0 8px;
+    border-radius: 50%;
+    border: 3px solid #3a1709;
+    color: #2a1a0e;
+    background: radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 75%, #6e4a1c);
+    box-shadow: 0 0 0 2px #d9bd7d, 0 8px 22px #000b, inset 0 2px 3px #fff9, inset 0 -4px 8px #5a3a1288;
+    font: 800 0.8rem/1.05 var(--sans, sans-serif);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch:disabled {
+    color: #2a1a0e !important;
+    background: radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 75%, #6e4a1c) !important;
+    opacity: 1;
+    filter: saturate(0.25) brightness(0.72);
+    box-shadow: 0 0 0 2px #8a7a5a, 0 6px 16px #0009 !important;
+  }
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch:not(:disabled):active { transform: scale(0.95); }
+}
