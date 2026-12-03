@@ -2701,3 +2701,33 @@ footer .controls > button.hint-source {
   .surface .hint-target,
   footer .controls > button.hint-source { animation: none; filter: drop-shadow(0 0 8px #ffd76a); }
 }
+
+/* Large card marks: a bold rank and suit over the corner of every face, sized to the strip a fan leaves visible. */
+.card-index { display: none; }
+.cards-large .card-index {
+  position: absolute;
+  z-index: 2;
+  top: 2%;
+  left: 2%;
+  width: 27%;
+  display: grid;
+  justify-items: center;
+  padding: 2% 0 3%;
+  border-radius: 4px;
+  background: #fffdf6;
+  color: #1d2221;
+  line-height: .9;
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+  pointer-events: none;
+}
+.cards-large .card-index.red { color: #b3262f; }
+.cards-large .card-index b { font-size: calc(var(--w) * .36); font-weight: 700; letter-spacing: -.1em; }
+.cards-large .card-index i { font-size: calc(var(--w) * .3); font-style: normal; }
+/* A double-tapped card that no foundation accepts. */
+.surface .piece.shake { animation: card-shake .42s ease-in-out; }
+@keyframes card-shake {
+  0%, 100% { translate: 0; }
+  20%, 60% { translate: -4px 0; }
+  40%, 80% { translate: 4px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .surface .piece.shake { animation: none; outline: 2px solid #b3262f; } }

@@ -124,6 +124,10 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
   const [moving, setMoving] = useState<Pick>()
   const drop = useRef<Drop | undefined>(undefined)
   const ignoreClick = useRef(false)
+  const lastTap = useRef<{ id: number; time: number }>(undefined)
+  const [shake, setShake] = useState<number>()
+  const shakeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(shakeTimer.current), [])
   const [size, setSize] = useState({ lane: 200, card: 65 })
   const position = view.position
   const freshDeal =
@@ -357,6 +361,22 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     }
     const target = el.closest<HTMLElement>('[data-slot]')?.dataset.slot
     const pick = pickFrom(el)
+    // A second tap on the same card within 300ms sends it to a foundation, or shakes it when none takes it.
+    const now = performance.now()
+    const previousTap = lastTap.current
+    lastTap.current = pick && pick.count === 1 ? { id: pick.id, time: now } : undefined
+    if (pick && pick.count === 1 && previousTap?.id === pick.id && now - previousTap.time < 300 && !view.proof && position.active === self) {
+      lastTap.current = undefined
+      const home = listMoves(position).find(m => key(m.from) === key(pick.slot) && m.to.kind === 'foundation')
+      if (home) place(pick, home.to)
+      else {
+        select(undefined)
+        setShake(pick.id)
+        clearTimeout(shakeTimer.current)
+        shakeTimer.current = setTimeout(() => setShake(undefined), 450)
+      }
+      return
+    }
     if (selection && target && key(selection.slot) !== target) place(selection, parse(target))
     else select(selection?.id === pick?.id ? undefined : pick)
   }
@@ -430,7 +450,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     return (
       <button
         key={id}
-        className={'piece' + (selection?.id === id ? ' selected' : '') + (moving?.id === id ? ' lifted' : '')}
+        className={'piece' + (selection?.id === id ? ' selected' : '') + (moving?.id === id ? ' lifted' : '') + (shake === id ? ' shake' : '')}
         style={style}
         data-slot={key(slot)}
         data-source={source ? key(slot) : undefined}
@@ -572,7 +592,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     const root = board.current
     if (!root || !targets.length) return
     return mark(targets.map(slot => spot(root, slot)), 'legal-target')
-  }, [targets, selection, moving])
+  }, [targets, selection, moving, shake])
   useLayoutEffect(() => {
     const root = board.current
     if (!root || !hint) return
@@ -581,7 +601,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
       mark([hint.to ? spot(root, hint.to) : null], 'hint-target'),
     ]
     return () => undo.forEach(f => f())
-  }, [hint, selection, moving, view])
+  }, [hint, selection, moving, view, shake])
   return (
     <div
       className={'surface' + (openingDeal ? ' opening-deal-active' : '')}

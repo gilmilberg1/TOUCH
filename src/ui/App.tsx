@@ -60,8 +60,8 @@ const tableColors = [
 ] as const
 type TableColor = (typeof tableColors)[number][0]
 type Orientation = 'auto' | 'portrait' | 'landscape'
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; largeIndices: boolean }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, largeIndices:false }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -127,12 +127,15 @@ export function App({ initial }: { initial?: GameState }) {
   const [tableColor, setTableColor] = useState<TableColor>(preferences.tableColor)
   const [sound, setSound] = useState(preferences.sound !== false)
   setSoundEnabled(sound)
+  // Large rank and suit marks in each card's corner, in every mode (set on the document so the tutorial and online tables follow).
+  const [largeIndices, setLargeIndices] = useState(preferences.largeIndices === true)
+  useEffect(() => { document.documentElement.classList.toggle('cards-large', largeIndices) }, [largeIndices])
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor,sound])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -440,6 +443,11 @@ export function App({ initial }: { initial?: GameState }) {
       <div className="settings-color-field"><span>{t('Table color')}</span><div className="color-options" role="group" aria-label={t('Table color')}>
         {tableColors.map(([value,label])=><button key={value} className="color-choice" data-color={value} aria-label={t(label)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}><span className="color-swatch"/><span>{t(label)}</span></button>)}
       </div></div>
+      <div className="preference-field"><span>{t('Card marks')}</span>
+        <div className="preference-segments" role="group" aria-label={t('Card marks')}>
+          {([[false,'Normal'],[true,'Large']] as const).map(([value,label])=><button key={label} aria-pressed={largeIndices===value} onClick={()=>setLargeIndices(value)}>{t(label)}</button>)}
+        </div>
+      </div>
       <label>{t('Layout')}<select value={orientation} onChange={e=>setOrientation(e.target.value as Orientation)}><option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option></select></label>
     </section>
     <section className="preference-group compact"><div><strong>{t('Sound & vibration')}</strong></div>
