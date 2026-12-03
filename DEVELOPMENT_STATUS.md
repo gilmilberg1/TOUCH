@@ -501,3 +501,41 @@ Verification:
   - the lobby having no hatch and animating only on the first visit
 - Screenshots were inspected: proof panels at 390x844, 844x390 and 1366x768, and lobby frames at 0, 350, 700, 1000 and 1800 ms.
 - The Android Java change is built by the release workflow only; it was not compiled or run locally.
+
+## Screen transitions and a visible lobby entrance
+
+Phone feedback: screens and sheets swapped instantly, and the lobby entrance was not seen. In the Android app most of it ran under the fading native opening picture, and the moves were small.
+
+- **One transition helper.** `go(update, motion)` in `src/ui/transition.ts` wraps a screen change in `document.startViewTransition` with `flushSync`. It marks the motion on `<html data-motion>` and the reading direction on `data-rtl`. The motions:
+
+  | Motion | Animation | Used for |
+  | --- | --- | --- |
+  | `push` | The new screen slides in from the reading end, the old one shifts and dims. 360 ms. | Find a player, Play with a friend, Learn to play, the matched room, Continue your table, Guided tutorial |
+  | `back` | The reverse. 320 ms. | Cancel, leaving a room or the tutorial, Main menu, Menu |
+  | `table` | The lobby leans in and fades, the table settles. 450 ms. | Play now, Play against the computer, Continue your game, the daily deal, Rematch, Restart |
+  | `sheet` | The sheet or table menu rises from below and falls back when closed. | Settings, My progress, the daily board, the table menu and its pages |
+
+  Without View Transitions support the change applies at once and the new screen and sheets fade in (`data-vt="off"`). Reduced motion applies changes without animation. A newer transition replaces a running one, so quick taps do not stall. The result card now rises in when a round ends.
+- **Lobby entrance, first view after opening.**
+  - The page shows the same title as the native opening view: "♠  T O U C H", serif, 5.5% of the width, baseline 12% down, gold. In the app it also shows "PREPARING YOUR TABLE" at 88%. When the native picture fades, nothing moves.
+  - In the Android app the entrance now waits for page load plus 700 ms, after the native fade has finished. On the website it starts at once.
+  - Then the title lifts away, the shade fades in and the top bar drops. The buttons rise one after another (36 px with a slight overshoot, 90 ms apart). A gold glint crosses the main button, the daily medal pops and the footer fades in. Total about 1.6 s, with no `filter`.
+
+Verification:
+- 198 Vitest tests passed, including 4 for `go`:
+  - change inside a transition
+  - newest marker kept
+  - fallback without support
+  - reduced motion
+- Typecheck and the production build passed.
+- 55 Chromium end-to-end tests passed. Two are new:
+  - every screen change uses the right motion (push, back, sheet, sheet, table, sheet, back)
+  - the simulated Android app holds `entry-wait` under the same title, then enters
+- Frames were inspected at 390x844 in Hebrew from the production build:
+  - the lobby entrance on the website and in the simulated app
+  - push and back (right to left)
+  - sheet open and close
+  - table entry
+  - the table menu
+  - Main menu
+- Not yet verified on a physical phone.

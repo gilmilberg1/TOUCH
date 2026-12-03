@@ -1014,3 +1014,35 @@ test('the lobby has no stripes over the picture and animates in only on the firs
   await expect(lobby).toBeVisible()
   await expect(lobby).not.toHaveClass(/entry-first/)
 })
+test('every screen change runs an animated transition of the right kind', async ({ page }) => {
+  await page.addInitScript(() => {
+    const log: string[] = (window as unknown as { motions: string[] }).motions = []
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown }
+    const original = doc.startViewTransition?.bind(doc)
+    if (original) doc.startViewTransition = update => { log.push(document.documentElement.dataset.motion ?? ''); return original(update) }
+  })
+  await page.goto('/')
+  const motions = () => page.evaluate(() => (window as unknown as { motions: string[] }).motions)
+  await page.getByRole('button', { name: /Learn to play/ }).click()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.locator('.settings-sheet')).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.locator('.settings-sheet')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Play now' }).click()
+  await page.getByRole('button', { name: 'Table menu' }).click()
+  await page.getByRole('button', { name: 'Main menu' }).click()
+  await expect(page.locator('main.entry-lobby')).toBeVisible()
+  expect(await motions()).toEqual(['push', 'back', 'sheet', 'sheet', 'table', 'sheet', 'back'])
+  expect(await page.evaluate(() => document.documentElement.dataset.rtl)).toBe('false')
+})
+test('in the Android app the lobby waits for the opening picture to fade, then enters under the same title', async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { TouchAndroid: object }).TouchAndroid = {} })
+  await page.goto('/', { waitUntil: 'load' })
+  const lobby = page.locator('main.entry-lobby')
+  await expect(lobby).toHaveClass(/entry-wait/)
+  await expect(page.locator('.entry-wordmark b')).toBeVisible()
+  await expect(page.locator('.entry-wordmark small')).toHaveText('PREPARING YOUR TABLE')
+  await expect(lobby).toHaveClass(/entry-first/, { timeout: 2000 })
+  await expect(page.locator('.entry-primary')).toHaveCSS('animation-name', 'entry-rise')
+})
