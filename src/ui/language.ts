@@ -181,6 +181,7 @@ const hebrew: Record<string,string> = {
   "Call TOUCH": "קריאת TOUCH",
   "Discard": "זריקה",
   "Pass turn": "העברת תור",
+  "Hint": "רמז",
   "Before move": "לפני מהלך",
   "Reset proof": "איפוס ההוכחה",
   "Submit proof": "הגשת ההוכחה",

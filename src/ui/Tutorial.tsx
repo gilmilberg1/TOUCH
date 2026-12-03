@@ -72,7 +72,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   const proving = !!view.proof
   return <main ref={root} className={`room orientation-auto table-${tableColor} tutorial-stage`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
-    <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} />
+    <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide />
     <footer>
       <div className="status"><strong>{t(view.end ? 'You win' : proving ? 'Prove the route' : view.position.active ? 'Partner’s turn' : 'Your turn')}</strong></div>
       <div className="controls">

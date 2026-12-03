@@ -2674,3 +2674,30 @@ footer:not(.proof) .status strong {
 @media (prefers-reduced-motion: reduce) {
   .personal-pile.reserve-nudge .cell { animation: none !important; box-shadow: 0 0 0 4px #f3d58acc; }
 }
+
+/* Legal destinations of the picked card (against the computer and in the tutorial). */
+.surface .legal-target {
+  outline: 2px solid #f3d58acc;
+  outline-offset: 2px;
+  border-radius: 8px;
+  filter: drop-shadow(0 0 6px #f3d58a99);
+}
+/* A suggested move: the source and destination pulse in brass for a few seconds. */
+.surface .hint-source,
+.surface .hint-target,
+footer .controls > button.hint-source {
+  outline: 3px solid #ffd76a;
+  outline-offset: 2px;
+  border-radius: 8px;
+  animation: hint-pulse 0.75s ease-in-out infinite alternate;
+}
+.surface .hint-target { outline-style: dashed; }
+@keyframes hint-pulse {
+  from { filter: drop-shadow(0 0 2px #ffd76a66); }
+  to { filter: drop-shadow(0 0 12px #ffd76a); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surface .hint-source,
+  .surface .hint-target,
+  footer .controls > button.hint-source { animation: none; filter: drop-shadow(0 0 8px #ffd76a); }
+}

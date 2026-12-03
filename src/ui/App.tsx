@@ -5,7 +5,7 @@ import { Matchmaking, OnlineRoom, roomsEnabled, storedProfile } from './OnlineRo
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
 import { Tutorial } from './Tutorial'
-import { Board, seats } from './Board'
+import { Board, seats, type Hint } from './Board'
 import { Symbols } from './Card'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
@@ -211,9 +211,13 @@ export function App({ initial }: { initial?: GameState }) {
       }, delay)
     }
     retryPlan.current = () => schedule('plan', 0)
-    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay'; planned?: boolean; budget?: number; saved?: GameState }>) => {
+    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay' | 'hint'; planned?: boolean; budget?: number; saved?: GameState; action?: Action }>) => {
       if (worker.current !== w) return
       if (data.id !== undefined && data.id !== generation.current) return
+      if (data.kind === 'hint') {
+        showHint(data.action)
+        return
+      }
       if (data.kind === 'plan') {
         setThinking(false)
         if (data.planned) {
@@ -342,6 +346,29 @@ export function App({ initial }: { initial?: GameState }) {
       saveGame({ state, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
     }
   }
+  // A suggested action shown on the table for a few seconds (Easy and Normal against the computer).
+  const [hint, setHint] = useState<Hint & { pass?: boolean }>()
+  const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  function showHint(action?: Action) {
+    clearTimeout(hintTimer.current)
+    const slot = (s: Slot) => s.kind + '-' + ('index' in s ? s.index : s.player)
+    const next: (Hint & { pass?: boolean }) | undefined = !action ? undefined
+      : action.kind === 'move' ? { from: slot(action.move.from), to: slot(action.move.to), key: Date.now() }
+      : action.kind === 'chain' ? { from: 'tableau-' + action.from, to: 'tableau-' + action.to, count: action.count, key: Date.now() }
+      : action.kind === 'draw' ? { from: 'stock-0', key: Date.now() }
+      : action.kind === 'discard' ? { from: 'drawn-0', to: 'waste-0', key: Date.now() }
+      : { pass: true, key: Date.now() }
+    setHint(next)
+    if (next) hintTimer.current = setTimeout(() => setHint(undefined), 3000)
+  }
+  useEffect(() => () => clearTimeout(hintTimer.current), [])
+  const askHint = () => {
+    if (pending.current || !worker.current) return
+    worker.current.postMessage({ kind: 'hint', id: generation.current, budget: 15_000,
+      seed: crypto.getRandomValues(new Uint32Array(1))[0] } satisfies Request)
+  }
+  // Any change on the table makes an earlier suggestion stale.
+  useEffect(() => { clearTimeout(hintTimer.current); setHint(undefined) }, [reply])
   const send = useCallback((command: Command, budget = 10000) => {
     if (pending.current || !worker.current) return
     clearTimeout(timer.current)
@@ -588,7 +615,8 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || (!!computerTurn && !proof) || !!computerProof} />
+              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || (!!computerTurn && !proof) || !!computerProof}
+                guide={mode === 'computer' && !daily} hint={hint?.pass ? undefined : hint} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
                   <strong>
@@ -680,10 +708,15 @@ export function App({ initial }: { initial?: GameState }) {
                         view.position.players[view.position.active].stockCount +
                           view.position.players[view.position.active].wasteCount ===
                           0 && (
-                          <button disabled={busy || !!computerTurn} onClick={() => send({ kind: 'play', action: { kind: 'pass' } })}>
+                          <button className={hint?.pass ? 'hint-source' : undefined} disabled={busy || !!computerTurn} onClick={() => send({ kind: 'play', action: { kind: 'pass' } })}>
                             {t("Pass turn")}
                           </button>
                         )
+                      )}
+                      {mode === 'computer' && !daily && (difficulty === 'easy' || difficulty === 'normal') && (
+                        <button className="hint-button" disabled={busy || thinking || !!computerTurn || !!view.end || dealingNow} onClick={askHint}>
+                          {t('Hint')}
+                        </button>
                       )}
                       <button
                         className="gold touch"

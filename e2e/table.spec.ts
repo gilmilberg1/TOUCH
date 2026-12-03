@@ -836,3 +836,45 @@ test('the daily clock stays paused during the computer\'s turn', async ({ page }
   await expect(timer).toHaveClass(/paused/)
   await page.screenshot({ path: 'test-results/daily-clock-paused.png' })
 })
+/** Resume a saved game against the computer from a fixture state. */
+async function resume(page: Page, state: GameState, difficulty = 'normal', daily = false) {
+  await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
+  await page.addInitScript(({ s, difficulty, daily }) => {
+    if (sessionStorage.getItem('seeded')) return
+    const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty, elapsed: 0, daily: daily ? date : undefined, savedAt: Date.now() }))
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty, speed: 500, orientation: 'auto', tableColor: 'emerald', sound: false }))
+    sessionStorage.setItem('seeded', '1')
+  }, { s: state, difficulty, daily })
+  await page.goto('/')
+  await page.getByRole('button', { name: /Continue your game/ }).click()
+  await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
+}
+test('legal destinations light up against the computer and the hint points at a move', async ({ page: p }) => {
+  await resume(p, fixture())
+  await pile(p, 'reserve-0').click()
+  // The queen fits any of the eight empty side piles, nothing else.
+  await expect(p.locator('.legal-target')).toHaveCount(8)
+  await expect(p.locator('.lane[data-slot="tableau-0"] .vacant')).toHaveClass(/legal-target/)
+  await pile(p, 'reserve-0').click()
+  await expect(p.locator('.legal-target')).toHaveCount(0)
+  await p.getByRole('button', { name: 'Hint', exact: true }).click()
+  await expect(p.locator('.surface .hint-source')).toHaveCount(1)
+  await expect(p.locator('.surface .hint-target')).toHaveCount(1)
+  await expect(p.locator('.hint-source [data-slot="reserve-0"]')).toHaveCount(1)
+  await expect(p.locator('.surface .hint-source')).toHaveCount(0, { timeout: 5000 })
+})
+test('no highlights or hints in the daily deal', async ({ page }) => {
+  await resume(page, fixture(), 'easy', true)
+  await pile(page, 'reserve-0').click()
+  await expect(page.locator('.piece.selected')).toHaveCount(1)
+  await expect(page.locator('.legal-target')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Hint', exact: true })).toHaveCount(0)
+})
+test('no hint button on Expert', async ({ page }) => {
+  await resume(page, fixture(), 'expert')
+  await pile(page, 'reserve-0').click()
+  await expect(page.locator('.legal-target')).toHaveCount(8)
+  await expect(page.getByRole('button', { name: 'Hint', exact: true })).toHaveCount(0)
+})

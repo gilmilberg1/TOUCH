@@ -25,6 +25,7 @@ export type Request =
   | { kind: 'plan'; difficulty: AiDifficulty; seed: number; budget?: number; id: number }
   | { kind: 'advance'; budget: number; id: number }
   | { kind: 'replay'; budget: number; id: number }
+  | { kind: 'hint'; seed: number; budget: number; id: number }
 
 export function screen(state: GameState) {
   const actor = state.discardWindow?.actor ?? state.position.active
@@ -195,6 +196,17 @@ export class Session {
     const result = this.transition({ kind: 'call', baseline: plan.baseline }, budget)
     if (this.state.proof?.moves.length === 0) plan.step = 0
     return result
+  }
+
+  /**
+   * Suggest an action for the human player (seat 0) from the public board, using the strongest
+   * computer level. Nothing is applied. Returns undefined when there is nothing to suggest.
+   */
+  hint(seed: number, budget: number): Action | undefined {
+    const state = this.state
+    if (this.mode !== 'computer' || state.end || state.proof || state.position.active !== 0) return undefined
+    const choice = chooseAction(publicPosition(state.position), 'hard', { seed, budget })
+    return choice.status === 'unknown' ? undefined : choice.action
   }
 
   hasPlan() { return !!this.planned }

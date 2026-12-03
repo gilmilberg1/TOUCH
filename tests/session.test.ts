@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Session } from '../src/ui/session'
+import { applyAction } from '../src/engine'
 import { fixture, foundation, move, personal, reserve, routeBoard, table } from './fixtures'
 
 describe('local table session', () => {
@@ -19,6 +20,18 @@ describe('local table session', () => {
   })
 
   describe('computer table session', () => {
+    it('suggests a legal action for the player without applying it', () => {
+      const state = fixture(routeBoard())
+      const session = new Session(state, 'computer')
+      const before = session.view().view
+      const action = session.hint(1, 2000)
+      expect(action).toBeDefined()
+      expect(applyAction(state, 0, action!, { budget: 2000 }).kind).toBe('accepted')
+      expect(session.view().view).toEqual(before)
+      expect(new Session(fixture({ ...routeBoard(), active: 1 }), 'computer').hint(1, 2000)).toBeUndefined()
+      expect(new Session(state, 'local').hint(1, 2000)).toBeUndefined()
+    })
+
     it('gates human actions on the computer turn and cancels an unexecuted plan', () => {
       const board = routeBoard()
       const session = new Session(fixture({ ...board, active: 1 }), 'computer')

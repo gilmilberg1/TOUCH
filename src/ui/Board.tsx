@@ -1,6 +1,6 @@
 import {translate,type Language} from './language'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { reserveObligations, type Player, type Slot } from '../engine'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { findChainTransfer, listMoves, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
@@ -66,12 +66,35 @@ function TableauLane({ language,
     </div>
   )
 }
+/** A suggested action to point at: slot keys (or `stock-<player>`), plus the chain length for a chain source. */
+export type Hint = { from?: string; to?: string; count?: number; key: number }
+/** The element that shows a slot on the table: a pile's top card or its empty marker, or the pile cell. */
+function spot(root: HTMLElement, slot: string, count = 1): HTMLElement | null {
+  if (slot.startsWith('stock-')) return root.querySelector(`[data-stock="${slot.slice(6)}"]`)
+  if (slot.startsWith('foundation-')) return root.querySelector(`.foundation-slot[data-slot="${slot}"]`)
+  if (slot.startsWith('tableau-')) {
+    const lane = root.querySelector(`.lane[data-slot="${slot}"]`)
+    return lane?.querySelector<HTMLElement>(`.piece[data-count="${count}"]`) ?? lane?.querySelector<HTMLElement>('.vacant') ?? null
+  }
+  const el = root.querySelector<HTMLElement>(`[data-slot="${slot}"]`)
+  return slot.startsWith('drawn-') ? el : el?.closest<HTMLElement>('.cell') ?? el
+}
+/** Add a class to the given elements until the returned cleanup runs. */
+function mark(elements: (HTMLElement | null)[], name: string) {
+  const found = elements.filter((el): el is HTMLElement => !!el)
+  found.forEach(el => el.classList.add(name))
+  return () => found.forEach(el => el.classList.remove(name))
+}
 type Props = {
   language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined]
   /** Reports whether the opening deal animation is running, so automated play can wait for it. */
   onDealing?: (active: boolean) => void
+  /** Highlight the legal destinations of the picked card (games against the computer and the tutorial only). */
+  guide?: boolean
+  /** A suggested action to point at briefly. */
+  hint?: Hint
 }
-export function Board({ language, view, send, busy, self = 0, names, onDealing }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, onDealing, guide, hint }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -532,6 +555,33 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
       </div>
     )
   }
+  const picked = moving ?? selection
+  const targets = useMemo(() => {
+    if (!guide || !picked || busy || view.proof || position.active !== self) return []
+    const from = key(picked.slot)
+    if (picked.count > 1) {
+      if (picked.slot.kind !== 'tableau') return []
+      const source = picked.slot.index
+      return position.tableau.flatMap((_, i) =>
+        findChainTransfer(position, source, i, picked.count, { budget: 3000 }).kind === 'found' ? ['tableau-' + i] : [])
+    }
+    const list = listMoves(position).filter(move => key(move.from) === from).map(move => key(move.to))
+    return picked.slot.kind === 'drawn' ? [...list, 'waste-' + self] : list
+  }, [guide, picked, busy, view, position, self])
+  useLayoutEffect(() => {
+    const root = board.current
+    if (!root || !targets.length) return
+    return mark(targets.map(slot => spot(root, slot)), 'legal-target')
+  }, [targets, selection, moving])
+  useLayoutEffect(() => {
+    const root = board.current
+    if (!root || !hint) return
+    const undo = [
+      mark([hint.from ? spot(root, hint.from, hint.count) : null], 'hint-source'),
+      mark([hint.to ? spot(root, hint.to) : null], 'hint-target'),
+    ]
+    return () => undo.forEach(f => f())
+  }, [hint, selection, moving, view])
   return (
     <div
       className={'surface' + (openingDeal ? ' opening-deal-active' : '')}
