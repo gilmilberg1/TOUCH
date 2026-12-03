@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
-import { Matchmaking, OnlineRoom, roomsEnabled } from './OnlineRoom'
+import { Matchmaking, OnlineRoom, roomsEnabled, storedProfile } from './OnlineRoom'
+import { DailyBoard, submitDaily } from './DailyBoard'
 import { Tutorial } from './Tutorial'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
@@ -108,6 +109,7 @@ export function App({ initial }: { initial?: GameState }) {
   // What the next computer round starts from: a saved round to resume and/or the daily deal's seed.
   const launch = useRef<{ state?: GameState; elapsed?: number; seed?: number }>({})
   const [daily, setDaily] = useState<string>()
+  const [boardOpen, setBoardOpen] = useState(false)
   const [highlights, setHighlights] = useState<Highlights & { dailyStreak?: number }>()
   const [saved, setSaved] = useState(loadSaved)
   const startedAt = useRef(Date.now())
@@ -305,6 +307,7 @@ export function App({ initial }: { initial?: GameState }) {
   }
   function leaveGame() {
     setModal(undefined)
+    setBoardOpen(false)
     setPlaying(false)
     launch.current = {}
     setDaily(undefined)
@@ -323,6 +326,8 @@ export function App({ initial }: { initial?: GameState }) {
       if (daily) {
         const before = loadDaily().results[daily]
         const after = recordDaily(daily, outcome === 'win', seconds)
+        const profile = storedProfile()
+        if (!before && profile) submitDaily(daily, profile, outcome === 'win', Math.max(20, seconds)).catch(() => { /* retried when the board opens */ })
         setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
       } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
     } else if (state) saveGame({ state, difficulty: settings.current.difficulty, elapsed: Date.now() - startedAt.current, daily })
@@ -402,6 +407,12 @@ export function App({ initial }: { initial?: GameState }) {
         <Symbols />
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>setLobbySettings(true)}>⚙</button></div></header>
         <div aria-hidden="true" />
+        <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>setBoardOpen(true)} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
+          <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
+          {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
+          <small aria-hidden="true">{t('Daily')}</small>
+        </button>
+        {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>setBoardOpen(false)} play={()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}} />}
         <section className="entry-actions">
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <button className="entry-primary" onClick={()=>setMatching(true)}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
@@ -411,13 +422,6 @@ export function App({ initial }: { initial?: GameState }) {
             <button onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
             <button onClick={()=>startGame({})}>{t('Play against the computer')}</button>
           </div> : <button className="entry-secondary" onClick={()=>setTutorial(true)}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
-          <button className="entry-daily" onClick={()=>startGame({ seed: dailySeed(today()) }, today())}>
-            <span className="entry-daily-mark" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
-            <span><b>{t('Daily deal')}</b><small>{dailyDone
-              ? `${t('Played today')}${dailyStreak ? ' · ' + t('streak') + ' ' + dailyStreak : ''}`
-              : dailyStreak ? `${t('Keep your streak')}: ${dailyStreak}` : t('The same deal for everyone today')}</small></span>
-            <i aria-hidden="true">→</i>
-          </button>
           {saved && <div className="entry-resume entry-continue"><button onClick={()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }}><span>{t('Continue your game')}</span><small>{saved.daily ? t('Daily deal') : t(saved.difficulty[0].toUpperCase()+saved.difficulty.slice(1))} · {Math.max(1, Math.round(saved.elapsed / 60000))} {t('min played')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>}
           {record.played > 0 && <p className="entry-record">{t('Your record')}: <b>{record.wins}</b> {t('wins in')} <b>{record.played}</b> {t('games')}</p>}
           {roomsEnabled && lastRoom && <div className="entry-resume"><button onClick={()=>{location.hash='room='+lastRoom;setOnline(true)}}><span>{t('Continue your table')}</span><small>{t('Return to the last room')}</small></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>}
@@ -551,6 +555,8 @@ export function App({ initial }: { initial?: GameState }) {
               <button onClick={leaveGame}>{t("Menu")}</button>
               {mode === 'computer' && (daily || (view.end.kind === 'win' && view.end.player === 0)) &&
                 <button className="result-share" onClick={() => shareResult(view.end!)}>{t(shared ? 'Copied' : 'Share')}</button>}
+              {daily && <button className="result-share" onClick={() => setBoardOpen(true)}>{t('Leaderboard')}</button>}
+              {daily && boardOpen && <DailyBoard language={language} date={daily} streak={liveStreak(loadDaily())} close={() => setBoardOpen(false)} />}
             </section>
           ) : (
             <>

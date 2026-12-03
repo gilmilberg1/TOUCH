@@ -2358,35 +2358,101 @@ footer:not(.proof) .status strong {
 }
 
 /* Lobby: the daily deal, a resumable game and the player's record. */
-.entry-actions .entry-daily {
-  grid-column: 1 / -1;
+.entry-lobby { position: relative; }
+/* The daily deal lives in a brass medallion at the side of the lobby. */
+.daily-medal {
+  position: absolute;
+  z-index: 4;
+  top: calc(max(14px, env(safe-area-inset-top)) + 64px);
+  inset-inline-end: clamp(16px, 4vw, 52px);
   display: grid;
-  grid-template-columns: 38px 1fr auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 8px 16px 8px 10px;
-  border: 1px solid #d9bd7d80;
-  border-radius: 13px;
-  color: #f6ead0;
-  background: linear-gradient(120deg, #2a170cf0, #140b06f0);
-  box-shadow: inset 0 1px #ffffff14, 0 10px 26px #0006;
-  text-align: start;
+  justify-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f3d58a;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.entry-daily-mark {
+.daily-medal .daily-medal-face {
+  width: 62px;
+  height: 62px;
+  font-size: 1.5rem;
+  animation: daily-glow 3.2s ease-in-out infinite;
+}
+.daily-medal.done .daily-medal-face { animation: none; }
+.daily-medal small {
+  font: 700 0.62rem/1 'Instrument Sans', sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px #000;
+}
+.daily-medal-streak {
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  border: 1.5px solid #f3d58a;
+  border-radius: 11px;
+  color: #f6efdf;
+  background: #6b2f14;
+  font: 700 0.7rem/1 'Instrument Sans', sans-serif;
+  box-shadow: 0 2px 5px #0009;
+}
+.daily-medal:hover .daily-medal-face, .daily-medal:focus-visible .daily-medal-face { transform: translateY(-2px) scale(1.04); }
+.daily-medal:focus-visible { outline: none; }
+.daily-medal:focus-visible .daily-medal-face { box-shadow: 0 0 0 3px #f3d58a88, 0 6px 16px #000a; }
+.daily-medal-face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border-radius: 50%;
   color: #2a1a0e;
-  background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 50%, #8a6428);
-  box-shadow: 0 2px 4px #0008, inset 0 1px #fff8;
-  font-size: 1.05rem;
+  border: 3px solid #3a1709;
+  background: radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 72%, #6e4a1c);
+  box-shadow: 0 0 0 1.5px #d9bd7d, 0 6px 16px #000a, inset 0 2px 3px #fff9, inset 0 -3px 6px #5a3a1288;
+  font: 400 1.2rem/1 'Instrument Serif', Georgia, serif;
+  transition: transform 0.18s ease;
 }
-.entry-daily b { display: block; font: 400 1.25rem/1.1 'Instrument Serif', Georgia, serif; letter-spacing: 0.02em; }
-.entry-daily small { color: #cdbd98; font-size: 0.7rem; }
-.entry-daily i { color: #d9bd7d; font-style: normal; }
+@keyframes daily-glow {
+  0%, 100% { box-shadow: 0 0 0 1.5px #d9bd7d, 0 6px 16px #000a, inset 0 2px 3px #fff9, inset 0 -3px 6px #5a3a1288; }
+  50% { box-shadow: 0 0 0 1.5px #f3d58a, 0 0 22px #f3d58a66, 0 6px 16px #000a, inset 0 2px 3px #fff9, inset 0 -3px 6px #5a3a1288; }
+}
+@media (prefers-reduced-motion: reduce) { .daily-medal .daily-medal-face { animation: none; } }
+@media (orientation: landscape) and (max-height: 540px) {
+  .daily-medal { top: 58px; }
+  .daily-medal .daily-medal-face { width: 50px; height: 50px; font-size: 1.25rem; }
+}
+
+/* The daily sheet: status and the shared leaderboard. */
+.daily-sheet { max-width: 440px; }
+.daily-status { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
+.daily-status p { margin: 0; display: grid; gap: 3px; color: var(--ink, #2a1a0e); font-size: 0.92rem; line-height: 1.35; }
+.daily-status small { color: #8a6428; font-weight: 700; font-size: 0.72rem; letter-spacing: 0.06em; }
+.daily-join { margin: 0 0 14px; grid-template-columns: 1fr auto; align-items: end; }
+.daily-join label { color: var(--ink-soft, #5c4631); }
+.daily-join input { color: #2a1a0e; background: #fffaf0; border-color: #c9a35b; }
+.daily-join button { min-height: 48px; padding: 0 18px; }
+.daily-board-title { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; padding-top: 12px; border-top: 1px solid #c9a35b66; color: #6b2f14; font: 400 1.25rem/1.1 'Instrument Serif', Georgia, serif; }
+.daily-board-title small { color: #8a6428; font: 600 0.72rem 'Instrument Sans', sans-serif; letter-spacing: 0.04em; }
+.daily-board { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 3px; max-height: min(42svh, 360px); overflow-y: auto; }
+.daily-board li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; color: #2a1a0e; background: #efe4cc; font-size: 0.9rem; }
+.daily-board li:nth-child(-n+3) .daily-rank { color: #2a1a0e; background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 55%, #a77a33); }
+.daily-board li.you { background: #6b2f14; color: #f6efdf; }
+.daily-board li.you small { color: #e9d3a6; }
+.daily-board li.gap { margin-top: 8px; }
+.daily-rank { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #d9c9a6; font: 700 0.72rem/1 'Instrument Sans', sans-serif; color: #5c4631; }
+.daily-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.daily-name small { color: #8a7458; font-weight: 500; font-size: 0.72rem; }
+.daily-time { font-variant-numeric: tabular-nums; font-weight: 700; }
+.daily-empty { margin: 4px 0 16px; color: #7a644a; font-size: 0.88rem; text-align: center; }
 .entry-actions .entry-continue { border-color: #d9bd7d66; background: #1a0f08d9; }
 .entry-actions .entry-continue span { color: #f6ead0; }
 .entry-record { grid-column: 1 / -1; margin: 0; text-align: center; color: #cdbd98; font-size: 0.72rem; letter-spacing: 0.04em; }

@@ -335,3 +335,26 @@ Verification:
 - 185 Vitest tests, the production build (which ships `privacy.html`) and 40 Chromium end-to-end tests passed.
 - The Java change was syntax-checked only.
 - The AAB step could not run here: Google's Android tool downloads are blocked in this environment. Its first CI run is unverified.
+
+## Daily medallion and shared daily leaderboard
+
+- The wide "Daily deal" lobby button became a round brass medallion at the side of the lobby (top right in English, top left in Hebrew). It shows ◆ until today's deal is played and ✓ after. A small badge shows the live day streak. It glows softly until played, with no glow when reduced motion is requested.
+- Tapping it opens a daily sheet with today's status (time, rank, streak), a "Play today's deal" button and the shared leaderboard: today's 20 fastest wins and the number of players. The player's own row is highlighted, and it is added below the list when it falls outside the top 20.
+- New server module `server/daily.ts`, on the existing Render server and sqlite database:
+  - `GET /api/daily/<date>` returns the board.
+  - `POST /api/daily/<date>` submits a result. It takes the player's existing random match token as a Bearer key, which the server stores only hashed.
+  - Only the first result per player and date is stored.
+  - Dates must be within one day of the server's UTC date.
+  - Times must be whole seconds, from 20 seconds to 6 hours.
+  - Names follow the same rules as matchmaking.
+  - Results older than about 30 days are deleted.
+- When a daily game ends, the result is submitted automatically if the player already has a display name. Without one, the sheet asks for a name. Daily result screens have a Leaderboard button.
+- The privacy policy (English and Hebrew) and the store data-safety notes now describe the leaderboard data.
+
+Limitation: times are reported by the client. The server enforces bounds and one entry per player key, but a determined player could submit a fake time or clear their key and submit again.
+
+Verification:
+- 187 Vitest tests passed, including 2 new leaderboard tests for ranking, first-result-only, validation and the date window. Typecheck and the production build passed.
+- 40 Chromium end-to-end tests passed. The daily test now opens the medallion sheet, checks a mocked board and starts the deal from it.
+- The built rooms server ran locally with a temporary database. Real HTTP submissions, ranking, an invalid-request rejection and the name form were exercised, and screenshots were inspected in English and Hebrew at 390x844 and 1440x900.
+- Not verified: the Render deployment, which happens on push.

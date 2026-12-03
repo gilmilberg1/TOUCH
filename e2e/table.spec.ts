@@ -743,7 +743,12 @@ test('a game against the computer survives a reload and the daily deal is offere
   await expect.poll(() => page.locator('[data-card]').evaluateAll(els => els.map(e => e.getAttribute('data-card')).sort().join()), { timeout: 8000 }).toBe(before)
   await page.getByRole('button', { name: 'Table menu' }).click()
   await page.getByRole('button', { name: 'Main menu' }).click()
+  await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 2, winners: 1, top: [{ rank: 1, name: 'Noa', tag: '1234', seconds: 611 }] } }))
   await page.getByRole('button', { name: /Daily deal/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Daily deal' })
+  await expect(sheet.locator('.daily-board li')).toHaveText(/Noa.*#1234.*10:11/)
+  await expect(sheet).toContainText('2 players')
+  await sheet.getByRole('button', { name: 'Play today’s deal' }).click()
   await expect(page.locator('header .mode')).toContainText('Daily deal')
 })
 test('winning against the computer records a best time and the result can be shared', async ({ browser }) => {

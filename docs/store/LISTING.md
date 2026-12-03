@@ -31,7 +31,7 @@ PLAY YOUR WAY
 • Against the computer, at four levels from Easy to Expert
 • Against a friend in a private online room, with no account needed
 • Quick match with another player online
-• A new Daily Deal every day, the same deal for everyone, with a day streak
+• A new Daily Deal every day, the same deal for everyone, with a day streak and a shared leaderboard
 
 LEARN IN MINUTES
 Ten short lessons teach every rule on a real table. You make every move yourself.
@@ -68,7 +68,7 @@ TOUCH הוא מרוץ קלפים מהיר וטקטי לשני שחקנים על 
 • מול המחשב, בארבע רמות קושי, מקל ועד מומחה
 • מול חבר בחדר פרטי ברשת, בלי חשבון משתמש
 • משחק מהיר מול שחקן אחר ברשת
-• חלוקה יומית חדשה בכל יום, זהה לכולם, עם רצף ימים
+• חלוקה יומית חדשה בכל יום, זהה לכולם, עם רצף ימים וטבלת שיאים משותפת
 
 לומדים בכמה דקות
 עשרה שיעורים קצרים מלמדים את כל החוקים על שולחן אמיתי. כל מהלך אתם מבצעים בעצמכם.
@@ -83,7 +83,7 @@ TOUCH הוא מרוץ קלפים מהיר וטקטי לשני שחקנים על 
 
 Answers that match the current app (see the privacy policy):
 
-- **Does the app collect or share user data?** Collected: *App activity → Other user-generated content*. This is the display name chosen for online rooms. It is used for *App functionality* only, is not shared with third parties, is processed ephemerally on the room server, deleted automatically within about 24 hours, and is optional (needed only for online play).
+- **Does the app collect or share user data?** Collected: *App activity → Other user-generated content*. This is the display name chosen for online rooms. It is used for *App functionality* only, is not shared with third parties, is processed ephemerally on the room server, deleted automatically within about 24 hours, and is optional (needed only for online play and the daily leaderboard). Daily leaderboard results (name, tag, time) are kept for about 30 days.
 - **Data encrypted in transit:** Yes (HTTPS only, cleartext disabled).
 - **Users can request deletion:** Rooms expire automatically; local data is removed by clearing app data.
 - **No** location, contacts, identifiers, advertising ID, analytics, crash reporting or financial data.

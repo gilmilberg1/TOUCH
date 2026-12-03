@@ -4,9 +4,12 @@ import { createReadStream } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { Daily } from './daily'
 import { RoomError, Rooms } from './rooms'
 
-const rooms = new Rooms(new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite'))
+const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
+const rooms = new Rooms(db)
+const daily = new Daily(db)
 const updates = new EventEmitter()
 rooms.onRevision = id => { updates.emit(id) }
 setInterval(()=>rooms.sweep(),1000).unref()
@@ -45,6 +48,15 @@ const server = createServer(async (req,res) => {
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(rooms.match(token,await bodyOf(req))))
+      return
+    }
+    const day = /^\/api\/daily\/(\d{4}-\d{2}-\d{2})$/.exec(url.pathname)
+    if (day) {
+      const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+      if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid daily request')
+      const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
+      res.setHeader('Content-Type','application/json')
+      res.end(JSON.stringify(board))
       return
     }
     if (url.pathname.startsWith('/api/')) {

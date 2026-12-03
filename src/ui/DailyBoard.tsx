@@ -1,0 +1,86 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { translate, type Language } from './language'
+import { matchToken, roomsApi, storedProfile, type Profile } from './OnlineRoom'
+import { loadDaily } from './progress'
+
+type Entry = { rank: number; name: string; tag: string; seconds: number; you?: boolean }
+type Board = { date: string; players: number; winners: number; top: Entry[]; you?: Entry & { won: boolean } }
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+async function call(date: string, body?: object): Promise<Board> {
+  const response = await fetch(`${roomsApi}/api/daily/${date}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { authorization: 'Bearer ' + matchToken(), ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  if (!response.ok) throw new Error('unavailable')
+  return response.json() as Promise<Board>
+}
+
+/** Post the first finished attempt of a daily deal to the shared leaderboard (only the first one counts there too). */
+export function submitDaily(date: string, profile: Profile, won: boolean, seconds: number) {
+  return call(date, { name: profile.name, tag: profile.tag, won, seconds })
+}
+
+/** The daily-deal sheet: today's status, a play button and the shared leaderboard. */
+export function DailyBoard({ language, date, streak, play, close }: {
+  language: Language; date: string; streak: number; play?: () => void; close: () => void
+}) {
+  const t = (key: string) => translate(language, key)
+  const result = loadDaily().results[date]
+  const [profile, setProfile] = useState(storedProfile)
+  const [board, setBoard] = useState<Board>()
+  const [failed, setFailed] = useState(false)
+  const [draft, setDraft] = useState('')
+  useEffect(() => {
+    let live = true
+    setFailed(false)
+    const request = result && profile ? submitDaily(date, profile, result.won, Math.max(20, result.seconds)) : call(date)
+    request.then(next => { if (live) setBoard(next) }, () => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [date, profile, result?.won, result?.seconds])
+
+  function join(event: FormEvent) {
+    event.preventDefault()
+    const name = Array.from(draft.normalize('NFKC').trim()).slice(0, 20).join('')
+    if (!name) return
+    const next = { name, tag: Math.floor(1000 + Math.random() * 9000).toString() }
+    try { localStorage.setItem('touch-profile', JSON.stringify(next)) } catch { /* optional */ }
+    setProfile(next)
+  }
+
+  const you = board?.you
+  const yourRow = you?.won && !board?.top.some(e => e.you)
+  return <div className="settings-backdrop" onClick={close}>
+    <section className="settings-sheet daily-sheet" role="dialog" aria-modal="true" aria-labelledby="daily-title" onClick={e => e.stopPropagation()}>
+      <div className="settings-sheet-heading">
+        <div><small>{t('THE SAME DEAL FOR EVERYONE')} · {date}</small><h2 id="daily-title">{t('Daily deal')}</h2></div>
+        <button aria-label={t('Close dialog')} onClick={close}>×</button>
+      </div>
+      <div className="daily-status">
+        <span className="daily-medal-face" aria-hidden="true">{result ? (result.won ? '✓' : '✕') : '◆'}</span>
+        <p><span>{result
+          ? <>{t(result.won ? 'You won today in' : 'The computer won today')}{result.won && <b> {clock(result.seconds)}</b>}{you?.won && you.rank > 0 && <> · {t('Rank')} <b>#{you.rank}</b></>}</>
+          : t('One deal, one attempt that counts. Beat the computer as fast as you can.')}</span>
+          {streak > 0 && <small>{t('Day streak')}: {streak}</small>}</p>
+      </div>
+      {result && !profile && <form className="profile-form daily-join" onSubmit={join}>
+        <label>{t('Add your name to the leaderboard')}<input maxLength={20} value={draft} onChange={e => setDraft(e.target.value)} autoComplete="nickname" /></label>
+        <button className="gold" disabled={!draft.trim()}>{t('Save')}</button>
+      </form>}
+      <h3 className="daily-board-title">{t('Today’s fastest wins')}{board && <small>{board.players} {t(board.players === 1 ? 'player' : 'players')}</small>}</h3>
+      {failed ? <p className="daily-empty">{t('The leaderboard is unavailable right now.')}</p>
+        : !board ? <p className="daily-empty">{t('Loading…')}</p>
+        : board.top.length === 0 ? <p className="daily-empty">{t('No wins yet today. Be the first!')}</p>
+        : <ol className="daily-board">
+          {board.top.map(entry => <li key={entry.rank} className={entry.you ? 'you' : ''}>
+            <span className="daily-rank">{entry.rank}</span><span className="daily-name"><bdi>{entry.name}</bdi> <small>#{entry.tag}</small></span><span className="daily-time">{clock(entry.seconds)}</span>
+          </li>)}
+          {yourRow && you && <li className="you gap"><span className="daily-rank">{you.rank}</span><span className="daily-name"><bdi>{you.name}</bdi> <small>#{you.tag}</small></span><span className="daily-time">{clock(you.seconds)}</span></li>}
+        </ol>}
+      {play && !result ? <button className="settings-done gold" onClick={play}>{t('Play today’s deal')}</button>
+        : <button className="settings-done" onClick={close}>{t('Done')}</button>}
+    </section>
+  </div>
+}
