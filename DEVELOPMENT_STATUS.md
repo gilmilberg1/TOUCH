@@ -582,3 +582,27 @@ Verification:
   - wheel-scrolling the in-game settings to Done at 390x844 and 844x390
   - the tutorial button on the rules page
 - A recording at 390x844 in Hebrew with the CPU slowed 4x was inspected: the lobby fades, then the table fades in and deals. This is not a real phone.
+
+## Promo video (English and Arabic captions)
+
+`docs/store/promo-en-30s.mp4` and `docs/store/promo-ar-30s.mp4`:
+- vertical 1080×1920, 30 s, 30 fps, H.264 with AAC audio, about 6 MB each
+- seven scenes from the real production build: the lobby entrance, the opening deal, play, a missed route with the computer's TOUCH proof, modes (settings, a friend's table, Daily Deal), a win with the result card, and an end card
+- scenes 2–6 sit in a phone frame over the blurred lobby art, with a caption above it
+
+How it is made (`scripts/promo/`, no new project dependencies):
+- **`promo.spec.ts`** (Playwright, own config) plays scripted scenes against the local room server and records them.
+  - The scenes are a seeded game played from quiet engine hints, plus fixed positions for the TOUCH and win scenes.
+  - Recording uses the DevTools screencast (timestamped JPEG frames) and the game's own WebAudio output (redirected to a MediaRecorder).
+  - A visible finger follows the pointer.
+  - The same file renders the captions, background, phone frame and end cards as PNGs in Chromium. Arabic uses the Cairo font fetched with `npm pack` into the output folder, so the project gets no new dependency.
+- **`compose.mjs`** builds each segment with ffmpeg, joins them with 0.3 s crossfades and mixes the recorded sounds at their timestamps.
+- The output folder defaults to the system temp directory, because Playwright empties `test-results` on every run.
+
+Verification:
+- All 5 capture scenes and the stills test passed.
+- ffprobe shows 1080×1920, 30/1 fps and 30.000 s for both video and audio, in both files.
+- The audio peak is about −5 dB. It is silent during the lobby and modes scenes, which have no game sounds.
+- Frames sampled every 0.5 s across both videos were inspected: no black or empty frames, captions not cut, Arabic right-to-left and connected, and the result card readable for about 1 s.
+- Not checked: the Arabic wording by a native speaker, and playback on a real phone or social app.
+- Seen in the video: the result card's record line reads "1 wins in 1 games" (plural not adjusted). This is an app wording issue and was left unchanged.

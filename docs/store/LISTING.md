@@ -9,6 +9,31 @@ Ready-to-paste texts and graphics for Google Play (they also work for other stor
 | Phone screenshots (English) | `screenshot-en-*.jpg` | 1080×1920, 2–8 images |
 | Phone screenshots (Hebrew) | `screenshot-he-*.jpg` | 1080×1920, for the Hebrew listing |
 | Privacy policy | https://gilmilberg1.github.io/TOUCH/privacy.html | Public URL |
+| Promo video (English) | `promo-en-30s.mp4` | 1080×1920, 30 s, 30 fps, H.264 + AAC (Reels, TikTok, Shorts) |
+| Promo video (Arabic captions) | `promo-ar-30s.mp4` | Same video with Arabic captions and end card |
+
+### Promo video
+
+Seven scenes recorded from the real production build, each with a caption. The game itself appears in English in both versions, because the game has no Arabic interface. The Arabic captions were not reviewed by a native speaker; have one check them before publishing. The sound is the game's own card sounds. Music can be added in the posting app.
+
+| Time | Scene | English | Arabic |
+|---|---|---|---|
+| 0–3 s | The app opens, the lobby comes in | A card race for two | سباق ورق بين لاعبَين |
+| 2.7–7.4 s | A new game is dealt | One shared table. Two rivals. | طاولة واحدة. منافسان. |
+| 7.4–12.1 s | Turns are played | Every move can open a route for your rival | كل نقلة قد تفتح طريقًا لخصمك |
+| 12.1–18.7 s | A missed route, the computer calls TOUCH and proves it | Missed a route? TOUCH! | فاتك طريق؟ TOUCH! |
+| 18.7–24.1 s | Settings (Expert), a friend's table, the Daily Deal (1.5× speed) | The computer, a friend, or the Daily Deal | ضد الكمبيوتر، مع صديق، أو تحدّي اليوم |
+| 24.1–27.6 s | The last card goes home, the result card | Empty your piles first. Win. | أفرغ أوراقك أولًا وفُز! |
+| 27.6–30 s | End card: icon, TOUCH, gilmilberg1.github.io/TOUCH | Free · No ads · Android & Web | مجاني · بلا إعلانات · أندرويد والويب |
+
+To make the video again after design changes, run these from the repository root (it needs ffmpeg, and the first run fetches the Cairo font with `npm pack` into the output folder):
+
+```
+npx playwright test -c scripts/promo/promo.config.ts
+node scripts/promo/compose.mjs
+```
+
+The captions are in `scripts/promo/promo.spec.ts`, and the scene windows and lengths are in `scripts/promo/compose.mjs`.
 
 ## English
 
