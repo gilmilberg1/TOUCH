@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Matchmaking, OnlineRoom, roomsEnabled, storedProfile } from './OnlineRoom'
-import { DailyBoard, submitDaily } from './DailyBoard'
+import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Tutorial } from './Tutorial'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
@@ -110,6 +110,7 @@ export function App({ initial }: { initial?: GameState }) {
   const launch = useRef<{ state?: GameState; elapsed?: number; seed?: number }>({})
   const [daily, setDaily] = useState<string>()
   const [boardOpen, setBoardOpen] = useState(false)
+  const [dailyRank, setDailyRank] = useState<number>()
   const [highlights, setHighlights] = useState<Highlights & { dailyStreak?: number }>()
   const [saved, setSaved] = useState(loadSaved)
   const startedAt = useRef(Date.now())
@@ -124,7 +125,7 @@ export function App({ initial }: { initial?: GameState }) {
   setSoundEnabled(sound)
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
-  settings.current = { difficulty: daily ? 'normal' : difficulty, speed }
+  settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
   useEffect(() => {
     try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound})) } catch { /* Storage is optional. */ }
   },[language,difficulty,speed,orientation,tableColor,sound])
@@ -181,6 +182,7 @@ export function App({ initial }: { initial?: GameState }) {
     setStarted(startedAt.current)
     recorded.current = false
     setHighlights(undefined)
+    setDailyRank(undefined)
     setShared(false)
     last.current = undefined
     const schedule = (kind: 'plan' | 'advance', delay: number) => {
@@ -327,7 +329,7 @@ export function App({ initial }: { initial?: GameState }) {
         const before = loadDaily().results[daily]
         const after = recordDaily(daily, outcome === 'win', seconds)
         const profile = storedProfile()
-        if (!before && profile) submitDaily(daily, profile, outcome === 'win', Math.max(20, seconds)).catch(() => { /* retried when the board opens */ })
+        if (!before && profile) submitDaily(daily, profile, outcome === 'win', Math.max(20, seconds)).then(board => setDailyRank(board.you?.rank || undefined), () => { /* retried when the board opens */ })
         setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
       } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
     } else if (state) saveGame({ state, difficulty: settings.current.difficulty, elapsed: Date.now() - startedAt.current, daily })
@@ -521,8 +523,9 @@ export function App({ initial }: { initial?: GameState }) {
           <span aria-hidden="true">♠</span> TOUCH
         </div>
         <div className="mode">
-          {mode === 'local' ? t('Local two-player') : daily ? t('Daily deal') + ' · ' + daily : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
+          {mode === 'local' ? t('Local two-player') : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
         </div>
+        {daily && view && <DailyClock language={language} date={daily} since={started} until={view.end ? ended : undefined} />}
         <nav>
           <button aria-haspopup="dialog" onClick={() => setModal('controls')}>{t("Table menu")}</button>
         </nav>
@@ -539,6 +542,7 @@ export function App({ initial }: { initial?: GameState }) {
                     ? t('Round drawn')
                     : t('Starting tie unresolved')}
               </h1>
+              {daily && <p className="result-time"><small>{t('Your time')}</small>{clock(Math.max(0, Math.round((ended - started) / 1000)))}</p>}
               <p>
                 {Math.max(0, Math.round((ended - started) / 1000))} {t("seconds ·")}{' '}
                 {view.history.filter((e) => e.kind === 'action').length} {t("actions")}
@@ -546,6 +550,7 @@ export function App({ initial }: { initial?: GameState }) {
               {highlights && <div className="result-highlights">
                 {highlights.newBest && <span className="result-badge">{t('New personal best')}</span>}
                 {highlights.streak > 1 && <span className="result-badge">{highlights.streak} {t('wins in a row')}</span>}
+                {!!dailyRank && <span className="result-badge">#{dailyRank} {t('today')}</span>}
                 {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
                 {!daily && highlights.record.played > 0 && <small>{t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}: {highlights.record.wins} {t('wins in')} {highlights.record.played} {t('games')}</small>}
               </div>}

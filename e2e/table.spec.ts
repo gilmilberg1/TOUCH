@@ -749,7 +749,9 @@ test('a game against the computer survives a reload and the daily deal is offere
   await expect(sheet.locator('.daily-board li')).toHaveText(/Noa.*#1234.*10:11/)
   await expect(sheet).toContainText('2 players')
   await sheet.getByRole('button', { name: 'Play today’s deal' }).click()
-  await expect(page.locator('header .mode')).toContainText('Daily deal')
+  await expect(page.locator('header .mode')).toContainText('Daily deal · Expert')
+  await expect(page.getByRole('timer')).toContainText('Best today 10:11')
+  await expect(page.getByRole('timer')).toContainText(/0:0[1-9]/)
 })
 test('winning against the computer records a best time and the result can be shared', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: 'http://127.0.0.1:4183', permissions: ['clipboard-read', 'clipboard-write'] })
@@ -777,4 +779,33 @@ test('winning against the computer records a best time and the result can be sha
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('.entry-record')).toContainText('Your record: 1 wins in 1 games')
   await context.close()
+})
+test('a won daily deal shows the time and posts it to the leaderboard', async ({ page }) => {
+  const state = fixture({ players: [personal({ reserve: [19] }), personal({ reserve: [20], stock: [42] })] })
+  const posted: unknown[] = []
+  await page.route('**/api/daily/*', route => {
+    if (route.request().method() === 'POST') posted.push(route.request().postDataJSON())
+    return route.fulfill({ json: { date: 'x', players: 1, winners: 1, top: [{ rank: 1, name: 'Ada', tag: '1234', seconds: 95, you: true }], you: { rank: 1, name: 'Ada', tag: '1234', seconds: 95, won: true, you: true } } })
+  })
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('seeded')) return
+    const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty: 'expert', elapsed: 95000, daily: date, savedAt: Date.now() }))
+    localStorage.setItem('touch-profile', JSON.stringify({ name: 'Ada', tag: '1234' }))
+    sessionStorage.setItem('seeded', '1')
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Continue your game/ }).click()
+  await expect(page.getByRole('timer')).toContainText('1:3')
+  await pile(page, 'reserve-0').click()
+  await pile(page, 'reserve-1').click()
+  await expect(page.getByRole('heading', { name: 'You win' })).toBeVisible()
+  await expect(page.locator('.result-time')).toContainText(/Your time\s*1:3\d/)
+  await expect.poll(() => posted.length).toBe(1)
+  expect(posted[0]).toMatchObject({ name: 'Ada', tag: '1234', won: true })
+  await expect(page.locator('.result-badge').first()).toHaveText('#1 today')
+  await page.screenshot({ path: 'test-results/daily-result.png' })
+  await page.getByRole('button', { name: 'Leaderboard' }).click()
+  await expect(page.getByRole('dialog', { name: 'Daily deal' })).toContainText('Rank #1')
 })

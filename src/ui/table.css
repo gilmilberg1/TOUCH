@@ -2475,3 +2475,51 @@ footer:not(.proof) .status strong {
 .entry-privacy { color: #a8977a; text-decoration: none; border-bottom: 1px solid #a8977a55; }
 .entry-privacy:hover, .entry-privacy:focus-visible { color: #f3d899; }
 .preference-group.compact .preference-segments { min-width: 150px; }
+
+/* Daily deal: a running brass clock in the header and a large time on the result plaque. */
+.daily-clock {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 14px 4px 6px;
+  border: 1px solid #c9a35b;
+  border-radius: 999px;
+  color: var(--ivory, #f6efdf);
+  background: linear-gradient(180deg, #2a170c, #140b06);
+  box-shadow: inset 0 1px #ffffff14, 0 4px 10px #0007;
+  justify-self: center;
+  white-space: nowrap;
+}
+.daily-clock-face {
+  grid-row: 1 / 3;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #3a1709;
+  background: radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 45%, #a77a33);
+  box-shadow: 0 0 0 1px #d9bd7d;
+}
+.daily-clock-face::before, .daily-clock-face::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #2a1a0e;
+  transform-origin: 50% 100%;
+}
+.daily-clock-face::before { height: 7px; }
+.daily-clock-face::after { height: 10px; animation: daily-hand 60s steps(60) infinite; }
+@keyframes daily-hand { to { transform: rotate(360deg); } }
+.daily-clock b { font: 600 1.15rem/1 var(--sans, sans-serif); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: #f3d58a; }
+.daily-clock small { font: 600 0.6rem/1.1 var(--sans, sans-serif); letter-spacing: 0.06em; color: #cdbd98; }
+.daily-clock.behind b { color: #f0a77e; }
+@media (prefers-reduced-motion: reduce) { .daily-clock-face::after { animation: none; } }
+.room .result .result-time { display: grid; justify-items: center; gap: 4px; margin: 0.5rem 0 0.6rem; font: 400 clamp(2.6rem, 11vw, 3.4rem)/1 var(--serif); color: #f3d58a; letter-spacing: 0.03em; text-shadow: 0 2px 8px #000a; }
+.room .result .result-time::before, .room .result .result-time::after { display: none; }
+.room .result .result-time small { font: 700 0.62rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: #cdbd98; }

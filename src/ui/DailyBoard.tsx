@@ -6,7 +6,7 @@ import { loadDaily } from './progress'
 type Entry = { rank: number; name: string; tag: string; seconds: number; you?: boolean }
 type Board = { date: string; players: number; winners: number; top: Entry[]; you?: Entry & { won: boolean } }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
 async function call(date: string, body?: object): Promise<Board> {
   const response = await fetch(`${roomsApi}/api/daily/${date}`, {
@@ -62,7 +62,7 @@ export function DailyBoard({ language, date, streak, play, close }: {
         <span className="daily-medal-face" aria-hidden="true">{result ? (result.won ? '✓' : '✕') : '◆'}</span>
         <p><span>{result
           ? <>{t(result.won ? 'You won today in' : 'The computer won today')}{result.won && <b> {clock(result.seconds)}</b>}{you?.won && you.rank > 0 && <> · {t('Rank')} <b>#{you.rank}</b></>}</>
-          : t('One deal, one attempt that counts. Beat the computer as fast as you can.')}</span>
+          : t('One deal, one attempt that counts. Beat the Expert computer as fast as you can.')}</span>
           {streak > 0 && <small>{t('Day streak')}: {streak}</small>}</p>
       </div>
       {result && !profile && <form className="profile-form daily-join" onSubmit={join}>
@@ -82,5 +82,29 @@ export function DailyBoard({ language, date, streak, play, close }: {
       {play && !result ? <button className="settings-done gold" onClick={play}>{t('Play today’s deal')}</button>
         : <button className="settings-done" onClick={close}>{t('Done')}</button>}
     </section>
+  </div>
+}
+
+/** The running clock of a daily game, next to today's fastest win, so the player sees that time counts. */
+export function DailyClock({ language, date, since, until }: { language: Language; date: string; since: number; until?: number }) {
+  const t = (key: string) => translate(language, key)
+  const [now, setNow] = useState(Date.now)
+  const [best, setBest] = useState<number>()
+  useEffect(() => {
+    if (until) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [until])
+  useEffect(() => {
+    let live = true
+    call(date).then(board => { if (live) setBest(board.top[0]?.seconds) }, () => { /* the clock works offline */ })
+    return () => { live = false }
+  }, [date])
+  const seconds = Math.max(0, Math.floor(((until ?? now) - since) / 1000))
+  const behind = best !== undefined && seconds > best
+  return <div className={`daily-clock${behind ? ' behind' : ''}`} role="timer" aria-label={`${t('Time')} ${clock(seconds)}`}>
+    <span className="daily-clock-face" aria-hidden="true" />
+    <b>{clock(seconds)}</b>
+    <small>{best !== undefined ? <>{t('Best today')} <bdi>{clock(best)}</bdi></> : t('Fastest win tops the board')}</small>
   </div>
 }

@@ -358,3 +358,14 @@ Verification:
 - 40 Chromium end-to-end tests passed. The daily test now opens the medallion sheet, checks a mocked board and starts the deal from it.
 - The built rooms server ran locally with a temporary database. Real HTTP submissions, ranking, an invalid-request rejection and the name form were exercised, and screenshots were inspected in English and Hebrew at 390x844 and 1440x900.
 - Not verified: the Render deployment, which happens on push.
+
+## Daily deal at Expert level, with a visible clock
+
+- The daily deal is now played against the Expert computer. The header reads "Daily deal · Expert", and the daily sheet says so. Results submitted earlier on the day of this change were played at Normal.
+- During a daily game a brass clock in the header shows the running time, with a ticking hand, next to today's fastest win on the shared board ("Best today 9:58"). Before anyone has won it says "Fastest win tops the board". The time turns copper once it passes the best time. Offline, the clock still runs without the best time.
+- The daily result plaque shows "Your time" in large figures and, once the automatic submission returns, a "#N today" rank badge.
+
+Verification:
+- 187 Vitest tests, typecheck and the production build passed.
+- 41 Chromium end-to-end tests passed. The daily test checks the Expert label and the clock with a mocked best time. A new test wins a resumed daily game and checks the large time, the automatic leaderboard submission, the rank badge and the Leaderboard sheet.
+- The clock was inspected against the local rooms server at 390x844 (Hebrew), 1440x900 and 844x390.
