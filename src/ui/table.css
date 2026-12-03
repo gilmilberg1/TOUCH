@@ -2944,7 +2944,41 @@ dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }
 }
 
 /* At most one unfinished game or room, floating just above the lobby buttons so they never move. */
-.entry-actions .entry-chip { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; }
-.entry-actions .entry-chip button { min-height: 46px; }
+.entry-actions .entry-chip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid #bc9f665c;
+  border-radius: 24px;
+  background: #12231ff5;
+  box-shadow: 0 2px 9px #0004;
+}
+.entry-actions .entry-chip button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #f4ebd9;
+}
+.entry-actions .entry-chip button:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: .83rem;
+}
+.entry-chip i { color: #dfc587; font-size: .65rem; font-style: normal; }
+.entry-actions .entry-chip button:last-child {
+  width: 44px;
+  padding: 0;
+  text-align: center;
+  font-size: 1.2rem;
+  background: linear-gradient(#ad986955, #ad986955) left center / 1px 16px no-repeat;
+}
+[dir="rtl"] .entry-chip button:last-child { background-position: right center; }
 /* Long dialogs (settings, rules) scroll inside the frame instead of being cut off on phones. */
 .room dialog.game-dialog { overflow-y: auto; overscroll-behavior: contain; }

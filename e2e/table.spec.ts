@@ -1060,6 +1060,7 @@ test('a new game deals both sides at once in under a second', async ({ page }) =
   await expect(page.locator('.opening-card')).toHaveCount(0)
 })
 test('the lobby buttons stay put with an unfinished game, which shows as one chip', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const before = await page.locator('.entry-primary').boundingBox()
   await page.evaluate(state => localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state, difficulty: 'normal', elapsed: 120000, savedAt: Date.now() })), fixture({}))
@@ -1068,6 +1069,10 @@ test('the lobby buttons stay put with an unfinished game, which shows as one chi
   await expect(page.getByRole('button', { name: /Continue your game/ })).toBeVisible()
   expect(await page.locator('.entry-primary').boundingBox()).toEqual(before)
   await expect(page.locator('.entry-record')).toHaveCount(0)
+  const chip = await page.locator('.entry-chip').boundingBox()
+  expect(chip!.width).toBeLessThan(230)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.locator('.entry-chip')).toHaveCount(0)
 })
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`the table menu is short and its settings scroll to Done at ${viewport.width}x${viewport.height}`, async ({ page }) => {
