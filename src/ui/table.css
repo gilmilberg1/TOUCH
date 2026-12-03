@@ -2129,7 +2129,7 @@ footer:not(.proof) .status strong {
 .room.table-wood .card {
   box-shadow: 0 0 0 0.5px #0000004d, 0 1px 1px #0b0402cc, 1px 4px 8px #0b040270;
 }
-.room .piece.selected { outline: 2px solid var(--brass-hi); outline-offset: 1px; }
+.room .piece.selected { outline: none; }
 
 /* Result: a small framed card table with the outcome engraved on the felt. */
 .room .result {
@@ -2675,31 +2675,31 @@ footer:not(.proof) .status strong {
   .personal-pile.reserve-nudge .cell { animation: none !important; box-shadow: 0 0 0 4px #f3d58acc; }
 }
 
-/* Legal destinations of the picked card (against the computer and in the tutorial). */
-.surface .legal-target {
-  outline: 2px solid #f3d58acc;
-  outline-offset: 2px;
-  border-radius: 8px;
-  filter: drop-shadow(0 0 6px #f3d58a99);
+/* Table marks are drawn inside each element (an overlay with an inset ring), never as an outline or
+   filter outside it: Android WebView left stray pixels where such outside marks had been. */
+.surface :is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from, .piece.selected)::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border-radius: 6% / 4%;
+  pointer-events: none;
 }
-/* A suggested move: the source and destination pulse in brass for a few seconds. */
-.surface .hint-source,
-.surface .hint-target,
-footer .controls > button.hint-source {
-  outline: 3px solid #ffd76a;
-  outline-offset: 2px;
-  border-radius: 8px;
+/* The picked card. */
+.surface .piece.selected::after { box-shadow: inset 0 0 0 2px var(--brass-hi, #f2c779); }
+/* Legal destinations of the picked card (against the computer and in the tutorial). */
+.surface .legal-target::after { box-shadow: inset 0 0 0 2px #f3d58a, inset 0 0 14px #f3d58a99; }
+/* A suggested move: the source and destination pulse in brass for a few seconds (opacity only, cheap to animate). */
+.surface :is(.hint-source, .hint-target)::after {
+  box-shadow: inset 0 0 0 3px #ffd76a, inset 0 0 18px #ffd76acc;
   animation: hint-pulse 0.75s ease-in-out infinite alternate;
 }
-.surface .hint-target { outline-style: dashed; }
-@keyframes hint-pulse {
-  from { filter: drop-shadow(0 0 2px #ffd76a66); }
-  to { filter: drop-shadow(0 0 12px #ffd76a); }
-}
+.surface .hint-target::after { box-shadow: inset 0 0 0 3px #fff3c4, inset 0 0 22px #ffd76a; }
+footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation: hint-pulse 0.75s ease-in-out infinite alternate; }
+@keyframes hint-pulse { from { opacity: 0.45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .surface .hint-source,
-  .surface .hint-target,
-  footer .controls > button.hint-source { animation: none; filter: drop-shadow(0 0 8px #ffd76a); }
+  .surface :is(.hint-source, .hint-target)::after,
+  footer .controls > button.hint-source { animation: none; }
 }
 
 /* Large card marks: a bold rank and suit over the corner of every face, sized to the strip a fan leaves visible. */
@@ -2732,25 +2732,20 @@ footer .controls > button.hint-source {
 }
 @media (prefers-reduced-motion: reduce) { .surface .piece.shake { animation: none; outline: 2px solid #b3262f; } }
 
-/* The opponent's latest placement: a faded brass frame on where it left and where it landed, plus a dot. */
-.surface .last-move,
-.surface .last-move-from {
-  outline: 2px solid #c9a35b8c;
-  outline-offset: 1px;
-  border-radius: 8px;
-}
-.surface .last-move-from { outline-style: dotted; }
-.surface .last-move::after {
+/* The opponent's latest placement: a soft brass ring where it landed (with a dot) and a fainter one where it left. */
+.surface .last-move::after { box-shadow: inset 0 0 0 2px #e4c990cc; }
+.surface .last-move-from::after { box-shadow: inset 0 0 0 2px #e4c99066; }
+.surface .last-move::before {
   content: '';
   position: absolute;
-  z-index: 3;
-  top: -5px;
-  right: -5px;
-  width: 9px;
-  height: 9px;
+  z-index: 5;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #f3d58a;
-  box-shadow: 0 0 0 2px #2a1a0e, 0 0 8px #f3d58a;
+  box-shadow: 0 0 0 2px #2a1a0e;
   pointer-events: none;
 }
 /* The turn comes back to the player. */
@@ -2768,9 +2763,9 @@ footer .controls > button.hint-source {
   animation-delay: calc(var(--i, 0) * 85ms);
 }
 @keyframes foundation-wave {
-  0% { transform: translateY(0) rotate(0); filter: none; }
-  45% { transform: translateY(-22%) rotate(-6deg); filter: drop-shadow(0 0 12px #f3d58a); }
-  100% { transform: translateY(0) rotate(0); filter: none; }
+  0% { transform: translateY(0) rotate(0); }
+  45% { transform: translateY(-22%) rotate(-6deg); }
+  100% { transform: translateY(0) rotate(0); }
 }
 /* The table eases in when a round starts. Only opacity and a slide: the opening deal measures the board. */
 .room > .surface { animation: table-enter .42s ease-out backwards; }
@@ -2847,3 +2842,8 @@ footer .controls > button.hint-source {
 .unlock-notes li { display: flex; gap: 6px; align-items: baseline; }
 .unlock-notes b { color: #2a1a0e; white-space: nowrap; }
 dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }
+/* Pile labels on narrow phones: tighter so "Stock 26", "Waste 5" and "Reserve 13" never run into each other. */
+@media (max-width: 520px) {
+  .room .personal-pile small { letter-spacing: 0.02em; font-size: 0.56rem; }
+  .room:has([dir='rtl']) .personal-pile small { letter-spacing: 0; font-size: 0.6rem; }
+}

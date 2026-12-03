@@ -232,4 +232,6 @@ export class Session {
 
   hasPlan() { return !!this.planned }
   planMessage() { return this.notice }
+  /** The kind of the next planned step, so the page can pace it: routine draws and discards go faster than placements. */
+  plannedKind() { return this.planned?.kind === 'action' ? this.planned.action.kind : this.planned ? 'proof' : undefined }
 }

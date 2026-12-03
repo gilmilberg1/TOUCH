@@ -528,7 +528,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
                   )}
                 </div>
                 <small>
-                  {t(kind)} <b>{p[kind === 'reserve' ? 'reserveCount' : 'wasteCount']}</b>
+                  {t(kind === 'waste' ? 'Waste' : kind)} <b>{p[kind === 'reserve' ? 'reserveCount' : 'wasteCount']}</b>
                 </small>
               </div>
             )

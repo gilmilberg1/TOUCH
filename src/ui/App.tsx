@@ -53,6 +53,10 @@ function describeSlot(slot: Slot,t:(text:string)=>string) {
   return 'index' in slot ? `${t(slot.kind)} ${slot.index + 1}` : `${t(seats[slot.player])} ${t(slot.kind)}`
 }
 const MAX_SEARCH_BUDGET = 100_000
+/** Delay before a computer step: placements keep the chosen pace so they can be followed; draws and discards are routine and go quicker. */
+function pace(speed: number, step?: string) {
+  return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
+}
 const tableColors = [
   ['emerald', 'Emerald'],
   ['navy', 'Navy blue'],
@@ -232,7 +236,7 @@ export function App({ initial }: { initial?: GameState }) {
       }, delay)
     }
     retryPlan.current = () => schedule('plan', 0)
-    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay' | 'hint'; planned?: boolean; budget?: number; saved?: GameState; action?: Action }>) => {
+    w.onmessage = ({ data }: MessageEvent<Reply & { id?: number; kind?: 'plan' | 'advance' | 'command' | 'replay' | 'hint'; planned?: boolean; budget?: number; saved?: GameState; action?: Action; step?: string }>) => {
       if (worker.current !== w) return
       if (data.id !== undefined && data.id !== generation.current) return
       if (data.kind === 'hint') {
@@ -246,7 +250,7 @@ export function App({ initial }: { initial?: GameState }) {
           retryPlan.current = () => schedule('plan', 0)
           actionBudget.current = data.budget ?? 10_000
           planBudget.current = 0
-          schedule('advance', settings.current.speed)
+          schedule('advance', pace(settings.current.speed, data.step))
         } else if (data.message) {
           retryPlan.current = () => schedule('plan', 0)
           actionBudget.current = data.budget ?? 10_000
@@ -716,6 +720,8 @@ export function App({ initial }: { initial?: GameState }) {
                                 (proof.moves.length === 1 ? '' : 's') +
                                 ' · Continue or submit.'
                               : t('Demonstrate your route, then submit.')
+                          : computerTurn
+                            ? t('The computer is playing…')
                           : view.phase === 'drawn'
                             ? t('Play or discard the drawn card.')
                             : t('Select a card or draw from your stock.'))}

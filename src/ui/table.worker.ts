@@ -17,7 +17,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
   } else if (data.kind === 'plan') {
     const budget = data.budget ?? getAiSearchBudget(data.difficulty)
     const planned = session.plan(data.difficulty, data.seed, budget)
-    self.postMessage({ ...session.view(session.planMessage()), id: data.id, kind: 'plan', planned, budget })
+    self.postMessage({ ...session.view(session.planMessage()), id: data.id, kind: 'plan', planned, budget, step: session.plannedKind() })
   } else if (data.kind === 'hint') {
     self.postMessage({ kind: 'hint', id: data.id, action: session.hint(data.seed, data.budget) })
   } else if (data.kind === 'undo') {

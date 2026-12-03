@@ -455,3 +455,18 @@ Limitations:
 ### Fixes after a phone test
 - **Turn vibration not felt.** The turn buzz fired in the same moment as the placement cue of the opponent's last move. A new vibration replaces a running one, so the 8 ms placement cue cancelled the 12 ms turn buzz, and 12 ms is too short to feel on many phones anyway. The turn cue is now a 35-70-35 ms double pulse, sent 160 ms after the move. An end-to-end test records `navigator.vibrate` and checks that the double pulse is the last vibration. Vibration still follows the "Sound & vibration" setting. Not yet re-checked on a physical phone.
 - **Unclear how to unlock rewards.** Locked colors and backs now keep their own name. Under each row a note says exactly what opens each one (for example "Onyx — Win a game in under five minutes."). The "My progress" achievements name their reward ("Reward: Onyx card back"), and so does the result badge.
+
+### Smoother play and clean marks (after a second phone test)
+- **Where the heaviness came from.** A timeline of worker messages was recorded in a production build. Each computer decision takes 3–10 ms in the worker. The main thread was idle for about 90% of a profiled game, with 4x CPU throttling. The wait was the pacing: every computer step, routine draws and discards included, waited the full Pace delay (500 ms on Normal). A computer turn of five steps therefore held the player for about 2.5 s. Games against the computer use no server.
+- **Fix.** The worker now reports the kind of the planned step, and the page paces each step by its kind:
+  - placements: 80% of the Pace delay
+  - discards and passes: 55%
+  - draws: 45%
+  - TOUCH proofs: unchanged
+
+  On Normal, a draw-and-discard turn went from about 1.0 s to about 0.55 s, as measured in the same timeline.
+- **Stray dots on the table.** All table marks are now drawn as an overlay with an inset ring inside the element. This covers the selected card, legal targets, the hint and the opponent's last move. The marks were previously outlines and filters drawn outside the card, and the Android WebView left stray pixels at their edges after removal. The hint pulse now animates only opacity, and the win wave no longer animates a filter. This is not re-checked on the phone yet.
+- **Status text.** During the computer's turn the status now reads "The computer is playing…" instead of the player's instruction.
+- **Pile labels.** On phones up to 520 px wide the pile labels are tighter, and the Hebrew waste label is the short "זריקה". "Stock 27 / Waste 5 / Reserve 13" no longer run together. This was checked at 360 px in English and Hebrew.
+
+Verification: 193 Vitest tests and 50 Chromium end-to-end tests passed. Typecheck and the production build passed.

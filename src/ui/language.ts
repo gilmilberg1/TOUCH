@@ -182,6 +182,8 @@ const hebrew: Record<string,string> = {
   "Discard": "זריקה",
   "Pass turn": "העברת תור",
   "Hint": "רמז",
+  "Waste": "זריקה",
+  "The computer is playing…": "המחשב משחק…",
   "Reward": "פרס",
   "Locked": "נעול",
   "Royal purple table": "שולחן סגול מלכותי",
