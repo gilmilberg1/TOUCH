@@ -8,7 +8,7 @@ const play = (m: ReturnType<typeof move>): Command => ({ kind: 'play', action: {
 const solutions: Record<string, Command[]> = {
   'Black on red, red on black': [play(move(table(1), table(0)))],
   'Build a foundation': [play(move(table(0), foundation(0)))],
-  'The reserve plays first': [play(move(reserve(0), foundation(1)))],
+  'The reserve plays first': [play(move(reserve(0), table(1)))],
   'Draw and play one card': [{ kind: 'play', action: { kind: 'draw' } }, play(move(drawn(0), table(3)))],
   'Discard to end your turn': [{ kind: 'play', action: { kind: 'discard' } }],
   'Load your partner': [play(move(table(0), reserve(1)))],
@@ -29,7 +29,7 @@ describe('tutorial lessons', () => {
       expect(lesson.done!(reply.view, reply.message)).toBe(true)
     })
   }
-  it('the reserve lesson refuses a draw before the reserve ace is played', () => {
+  it('the reserve lesson refuses a draw before the reserve eight is played', () => {
     const lesson = lessons.find(l => l.title === 'The reserve plays first')!
     const reply = new Session(lesson.state, 'local').execute({ kind: 'play', action: { kind: 'draw' } }, 5000)
     expect(reply.message).toBe('Play your reserve before drawing.')

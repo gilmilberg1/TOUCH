@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyAction, canMove, createGame, deal, findChainTransfer, findFoundationRoute, getPlayerView,
-  listMoves, publicPosition, rank, resolveStartingTie, top,
+  listMoves, publicPosition, rank, reserveObligations, resolveStartingTie, top,
   type Action, type GameState,
 } from '../src/engine'
 import { accepted, cards, drawn, emptySlots, fixture, foundation, move, personal, reserve, routeBoard, table, waste } from './fixtures'
@@ -146,6 +146,18 @@ describe('draw phase and end', () => {
     const after = place(state, reserve(), table(0))
     expect(after.position.tableau[0]).toEqual([25, 11])
     expect(after.position.phase).toBe('preDraw')
+  })
+
+  it('does not block a draw when the reserve could only load the opponent', () => {
+    // The reserve queen of clubs fits only on the opponent's jack of clubs; no tableau top accepts it.
+    const state = fixture({
+      tableau: [[12], [38], [64], [90], [4], [5], [17], [18]],
+      players: [personal({ reserve: [11], stock: [42] }), personal({ reserve: [10], stock: [44] })],
+    })
+    const view = publicPosition(state.position)
+    expect(listMoves(view).some(m => m.from.kind === 'reserve' && m.to.kind === 'reserve')).toBe(true)
+    expect(reserveObligations(view)).toEqual([])
+    expect(play(state, { kind: 'draw' }).position.players[0].drawn).toBe(42)
   })
 
   it('allows only the drawn card, permits optional discard, and recycles oldest first', () => {

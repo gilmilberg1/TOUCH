@@ -71,7 +71,7 @@ export const lessons: readonly Lesson[] = [
   },
   {
     title: 'Your side of the table',
-    body: 'Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: it must be played whenever it can.',
+    body: 'Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: before you draw, it must be played whenever it fits one of the side piles.',
     target: `${mySeat} .personal`,
     state: state(),
   },
@@ -95,11 +95,11 @@ export const lessons: readonly Lesson[] = [
   },
   {
     title: 'The reserve plays first',
-    body: 'Before you draw, the top reserve card must be played if it has any legal place.',
-    task: 'Play your reserve ace to an empty foundation. (Try tapping the stock first: the table will stop you.)',
+    body: 'Before you draw, if your top reserve card fits one of the eight side piles (on a matching card or an empty pile), you must play it. Loading it onto your partner is optional.',
+    task: 'Play your reserve black eight onto the red nine. (Try tapping the stock first: the table will stop you and your reserve will flash.)',
     target: `${mySeat} .personal`,
-    state: state({ players: [personal([...cards(12, 8), 39], cards(13, 91)), theirs()], tableau: [[3], [21], [22], [23], [24], [25], [38], [40]] }),
-    done: view => view.position.foundations.some(pile => pile[0] === 39),
+    state: state({ players: [personal([...cards(12, 8), 7], cards(13, 91)), theirs()], tableau: [[3], [21], [22], [23], [24], [25], [38], [40]] }),
+    done: view => view.position.tableau[1].at(-1) === 7,
     praise: 'Exactly. Emptying the reserve is the heart of the game.',
   },
   {

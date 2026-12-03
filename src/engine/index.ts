@@ -1,11 +1,11 @@
 import { deal, other, players } from './deck'
-import { canMove, isAceViolation, listMoves, moveLive, movePublic, publicPosition, moveKey, updatePersonal } from './moves'
+import { canMove, isAceViolation, listMoves, moveLive, movePublic, publicPosition, moveKey, reserveObligations, updatePersonal } from './moves'
 import { findChainTransfer, findFoundationRoute, type SearchOptions } from './search'
 import type { Action, End, Move, Pair, Player, Position, PublicPosition } from './types'
 
 export * from './types'
 export { deal, rank, red, resolveStartingTie, suit, top } from './deck'
-export { canMove, listMoves, publicPosition, tableauSlot } from './moves'
+export { canMove, listMoves, publicPosition, reserveObligations, tableauSlot } from './moves'
 export { findChainTransfer, findFoundationRoute, type SearchOptions, type SearchResult } from './search'
 
 type LiveEntry = {
@@ -134,7 +134,7 @@ export function applyAction(state: GameState, actor: Player, action: Action, opt
     case 'draw': {
       if (before.phase !== 'preDraw') return reject(state, 'wrong-phase')
       if (!p.stock.length && !p.waste.length) return reject(state, 'structural')
-      if (listMoves(view).some(move => move.from.kind === 'reserve')) return reject(state, 'reserve-gate')
+      if (reserveObligations(view).length) return reject(state, 'reserve-gate')
       position = draw(before)
       break
     }
@@ -144,7 +144,7 @@ export function applyAction(state: GameState, actor: Player, action: Action, opt
       break
     case 'pass': {
       if (before.phase !== 'preDraw' || p.stock.length || p.waste.length
-        || listMoves(view).some(move => move.from.kind === 'reserve')) return reject(state, 'cannot-pass')
+        || reserveObligations(view).length) return reject(state, 'cannot-pass')
       const route = findFoundationRoute(view, options)
       if (route.kind === 'unknown') return reject(state, 'search-unknown')
       if (route.kind === 'found') return reject(state, 'cannot-pass')

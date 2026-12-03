@@ -1,6 +1,6 @@
 import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import type { Player, Slot } from '../engine'
+import { reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
@@ -75,6 +75,14 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
+  const [nudge, setNudge] = useState(0)
+  const nudgeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  function nudgeReserve() {
+    setNudge(n => n + 1)
+    clearTimeout(nudgeTimer.current)
+    nudgeTimer.current = setTimeout(() => setNudge(0), 1700)
+  }
+  useEffect(() => () => clearTimeout(nudgeTimer.current), [])
   const gesture = useRef<
     | {
         pick: Pick
@@ -317,8 +325,11 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
     if (!el) return
     if (el.dataset.stock !== undefined) {
       select(undefined)
-      if (!view.proof && Number(el.dataset.stock) === position.active)
+      if (!view.proof && Number(el.dataset.stock) === position.active) {
+        // Show why a draw is refused: the reserve must go to a side pile first.
+        if (reserveObligations(position).length) nudgeReserve()
         send({ kind: 'play', action: { kind: 'draw' } })
+      }
       return
     }
     const target = el.closest<HTMLElement>('[data-slot]')?.dataset.slot
@@ -458,7 +469,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing }
             const slot: Slot = { kind, player: who },
               id = p[kind]
             return (
-              <div className="personal-pile" key={kind}>
+              <div className={'personal-pile' + (kind === 'reserve' && who === position.active && nudge ? ` reserve-nudge nudge-${nudge % 2}` : '')} key={kind}>
                 <div className="cell">
                   {id !== null ? (
                     card(slot, id)

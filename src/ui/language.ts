@@ -1,5 +1,8 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: before you draw, it must be played whenever it fits one of the side piles.":"הקופה, ערימת הזריקה והרזרבה קרובות אליכם. הרזרבה (13 קלפים, העליון גלוי) היא הערימה שמנצחת משחקים: לפני שמושכים, חייבים לשחק ממנה בכל פעם שהקלף מתאים לאחת מערימות הצד.",
+  "Before you draw, if your top reserve card fits one of the eight side piles (on a matching card or an empty pile), you must play it. Loading it onto your partner is optional.":"לפני שמושכים, אם קלף הרזרבה העליון מתאים לאחת משמונה ערימות הצד (על קלף מתאים או לערימה ריקה), חובה לשחק אותו. העמסה על היריב היא בחירה.",
+  "Play your reserve black eight onto the red nine. (Try tapping the stock first: the table will stop you and your reserve will flash.)":"שחקו את השמונה השחורה מהרזרבה על התשע האדומה. (נסו קודם להקיש על הקופה: השולחן יעצור אתכם והרזרבה תהבהב.)",
   "Daily":"יומי",
   "Day streak":"רצף ימים",
   "THE SAME DEAL FOR EVERYONE":"אותה חלוקה לכולם",
@@ -42,7 +45,6 @@ const hebrew: Record<string,string> = {
   "wins in a row":"ניצחונות ברצף",
   "Daily streak":"רצף יומי",
   "Two players race on one shared table. Be the first to empty your reserve, stock and waste. In the next few lessons you will make every move yourself.":"שני שחקנים מתחרים על שולחן משותף אחד. מי שמרוקן ראשון את הרזרבה, הקופה וערימת הזריקה מנצח. בשיעורים הבאים תבצעו כל מהלך בעצמכם.",
-  "Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: it must be played whenever it can.":"הקופה, ערימת הזריקה והרזרבה שלכם הכי קרובות אליכם. הרזרבה (13 קלפים, העליון גלוי) היא הערימה שמכריעה משחקים: חייבים לשחק ממנה בכל פעם שאפשר.",
   "Tableau piles build downward one rank at a time, alternating color.":"ערימות המשחק נבנות כלפי מטה, דרגה אחת בכל פעם, בצבעים מתחלפים.",
   "Move the black six onto the red seven. Drag it, or tap the six and then the seven.":"העבירו את השש השחור אל השבע האדום. גררו אותו, או הקישו על השש ואחר כך על השבע.",
   "Well done. A descending, alternating chain can also move together.":"כל הכבוד. גם רצף יורד בצבעים מתחלפים יכול לזוז יחד.",
@@ -50,8 +52,6 @@ const hebrew: Record<string,string> = {
   "Move the three of clubs onto the clubs foundation.":"העבירו את שלוש התלתן אל יסוד התלתן.",
   "Perfect. Eight foundations are shared by both players.":"מושלם. שמונת היסודות משותפים לשני השחקנים.",
   "The reserve plays first":"הרזרבה משחקת ראשונה",
-  "Before you draw, the top reserve card must be played if it has any legal place.":"לפני שמושכים, חייבים לשחק את קלף הרזרבה העליון אם יש לו מקום חוקי.",
-  "Play your reserve ace to an empty foundation. (Try tapping the stock first: the table will stop you.)":"שחקו את אס הרזרבה אל יסוד ריק. (נסו קודם להקיש על הקופה: השולחן יעצור אתכם.)",
   "Exactly. Emptying the reserve is the heart of the game.":"בדיוק. ריקון הרזרבה הוא לב המשחק.",
   "When nothing is required, draw one card from your stock and play it.":"כשאין מהלך חובה, מושכים קלף אחד מהקופה ומשחקים אותו.",
   "Tap your stock to draw, then move the black nine onto the red ten.":"הקישו על הקופה כדי למשוך, ואז העבירו את התשע השחור אל העשר האדום.",

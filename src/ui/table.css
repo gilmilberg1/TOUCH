@@ -2658,3 +2658,19 @@ footer:not(.proof) .status strong {
 .daily-clock.paused .daily-clock-face::after { animation-play-state: paused; }
 .daily-clock.paused b { opacity: 0.55; }
 .daily-clock b { transition: opacity 0.2s ease; }
+
+/* A refused draw flashes the reserve that has to be played first. */
+.personal-pile.reserve-nudge .cell { border-radius: 10px; }
+.personal-pile.reserve-nudge.nudge-0 .cell { animation: reserve-nudge-a 0.55s ease-in-out 3; }
+.personal-pile.reserve-nudge.nudge-1 .cell { animation: reserve-nudge-b 0.55s ease-in-out 3; }
+@keyframes reserve-nudge-a {
+  0%, 100% { box-shadow: 0 0 0 0 #f3d58a00; transform: none; }
+  50% { box-shadow: 0 0 0 4px #f3d58acc, 0 0 22px #f3d58a99; transform: translateY(-3px) scale(1.04); }
+}
+@keyframes reserve-nudge-b {
+  0%, 100% { box-shadow: 0 0 0 0 #f3d58a00; transform: none; }
+  50% { box-shadow: 0 0 0 4px #f3d58acc, 0 0 22px #f3d58a99; transform: translateY(-3px) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .personal-pile.reserve-nudge .cell { animation: none !important; box-shadow: 0 0 0 4px #f3d58acc; }
+}

@@ -63,6 +63,15 @@ export function listMoves(position: PublicPosition): Move[] {
     return card === undefined ? [] : destinations.filter(to => allowed(position, from, to, card)).map(to => ({ from, to }))
   })
 }
+/**
+ * Reserve placements that must be made before drawing: a direct move of the top reserve card to a
+ * tableau pile (matching or empty). Loading the reserve onto the opponent is optional and never blocks a draw.
+ */
+export function reserveObligations(position: PublicPosition): Move[] {
+  return position.phase === 'preDraw'
+    ? listMoves(position).filter(move => move.from.kind === 'reserve' && move.to.kind === 'tableau')
+    : []
+}
 export function isAceViolation(position: PublicPosition, move: Move): boolean {
   const card = exposed(position, move.from)
   return card !== undefined && rank(card) === 1 && move.to.kind !== 'foundation'
