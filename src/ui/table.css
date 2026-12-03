@@ -2943,42 +2943,15 @@ dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }
   .settings-backdrop, .settings-sheet, .game-dialog[open], .game-dialog[open]::backdrop, .room .result { animation: none; }
 }
 
-/* At most one unfinished game or room, floating just above the lobby buttons so they never move. */
-.entry-actions .entry-chip {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  width: max-content;
-  max-width: 100%;
-  margin: 0;
-  border: 1px solid #bc9f665c;
-  border-radius: 24px;
-  background: #12231ff5;
-  box-shadow: 0 2px 9px #0004;
-}
-.entry-actions .entry-chip button {
-  min-height: 44px;
-  border: 0;
-  background: transparent;
-  color: #f4ebd9;
-}
-.entry-actions .entry-chip button:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 14px;
-  font-size: .83rem;
-}
-.entry-chip i { color: #dfc587; font-size: .65rem; font-style: normal; }
-.entry-actions .entry-chip button:last-child {
-  width: 44px;
-  padding: 0;
-  text-align: center;
-  font-size: 1.2rem;
-  background: linear-gradient(#ad986955, #ad986955) left center / 1px 16px no-repeat;
-}
-[dir="rtl"] .entry-chip button:last-child { background-position: right center; }
+.entry-chip { position:absolute; z-index:4; inset-inline-start:clamp(12px,4vw,52px); top:calc(max(14px,env(safe-area-inset-top)) + 64px); display:flex; align-items:flex-start; }
+.entry-chip button { padding:4px; display:grid; justify-items:center; gap:6px; border:0; background:none; color:#fff4da; font-family:inherit; font-size:.78rem; font-weight:600; text-shadow:0 1px 4px #000,0 0 8px #000; cursor:pointer; }
+.resume-hand { position:relative; width:46px; height:43px; filter:drop-shadow(0 2px 3px #0009); }
+.resume-hand .back,.resume-hand b { position:absolute; width:27px; height:38px; border-radius:3px; }
+.resume-hand .back { left:4px; top:3px; transform:rotate(-17deg); }
+.resume-hand b { left:17px; top:0; transform:rotate(9deg); background:#fff5df; border:1px solid #d3ba86; color:#9a3037; font:bold 16px/1 Georgia,serif; text-shadow:none; display:grid; align-content:center; }
+.resume-hand small { font-size:13px; }
+.entry-chip button:last-child { place-items:center; width:44px; height:44px; padding:0; font-size:20px; }
+.entry-wait .entry-chip { visibility:hidden; }
+@media (max-height:500px) { .entry-chip { top:58px; } }
 /* Long dialogs (settings, rules) scroll inside the frame instead of being cut off on phones. */
 .room dialog.game-dialog { overflow-y: auto; overscroll-behavior: contain; }
