@@ -8,13 +8,15 @@ test('invitation, opposite seats, shared play, disconnect and return',async({bro
     await host.goto('http://127.0.0.1:4185/TOUCH/')
     await host.getByLabel('Language',{exact:true}).selectOption('he')
     await host.getByRole('button',{name:'משחק עם חבר'}).click()
-    const invite=await host.getByLabel('קישור להזמנה').inputValue()
+    // The invitation link is the host's room address (shared through the share sheet or copied).
+    await host.waitForURL(/#room=[a-f0-9]{32}$/)
+    const invite=host.url()
     await friend.goto(invite)
-    await friend.getByRole('button',{name:'Join game'}).click()
+    await friend.getByRole('button',{name:'Join the table'}).click()
     await expect(host.locator('.seat').last()).toHaveAccessibleName('אני')
     await expect(friend.locator('.seat').last()).toHaveAccessibleName('Me')
     await third.goto(invite)
-    await third.getByRole('button',{name:'Join game'}).click()
+    await third.getByRole('button',{name:'Join the table'}).click()
     await expect(third.getByRole('status')).toContainText('Seat unavailable')
     const id=invite.split('=').pop()!
     async function snapshot() {

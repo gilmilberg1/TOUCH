@@ -606,3 +606,39 @@ Verification:
 - Frames sampled every 0.5 s across both videos were inspected: no black or empty frames, captions not cut, Arabic right-to-left and connected, and the result card readable for about 1 s.
 - Not checked: the Arabic wording by a native speaker, and playback on a real phone or social app.
 - Seen in the video: the result card's record line reads "1 wins in 1 games" (plural not adjusted). This is an app wording issue and was left unchanged.
+
+## Room server capacity, measured
+
+Load test `scripts/load/rooms-load.ts`:
+- Simulated pairs of players in private rooms, at human pace (1–3 s per action).
+- Each player keeps one long poll open, as the app does, and plays the move the Easy computer would choose.
+- An optional warm-up plays fast first, so games reach their middle and the saved state is large.
+
+Setup: the room server ran on one pinned CPU core of the development container, with a SQLite file database. The players ran in 3 other processes.
+
+| Rooms (players) | Game stage | Server CPU (one core) | Action latency p50 / p95 / max | Errors |
+| --- | --- | --- | --- | --- |
+| 600 (1,200) | start, before the fix | 55% | 85 ms / 390 ms / 8.3 s | none |
+| 600 (1,200) | start, in-memory DB | 44% | 1.8 ms / 11 ms / 0.1 s | none |
+| 600 (1,200) | start, `synchronous=NORMAL` | 46% | 2 ms / 15 ms / 0.08 s | none |
+| 900 (1,800) | start, `synchronous=NORMAL` | 67% | 6.6 ms / 80 ms / 0.8 s | none |
+| 300 (600) | middle (avg. state 105 KB), `synchronous=NORMAL` | 81% | 36 ms / 185 ms / 8.9 s | timeouts for a few players |
+
+- **Disk sync stalls (fixed).** Every SQLite commit synced the disk while the event loop waited. That stalled every room on the server. `PRAGMA synchronous=NORMAL` (WAL) fixes it:
+  - The database cannot be corrupted.
+  - A process crash loses nothing.
+  - Only an operating-system crash or power loss can lose the last commits.
+- **The saved state grows over a game (not fixed).**
+  - A game lasts 280–620 actions (12 simulated games).
+  - Its JSON state grows by about 0.7 KB per action, to about 370 KB.
+  - Each action parses, rebuilds and stores it about three times: the command, then both players' long polls waking up.
+  - So the cost per action rises from about 1.7 ms of CPU at the start of a game to about 6 ms in the middle.
+  - **Realistic capacity of one full core with the current design:** about 200 simultaneous online games (400 players) with comfortable latency, about 300 at the limit.
+- **Long single actions (not fixed).** The slowest single engine action in 20 simulated games took 369 ms on a full core. The server is single-threaded, so every room waits that long.
+- **Hosting.** On Render's free plan (`render.yaml`, 0.1 CPU), these figures shrink about tenfold. The free instance also sleeps after 15 minutes without traffic and takes up to a minute to wake. Its disk is ephemeral, so rooms and the daily leaderboard are wiped whenever it sleeps, restarts or redeploys.
+- **Playing against the computer** runs entirely on the device and uses no server.
+
+Also:
+- The online two-player end-to-end test (`room-e2e/friends.spec.ts`) was out of date since the invitation redesign. It looked for a link field and a "Join game" button. It now takes the room address and uses "Join the table", and it passes.
+- The Pages workflow now runs this test after the build. Previously it never ran in CI.
+- The live server at onrender.com could not be reached from the development container (blocked by its network policy), so its current state was not checked.

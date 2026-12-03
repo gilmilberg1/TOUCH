@@ -30,6 +30,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
+      - name: Online rooms end-to-end
+        run: npm run rooms:build && npx playwright test -c playwright.rooms.config.ts
       - run: node scripts/check-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

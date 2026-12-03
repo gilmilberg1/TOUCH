@@ -25,7 +25,7 @@ export class Rooms {
     p.dirty=false
   }
   constructor(private db: DatabaseSync, private deal = () => createGame(() => randomInt(0x100000000) / 0x100000000)) {
-    db.exec("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, host TEXT, guest TEXT, revision INTEGER, snapshot TEXT, message TEXT, expires INTEGER); CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires); CREATE TABLE IF NOT EXISTS matchmaking (token TEXT PRIMARY KEY, room TEXT, operation TEXT, matched INTEGER, expires INTEGER); CREATE INDEX IF NOT EXISTS matchmaking_waiting ON matchmaking(matched,expires)")
+    db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, host TEXT, guest TEXT, revision INTEGER, snapshot TEXT, message TEXT, expires INTEGER); CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires); CREATE TABLE IF NOT EXISTS matchmaking (token TEXT PRIMARY KEY, room TEXT, operation TEXT, matched INTEGER, expires INTEGER); CREATE INDEX IF NOT EXISTS matchmaking_waiting ON matchmaking(matched,expires)")
     if (!db.prepare('PRAGMA table_info(rooms)').all().some(column=>column.name==='hostSeen')) {
       db.exec('BEGIN; ALTER TABLE rooms ADD COLUMN hostSeen INTEGER; ALTER TABLE rooms ADD COLUMN guestSeen INTEGER; ALTER TABLE rooms ADD COLUMN winner INTEGER')
       const now=Date.now()
