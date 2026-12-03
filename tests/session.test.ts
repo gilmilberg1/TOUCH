@@ -20,6 +20,22 @@ describe('local table session', () => {
   })
 
   describe('computer table session', () => {
+    it('undoes the player\'s placements before a draw, and nothing after it', () => {
+      const state = fixture({ players: [personal({ reserve: [11], stock: [42] }), personal({ reserve: [50], stock: [44] })] })
+      const session = new Session(state, 'computer')
+      expect(session.view().canUndo).toBe(false)
+      const first = session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(0)) } }, 1000)
+      expect(first.canUndo).toBe(true)
+      session.execute({ kind: 'play', action: { kind: 'move', move: move(table(0), table(1)) } }, 1000)
+      expect(session.undo().view).toEqual(first.view)
+      expect(session.undo().view.position).toEqual(new Session(state, 'computer').view().view.position)
+      expect(session.undo().canUndo).toBe(false)
+      session.execute({ kind: 'play', action: { kind: 'move', move: move(reserve(), table(0)) } }, 1000)
+      const drawn = session.execute({ kind: 'play', action: { kind: 'draw' } }, 1000)
+      expect(drawn.canUndo).toBe(false)
+      expect(session.undo().view).toEqual(drawn.view)
+    })
+
     it('suggests a legal action for the player without applying it', () => {
       const state = fixture(routeBoard())
       const session = new Session(state, 'computer')

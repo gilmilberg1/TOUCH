@@ -26,6 +26,7 @@ export type Request =
   | { kind: 'advance'; budget: number; id: number }
   | { kind: 'replay'; budget: number; id: number }
   | { kind: 'hint'; seed: number; budget: number; id: number }
+  | { kind: 'undo'; id: number }
 
 export function screen(state: GameState) {
   const actor = state.discardWindow?.actor ?? state.position.active
@@ -38,7 +39,7 @@ export function screen(state: GameState) {
   return { ...view, challenger, decisions }
 }
 export type Screen = ReturnType<typeof screen>
-export type Reply = { view: Screen; message: string; unknown: boolean }
+export type Reply = { view: Screen; message: string; unknown: boolean; canUndo?: boolean }
 
 const rejections = {
   'reserve-gate': 'Play your reserve before drawing.',
@@ -56,10 +57,12 @@ const rejections = {
 export class Session {
   private planned?: { kind: 'action'; action: Action } | { kind: 'proof'; baseline: number; moves: readonly Move[]; step: number }
   private notice = ''
+  /** Positions before each of the player's placements this turn, before drawing (undo on Easy). */
+  private undoStack: GameState[] = []
   constructor(private state: GameState, private mode: Mode = 'local', private interruption?: GameState) {}
   checkpoint() { return { state: this.state, interruption: this.interruption } }
   view(message = '', unknown = false): Reply {
-    return { view: screen(this.state), message, unknown }
+    return { view: screen(this.state), message, unknown, canUndo: this.undoStack.length > 0 }
   }
   execute(command: Command, budget: number): Reply {
     const state = this.state
@@ -70,9 +73,26 @@ export class Session {
        (command.kind !== 'play' && player !== 0))) {
       return this.view('Wait for your turn.')
     }
+    const placement = command.kind === 'play' && (command.action.kind === 'move' || command.action.kind === 'chain') &&
+      state.position.phase === 'preDraw' && !state.proof && !state.discardWindow
     const result = this.transition(command, budget)
-    if (this.state !== state) this.planned = undefined
+    if (this.state !== state) {
+      this.planned = undefined
+      if (placement && this.mode === 'computer') this.undoStack.push(state)
+      else this.undoStack = []
+      return this.view(result.message, result.unknown)
+    }
     return result
+  }
+
+  /** Restore the position before the player's last placement this turn. Only placements before a draw can be undone. */
+  undo(): Reply {
+    const previous = this.undoStack.pop()
+    if (!previous || this.state.proof || this.state.end || this.state.position.active !== 0) return this.view()
+    this.state = previous
+    this.planned = undefined
+    this.interruption = undefined
+    return this.view()
   }
   private transition(command: Command, budget: number): Reply {
     const state = this.state
@@ -164,6 +184,7 @@ export class Session {
   advance(budget: number): Reply {
     const plan = this.planned
     if (!plan) return this.view()
+    this.undoStack = []
     if (plan.kind === 'action') {
       const result = this.transition({ kind: 'play', action: plan.action }, budget)
       if (result.unknown) {

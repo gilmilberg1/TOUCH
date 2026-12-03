@@ -2,7 +2,7 @@
  * Quiet table sounds synthesized with Web Audio (no audio files) plus short vibrations on
  * phones. Everything is best effort: missing APIs or a blocked audio context are ignored.
  */
-export type Cue = 'place' | 'draw' | 'touch' | 'win' | 'lose' | 'refuse'
+export type Cue = 'place' | 'draw' | 'touch' | 'win' | 'lose' | 'refuse' | 'turn'
 
 let context: AudioContext | undefined
 let enabled = true
@@ -50,7 +50,7 @@ function bell(ctx: AudioContext, at: number, frequency: number, level: number, l
   oscillator.stop(at + length + 0.05)
 }
 
-const vibrations: Record<Cue, number | number[]> = { place: 8, draw: 6, touch: [18, 40, 18], win: [30, 60, 30, 60, 60], lose: 40, refuse: [12, 30, 12] }
+const vibrations: Record<Cue, number | number[]> = { place: 8, draw: 6, touch: [18, 40, 18], win: [30, 60, 30, 60, 60], lose: 40, refuse: [12, 30, 12], turn: 12 }
 
 type Bridge = { vibrate?: (pattern: string) => void }
 function vibrate(pattern: number | number[]) {

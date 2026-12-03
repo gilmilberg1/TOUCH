@@ -182,6 +182,7 @@ const hebrew: Record<string,string> = {
   "Discard": "זריקה",
   "Pass turn": "העברת תור",
   "Hint": "רמז",
+  "Undo": "ביטול מהלך",
   "Card marks": "סימני הקלפים",
   "Large": "גדול",
   "Before move": "לפני מהלך",

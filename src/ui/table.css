@@ -2731,3 +2731,33 @@ footer .controls > button.hint-source {
   40%, 80% { translate: 4px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .surface .piece.shake { animation: none; outline: 2px solid #b3262f; } }
+
+/* The opponent's latest placement: a faded brass frame on where it left and where it landed, plus a dot. */
+.surface .last-move,
+.surface .last-move-from {
+  outline: 2px solid #c9a35b8c;
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+.surface .last-move-from { outline-style: dotted; }
+.surface .last-move::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: -5px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f3d58a;
+  box-shadow: 0 0 0 2px #2a1a0e, 0 0 8px #f3d58a;
+  pointer-events: none;
+}
+/* The turn comes back to the player. */
+.seat.turn-arrives { animation: turn-arrives .9s ease-out; }
+@keyframes turn-arrives {
+  0% { box-shadow: 0 0 0 0 #f3d58a00; }
+  30% { box-shadow: 0 0 0 3px #f3d58acc, 0 0 26px #f3d58a99; }
+  100% { box-shadow: 0 0 0 0 #f3d58a00; }
+}
+@media (prefers-reduced-motion: reduce) { .seat.turn-arrives { animation: none; } }

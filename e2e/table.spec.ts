@@ -899,3 +899,26 @@ test('large card marks can be switched on and stay on after a reload', async ({ 
   await p.reload()
   await expect(p.locator('[data-slot="reserve-0"] .card-index')).toBeVisible()
 })
+test('the computer\'s last placement is marked and the turn coming back glows', async ({ page: p }) => {
+  // The computer can only put its jack of hearts on the queen of clubs, then draws a card that fits nowhere.
+  const tableau = [[63], [38], [64], [90], [4], [5], [17], [18]]
+  await resume(p, fixture({ active: 1, tableau, players: [personal({ reserve: [11], stock: [42, 43] }), personal({ reserve: [49], stock: [28, 27] })] }))
+  await expect(p.locator('footer .status strong')).toHaveText('Your turn', { timeout: 15000 })
+  await expect(p.locator('.seat.turn-arrives')).toHaveCount(1)
+  await expect(p.locator('.lane[data-slot="tableau-0"] .piece[data-card="49"]')).toHaveClass(/last-move/)
+  await expect(p.locator('.last-move-from')).toHaveCount(1)
+  await expect(p.locator('.seat.turn-arrives')).toHaveCount(0, { timeout: 3000 })
+  await p.getByRole('button', { name: 'Me stock, 2 cards' }).click()
+  await expect(p.locator('.last-move')).toHaveCount(0)
+})
+test('undo on Easy takes back a placement before drawing', async ({ page: p }) => {
+  await resume(p, fixture(), 'easy')
+  const undo = p.getByRole('button', { name: 'Undo', exact: true })
+  await expect(undo).toBeDisabled()
+  await transfer(p, 'reserve-0', 'tableau-2')
+  await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveAttribute('data-card', '11')
+  await undo.click()
+  await expect(pile(p, 'reserve-0')).toHaveAttribute('data-card', '11')
+  await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(0)
+  await expect(undo).toBeDisabled()
+})

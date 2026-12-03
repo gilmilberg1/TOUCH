@@ -370,6 +370,15 @@ export function App({ initial }: { initial?: GameState }) {
     worker.current.postMessage({ kind: 'hint', id: generation.current, budget: 15_000,
       seed: crypto.getRandomValues(new Uint32Array(1))[0] } satisfies Request)
   }
+  const undo = () => {
+    if (pending.current || !worker.current) return
+    clearTimeout(timer.current)
+    generation.current++
+    setThinking(false)
+    pending.current = true
+    setBusy(true)
+    worker.current.postMessage({ kind: 'undo', id: generation.current } satisfies Request)
+  }
   // Any change on the table makes an earlier suggestion stale.
   useEffect(() => { clearTimeout(hintTimer.current); setHint(undefined) }, [reply])
   const send = useCallback((command: Command, budget = 10000) => {
@@ -720,6 +729,11 @@ export function App({ initial }: { initial?: GameState }) {
                             {t("Pass turn")}
                           </button>
                         )
+                      )}
+                      {mode === 'computer' && !daily && difficulty === 'easy' && view.phase === 'preDraw' && view.position.active === 0 && (
+                        <button className="undo-button" disabled={busy || !reply.canUndo || !!computerTurn} onClick={undo}>
+                          {t('Undo')}
+                        </button>
                       )}
                       {mode === 'computer' && !daily && (difficulty === 'easy' || difficulty === 'normal') && (
                         <button className="hint-button" disabled={busy || thinking || !!computerTurn || !!view.end || dealingNow} onClick={askHint}>

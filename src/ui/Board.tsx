@@ -2,6 +2,7 @@ import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { findChainTransfer, listMoves, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
+import { cue } from './sound'
 import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
 
@@ -475,7 +476,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     const p = position.players[who]
     const active = who === (view.proof?.challenger ?? position.active)
     return (
-      <section className={'seat ' + (active ? 'active-seat' : '')} aria-label={seatName(who)}>
+      <section className={'seat ' + (active ? 'active-seat' : '') + (who === self && arrived ? ' turn-arrives' : '')} aria-label={seatName(who)}>
         <div className="seat-name">
           <span className={'seal seat-' + who} aria-hidden="true">
             {who ? '♢' : '♤'}
@@ -575,6 +576,40 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
       </div>
     )
   }
+  // The opponent's latest placement stays outlined until the player acts.
+  const lastMove = useMemo(() => {
+    if (view.proof) return undefined
+    for (let i = view.history.length - 1; i >= 0; i--) {
+      const entry = view.history[i]
+      if (entry.kind !== 'action') continue
+      if (entry.actor === self) return undefined
+      const action = entry.action
+      if (action.kind === 'move') return { from: key(action.move.from), to: key(action.move.to) }
+      if (action.kind === 'chain') return { from: 'tableau-' + action.from, to: 'tableau-' + action.to }
+    }
+    return undefined
+  }, [view, self])
+  useLayoutEffect(() => {
+    const root = board.current
+    if (!root || !lastMove || openingDeal) return
+    const undo = [
+      mark([lastMove.from ? spot(root, lastMove.from) : null], 'last-move-from'),
+      mark([spot(root, lastMove.to)], 'last-move'),
+    ]
+    return () => undo.forEach(f => f())
+  }, [lastMove, openingDeal, selection, moving, shake])
+  // A short glow and buzz when the turn comes back to the player.
+  const [arrived, setArrived] = useState(false)
+  const turnHolder = useRef(position.active)
+  useEffect(() => {
+    const before = turnHolder.current
+    turnHolder.current = position.active
+    if (before === position.active || position.active !== self || view.end || view.proof) return
+    setArrived(true)
+    cue('turn')
+    const timer = setTimeout(() => setArrived(false), 900)
+    return () => clearTimeout(timer)
+  }, [position.active, self, view.end, view.proof])
   const picked = moving ?? selection
   const targets = useMemo(() => {
     if (!guide || !picked || busy || view.proof || position.active !== self) return []
