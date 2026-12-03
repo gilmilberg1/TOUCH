@@ -402,3 +402,52 @@ Verification:
 - Running and paused clocks were inspected in screenshots.
 
 Limitation: daily results submitted before this change were measured in wall-clock time. The leaderboard database is still on Render's ephemeral free-tier disk, so it is lost when the server restarts.
+
+## User-experience batch: clearer rules, guidance, comfort and progress
+
+Six stages, each committed separately.
+
+1. **Reserve rule.** The reserve must be played before drawing only when its top card fits one of the eight side (tableau) piles: a matching card or an empty pile. Loading the reserve onto the opponent's reserve or waste is optional and never blocks a draw (`reserveObligations` in `src/engine/moves.ts`, used by the draw and pass gates). When a draw is refused, the player's reserve flashes, in all modes. The tutorial's reserve lesson now teaches this rule, and RULES.md was updated.
+2. **Guidance against the computer.**
+   - Legal-target highlight: picking or dragging a card outlines its legal destinations. Chains are checked with `findChainTransfer`, using a small search budget. This is on only against the computer outside the daily deal and in the tutorial; never online or in the daily deal.
+   - Hint button: on Easy and Normal only, never in the daily deal. The worker asks the Hard-level `chooseAction` on the public board (`Session.hint`). The suggested source and destination pulse for 3 seconds; the stock or the Pass button pulse for a draw or a pass. RULES.md records both.
+3. **Comfort, in all modes.**
+   - A "Card marks: Normal / Large" setting overlays a bold rank and suit on each face's corner. It is sized to the strip a fan leaves visible.
+   - Double-tapping a card within 300 ms sends it to the first foundation that accepts it. Otherwise the card shakes and nothing is sent.
+4. **Following the opponent.**
+   - The opponent's last placement is outlined at its origin and destination, with a dot. The mark stays until the player acts.
+   - When the turn comes back, the player's seat glows for 0.9 s and phones vibrate for 12 ms, with no sound.
+   - On Easy against the computer (not daily), Undo takes back placements made before drawing. The history is cleared on a draw, at the end of the turn, and on any TOUCH call or computer action.
+5. **Feel.** A win holds the table for a 1.4 s foundation wave before the result screen. The table also fades and slides in when a round starts. Both are skipped with reduced motion.
+6. **Progress.**
+   - Five local achievements (`src/ui/achievements.ts`, `touch-achievements-v1`):
+     - first win
+     - Expert win (includes the daily deal)
+     - correct TOUCH call
+     - 7-day daily streak
+     - a win in under 5 minutes
+   - Four of them unlock rewards: two table colors (Royal purple, Midnight) and two backs for the player's own cards (Jade, Onyx). Locked rewards are shown disabled in settings, with the achievement that opens them.
+   - The result screen shows a "New achievement!" badge.
+   - A lobby "My progress" sheet shows:
+     - a five-week daily calendar with the current and best streak
+     - records per level
+     - the achievements
+
+Verification:
+- 193 Vitest tests passed, including new tests for `Session.hint`, `Session.undo`, achievements and the reserve rule. Typecheck and the production build passed.
+- 50 Chromium end-to-end tests passed. New tests cover:
+  - highlights against the computer, and none in the daily deal
+  - the hint, and no hint on Expert
+  - double-tap to a foundation, and the shake
+  - the large-marks setting persisting after a reload
+  - the last-move mark and the turn glow
+  - undo on Easy
+  - the win wave before the result
+  - achievements on the result screen
+  - the progress sheet and locked rewards
+- Screenshots were inspected in Hebrew and English at 390x844 and 844x390: lobby, progress sheet, legal-target selection, hint, and large card marks on a crowded table.
+
+Limitations:
+- The card-back choice colors seat 0, the player's seat against the computer. In an online room where the player sits second, their own backs stay red.
+- Achievements and progress are stored on this device only.
+- Not tested on a physical phone.

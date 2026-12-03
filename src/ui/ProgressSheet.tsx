@@ -40,7 +40,7 @@ export function ProgressSheet({ language, close }: { language: Language; close: 
             <td>{r?.bestTime != null ? clock(r.bestTime) : '–'}</td><td>{r?.bestStreak ?? 0}</td></tr>
         })}</tbody>
       </table>
-      <h3 className="progress-title">{t('Achievements')}<small><b>{Object.keys(earned).length}</b> / {achievements.length}</small></h3>
+      <h3 className="progress-title">{t('Achievements')}<small dir="ltr"><b>{Object.keys(earned).length}</b> / {achievements.length}</small></h3>
       <ul className="progress-achievements">
         {achievements.map(a => <li key={a.id} className={earned[a.id] ? 'earned' : 'locked'}>
           <span className="achievement-seal" aria-hidden="true">{earned[a.id] ? '★' : '🔒'}</span>
