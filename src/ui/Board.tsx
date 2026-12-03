@@ -608,9 +608,10 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     turnHolder.current = position.active
     if (before === position.active || position.active !== self || view.end || view.proof) return
     setArrived(true)
-    cue('turn')
+    // Wait for the placement cue of the opponent's last move, which would otherwise cancel this vibration.
+    const buzz = setTimeout(() => cue('turn'), 160)
     const timer = setTimeout(() => setArrived(false), 900)
-    return () => clearTimeout(timer)
+    return () => { clearTimeout(timer); clearTimeout(buzz) }
   }, [position.active, self, view.end, view.proof])
   const picked = moving ?? selection
   const targets = useMemo(() => {

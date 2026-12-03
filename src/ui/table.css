@@ -2842,3 +2842,8 @@ footer .controls > button.hint-source {
 .achievement-seal { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 1rem; background: #e2d3b2; }
 .earned .achievement-seal { color: #2a1a0e; background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 55%, #a77a33); }
 .achievement-badge { background: linear-gradient(135deg, #fff1c4, #dcb468); color: #2a1a0e; }
+/* What opens each locked reward. */
+.unlock-notes { grid-column: 1 / -1; list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.76rem; line-height: 1.35; color: #5c4631; }
+.unlock-notes li { display: flex; gap: 6px; align-items: baseline; }
+.unlock-notes b { color: #2a1a0e; white-space: nowrap; }
+dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }

@@ -775,7 +775,7 @@ test('winning against the computer records a best time and the result can be sha
   await expect(page.locator('.result-badge').first()).toHaveText('New personal best')
   await expect(page.locator('.result-highlights small')).toContainText('Hard: 1 wins in 1 games')
   // A first win in about a minute earns two achievements; the quick one unlocks the onyx card back.
-  await expect(page.locator('.achievement-badge')).toHaveText(['★ New achievement! First win', '★ New achievement! Quick hands'])
+  await expect(page.locator('.achievement-badge')).toHaveText(['★ New achievement! First win', '★ New achievement! Quick hands · 🎁 Onyx card back'])
   await page.screenshot({ path: 'test-results/result-highlights.png' })
   await page.getByRole('button', { name: 'Share' }).click()
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
@@ -841,16 +841,16 @@ test('the daily clock stays paused during the computer\'s turn', async ({ page }
   await page.screenshot({ path: 'test-results/daily-clock-paused.png' })
 })
 /** Resume a saved game against the computer from a fixture state. */
-async function resume(page: Page, state: GameState, difficulty = 'normal', daily = false) {
+async function resume(page: Page, state: GameState, difficulty = 'normal', daily = false, sound = false) {
   await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
-  await page.addInitScript(({ s, difficulty, daily }) => {
+  await page.addInitScript(({ s, difficulty, daily, sound }) => {
     if (sessionStorage.getItem('seeded')) return
     const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
     const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
     localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty, elapsed: 0, daily: daily ? date : undefined, savedAt: Date.now() }))
-    localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty, speed: 500, orientation: 'auto', tableColor: 'emerald', sound: false }))
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty, speed: 500, orientation: 'auto', tableColor: 'emerald', sound }))
     sessionStorage.setItem('seeded', '1')
-  }, { s: state, difficulty, daily })
+  }, { s: state, difficulty, daily, sound })
   await page.goto('/')
   await page.getByRole('button', { name: /Continue your game/ }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
@@ -906,9 +906,16 @@ test('large card marks can be switched on and stay on after a reload', async ({ 
 test('the computer\'s last placement is marked and the turn coming back glows', async ({ page: p }) => {
   // The computer can only put its jack of hearts on the queen of clubs, then draws a card that fits nowhere.
   const tableau = [[63], [38], [64], [90], [4], [5], [17], [18]]
-  await resume(p, fixture({ active: 1, tableau, players: [personal({ reserve: [11], stock: [42, 43] }), personal({ reserve: [49], stock: [28, 27] })] }))
+  // Record vibrations: the turn buzz must be the last one, not cancelled by the computer's placement cue.
+  await p.addInitScript(() => {
+    const calls: unknown[] = []
+    Object.defineProperty(window, 'vibrations', { value: calls })
+    Object.defineProperty(navigator, 'vibrate', { value: (pattern: unknown) => { calls.push(pattern); return true } })
+  })
+  await resume(p, fixture({ active: 1, tableau, players: [personal({ reserve: [11], stock: [42, 43] }), personal({ reserve: [49], stock: [28, 27] })] }), 'normal', false, true)
   await expect(p.locator('footer .status strong')).toHaveText('Your turn', { timeout: 15000 })
   await expect(p.locator('.seat.turn-arrives')).toHaveCount(1)
+  await expect.poll(() => p.evaluate(() => JSON.stringify((window as unknown as { vibrations: unknown[] }).vibrations.at(-1)))).toBe('[35,70,35]')
   await expect(p.locator('.lane[data-slot="tableau-0"] .piece[data-card="49"]')).toHaveClass(/last-move/)
   await expect(p.locator('.last-move-from')).toHaveCount(1)
   await expect(p.locator('.seat.turn-arrives')).toHaveCount(0, { timeout: 3000 })
@@ -950,8 +957,9 @@ test('my progress shows the daily calendar, records and achievements, and reward
   await sheet.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('button', { name: 'Jade', exact: true })).toBeEnabled()
-  await expect(page.getByRole('button', { name: /^Onyx · Unlocks with Quick hands/ })).toBeDisabled()
-  await expect(page.getByRole('button', { name: /^Royal purple · Unlocks with Expert beaten/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Onyx · Locked: Win a game in under five minutes.' })).toBeDisabled()
+  await expect(page.locator('.unlock-notes').last()).toContainText('Onyx — Win a game in under five minutes.')
+  await expect(page.getByRole('button', { name: 'Royal purple · Locked: Win against the Expert computer.' })).toBeDisabled()
   await page.getByRole('button', { name: 'Jade', exact: true }).click()
   await expect(page.locator('html')).toHaveClass(/back-jade/)
 })

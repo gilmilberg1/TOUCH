@@ -6,15 +6,15 @@ import { today } from './progress'
 const KEY = 'touch-achievements-v1'
 
 export type AchievementId = 'first-win' | 'expert-win' | 'touch-call' | 'daily-seven' | 'fast-win'
-export type Unlock = { kind: 'table'; value: 'royal' | 'midnight' } | { kind: 'back'; value: 'jade' | 'onyx' }
+export type Unlock = ({ kind: 'table'; value: 'royal' | 'midnight' } | { kind: 'back'; value: 'jade' | 'onyx' }) & { label: string }
 export type Achievement = { id: AchievementId; title: string; detail: string; unlock?: Unlock }
 
 export const achievements: readonly Achievement[] = [
   { id: 'first-win', title: 'First win', detail: 'Win a game against the computer.' },
-  { id: 'expert-win', title: 'Expert beaten', detail: 'Win against the Expert computer.', unlock: { kind: 'table', value: 'royal' } },
-  { id: 'touch-call', title: 'Sharp eye', detail: 'Make a correct TOUCH call.', unlock: { kind: 'back', value: 'jade' } },
-  { id: 'daily-seven', title: 'Seven-day streak', detail: 'Win the daily deal seven days in a row.', unlock: { kind: 'table', value: 'midnight' } },
-  { id: 'fast-win', title: 'Quick hands', detail: 'Win a game in under five minutes.', unlock: { kind: 'back', value: 'onyx' } },
+  { id: 'expert-win', title: 'Expert beaten', detail: 'Win against the Expert computer.', unlock: { kind: 'table', value: 'royal', label: 'Royal purple table' } },
+  { id: 'touch-call', title: 'Sharp eye', detail: 'Make a correct TOUCH call.', unlock: { kind: 'back', value: 'jade', label: 'Jade card back' } },
+  { id: 'daily-seven', title: 'Seven-day streak', detail: 'Win the daily deal seven days in a row.', unlock: { kind: 'table', value: 'midnight', label: 'Midnight table' } },
+  { id: 'fast-win', title: 'Quick hands', detail: 'Win a game in under five minutes.', unlock: { kind: 'back', value: 'onyx', label: 'Onyx card back' } },
 ]
 
 /** What a finished game against the computer showed. */

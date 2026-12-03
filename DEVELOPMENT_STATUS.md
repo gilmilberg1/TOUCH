@@ -451,3 +451,7 @@ Limitations:
 - The card-back choice colors seat 0, the player's seat against the computer. In an online room where the player sits second, their own backs stay red.
 - Achievements and progress are stored on this device only.
 - Not tested on a physical phone.
+
+### Fixes after a phone test
+- **Turn vibration not felt.** The turn buzz fired in the same moment as the placement cue of the opponent's last move. A new vibration replaces a running one, so the 8 ms placement cue cancelled the 12 ms turn buzz, and 12 ms is too short to feel on many phones anyway. The turn cue is now a 35-70-35 ms double pulse, sent 160 ms after the move. An end-to-end test records `navigator.vibrate` and checks that the double pulse is the last vibration. Vibration still follows the "Sound & vibration" setting. Not yet re-checked on a physical phone.
+- **Unclear how to unlock rewards.** Locked colors and backs now keep their own name. Under each row a note says exactly what opens each one (for example "Onyx — Win a game in under five minutes."). The "My progress" achievements name their reward ("Reward: Onyx card back"), and so does the result badge.

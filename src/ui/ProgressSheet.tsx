@@ -45,7 +45,7 @@ export function ProgressSheet({ language, close }: { language: Language; close: 
         {achievements.map(a => <li key={a.id} className={earned[a.id] ? 'earned' : 'locked'}>
           <span className="achievement-seal" aria-hidden="true">{earned[a.id] ? '★' : '🔒'}</span>
           <div><strong>{t(a.title)}</strong><small>{t(a.detail)}</small>
-            {a.unlock && <small className="achievement-reward">{t(a.unlock.kind === 'table' ? 'Unlocks a table color' : 'Unlocks a card back')}</small>}</div>
+            {a.unlock && <small className="achievement-reward">{earned[a.id] ? '✓ ' : '🎁 '}{t('Reward')}: {t(a.unlock.label)}</small>}</div>
         </li>)}
       </ul>
       <button className="settings-done" onClick={close}>{t('Done')}</button>

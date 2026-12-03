@@ -467,6 +467,13 @@ export function App({ initial }: { initial?: GameState }) {
     return () => document.removeEventListener('visibilitychange', store)
   }, [mode, playing, daily])
   const earned = loadAchievements()
+  /** Under a row of choices, say exactly what opens each locked one. */
+  const unlockNotes = (choices: (readonly [string, string])[]) => {
+    const locked = choices.filter(([value]) => !available(value, earned))
+    return locked.length > 0 && <ul className="unlock-notes">
+      {locked.map(([value, label]) => <li key={value}><span aria-hidden="true">🔒</span><b>{t(label)}</b> — {t(unlockedBy(value)!.detail)}</li>)}
+    </ul>
+  }
   const preferenceControls = (showComputer = true) => <div className="preference-groups">
     {showComputer && <section className="preference-group">
       <div><strong>{t('Game')}</strong><small>{t('Choose how the computer plays.')}</small></div>
@@ -487,18 +494,18 @@ export function App({ initial }: { initial?: GameState }) {
         {tableColors.map(([value,label])=>{
           const open = available(value, earned), by = unlockedBy(value)
           return <button key={value} className={'color-choice' + (open ? '' : ' locked')} data-color={value} disabled={!open}
-            aria-label={t(label) + (open || !by ? '' : ` · ${t('Unlocks with')} ${t(by.title)}`)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}>
-            <span className="color-swatch">{!open && <i aria-hidden="true">🔒</i>}</span><span>{open || !by ? t(label) : t(by.title)}</span></button>
+            aria-label={t(label) + (open || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}>
+            <span className="color-swatch">{!open && <i aria-hidden="true">🔒</i>}</span><span>{t(label)}</span></button>
         })}
-      </div></div>
+      </div>{unlockNotes(tableColors.map(([value, label]) => [value, label]))}</div>
       <div className="settings-color-field"><span>{t('Card back')}</span><div className="color-options back-options" role="group" aria-label={t('Card back')}>
         {cardBacks.map(([value,label])=>{
           const open = available(value, earned), by = unlockedBy(value)
           return <button key={value} className={'color-choice back-choice' + (open ? '' : ' locked')} data-back={value} disabled={!open}
-            aria-label={t(label) + (open || !by ? '' : ` · ${t('Unlocks with')} ${t(by.title)}`)} aria-pressed={cardBack===value} onClick={()=>setCardBack(value)}>
-            <span className="back-swatch"><Back player={0} />{!open && <i aria-hidden="true">🔒</i>}</span><span>{open || !by ? t(label) : t(by.title)}</span></button>
+            aria-label={t(label) + (open || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={cardBack===value} onClick={()=>setCardBack(value)}>
+            <span className="back-swatch"><Back player={0} />{!open && <i aria-hidden="true">🔒</i>}</span><span>{t(label)}</span></button>
         })}
-      </div></div>
+      </div>{unlockNotes(cardBacks.map(([value, label]) => [value, label]))}</div>
       <div className="preference-field"><span>{t('Card marks')}</span>
         <div className="preference-segments" role="group" aria-label={t('Card marks')}>
           {([[false,'Normal'],[true,'Large']] as const).map(([value,label])=><button key={label} aria-pressed={largeIndices===value} onClick={()=>setLargeIndices(value)}>{t(label)}</button>)}
@@ -668,7 +675,10 @@ export function App({ initial }: { initial?: GameState }) {
                 {highlights.streak > 1 && <span className="result-badge">{highlights.streak} {t('wins in a row')}</span>}
                 {!!dailyRank && <span className="result-badge">#{dailyRank} {t('today')}</span>}
                 {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
-                {newAchievements.map(id => <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(achievements.find(a => a.id === id)!.title)}</span>)}
+                {newAchievements.map(id => {
+                  const a = achievements.find(item => item.id === id)!
+                  return <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(a.title)}{a.unlock && <> · 🎁 {t(a.unlock.label)}</>}</span>
+                })}
                 {!daily && highlights.record.played > 0 && <small>{t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}: {highlights.record.wins} {t('wins in')} {highlights.record.played} {t('games')}</small>}
               </div>}
               <button className="gold" onClick={restart}>
