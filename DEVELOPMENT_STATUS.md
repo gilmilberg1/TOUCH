@@ -384,3 +384,21 @@ Verification:
 - Typecheck, the production build, 187 Vitest tests and 41 Chromium end-to-end tests passed.
 - Screenshots were inspected at 740x360, 844x390 (English and Hebrew, daily clock) and 932x430, with Call TOUCH enabled and disabled, plus a crowded tableau and the tutorial.
 - Not verified on a physical phone (notches and safe areas).
+
+## Fair daily clock: only the player's turns count
+
+The daily clock no longer measures wall-clock time. A new `Stopwatch` (`src/ui/stopwatch.ts`) runs in a daily game only while all of these hold:
+- the player is to move (or is proving their own TOUCH call)
+- the opening deal animation has finished
+- no engine reply is pending
+
+The clock is paused during the computer's turn, including its move delay from the Pace setting and its Expert thinking time, which depends on the device. So pace preferences and device speed no longer change daily results. When paused, the clock's hand stops and its figures dim. The daily sheet now says "The clock runs only on your turns." Games against the computer outside the daily deal still use running game time, as before. The result screen, the share text, records and saved games all read the same stopwatch. The saved time is refreshed when the app goes to the background, so a reload does not erase thinking time.
+
+Verification:
+- 188 Vitest tests passed, including a new stopwatch test. Typecheck and the production build passed.
+- 42 Chromium end-to-end tests passed:
+  - The won-daily test checks that the clock runs from the saved 1:35 on the player's turn.
+  - A new test checks that the clock stays paused at the saved time throughout the computer's turn, with a 2-second pace.
+- Running and paused clocks were inspected in screenshots.
+
+Limitation: daily results submitted before this change were measured in wall-clock time. The leaderboard database is still on Render's ephemeral free-tier disk, so it is lost when the server restarts.

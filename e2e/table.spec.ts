@@ -751,7 +751,6 @@ test('a game against the computer survives a reload and the daily deal is offere
   await sheet.getByRole('button', { name: 'Play today’s deal' }).click()
   await expect(page.locator('header .mode')).toContainText('Daily deal · Expert')
   await expect(page.getByRole('timer')).toContainText('Best today 10:11')
-  await expect(page.getByRole('timer')).toContainText(/0:0[1-9]/)
 })
 test('winning against the computer records a best time and the result can be shared', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: 'http://127.0.0.1:4183', permissions: ['clipboard-read', 'clipboard-write'] })
@@ -797,7 +796,11 @@ test('a won daily deal shows the time and posts it to the leaderboard', async ({
   }, state)
   await page.goto('/')
   await page.getByRole('button', { name: /Continue your game/ }).click()
-  await expect(page.getByRole('timer')).toContainText('1:3')
+  await expect(page.getByRole('timer')).toContainText('1:35')
+  // The player is to move, so the clock runs.
+  await expect(page.getByRole('timer')).not.toHaveClass(/paused/)
+  await expect(page.getByRole('timer')).toContainText(/1:3[6-9]/, { timeout: 4000 })
+  await page.screenshot({ path: 'test-results/daily-clock-running.png' })
   await pile(page, 'reserve-0').click()
   await pile(page, 'reserve-1').click()
   await expect(page.getByRole('heading', { name: 'You win' })).toBeVisible()
@@ -808,4 +811,26 @@ test('a won daily deal shows the time and posts it to the leaderboard', async ({
   await page.screenshot({ path: 'test-results/daily-result.png' })
   await page.getByRole('button', { name: 'Leaderboard' }).click()
   await expect(page.getByRole('dialog', { name: 'Daily deal' })).toContainText('Rank #1')
+})
+test('the daily clock stays paused during the computer\'s turn', async ({ page }) => {
+  const state = fixture({ active: 1, players: [personal({ reserve: [11], stock: [42, 43] }), personal({ reserve: [50], stock: [44, 45] })] })
+  await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
+  await page.addInitScript((s) => {
+    if (sessionStorage.getItem('seeded')) return
+    const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty: 'expert', elapsed: 30000, daily: date, savedAt: Date.now() }))
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty: 'normal', speed: 2000, orientation: 'auto', tableColor: 'emerald', sound: false }))
+    sessionStorage.setItem('seeded', '1')
+  }, state)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Continue your game/ }).click()
+  const timer = page.getByRole('timer')
+  await expect(timer).toHaveClass(/paused/)
+  await expect(timer).toContainText('0:30')
+  await expect(page.locator('footer .status strong')).toHaveText('Partner’s turn')
+  await page.waitForTimeout(1500)
+  await expect(timer).toContainText('0:30')
+  await expect(timer).toHaveClass(/paused/)
+  await page.screenshot({ path: 'test-results/daily-clock-paused.png' })
 })

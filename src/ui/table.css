@@ -2654,3 +2654,7 @@ footer:not(.proof) .status strong {
   }
   .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch:not(:disabled):active { transform: scale(0.95); }
 }
+/* The daily clock pauses on the computer's turn: the hand stops and the figures dim. */
+.daily-clock.paused .daily-clock-face::after { animation-play-state: paused; }
+.daily-clock.paused b { opacity: 0.55; }
+.daily-clock b { transition: opacity 0.2s ease; }

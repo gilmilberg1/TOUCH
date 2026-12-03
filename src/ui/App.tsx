@@ -3,6 +3,7 @@ import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { Matchmaking, OnlineRoom, roomsEnabled, storedProfile } from './OnlineRoom'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
+import { Stopwatch } from './stopwatch'
 import { Tutorial } from './Tutorial'
 import { Board, seats } from './Board'
 import { Symbols } from './Card'
@@ -96,6 +97,7 @@ export function App({ initial }: { initial?: GameState }) {
   const afterDeal = useRef<(() => void) | undefined>(undefined)
   const onDealing = useCallback((active: boolean) => {
     dealing.current = active
+    setDealingNow(active)
     if (active) return
     const resume = afterDeal.current
     afterDeal.current = undefined
@@ -113,7 +115,9 @@ export function App({ initial }: { initial?: GameState }) {
   const [dailyRank, setDailyRank] = useState<number>()
   const [highlights, setHighlights] = useState<Highlights & { dailyStreak?: number }>()
   const [saved, setSaved] = useState(loadSaved)
-  const startedAt = useRef(Date.now())
+  // Game time. In the daily deal it runs only on the player's own turns, so pace and device speed do not matter.
+  const gameClock = useRef(new Stopwatch())
+  const lastState = useRef<GameState | undefined>(undefined)
   const recorded = useRef(false)
   // Seeded initial states are the browser-test fixtures for two-seat interactions.
   const mode: Mode = initial ? 'local' : 'computer'
@@ -134,8 +138,8 @@ export function App({ initial }: { initial?: GameState }) {
     [busy, setBusy] = useState(false)
   const last = useRef<{ command: Command; budget: number } | undefined>(undefined)
   const [modal, setModal] = useState<'rules' | 'restart' | 'settings' | 'controls'>()
-  const [started, setStarted] = useState(Date.now),
-    [ended, setEnded] = useState(0)
+  const [finalMs, setFinalMs] = useState(0)
+  const [dealingNow, setDealingNow] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const tap = useRef<{ button: HTMLButtonElement; x: number; y: number } | null>(null)
   // Some touch browsers suppress the compatibility click just after a drag.
@@ -178,8 +182,9 @@ export function App({ initial }: { initial?: GameState }) {
     actionBudget.current = 10_000
     const from = launch.current
     launch.current = { seed: from.seed }
-    startedAt.current = Date.now() - (from.elapsed ?? 0)
-    setStarted(startedAt.current)
+    gameClock.current = new Stopwatch(from.elapsed ?? 0)
+    lastState.current = from.state
+    setFinalMs(0)
     recorded.current = false
     setHighlights(undefined)
     setDailyRank(undefined)
@@ -229,7 +234,7 @@ export function App({ initial }: { initial?: GameState }) {
       pending.current = false
       setBusy(false)
       setReply(data)
-      if (data.view.end) setEnded(Date.now())
+      if (data.view.end) { gameClock.current.run(false); setFinalMs(gameClock.current.elapsed) }
       if (mode === 'computer') keep(data.view, data.saved)
       if (data.kind === 'advance' && data.unknown && data.planned) {
         setStalled(true)
@@ -282,7 +287,7 @@ export function App({ initial }: { initial?: GameState }) {
   const [shared, setShared] = useState(false)
   /** Share the result as text with a link: natively in the Android app, else the Web Share API, else the clipboard. */
   async function shareResult(end: NonNullable<Reply['view']['end']>) {
-    const seconds = Math.max(0, Math.round((ended - started) / 1000))
+    const seconds = Math.max(0, Math.round(finalMs / 1000))
     const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
     const url = 'https://gilmilberg1.github.io/TOUCH/'
     const won = end.kind === 'win' && end.player === 0
@@ -322,7 +327,7 @@ export function App({ initial }: { initial?: GameState }) {
       clearSaved()
       if (recorded.current) return
       recorded.current = true
-      const seconds = Math.round((Date.now() - startedAt.current) / 1000)
+      const seconds = Math.round(gameClock.current.elapsed / 1000)
       const outcome = view.end.kind === 'win' ? (view.end.player === 0 ? 'win' : 'loss') : 'draw'
       if (view.end.kind === 'unresolved') return
       if (daily) {
@@ -332,7 +337,10 @@ export function App({ initial }: { initial?: GameState }) {
         if (!before && profile) submitDaily(daily, profile, outcome === 'win', Math.max(20, seconds)).then(board => setDailyRank(board.you?.rank || undefined), () => { /* retried when the board opens */ })
         setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
       } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
-    } else if (state) saveGame({ state, difficulty: settings.current.difficulty, elapsed: Date.now() - startedAt.current, daily })
+    } else if (state) {
+      lastState.current = state
+      saveGame({ state, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
+    }
   }
   const send = useCallback((command: Command, budget = 10000) => {
     if (pending.current || !worker.current) return
@@ -371,6 +379,21 @@ export function App({ initial }: { initial?: GameState }) {
     proof = view?.proof,
     computerTurn = mode === 'computer' && !!view && view.position.active === 1,
     computerProof = mode === 'computer' && proof?.challenger === 1
+  // Against the computer the clock runs until the end; in the daily deal only while the player is to move.
+  const clockRunning = mode === 'computer' && playing && (view
+    ? !view.end && (!daily || (!busy && !dealingNow && (proof ? proof.challenger === 0 : view.position.active === 0)))
+    : !daily)
+  useEffect(() => { gameClock.current.run(clockRunning) }, [clockRunning])
+  // Keep the saved time current when the app goes to the background, so a reload does not erase thinking time.
+  useEffect(() => {
+    if (mode !== 'computer' || !playing) return
+    const store = () => {
+      if (document.visibilityState !== 'hidden' || !lastState.current || recorded.current) return
+      saveGame({ state: lastState.current, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
+    }
+    document.addEventListener('visibilitychange', store)
+    return () => document.removeEventListener('visibilitychange', store)
+  }, [mode, playing, daily])
   const preferenceControls = (showComputer = true) => <div className="preference-groups">
     {showComputer && <section className="preference-group">
       <div><strong>{t('Game')}</strong><small>{t('Choose how the computer plays.')}</small></div>
@@ -525,7 +548,7 @@ export function App({ initial }: { initial?: GameState }) {
         <div className="mode">
           {mode === 'local' ? t('Local two-player') : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
         </div>
-        {daily && view && <DailyClock language={language} date={daily} since={started} until={view.end ? ended : undefined} />}
+        {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
           <button aria-haspopup="dialog" onClick={() => setModal('controls')}>{t("Table menu")}</button>
         </nav>
@@ -542,9 +565,9 @@ export function App({ initial }: { initial?: GameState }) {
                     ? t('Round drawn')
                     : t('Starting tie unresolved')}
               </h1>
-              {daily && <p className="result-time"><small>{t('Your time')}</small>{clock(Math.max(0, Math.round((ended - started) / 1000)))}</p>}
+              {daily && <p className="result-time"><small>{t('Your time')}</small>{clock(Math.max(0, Math.round(finalMs / 1000)))}</p>}
               <p>
-                {Math.max(0, Math.round((ended - started) / 1000))} {t("seconds ·")}{' '}
+                {Math.max(0, Math.round(finalMs / 1000))} {t("seconds ·")}{' '}
                 {view.history.filter((e) => e.kind === 'action').length} {t("actions")}
               </p>
               {highlights && <div className="result-highlights">

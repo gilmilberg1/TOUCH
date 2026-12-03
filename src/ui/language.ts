@@ -6,7 +6,7 @@ const hebrew: Record<string,string> = {
   "You won today in":"ניצחתם היום תוך",
   "The computer won today":"המחשב ניצח היום",
   "Rank":"מקום",
-  "One deal, one attempt that counts. Beat the Expert computer as fast as you can.":"חלוקה אחת, ניסיון אחד שנספר. נצחו את המחשב ברמת מומחה הכי מהר שאפשר.",
+  "One deal, one attempt that counts. Beat the Expert computer as fast as you can. The clock runs only on your turns.":"חלוקה אחת, ניסיון אחד שנספר. נצחו את המחשב ברמת מומחה הכי מהר שאפשר. השעון רץ רק בתורות שלכם.",
   "Time":"זמן",
   "Best today":"השיא היום",
   "Fastest win tops the board":"הניצחון המהיר בראש הטבלה",
