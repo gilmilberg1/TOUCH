@@ -39,7 +39,8 @@ export function screen(state: GameState) {
   return { ...view, challenger, decisions }
 }
 export type Screen = ReturnType<typeof screen>
-export type Reply = { view: Screen; message: string; unknown: boolean; canUndo?: boolean }
+/** `route` and `step`: the computer's public proof route and how many of its moves are shown, while it proves a TOUCH. */
+export type Reply = { view: Screen; message: string; unknown: boolean; canUndo?: boolean; route?: readonly Move[]; step?: number }
 
 const rejections = {
   'reserve-gate': 'Play your reserve before drawing.',
@@ -62,7 +63,10 @@ export class Session {
   constructor(private state: GameState, private mode: Mode = 'local', private interruption?: GameState) {}
   checkpoint() { return { state: this.state, interruption: this.interruption } }
   view(message = '', unknown = false): Reply {
-    return { view: screen(this.state), message, unknown, canUndo: this.undoStack.length > 0 }
+    const plan = this.planned
+    const proving = plan?.kind === 'proof' && this.state.proof?.challenger === 1 && plan.step >= 0
+    return { view: screen(this.state), message, unknown, canUndo: this.undoStack.length > 0,
+      ...(proving ? { route: plan.moves, step: plan.step } : {}) }
   }
   execute(command: Command, budget: number): Reply {
     const state = this.state

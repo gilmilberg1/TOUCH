@@ -1663,12 +1663,13 @@ footer:not(.proof) .status strong {
 .legacy-lobby { display:none !important }
 .entry-lobby {
   --entry-gold:#e7c886; min-height:100svh; padding:0; display:grid; grid-template-rows:auto minmax(250px,1fr) auto auto;
-  overflow:hidden; color:#f8f2e5; background:
-    linear-gradient(180deg,#04100ccc 0,#06130f18 38%,#06130f38 62%,#04100ff2 100%),
+  overflow:hidden; color:#f8f2e5; isolation:isolate; background:
     url('./touch-splash.png') center 52%/cover no-repeat,
     #07120f;
 }
-.entry-lobby::before { content:''; position:fixed; inset:0; pointer-events:none; opacity:.14; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Cpath d='M0 9 9 0M-3 3 3-3M6 12l6-6' stroke='%23d6c898' stroke-width='.35'/%3E%3C/svg%3E") }
+/* The shade that keeps text readable sits on its own layer, so the first visit can fade it in over the clean picture. */
+.entry-lobby::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(180deg,#04100ccc 0,#06130f18 38%,#06130f38 62%,#04100ff2 100%) }
 .entry-topbar { width:100%; height:auto; min-height:64px; padding:max(14px,env(safe-area-inset-top)) clamp(18px,4vw,52px) 10px; display:flex; align-items:center; justify-content:space-between; background:transparent; border:0; z-index:3 }
 .entry-topbar>div:last-child { display:flex; align-items:center; gap:10px }
 .entry-brand { font:700 .86rem/1 'Instrument Sans','Source Sans 3',sans-serif; letter-spacing:.26em }
@@ -2847,3 +2848,45 @@ dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }
   .room .personal-pile small { letter-spacing: 0.02em; font-size: 0.56rem; }
   .room:has([dir='rtl']) .personal-pile small { letter-spacing: 0; font-size: 0.6rem; }
 }
+
+/* The computer's TOUCH proof, explained step by step, inside the status panel. */
+.proof-story { display: grid; gap: 2px; font-size: 0.8rem; line-height: 1.32; }
+.proof-story strong { font-size: 0.95rem; }
+.proof-story p { margin: 0; opacity: .92; }
+.proof-story b { font-weight: 700; color: var(--brass-hi, #f2c779); }
+.proof-story .proof-step { margin-top: 2px; padding-top: 4px; border-top: 1px solid #c9a35b55; font-weight: 600; opacity: 1; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .proof-story { grid-template-columns: auto 1fr; grid-template-areas: 'title goal' 'disputed step'; column-gap: 22px; align-items: baseline; }
+  .proof-story strong { grid-area: title; }
+  .proof-story .proof-goal { grid-area: goal; }
+  .proof-story .proof-disputed { grid-area: disputed; }
+  .proof-story .proof-step { grid-area: step; margin: 0; padding: 0; border: 0; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .proof-story { font-size: 0.68rem; line-height: 1.25; gap: 1px; }
+  .proof-story strong { font-size: 0.82rem; }
+  .proof-story .proof-disputed { display: none; }
+}
+
+/* First visit: the picture from the app's opening screen stays put while the lobby settles in over it. */
+.entry-first::before { animation: entry-shade .8s ease-out backwards; }
+.entry-first .entry-topbar { animation: entry-drop .6s cubic-bezier(.2,.8,.2,1) .2s backwards; }
+.entry-first .daily-medal { animation: entry-pop .6s cubic-bezier(.3,1.4,.4,1) .95s backwards; }
+.entry-first .entry-actions > * { animation: entry-rise .62s cubic-bezier(.2,.8,.2,1) backwards; }
+.entry-first .entry-actions > :nth-child(1) { animation-delay: .5s; }
+.entry-first .entry-actions > :nth-child(2) { animation-delay: .58s; }
+.entry-first .entry-actions > :nth-child(3) { animation-delay: .66s; }
+.entry-first .entry-actions > :nth-child(4) { animation-delay: .74s; }
+.entry-first .entry-actions > :nth-child(5) { animation-delay: .82s; }
+.entry-first .entry-actions > :nth-child(6) { animation-delay: .9s; }
+.entry-first .entry-actions > :nth-child(n+7) { animation-delay: .98s; }
+.entry-first .entry-foot { animation: entry-shade .7s ease-out 1.1s backwards; }
+@keyframes entry-shade { from { opacity: 0; } }
+@keyframes entry-drop { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes entry-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes entry-pop { from { opacity: 0; transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .entry-first::before, .entry-first .entry-topbar, .entry-first .daily-medal,
+  .entry-first .entry-actions > *, .entry-first .entry-foot { animation: none; }
+}
+.entry-wait::before, .entry-wait .entry-topbar, .entry-wait .daily-medal, .entry-wait .entry-actions > *, .entry-wait .entry-foot { opacity: 0; }

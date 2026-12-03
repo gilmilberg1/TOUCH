@@ -470,3 +470,34 @@ Limitations:
 - **Pile labels.** On phones up to 520 px wide the pile labels are tighter, and the Hebrew waste label is the short "זריקה". "Stock 27 / Waste 5 / Reserve 13" no longer run together. This was checked at 360 px in English and Hebrew.
 
 Verification: 193 Vitest tests and 50 Chromium end-to-end tests passed. Typecheck and the production build passed.
+
+## Flick to discard, smarter double-tap, explained TOUCH proofs, softer lobby entrance
+
+- **Flick to discard.** A quick upward flick of the drawn card throws it on the waste. The flick must move more than 45 px up, mostly vertically, within 350 ms. A slower drag still places the card where it is dropped. The status line now says "Place the drawn card, or flick it up to discard."
+- **Smarter double-tap.** A double-tapped card goes:
+  - to a foundation if one takes it
+  - else to the single non-empty side pile that takes it
+  - else, when it fits only empty side piles, to the first empty one
+
+  When several non-empty piles take it, the choice is left to the player and the card shakes. Two quick taps on the same card now count as a double-tap even when the second was meant to deselect.
+- **Explained TOUCH proofs.** While the computer proves a TOUCH, the status panel tells the story, with real card names:
+  - the disputed move ("Before your move: Q of clubs · Me reserve → tableau 3")
+  - which card could reach a foundation and in how many moves
+  - "Step n of N" for the next move
+
+  The next move's source and destination pulse on the table before it is played. The worker sends the computer's public route with each proof reply (`Reply.route`/`step`). `src/ui/proofStory.ts` replays the route on the public board to name the cards. On desktop the story uses two columns. In phone landscape it drops the disputed line so the controls still fit.
+- **Lobby.**
+  - The diagonal hatch over the picture is gone. The reading shade now sits on its own layer.
+  - On the first lobby view after the app opens, the picture stays put while the shade fades in, the top bar drops in, the buttons rise one by one and the daily medal pops last. In the Android app this waits for the page load, when the native opening picture fades.
+  - Returning from a game shows the lobby without the animation. Reduced motion skips all of it.
+- **Android opening screen.** The native picture now covers the screen like the lobby (center, 52% down) instead of being stretched, and fades over 600 ms. This needs the new APK.
+
+Verification:
+- 194 Vitest tests passed, including the route-card replay test. Typecheck and the production build passed.
+- 53 Chromium end-to-end tests passed. New or updated tests cover:
+  - the flick discard
+  - the empty-pile double-tap and the shake with two choices
+  - the proof story and its highlights
+  - the lobby having no hatch and animating only on the first visit
+- Screenshots were inspected: proof panels at 390x844, 844x390 and 1366x768, and lobby frames at 0, 350, 700, 1000 and 1800 ms.
+- The Android Java change is built by the release workflow only; it was not compiled or run locally.

@@ -102,7 +102,7 @@ public final class TableActivity extends Activity {
         if (splash == null) return;
         View opening = splash;
         splash = null;
-        opening.animate().alpha(0f).setDuration(420).withEndAction(() -> {
+        opening.animate().alpha(0f).setDuration(600).withEndAction(() -> {
             if (opening.getParent() instanceof FrameLayout) ((FrameLayout) opening.getParent()).removeView(opening);
         }).start();
     }
@@ -116,7 +116,11 @@ public final class TableActivity extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             float w=getWidth(), h=getHeight(), cx=w/2f;
             canvas.drawColor(Color.rgb(5,15,12));
-            canvas.drawBitmap(artwork,null,new RectF(0,0,w,h),paint);
+            // Cover the screen like the lobby's CSS (center, 52% down) so the picture does not jump when the web page appears.
+            float scale=Math.max(w/artwork.getWidth(), h/artwork.getHeight());
+            float iw=artwork.getWidth()*scale, ih=artwork.getHeight()*scale;
+            float left=(w-iw)/2f, top=(h-ih)*.52f;
+            canvas.drawBitmap(artwork,null,new RectF(left,top,left+iw,top+ih),paint);
             paint.setTextAlign(Paint.Align.CENTER); paint.setColor(Color.rgb(225,197,130)); paint.setTextSize(w*.055f);
             canvas.drawText("♠  T O U C H",cx,h*.12f,paint);
             paint.setColor(Color.rgb(166,181,171)); paint.setTextSize(w*.032f);

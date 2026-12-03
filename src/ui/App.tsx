@@ -8,7 +8,8 @@ import { ProgressSheet } from './ProgressSheet'
 import { achievements, available, loadAchievements, recordAchievements, unlockedBy, type AchievementId } from './achievements'
 import { Tutorial } from './Tutorial'
 import { Board, seats, type Hint } from './Board'
-import { Back, Symbols } from './Card'
+import { Back, Symbols, nameOf } from './Card'
+import { cardAt, routeCards } from './proofStory'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
 import { cue, cueFor, setSoundEnabled } from './sound'
@@ -147,6 +148,20 @@ export function App({ initial }: { initial?: GameState }) {
     for (const [value] of cardBacks) root.classList.toggle('back-' + value, value === cardBack)
   }, [cardBack])
   const [progressOpen, setProgressOpen] = useState(false)
+  // The lobby animates in only the first time it appears after the app opens, not on returning from a game.
+  const firstEntry = useRef(true)
+  useEffect(() => { if (playing || tutorial || online || matching) firstEntry.current = false }, [playing, tutorial, online, matching])
+  // In the Android app the native opening picture covers the page until it has loaded, then fades out;
+  // hold the entrance until then so it is seen rather than played underneath.
+  const [entryReady, setEntryReady] = useState(() => !inAndroidApp || document.readyState === 'complete')
+  useEffect(() => {
+    if (entryReady) return
+    let timer: ReturnType<typeof setTimeout>
+    const go = () => { timer = setTimeout(() => setEntryReady(true), 250) }
+    if (document.readyState === 'complete') go()
+    else window.addEventListener('load', go, { once: true })
+    return () => { window.removeEventListener('load', go); clearTimeout(timer) }
+  }, [entryReady])
   const [newAchievements, setNewAchievements] = useState<AchievementId[]>([])
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
@@ -455,6 +470,40 @@ export function App({ initial }: { initial?: GameState }) {
     proof = view?.proof,
     computerTurn = mode === 'computer' && !!view && view.position.active === 1,
     computerProof = mode === 'computer' && proof?.challenger === 1
+  // The computer's TOUCH proof, told step by step: what was missed, which card could reach a foundation, and the next move.
+  const storyStart = useRef<{ key: string; cards: (number | undefined)[]; disputed?: string }>(undefined)
+  const story = (() => {
+    const route = reply?.route, step = reply?.step
+    if (!view || !proof || !computerProof || !route || step === undefined) return undefined
+    const routeKey = proof.baseline + ':' + JSON.stringify(route)
+    if (step === 0 && storyStart.current?.key !== routeKey) {
+      const decision = view.decisions.find(d => d.index === proof.baseline)
+      const action = decision?.action
+      const card = action?.kind === 'move' ? cardAt(view.position, action.move.from) : undefined
+      storyStart.current = {
+        key: routeKey,
+        cards: routeCards(view.position, route),
+        disputed: action && (action.kind === 'move' && card !== undefined
+          ? `${nameOf(card, language)} · ${describeSlot(action.move.from, t)} → ${describeSlot(action.move.to, t)}`
+          : describe(action, t)),
+      }
+    }
+    const start = storyStart.current?.key === routeKey ? storyStart.current : undefined
+    const cards = start?.cards ?? []
+    const total = route.length
+    const move = route[step]
+    const slot = (s: Slot) => s.kind + '-' + ('index' in s ? s.index : s.player)
+    const name = (id?: number) => id === undefined ? t('a hidden card') : nameOf(id, language)
+    return {
+      disputed: start?.disputed,
+      goal: cards.at(-1),
+      total,
+      line: move
+        ? `${t('Step')} ${step + 1} ${t('of')} ${total}: ${name(cards[step])} · ${describeSlot(move.from, t)} → ${describeSlot(move.to, t)}`
+        : t('The route reached a foundation. Accept to continue.'),
+      next: move ? { from: slot(move.from), to: slot(move.to), key: step } : undefined,
+    }
+  })()
   // Against the computer the clock runs until the end; in the daily deal only while the player is to move.
   const clockRunning = mode === 'computer' && playing && (view
     ? !view.end && (!daily || (!busy && !dealingNow && (proof ? proof.challenger === 0 : view.position.active === 0)))
@@ -530,7 +579,7 @@ export function App({ initial }: { initial?: GameState }) {
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState), record = totals()
     return (
-      <main className="lobby entry-lobby" dir={language==='he'?'rtl':'ltr'}>
+      <main className={'lobby entry-lobby' + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>setLobbySettings(true)}>⚙</button></div></header>
         <div aria-hidden="true" />
@@ -697,9 +746,15 @@ export function App({ initial }: { initial?: GameState }) {
           ) : (
             <>
               <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating}
-                guide={mode === 'computer' && !daily} hint={hint?.pass ? undefined : hint} />
+                guide={mode === 'computer' && !daily} hint={story?.next ?? (hint?.pass ? undefined : hint)} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">
+                  {story && !busy && !reply.message ? <div className="proof-story">
+                    <strong>{t('The computer called TOUCH')}</strong>
+                    {story.disputed && <p className="proof-disputed">{t('Before your move')}: <b>{story.disputed}</b></p>}
+                    {story.goal !== undefined && <p className="proof-goal"><b>{nameOf(story.goal, language)}</b> {t('could reach a foundation in')} <b>{story.total}</b> {t(story.total === 1 ? 'move' : 'moves')}.</p>}
+                    <p className="proof-step">{story.line}</p>
+                  </div> : <>
                   <strong>
                     {proof ? (language==='he'?'הוכחת TOUCH · ':'TOUCH proof · ') + t(seats[proof.challenger]) : t(view.position.active === 0 ? 'Your turn' : 'Partner’s turn')}
                   </strong>
@@ -723,9 +778,9 @@ export function App({ initial }: { initial?: GameState }) {
                           : computerTurn
                             ? t('The computer is playing…')
                           : view.phase === 'drawn'
-                            ? t('Play or discard the drawn card.')
+                            ? t('Place the drawn card, or flick it up to discard.')
                             : t('Select a card or draw from your stock.'))}
-                  </small>
+                  </small></>}
                 </div>
                 <div className="controls">
                   {stalled && (

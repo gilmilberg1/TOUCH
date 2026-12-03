@@ -120,6 +120,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
         height: number
         dragging: boolean
         pointer: number
+        start: number
       }
     | undefined
   >(undefined)
@@ -339,6 +340,20 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     else send({ kind: 'play', action: { kind: 'move', move: { from, to } } })
     return true
   }
+  /**
+   * Where a double-tapped card goes: a foundation first; else the one non-empty side pile that takes it;
+   * else, when it fits only empty side piles, the first of them. Several non-empty choices are left to the player.
+   */
+  function autoTarget(from: Slot): Slot | undefined {
+    const moves = listMoves(position).filter(m => key(m.from) === key(from))
+    const home = moves.find(m => m.to.kind === 'foundation')
+    if (home) return home.to
+    const sides = moves.filter(m => m.to.kind === 'tableau')
+    const built = sides.filter(m => 'index' in m.to && position.tableau[m.to.index].length > 0)
+    if (built.length === 1) return built[0].to
+    if (built.length === 0 && sides.length) return sides[0].to
+    return undefined
+  }
   function pickFrom(el: HTMLElement): Pick | undefined {
     if (!el.dataset.source) return
     return { slot: parse(el.dataset.source), count: Number(el.dataset.count ?? 1), id: Number(el.dataset.card) }
@@ -364,14 +379,14 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     }
     const target = el.closest<HTMLElement>('[data-slot]')?.dataset.slot
     const pick = pickFrom(el)
-    // A second tap on the same card within 300ms sends it to a foundation, or shakes it when none takes it.
+    // A second tap on the same card within 300ms sends it where it clearly belongs (see autoTarget), or shakes it.
     const now = performance.now()
     const previousTap = lastTap.current
     lastTap.current = pick && pick.count === 1 ? { id: pick.id, time: now } : undefined
     if (pick && pick.count === 1 && previousTap?.id === pick.id && now - previousTap.time < 300 && !view.proof && position.active === self) {
       lastTap.current = undefined
-      const home = listMoves(position).find(m => key(m.from) === key(pick.slot) && m.to.kind === 'foundation')
-      if (home) place(pick, home.to)
+      const home = autoTarget(pick.slot)
+      if (home) place(pick, home)
       else {
         select(undefined)
         setShake(pick.id)
@@ -400,6 +415,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
       height: r.height,
       dragging: false,
       pointer: e.pointerId,
+      start: performance.now(),
     }
     el.setPointerCapture(e.pointerId)
   }
@@ -428,6 +444,15 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     ignoreClick.current = true
     const x = e.clientX - g.dx,
       y = e.clientY - g.dy
+    // A quick upward flick of the drawn card throws it on the waste.
+    const up = g.y - e.clientY, side = Math.abs(e.clientX - g.x)
+    if (g.pick.slot.kind === 'drawn' && g.pick.slot.player === self && !view.proof &&
+      up > 45 && up > 1.5 * side && performance.now() - g.start < 350) {
+      select(undefined)
+      drop.current = { id: g.pick.id, x, y }
+      send({ kind: 'play', action: { kind: 'discard' } })
+      return
+    }
     const hit = document.elementFromPoint(e.clientX, e.clientY)
     const center = document.elementFromPoint(x + g.width / 2, y + g.height / 2)
     // A direct card hit wins. In a gutter, use the card being carried as the drop footprint.
