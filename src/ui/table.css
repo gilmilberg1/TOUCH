@@ -2728,6 +2728,27 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 .cards-large .card-index.red { color: #b3262f; }
 .cards-large .card-index b { font-size: calc(var(--w) * .36); font-weight: 700; letter-spacing: -.1em; }
 .cards-large .card-index i { font-size: calc(var(--w) * .3); font-style: normal; }
+/* A card covered by the next one in a fan shows only its corner index on a plain face. The artwork's
+   big pips and figures would otherwise peek out of the narrow strip as stray dots and slivers. */
+.lane .piece:not([data-count="1"]) :is(.card.face, .face-placeholder) { visibility: hidden; }
+.lane .piece:not([data-count="1"]) .face-art { box-shadow: inset 0 0 0 .5px #20272559; }
+:root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index {
+  position: absolute;
+  z-index: 2;
+  top: 3%;
+  left: 1%;
+  width: 19%;
+  display: grid;
+  justify-items: center;
+  line-height: .95;
+  color: #1d2221;
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+  pointer-events: none;
+}
+:root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index.red { color: #b3262f; }
+:root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index b { font-size: calc(var(--w) * .21); font-weight: 600; letter-spacing: -.08em; }
+:root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index i { font-size: calc(var(--w) * .18); font-style: normal; }
+.cards-large .lane .piece:not([data-count="1"]) .card-index { background: transparent; }
 /* A double-tapped card that no foundation accepts. */
 .surface .piece.shake { animation: card-shake .42s ease-in-out; }
 @keyframes card-shake {

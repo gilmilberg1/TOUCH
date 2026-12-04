@@ -687,3 +687,17 @@ Verification:
 - A CORS preflight from https://gilmilberg1.github.io is allowed.
 - 198 unit tests passed; build passed; 2 online room end-to-end tests passed (local server).
 - Not yet measured from Israel or played on a phone against the new server.
+
+## Stray dots beside covered cards in a pile (reported from the phone)
+- **The dots:** a card covered by the next one in a tableau fan showed a narrow strip of its artwork. The big pips, and the frame and figure of court cards, start inside that strip, so slices of them looked like stray dots and slivers beside the index. A pile scrolled to its end also cut a card at the left edge and showed only those slices.
+  - **Fix:** a covered card in a fan now shows only its rank and suit on the plain card face. The top card keeps its full artwork. Cards in flight keep their full artwork too.
+  - **Suit marks:** they now carry the text-presentation selector, so Android cannot draw them as emoji.
+- **The ace of clubs:** it had a white box around the big club. The artwork's mask around the club was white instead of the card's cream. It is now cream.
+- **A flaky test:** the online invitation end-to-end test failed in 2 of 8 runs. The deal animation's card copies kept `data-source`, so for about a second a click could hit two cards. The copies no longer carry it.
+
+Verification:
+- Before and after screenshots of a 7-card pile at 411x914, DPR 2.625.
+- 198 unit tests passed.
+- 61 table end-to-end tests passed. One test was extended: a covered card hides its artwork and shows its index, and the top card shows its artwork.
+- The online room end-to-end tests passed 16 of 16 when repeated 8 times.
+- Not yet seen on a real phone.

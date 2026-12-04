@@ -3,7 +3,8 @@ import { memo, useState } from 'react'
 import { rank, suit, type Card as ID, type Player } from '../engine'
 
 const suits = ['clubs', 'diamonds', 'spades', 'hearts']
-const suitMarks = ['♣', '♦', '♠', '♥']
+// U+FE0E keeps the suits as text: some Android fonts would otherwise draw them as emoji.
+const suitMarks = ['♣\uFE0E', '♦\uFE0E', '♠\uFE0E', '♥\uFE0E']
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 const loadedFaces = new Set<string>()
 const failedFaces = new Set<string>()

@@ -181,7 +181,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     const copy = (template: HTMLElement) => {
       const clone = template.cloneNode(true) as HTMLElement
       for (const el of [clone, ...clone.querySelectorAll<HTMLElement>('*')]) {
-        for (const attr of ['data-card', 'data-slot', 'data-stock', 'data-visual', 'id']) el.removeAttribute(attr)
+        for (const attr of ['data-card', 'data-slot', 'data-source', 'data-stock', 'data-visual', 'id']) el.removeAttribute(attr)
       }
       return clone
     }
