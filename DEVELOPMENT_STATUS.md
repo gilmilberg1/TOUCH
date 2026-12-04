@@ -701,3 +701,92 @@ Verification:
 - 61 table end-to-end tests passed. One test was extended: a covered card hides its artwork and shows its index, and the top card shows its artwork.
 - The online room end-to-end tests passed 16 of 16 when repeated 8 times.
 - Not yet seen on a real phone.
+
+## Intro round, new waiting rooms with practice during search, and another round at the same table
+Three features, on `touch/v2-milestone-1` only.
+
+### 1. One-minute intro round
+- Offered once in the lobby on the first visit ("New here? Try a one-minute round", dismissible). "Learn to play" now opens it, with "All lessons" one tap away for the full tutorial.
+- A real table with a prepared opening (`src/ui/intro.ts`), played by the same engine and proof rules as a game:
+  1. The player discards the drawn 10♦, which fits nowhere.
+  2. The computer puts its reserve 2♥ on the 3♠ although the A♥ on a foundation was waiting.
+  3. The player calls TOUCH, moves the 2♥ onto the A♥ and submits. The engine answers "Correct TOUCH" and the turn passes.
+- Short feedback, then "Play a real game", "All lessons" or "Close". Skip works at every step.
+- It never touches the saved game, the statistics or the achievements. The coach card never covers the footer actions. In phone landscape it docks on the far side of the table.
+
+### 2. Waiting rooms and practice during the search
+- **The scene:** one new scene (`src/ui/WaitingRoom.tsx`) replaces the old waiting screens. It shows a TOUCH table at eye level with a wood rim and green felt, the player's name at the near edge, and an empty armchair across.
+  - The artwork is original (CSS and inline SVG, no photo), so the far seat is truly empty.
+  - While waiting, only one small marker pulses.
+  - When the other player sits down, their name fills the far plate and the light warms. The deal follows 1.3 s later (0.5 s with reduced motion).
+- **Quick match:**
+  - The room offers "Play the computer meanwhile" (primary) and "Cancel search".
+  - The server no longer seats two searches at once: it pairs them into an invitation, and the room is dealt only after both accept. Each side has 30 s.
+  - Decline, expiry, cancel and disappearance each send the other player back to the search with a one-line reason that names the other player. The server sends that name with the reason.
+  - A declined or unanswered search stays paused until the player searches again on purpose. It cannot slip back through a heartbeat already on its way.
+- **Practice during the search:**
+  - It is a real game against the computer, marked "Practice", and it is never saved or recorded.
+  - The search keeps running above the game. An invitation appears with the other player's name and a countdown; the player can finish the move first.
+  - Once both accept, the practice ends and the online table opens.
+- **Friend invitation:**
+  - The host chooses a name, then sees "Invite a friend" (the device share sheet). "Copy link" is the secondary action, or the fallback where sharing is unavailable.
+  - The friend's page (a plain phone browser is enough) shows "Gil is waiting for you at the table", an optional name field and one action, "Join the game".
+  - Expired and full tables say so.
+- Older clients still pair at once, without the invitation step, as before.
+
+### 3. Another round with the same player
+- At the end of an online round, both seats stay where they were. A sheet over the middle of the table shows:
+  - the winner
+  - the score at this table, with each number beside its name, also in Hebrew
+  - "Another round with [name]?"
+- After the tap, the button reads "Waiting for [name]…". The other side sees "[name] wants another round" and "Play again".
+- The server keeps the round number, the score, both answers and who left:
+  - A round is counted once, when it ends.
+  - A new deal happens once, when both agree.
+  - Double taps, repeated requests, a refresh or a late answer for an old round change nothing.
+- "Leave table" tells the other player at once. A player who lapses past the grace period counts as gone too. The other side then gets "Find another player" and "Back to home".
+- Disconnect wins and room release are unchanged.
+
+### Verification
+**Unit tests:** 209 passed.
+- New room tests cover:
+  - acceptance idempotency (one room)
+  - decline
+  - expiry and the paused search
+  - disappearance
+  - cancel and search again with no duplicate or self-match
+  - a fresh search after a match
+  - the score counted once and a single new deal
+  - a stale rematch as a no-op
+  - leave and lapse
+  - mid-round leave refused
+  - table info
+- The intro scenario is checked against the engine:
+  - the player has no legal placement except the discard
+  - the computer had a direct foundation route
+  - the proof is accepted as "Correct TOUCH"
+
+**Typecheck and production build:** passed.
+
+**Online end-to-end tests:** 5 tests, 15 of 15 passed when repeated 3 times, run with two or three isolated browser contexts at 390x844 against a local room server. A second local server deals a table one move from the host's win (`TOUCH_DEAL`, test-only).
+- New tests:
+  - practice while searching, then the invitation in the game, mutual accept, a win, a double-tapped rematch, the other side refreshing, round two and the score
+  - decline and cancel without ghosts
+  - a friend invitation with the host's name, a full table, and the host seeing the friend leave
+- Updated: the two existing online tests now go through the new entry flow.
+
+**Table end-to-end tests:** 62 passed.
+- New test: the full intro from the lobby offer to "Play a real game", then back through "Learn to play".
+- Updated: the tutorial test now reaches the lessons through "All lessons", and the lobby-chip test marks the intro as seen.
+
+**Screenshots** (`docs/screenshots/waiting-rooms/`): before and after for quick match, host invitation and friend invitation, at the same sizes, with side-by-side `compare-*.jpg`.
+- Sizes: phone 390x844 at DPR 2 in English and Hebrew, phone landscape 844x390 at DPR 2, and desktop 1440x900.
+- After-only shots:
+  - a 20-character name on the phone
+  - the invitation above a practice game (English and Hebrew)
+  - the end of a round and the rematch request (phone in both languages, landscape and desktop)
+
+**Not verified:**
+- Everything above ran in Chromium with simulated phones, not on a physical phone or in the Android app.
+- The share sheet was not exercised: headless Chromium has none, so the copy-link fallback was what showed.
+- Not yet checked against the deployed services (see the deploy check below).

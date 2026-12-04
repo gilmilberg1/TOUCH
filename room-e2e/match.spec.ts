@@ -1,0 +1,117 @@
+import {test,expect,type Browser,type Page} from '@playwright/test'
+
+// Tables on port 4186 are dealt one move from the host's win (see playwright.rooms.config.ts).
+const nearWin='http://127.0.0.1:4186/TOUCH/'
+const regular='http://127.0.0.1:4185/TOUCH/'
+
+async function clients(browser:Browser,count:number) {
+  const contexts=await Promise.all(Array.from({length:count},()=>browser.newContext({viewport:{width:390,height:844},hasTouch:true})))
+  for (const context of contexts) await context.addInitScript(()=>localStorage.setItem('touch-tutorial-complete','1'))
+  return {contexts,pages:await Promise.all(contexts.map(c=>c.newPage()))}
+}
+async function search(page:Page,base:string,name:string) {
+  await page.goto(base)
+  await page.getByRole('button',{name:'Find a player'}).click()
+  await page.getByLabel('Player name').fill(name)
+  await page.getByRole('button',{name:'Start searching'}).click()
+}
+async function room(page:Page) {
+  return await page.evaluate(async()=>{
+    const id=location.hash.slice(6)
+    const seat=JSON.parse(localStorage.getItem('touch-seat-'+id)!)
+    return await (await fetch('/api/rooms/'+id+'/state',{headers:{Authorization:'Bearer '+seat.token}})).json()
+  }) as {round:number;score:{wins:[number,number];draws:number};rematch:[boolean,boolean]}
+}
+async function win(page:Page) {
+  await page.locator('[data-source="reserve-0"]').click()
+  await page.locator('[data-slot="foundation-0"]').last().click()
+}
+
+test('practice while searching, accept together, then another round counted once',async({browser})=>{
+  const {contexts,pages:[gil,dana]}=await clients(browser,2)
+  try {
+    await search(gil,nearWin,'Gil')
+    await expect(gil.getByRole('heading',{name:'Finding a player'})).toBeVisible()
+    await gil.getByRole('button',{name:'Play the computer meanwhile'}).click()
+    await expect(gil.locator('.practice-search')).toContainText('Looking for a player…')
+    await expect(gil.locator('[data-slot="foundation-0"]').last()).toBeVisible()
+    await search(dana,nearWin,'Dana')
+    // Dana sees the invitation in the waiting room; Gil sees it above the practice game.
+    await expect(dana.getByRole('heading',{name:'Gil is ready to play'})).toBeVisible()
+    const invitation=gil.getByRole('alertdialog')
+    await expect(invitation).toContainText('Dana')
+    await dana.getByRole('button',{name:'Play Gil'}).click()
+    await expect(dana.getByRole('heading',{name:'Waiting for Gil…'})).toBeVisible()
+    await invitation.getByRole('button',{name:'Play Dana'}).click()
+    // The practice game was never saved over the player's own game.
+    expect(await gil.evaluate(()=>localStorage.getItem('touch-saved-game-v1'))).toBeNull()
+    await expect(gil.locator('.seat').last()).toHaveAccessibleName('Me')
+    await expect(dana.locator('.seat').first()).toHaveAccessibleName(/^Gil#\d{4}$/)
+    expect(gil.url()).toBe(dana.url())
+
+    await win(gil)
+    await expect(gil.getByRole('heading',{name:'You win'})).toBeVisible()
+    await expect(dana.getByRole('heading',{name:'Gil wins'})).toBeVisible()
+    const again=gil.getByRole('button',{name:'Another round with Dana?'})
+    await again.dblclick()
+    await expect(gil.getByRole('button',{name:'Waiting for Dana…'})).toBeDisabled()
+    // A refresh keeps the request and the score; nothing is counted twice.
+    await dana.reload()
+    await expect(dana.getByRole('status').filter({hasText:'Gil wants another round'})).toBeVisible()
+    await dana.getByRole('button',{name:'Play again'}).click()
+    await expect(gil.locator('.round-end')).toHaveCount(0)
+    await expect(dana.locator('.round-end')).toHaveCount(0)
+    expect(await room(gil)).toMatchObject({round:2,score:{wins:[1,0],draws:0},rematch:[false,false]})
+    // Round two: the score carries over and grows by one.
+    await win(gil)
+    await expect(dana.locator('.round-score')).toContainText('Score at this table: Dana 0, Gil 2')
+  } finally { await Promise.all(contexts.map(c=>c.close())) }
+})
+
+test('a declined invitation returns the other player to the search, and cancelling leaves no ghost',async({browser})=>{
+  const {contexts,pages:[gil,dana,noa]}=await clients(browser,3)
+  try {
+    await search(gil,regular,'Gil')
+    await search(dana,regular,'Dana')
+    await expect(dana.getByRole('heading',{name:'Gil is ready to play'})).toBeVisible()
+    await dana.getByRole('button',{name:'Not now'}).click()
+    await expect(dana.getByRole('heading',{name:'Search paused'})).toBeVisible()
+    await expect(gil.getByRole('status').filter({hasText:'Dana declined. Still looking…'})).toBeVisible()
+    // Gil cancels; Dana searches again and must not be paired with Gil's old search.
+    await gil.getByRole('button',{name:'Cancel search'}).click()
+    await expect(gil.getByRole('button',{name:'Find a player'})).toBeVisible()
+    await dana.getByRole('button',{name:'Search again'}).click()
+    await expect(dana.getByRole('heading',{name:'Finding a player'})).toBeVisible()
+    await dana.waitForTimeout(2500)
+    await expect(dana.getByRole('heading',{name:'Finding a player'})).toBeVisible()
+    await search(noa,regular,'Noa')
+    await expect(noa.getByRole('heading',{name:'Dana is ready to play'})).toBeVisible()
+  } finally { await Promise.all(contexts.map(c=>c.close())) }
+})
+
+test('a friend opens the invitation on a phone browser, and the host sees when the friend leaves',async({browser})=>{
+  const {contexts,pages:[gil,noa,late]}=await clients(browser,3)
+  try {
+    await gil.goto(nearWin)
+    await gil.getByRole('button',{name:'Play with a friend'}).click()
+    await gil.getByLabel('Player name').fill('Gil')
+    await gil.getByRole('button',{name:'Open the table'}).click()
+    await expect(gil.getByRole('heading',{name:'Invite a friend to your table'})).toBeVisible()
+    await gil.waitForURL(/#room=[a-f0-9]{32}$/)
+    await noa.goto(gil.url())
+    await expect(noa.getByRole('heading',{name:'Gil is waiting for you at the table'})).toBeVisible()
+    await noa.getByLabel('Your name (optional)').fill('Noa')
+    await noa.getByRole('button',{name:'Join the game'}).click()
+    await expect(gil.getByRole('heading',{name:'Noa sat down at the table'})).toBeVisible()
+    await expect(gil.locator('.seat').first()).toHaveAccessibleName(/^Noa#\d{4}$/)
+    await late.goto(gil.url())
+    await expect(late.getByRole('heading',{name:'This table is already full'})).toBeVisible()
+    await win(gil)
+    await expect(noa.getByRole('heading',{name:'Gil wins'})).toBeVisible()
+    await noa.locator('.round-end').getByRole('button',{name:'Leave table'}).click()
+    await expect(noa.getByRole('button',{name:'Find a player'})).toBeVisible()
+    await expect(gil.getByRole('status').filter({hasText:'Noa left the table'})).toBeVisible()
+    await expect(gil.getByRole('button',{name:'Find another player'})).toBeVisible()
+    await expect(gil.getByRole('button',{name:'Another round with Noa?'})).toHaveCount(0)
+  } finally { await Promise.all(contexts.map(c=>c.close())) }
+})

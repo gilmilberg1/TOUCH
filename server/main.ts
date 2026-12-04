@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage } from 'node:http'
 import { EventEmitter } from 'node:events'
-import { createReadStream } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,7 +8,9 @@ import { Daily } from './daily'
 import { RoomError, Rooms } from './rooms'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
-const rooms = new Rooms(db)
+// Browser tests can deal a fixed position (TOUCH_DEAL names a JSON game state) to reach the end of a round quickly.
+const fixture = process.env.TOUCH_DEAL
+const rooms = new Rooms(db, fixture ? () => JSON.parse(readFileSync(fixture, 'utf8')) : undefined)
 const daily = new Daily(db)
 const updates = new EventEmitter()
 rooms.onRevision = id => { updates.emit(id) }
@@ -60,10 +62,15 @@ const server = createServer(async (req,res) => {
       return
     }
     if (url.pathname.startsWith('/api/')) {
-      const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command)$/.exec(url.pathname)
+      const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command|info|rematch|leave)$/.exec(url.pathname)
       if (!match) throw new RoomError(404,'Room expired')
       const [,id,op] = match
-      if (req.method !== (op === 'state' ? 'GET' : 'POST')) throw new RoomError(405,'Invalid room request')
+      if (req.method !== (op === 'state' || op === 'info' ? 'GET' : 'POST')) throw new RoomError(405,'Invalid room request')
+      if (op === 'info') {
+        res.setHeader('Content-Type','application/json')
+        res.end(JSON.stringify(rooms.info(id)))
+        return
+      }
       const body=await bodyOf(req)
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       const since = Number(url.searchParams.get('since') ?? -1)

@@ -1,0 +1,118 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { translate, type Language } from './language'
+import type { Profile } from './OnlineRoom'
+import type { Offer, Search, SearchNotice } from './search'
+import { WaitingRoom } from './WaitingRoom'
+
+/** A new player name with a random four-digit tag, as the server expects. */
+export function makeProfile(raw: string): Profile | null {
+  const name = Array.from(raw.normalize('NFKC').trim()).slice(0, 20).join('')
+  return name ? { name, tag: Math.floor(1000 + Math.random() * 9000).toString() } : null
+}
+export function saveProfile(profile: Profile) {
+  try { localStorage.setItem('touch-profile', JSON.stringify(profile)) } catch { /* Storage is optional. */ }
+}
+
+/** Seconds left to answer an invitation. */
+function useCountdown(search: Search) {
+  const [now, setNow] = useState(Date.now())
+  const open = search.status === 'offer'
+  useEffect(() => {
+    if (!open) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [open])
+  if (search.status !== 'offer') return 0
+  return Math.max(0, Math.ceil((search.offer.expiresIn - (now - search.receivedAt)) / 1000))
+}
+
+function noticeText(t: (key: string) => string, notice: SearchNotice | undefined, name: string) {
+  if (!notice) return ''
+  const text = { declined: '{name} declined. Still looking…', expired: '{name} did not answer in time. Still looking…', left: '{name} left. Still looking…', busy: 'The tables are busy. Still looking…' }[notice]
+  return t(text).replace('{name}', name)
+}
+
+/** The quick match waiting room: searching, an invitation to answer, or a paused search. */
+export function QuickMatch({ language, picker, profile, setProfile, search, lastOpponent, answer, practice, again, exit }: {
+  language: Language; picker: ReactNode; profile: Profile | null; setProfile: (profile: Profile) => void
+  search: Search; lastOpponent?: Profile; answer: (accept: boolean) => void; practice: () => void; again: () => void; exit: () => void
+}) {
+  const t = (key: string) => translate(language, key)
+  const [draft, setDraft] = useState('')
+  const seconds = useCountdown(search)
+  const dir = language === 'he' ? 'rtl' : 'ltr'
+  const top = <header className="entry-topbar"><button className="waiting-back" onClick={exit}>{t('‹ Home')}</button>{picker}</header>
+  const near = profile ? { name: profile.name, tag: profile.tag, state: 'seated' as const } : { waiting: t('Your seat'), state: 'empty' as const }
+  if (!profile) {
+    const submit = (event: FormEvent) => { event.preventDefault(); const next = makeProfile(draft); if (next) { saveProfile(next); setProfile(next) } }
+    return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Choose your player name')} near={near} far={{ waiting: t('Free seat'), state: 'empty' }}>
+      <form onSubmit={submit}>
+        <label className="waiting-field">{t('Player name')}<input autoFocus maxLength={20} value={draft} onChange={e => setDraft(e.target.value)} autoComplete="nickname" /></label>
+        <div className="waiting-actions"><button className="waiting-primary" disabled={!draft.trim()}>{t('Start searching')}</button></div>
+      </form>
+    </WaitingRoom>
+  }
+  if (search.status === 'offer' || search.status === 'matched') {
+    const offer: Offer | undefined = search.status === 'offer' ? search.offer : undefined
+    const them = offer?.opponent ?? (search.status === 'matched' ? search.opponent : undefined) ?? lastOpponent
+    const name = them?.name ?? t('Partner')
+    const accepted = !offer || offer.accepted
+    return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} near={near}
+      title={t(accepted ? 'Waiting for {name}…' : '{name} is ready to play').replace('{name}', name)}
+      far={{ name: them?.name, tag: them?.tag, state: search.status === 'matched' ? 'seated' : 'pending' }}
+      notice={accepted ? t('The game starts when you both accept.') : t('Accept to sit down together. The game starts when you both accept.')}>
+      <div className="waiting-actions">
+        {!accepted && <button className="waiting-primary" onClick={() => answer(true)}>{t('Play {name}').replace('{name}', name)}</button>}
+        <button className="waiting-secondary" onClick={() => accepted ? exit() : answer(false)}>{t(accepted ? 'Cancel search' : 'Not now')}</button>
+      </div>
+      {offer && <span className="waiting-countdown">{t('Answer within')} 0:{String(seconds).padStart(2, '0')}</span>}
+    </WaitingRoom>
+  }
+  if (search.status === 'stopped') {
+    return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Search paused')} near={near} far={{ waiting: t('Free seat'), state: 'empty' }}
+      notice={t('Search again whenever you are ready.')}>
+      <div className="waiting-actions">
+        <button className="waiting-primary" onClick={again}>{t('Search again')}</button>
+        <button className="waiting-secondary" onClick={exit}>{t('Back to home')}</button>
+      </div>
+    </WaitingRoom>
+  }
+  const notice = search.status === 'searching' ? search.offline ? t('Reconnecting…') : noticeText(t, search.notice, lastOpponent?.name ?? t('Partner')) : ''
+  return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Finding a player')} near={near}
+    far={{ waiting: t('Looking for a player…'), state: 'empty' }} notice={notice || t('You can play the computer while you wait. We will call you to the table.')}>
+    <div className="waiting-actions">
+      <button className="waiting-primary" onClick={practice}>{t('Play the computer meanwhile')}</button>
+      <button className="waiting-secondary" onClick={exit}>{t('Cancel search')}</button>
+    </div>
+  </WaitingRoom>
+}
+
+/** The search, kept visible above a practice game: status, the invitation and its answer. */
+export function PracticeSearch({ language, search, lastOpponent, answer, cancel, again }: {
+  language: Language; search: Search; lastOpponent?: Profile; answer: (accept: boolean) => void; cancel: () => void; again: () => void
+}) {
+  const t = (key: string) => translate(language, key)
+  const seconds = useCountdown(search)
+  const dir = language === 'he' ? 'rtl' : 'ltr'
+  if (search.status === 'offer' && !search.offer.accepted) {
+    const { opponent } = search.offer
+    return <section className="practice-search invitation" dir={dir} role="alertdialog" aria-labelledby="practice-invite">
+      <p id="practice-invite"><strong dir="auto"><bdi>{opponent.name}</bdi><b dir="ltr">#{opponent.tag}</b></strong> {t('is ready to play')}</p>
+      <small>{t('Finish your move, then sit down together.')} · 0:{String(seconds).padStart(2, '0')}</small>
+      <div><button className="waiting-primary" onClick={() => answer(true)}>{t('Play {name}').replace('{name}', opponent.name)}</button>
+        <button className="waiting-secondary" onClick={() => answer(false)}>{t('Not now')}</button></div>
+    </section>
+  }
+  const offer = search.status === 'offer' ? search.offer : undefined
+  const text = offer ? t('Waiting for {name}…').replace('{name}', offer.opponent.name)
+    : search.status === 'matched' ? t('Taking your seat…')
+    : search.status === 'stopped' ? t('Search paused')
+    : search.status === 'searching' && search.notice ? noticeText(t, search.notice, lastOpponent?.name ?? t('Partner'))
+    : t('Looking for a player…')
+  return <section className="practice-search" dir={dir} role="status">
+    {search.status !== 'stopped' && <i aria-hidden="true" />}<span>{text}</span>
+    {search.status === 'stopped'
+      ? <button onClick={again}>{t('Search again')}</button>
+      : search.status !== 'matched' && <button onClick={cancel}>{t('Cancel search')}</button>}
+  </section>
+}

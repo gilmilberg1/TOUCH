@@ -9,10 +9,12 @@ test('online placements land at once and impossible ones are refused without the
     const [host,friend]=await Promise.all(clients.map(c=>c.newPage()))
     await host.goto('http://127.0.0.1:4185/TOUCH/')
     await host.getByRole('button',{name:'Play with a friend'}).click()
+    await host.getByLabel('Player name').fill('Gil')
+    await host.getByRole('button',{name:'Open the table'}).click()
     await host.waitForURL(/#room=[a-f0-9]{32}$/)
     const id=host.url().split('=').pop()!
     await friend.goto(host.url())
-    await friend.getByRole('button',{name:'Join the table'}).click()
+    await friend.getByRole('button',{name:'Join the game'}).click()
     await expect(friend.locator('.seat').last()).toHaveAccessibleName('Me')
     async function snapshot() {
       return await host.evaluate(async room=>{
@@ -55,6 +57,6 @@ test('online placements land at once and impossible ones are refused without the
     await actor.getByRole('button',{name:'Discard',exact:true}).click()
     await expect(actor.locator('button[data-slot="waste-'+index+'"]').last()).toHaveAttribute('data-card',String(drawn),{timeout:400})
     expect(commands.length).toBe(1)
-    await expect(actor.locator('.active-seat')).toHaveAccessibleName('Partner',{timeout:5000})
+    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'Partner':/^Gil#\d{4}$/,{timeout:5000})
   } finally {await Promise.all(clients.map(c=>c.close()))}
 })

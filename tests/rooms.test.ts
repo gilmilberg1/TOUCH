@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it, vi } from 'vitest'
 import { Rooms } from '../server/rooms'
-import { createGame, listMoves, publicPosition } from '../src/engine'
+import { createGame, listMoves, publicPosition, type GameState } from '../src/engine'
 
 describe('private rooms', () => {
   const id='a'.repeat(32), host='1'.repeat(64),guest='2'.repeat(64)
@@ -112,5 +112,173 @@ describe('random matchmaking',()=>{
     expect(rooms.match('9'.repeat(64),{profile})).toEqual({room:null})
     expect(rooms.match('a'.repeat(64),{profile})).toEqual({room:null})
     expect(rooms.match('b'.repeat(64),{profile:{name:'Dana',tag:'1042'}}).operation).toBe('join')
+  })
+})
+
+describe('matchmaking with invitations',()=>{
+  const gil={name:'Gil',tag:'4821'}, dana={name:'Dana',tag:'7314'}, noa={name:'Noa',tag:'1042'}
+  const a='c'.repeat(64), b='d'.repeat(64), c='e'.repeat(64)
+  const search=(rooms:Rooms,token:string,profile:object)=>rooms.match(token,{profile,confirm:true})
+  function clock() {
+    let now=10_000
+    const real=Date.now
+    Date.now=()=>now
+    return {advance:(ms:number)=>{now+=ms},restore:()=>{Date.now=real}}
+  }
+  it('deals one room only after both players accept, however often they ask',()=>{
+    const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+    expect(search(rooms,a,gil)).toEqual({status:'searching',room:null})
+    const offer=search(rooms,b,dana)
+    expect(offer.status).toBe('offer')
+    expect(offer.offer).toMatchObject({opponent:gil,accepted:false,opponentAccepted:false})
+    const id=offer.offer!.id
+    expect(search(rooms,a,gil).offer).toMatchObject({id,opponent:dana})
+    expect(rooms.match(a,{confirm:true,action:'accept',offer:id}).offer).toMatchObject({accepted:true,opponentAccepted:false})
+    expect(rooms.match(a,{confirm:true,action:'accept',offer:id}).status).toBe('offer')
+    expect(search(rooms,b,dana).offer).toMatchObject({accepted:false,opponentAccepted:true})
+    const guest=rooms.match(b,{confirm:true,action:'accept',offer:id})
+    expect(guest).toMatchObject({status:'matched',operation:'join'})
+    // Repeated accepts and searches return the same room; nobody is dealt a second one.
+    expect(rooms.match(b,{confirm:true,action:'accept',offer:id})).toEqual(guest)
+    expect(search(rooms,a,gil)).toEqual({status:'matched',room:guest.room,operation:'create'})
+    const host=rooms.request(guest.room!,a,'create',{},-1)
+    expect(host.self).toBe(0)
+    expect(host.players).toEqual([gil,dana])
+    expect(rooms.request(guest.room!,b,'join',{},-1).self).toBe(1)
+    // Searching again on purpose after that table starts a fresh search instead of returning the old room.
+    expect(rooms.match(a,{profile:gil,confirm:true,restart:true})).toEqual({status:'searching',room:null})
+    expect(rooms.match(b,{profile:dana,confirm:true,restart:true}).status).toBe('offer')
+  })
+  it('sends the other player back to searching after a decline, and the decliner stops',()=>{
+    const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+    search(rooms,a,gil)
+    const id=search(rooms,b,dana).offer!.id
+    rooms.match(a,{confirm:true,action:'accept',offer:id})
+    expect(rooms.match(b,{confirm:true,action:'decline',offer:id})).toEqual({status:'stopped',room:null})
+    expect(search(rooms,b,dana)).toEqual({status:'stopped',room:null})
+    expect(search(rooms,a,gil)).toEqual({status:'searching',room:null,notice:'declined',from:dana})
+    expect(search(rooms,a,gil)).toEqual({status:'searching',room:null})
+    // An answer to the dissolved offer changes nothing.
+    expect(rooms.match(a,{confirm:true,action:'accept',offer:id})).toEqual({status:'searching',room:null})
+    expect(search(rooms,c,noa).offer).toMatchObject({opponent:gil})
+  })
+  it('stops whoever did not answer in time and keeps the other searching',()=>{
+    const time=clock()
+    try {
+      const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+      search(rooms,a,gil)
+      const id=search(rooms,b,dana).offer!.id
+      rooms.match(a,{confirm:true,action:'accept',offer:id})
+      for (let i=0;i<9;i++) { time.advance(3_000); search(rooms,a,gil); search(rooms,b,dana) }
+      time.advance(3_500)
+      expect(search(rooms,a,gil)).toEqual({status:'searching',room:null,notice:'expired',from:dana})
+      expect(rooms.match(b,{confirm:true,action:'accept',offer:id})).toEqual({status:'stopped',room:null})
+      // Its heartbeat does not slip back into the queue; searching again on purpose does.
+      expect(search(rooms,b,dana)).toEqual({status:'stopped',room:null})
+      expect(search(rooms,a,gil)).toEqual({status:'searching',room:null})
+      expect(rooms.match(b,{profile:dana,confirm:true,restart:true}).offer?.opponent).toEqual(gil)
+    } finally { time.restore() }
+  })
+  it('tells the remaining player when the other one disappears during an invitation',()=>{
+    const time=clock()
+    try {
+      const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+      search(rooms,a,gil)
+      search(rooms,b,dana)
+      time.advance(2_500); search(rooms,a,gil)
+      time.advance(2_000)
+      expect(search(rooms,a,gil)).toEqual({status:'searching',room:null,notice:'left',from:dana})
+    } finally { time.restore() }
+  })
+  it('never duplicates or pairs a search with itself after cancelling and searching again',()=>{
+    const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))
+    search(rooms,a,gil)
+    expect(rooms.match(a,{confirm:true,action:'cancel'})).toEqual({status:'cancelled',room:null})
+    for (let i=0;i<3;i++) {
+      expect(search(rooms,a,gil)).toEqual({status:'searching',room:null})
+      rooms.match(a,{confirm:true,action:'cancel'})
+    }
+    expect(search(rooms,a,gil)).toEqual({status:'searching',room:null})
+    const offer=search(rooms,b,dana)
+    expect(offer.offer?.opponent).toEqual(gil)
+    // Cancelling inside an offer releases the other player at once.
+    rooms.match(b,{confirm:true,action:'cancel'})
+    expect(search(rooms,a,gil)).toEqual({status:'searching',room:null,notice:'left',from:dana})
+    expect(search(rooms,c,noa).offer?.opponent).toEqual(gil)
+  })
+})
+
+describe('another round at the same table',()=>{
+  const id='f'.repeat(32), host='1'.repeat(64), guest='2'.repeat(64)
+  // Player 0 wins by moving the last reserve card, an ace, to a foundation.
+  const nearWin=():GameState=>({
+    position:{players:[{reserve:[0],stock:[],waste:[],drawn:null},{reserve:[57],stock:[58],waste:[],drawn:null}],
+      tableau:[[3],[16],[29],[42],[7],[20],[33],[46]],foundations:Array.from({length:8},()=>[]),active:0,phase:'preDraw'},
+    history:[],wrongCalls:[0,0],turnStart:0,boundaries:{},repeatLimit:null,
+  })
+  const win={kind:'play',action:{kind:'move',move:{from:{kind:'reserve',player:0},to:{kind:'foundation',index:0}}}}
+  function table() {
+    const rooms=new Rooms(new DatabaseSync(':memory:'),nearWin)
+    rooms.request(id,host,'create',{profile:{name:'Gil',tag:'4821'}},-1)
+    rooms.request(id,guest,'join',{profile:{name:'Dana',tag:'7314'}},-1)
+    return rooms
+  }
+  const play=(rooms:Rooms)=>{
+    const now=rooms.request(id,host,'state',{},-1)
+    return rooms.request(id,host,'command',{revision:now.revision,command:win},-1)
+  }
+  it('counts each round once and deals one new round only when both agree',()=>{
+    const rooms=table()
+    const ended=play(rooms)
+    expect(ended.view?.end).toEqual({kind:'win',player:0})
+    expect(ended.score).toEqual({wins:[1,0],draws:0})
+    expect(()=>play(rooms)).toThrow('Wait for your turn.')
+    expect(rooms.request(id,guest,'state',{},-1).score).toEqual({wins:[1,0],draws:0})
+    const asked=rooms.request(id,host,'rematch',{round:1},-1)
+    expect(asked.rematch).toEqual([true,false])
+    // A double tap or a refresh repeats the request without changing anything.
+    expect(rooms.request(id,host,'rematch',{round:1},-1).revision).toBe(asked.revision)
+    const next=rooms.request(id,guest,'rematch',{round:1},-1)
+    expect(next).toMatchObject({round:2,rematch:[false,false],score:{wins:[1,0],draws:0}})
+    expect(next.view?.end).toBeUndefined()
+    // Late answers for the first round cannot deal again.
+    expect(rooms.request(id,guest,'rematch',{round:1},-1).revision).toBe(next.revision)
+    expect(rooms.request(id,host,'rematch',{round:1},-1).revision).toBe(next.revision)
+    expect(()=>rooms.request(id,host,'rematch',{round:2},-1)).toThrow('No round to repeat')
+    expect(play(rooms).score).toEqual({wins:[2,0],draws:0})
+    expect(rooms.request(id,host,'state',{},-1).players).toEqual([{name:'Gil',tag:'4821'},{name:'Dana',tag:'7314'}])
+  })
+  it('reports a partner who leaves, by choice or by not coming back',()=>{
+    const rooms=table()
+    play(rooms)
+    expect(()=>rooms.request(id,guest,'leave',{},-1)).not.toThrow()
+    const left=rooms.request(id,host,'state',{},-1)
+    expect(left.departed).toEqual([false,true])
+    expect(()=>rooms.request(id,host,'rematch',{round:1},-1)).toThrow('Partner left')
+    let now=Date.now()
+    const real=Date.now
+    Date.now=()=>now
+    try {
+      const other=table()
+      play(other)
+      now+=60_000
+      other.request(id,host,'state',{},-1)
+      now+=31_000
+      const stayed=other.request(id,host,'state',{},-1)
+      expect(stayed.departed).toEqual([false,true])
+      expect(other.request(id,host,'state',{},-1).revision).toBe(stayed.revision)
+    } finally { Date.now=real }
+  })
+  it('does not let a player leave in the middle of a round',()=>{
+    const rooms=table()
+    expect(()=>rooms.request(id,guest,'leave',{},-1)).toThrow('Finish the round first')
+  })
+  it('shows the host name on an invitation link before the friend sits down',()=>{
+    const rooms=new Rooms(new DatabaseSync(':memory:'),nearWin)
+    rooms.request(id,host,'create',{profile:{name:'Gil',tag:'4821'}},-1)
+    expect(rooms.info(id)).toEqual({host:{name:'Gil',tag:'4821'},open:true})
+    rooms.request(id,guest,'join',{},-1)
+    expect(rooms.info(id)).toEqual({host:{name:'Gil',tag:'4821'},open:false})
+    expect(()=>rooms.info('0'.repeat(32))).toThrow('Room expired')
   })
 })

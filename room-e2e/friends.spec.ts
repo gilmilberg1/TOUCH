@@ -8,16 +8,19 @@ test('invitation, opposite seats, shared play, disconnect and return',async({bro
     await host.goto('http://127.0.0.1:4185/TOUCH/')
     await host.getByLabel('Language',{exact:true}).selectOption('he')
     await host.getByRole('button',{name:'משחק עם חבר'}).click()
+    await host.getByLabel('שם השחקן').fill('Gil')
+    await host.getByRole('button',{name:'פתיחת השולחן'}).click()
     // The invitation link is the host's room address (shared through the share sheet or copied).
     await host.waitForURL(/#room=[a-f0-9]{32}$/)
     const invite=host.url()
     await friend.goto(invite)
-    await friend.getByRole('button',{name:'Join the table'}).click()
+    await expect(friend.getByRole('heading',{name:'Gil is waiting for you at the table'})).toBeVisible()
+    await friend.getByRole('button',{name:'Join the game'}).click()
     await expect(host.locator('.seat').last()).toHaveAccessibleName('אני')
     await expect(friend.locator('.seat').last()).toHaveAccessibleName('Me')
     await third.goto(invite)
-    await third.getByRole('button',{name:'Join the table'}).click()
-    await expect(third.getByRole('status')).toContainText('Seat unavailable')
+    await expect(third.getByRole('heading',{name:'This table is already full'})).toBeVisible()
+    await expect(third.getByRole('button',{name:'Join the game'})).toHaveCount(0)
     const id=invite.split('=').pop()!
     async function snapshot() {
       return await host.evaluate(async room=>{
@@ -46,6 +49,6 @@ test('invitation, opposite seats, shared play, disconnect and return',async({bro
     await clients[1-index].setOffline(false)
     await peer.reload()
     await expect(peer.locator('.active-seat')).toHaveAccessibleName(index===0?'Me':'אני')
-    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'שותף':'Partner')
+    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'שותף':/^Gil#\d{4}$/)
   } finally {await Promise.all(clients.map(c=>c.close()))}
 })

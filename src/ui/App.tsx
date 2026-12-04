@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
-import { Matchmaking, OnlineRoom, roomsEnabled, storedProfile } from './OnlineRoom'
+import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
+import { PracticeSearch, QuickMatch } from './QuickMatch'
+import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
 import { ProgressSheet } from './ProgressSheet'
 import { achievements, available, loadAchievements, recordAchievements, unlockedBy, type AchievementId } from './achievements'
 import { Tutorial } from './Tutorial'
+import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
 import { Back, Symbols, nameOf } from './Card'
@@ -86,9 +89,34 @@ export function App({ initial }: { initial?: GameState }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
   const [matching,setMatching] = useState(false)
+  // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
+  const [profile,setProfile] = useState<Profile|null>(storedProfile)
+  const [token] = useState(() => { try { return matchToken() } catch { return '' } })
+  const quick = useSearch(roomsApi, token, profile, matching && !!token)
+  const [practice,setPractice] = useState(false)
+  const practiceRef = useRef(false)
+  practiceRef.current = practice
+  const [arriving,setArriving] = useState(false)
+  // Both players accepted: take the seat (the search token is the seat token) and sit down at the table.
+  useEffect(() => {
+    if (quick.search.status !== 'matched') return
+    const { room, operation } = quick.search
+    try { localStorage.setItem('touch-seat-' + room, JSON.stringify({ token, operation })) } catch { /* the room asks again */ }
+    history.replaceState(null, '', '#room=' + room)
+    go(() => {
+      if (practiceRef.current) leaveGame()
+      setMatching(false)
+      setArriving(true)
+      setOnline(true)
+    }, 'push')
+  }, [quick.search])
+  const findPlayer = () => { quick.again(); setMatching(true) }
   const [tutorial, setTutorial] = useState(false)
-  // Until the tutorial is finished or skipped once, the lobby points new players to it.
-  const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' } catch { return false } }, [tutorial])
+  const [intro, setIntro] = useState(false)
+  // Until the tutorial or the intro round is finished (or the tutorial skipped), the lobby points new players to them.
+  const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' && localStorage.getItem('touch-intro-complete') !== '1' } catch { return false } }, [tutorial, intro])
+  // The one-minute intro round is offered once, on the first visit.
+  const [offerIntro, setOfferIntro] = useState(() => { try { return localStorage.getItem('touch-intro-seen') !== '1' } catch { return false } })
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
   const [language,setLanguage] = useState<Language>(preferences.language)
@@ -151,7 +179,7 @@ export function App({ initial }: { initial?: GameState }) {
   const [progressOpen, setProgressOpen] = useState(false)
   // The lobby animates in only the first time it appears after the app opens, not on returning from a game.
   const firstEntry = useRef(true)
-  useEffect(() => { if (playing || tutorial || online || matching) firstEntry.current = false }, [playing, tutorial, online, matching])
+  useEffect(() => { if (playing || tutorial || intro || online || matching) firstEntry.current = false }, [playing, tutorial, intro, online, matching])
   // In the Android app the native opening picture covers the page until it has loaded (plus 180 ms),
   // then fades out over 600 ms; hold the entrance until it is gone so it is seen rather than played underneath.
   const [entryReady, setEntryReady] = useState(() => !inAndroidApp)
@@ -372,6 +400,7 @@ export function App({ initial }: { initial?: GameState }) {
     setModal(undefined)
     setBoardOpen(false)
     setPlaying(false)
+    setPractice(false)
     launch.current = {}
     setDaily(undefined)
     setSaved(loadSaved())
@@ -379,6 +408,8 @@ export function App({ initial }: { initial?: GameState }) {
   }
   /** Save the round after every change and record the result once it ends (games against the computer only). */
   function keep(view: Reply['view'], state?: GameState) {
+    // A practice game while searching never overwrites the saved game or counts toward progress.
+    if (practiceRef.current) return
     if (view.end) {
       clearSaved()
       if (recorded.current) return
@@ -574,8 +605,17 @@ export function App({ initial }: { initial?: GameState }) {
     </section>
     <section className="preference-group compact"><div><strong>{t('Language')}</strong></div>{languagePicker}</section>
   </div>
-  if (online) return <OnlineRoom language={language} picker={languagePicker} exit={() => go(() => { setOnline(false); setLastRoom(storedRoom()) }, 'back')} />
-  if (matching) return <Matchmaking language={language} picker={languagePicker} exit={()=>go(()=>setMatching(false), 'back')} matched={()=>go(()=>{setMatching(false);setOnline(true)}, 'push')} />
+  if (online) return <OnlineRoom language={language} picker={languagePicker} arriving={arriving}
+    exit={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
+    findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
+  if (matching && !practice) return <QuickMatch language={language} picker={languagePicker} profile={profile} setProfile={setProfile}
+    search={quick.search} lastOpponent={quick.lastOpponent} answer={accept => void quick.answer(accept)} again={quick.again}
+    practice={() => go(() => { setPractice(true); startGame({}) }, 'table')}
+    exit={() => go(() => { quick.cancel(); setMatching(false) }, 'back')} />
+  if (intro) return <IntroRound language={language} picker={languagePicker} tableColor={tableColor}
+    close={() => go(() => { setIntro(false); setOfferIntro(false) }, 'back')}
+    play={() => go(() => { setIntro(false); setOfferIntro(false); startGame({}) }, 'table')}
+    lessons={() => go(() => { setIntro(false); setOfferIntro(false); setTutorial(true) }, 'push')} />
   if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => setTutorial(false), 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
@@ -586,7 +626,8 @@ export function App({ initial }: { initial?: GameState }) {
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
           {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
-            : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div> : null}
+            : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
+            : newPlayer && offerIntro ? <div className="entry-chip entry-intro"><button onClick={()=>go(()=>setIntro(true), 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('New here? Try a one-minute round')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{introSeen();setOfferIntro(false)}}>×</button></div> : null}
         <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
           <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
@@ -596,13 +637,13 @@ export function App({ initial }: { initial?: GameState }) {
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
         <section className="entry-actions">
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
-          {roomsEnabled ? <button className="entry-primary" onClick={()=>go(()=>setMatching(true), 'push')}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
+          {roomsEnabled ? <button className="entry-primary" onClick={()=>go(findPlayer, 'push')}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
             : <button className="entry-primary" onClick={()=>go(()=>startGame({}), 'table')}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
           {roomsEnabled && <button className="entry-friend" onClick={()=>go(()=>setOnline(true), 'push')}>{t('Play with a friend')}</button>}
           {roomsEnabled ? <div className="entry-utilities">
-            <button onClick={()=>go(()=>setTutorial(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
+            <button onClick={()=>go(()=>setIntro(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
             <button onClick={()=>go(()=>startGame({}), 'table')}>{t('Play against the computer')}</button>
-          </div> : <button className="entry-secondary" onClick={()=>go(()=>setTutorial(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
+          </div> : <button className="entry-secondary" onClick={()=>go(()=>setIntro(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
           <button className="entry-progress" onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span>{t('My progress')}<small dir="ltr">{Object.keys(loadAchievements()).length}/{achievements.length}</small></button>
         </section>
         <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<a className="entry-privacy" href="https://gilmilberg1.github.io/TOUCH/privacy.html">{t('Privacy')}</a><small className="build-version">{__BUILD_SHA__}</small></footer>
@@ -700,13 +741,15 @@ export function App({ initial }: { initial?: GameState }) {
           <span aria-hidden="true">♠</span> TOUCH
         </div>
         <div className="mode">
-          {mode === 'local' ? t('Local two-player') : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
+          {mode === 'local' ? t('Local two-player') : practice ? t('Practice') + ' · ' + t(difficulty[0].toUpperCase() + difficulty.slice(1)) : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
           <button aria-haspopup="dialog" onClick={() => go(() => setModal('controls'), 'open')}>{t("Table menu")}</button>
         </nav>
       </header>
+      {matching && practice && <PracticeSearch language={language} search={quick.search} lastOpponent={quick.lastOpponent}
+        answer={accept => void quick.answer(accept)} cancel={() => { quick.cancel(); setMatching(false) }} again={quick.again} />}
       {view && reply && (
         <>
           {view.end && !celebrating ? (

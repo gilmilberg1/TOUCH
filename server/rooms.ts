@@ -1,19 +1,31 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { createGame, type GameState, type Player } from '../src/engine'
-import { Session } from '../src/ui/session'
+import { Session, type Screen } from '../src/ui/session'
 import { isCommand } from './command'
+import { MatchError, Matchmaking, readProfile, type Profile } from './matchmaking'
 
-type Profile = {name:string;tag:string}
-type Row = { host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen:number; guestSeen:number; winner:Player|null; hostProfile:string|null; guestProfile:string|null }
+type Pair<T> = [T, T]
+/** Rounds won by each seat at this table, and drawn rounds. */
+export type Score = { wins: Pair<number>; draws: number }
+/** A room answer. A long poll whose revision did not change carries only `revision`. */
+export type RoomReply = {
+  revision: number; self?: Player; view?: Screen | null; message?: string; players?: (Profile | null)[]
+  round?: number; score?: Score; rematch?: Pair<boolean>; departed?: Pair<boolean>
+}
+type Row = {
+  host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen: number; guestSeen: number
+  winner: Player | null; hostProfile: string | null; guestProfile: string | null
+  round: number | null; score: string | null; rematch: string | null; departed: string | null
+}
 const GRACE = 90_000
 const MAX_ROOMS = 1_000
-const DAY = 86_400_000
 export class RoomError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 export class Rooms {
   onRevision?: (id:string)=>void
+  private matchmaking: Matchmaking
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
   private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
   private lastFlush = Date.now()
@@ -25,19 +37,22 @@ export class Rooms {
     p.dirty=false
   }
   constructor(private db: DatabaseSync, private deal = () => createGame(() => randomInt(0x100000000) / 0x100000000)) {
-    db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, host TEXT, guest TEXT, revision INTEGER, snapshot TEXT, message TEXT, expires INTEGER); CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires); CREATE TABLE IF NOT EXISTS matchmaking (token TEXT PRIMARY KEY, room TEXT, operation TEXT, matched INTEGER, expires INTEGER); CREATE INDEX IF NOT EXISTS matchmaking_waiting ON matchmaking(matched,expires)")
-    if (!db.prepare('PRAGMA table_info(rooms)').all().some(column=>column.name==='hostSeen')) {
+    db.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, host TEXT, guest TEXT, revision INTEGER, snapshot TEXT, message TEXT, expires INTEGER); CREATE INDEX IF NOT EXISTS room_expiry ON rooms(expires)")
+    const columns=()=>db.prepare('PRAGMA table_info(rooms)').all().map(column=>column.name)
+    if (!columns().includes('hostSeen')) {
       db.exec('BEGIN; ALTER TABLE rooms ADD COLUMN hostSeen INTEGER; ALTER TABLE rooms ADD COLUMN guestSeen INTEGER; ALTER TABLE rooms ADD COLUMN winner INTEGER')
       const now=Date.now()
       db.prepare('UPDATE rooms SET hostSeen=?,guestSeen=?,expires=min(expires,?)').run(now,now,now+GRACE)
       db.exec('COMMIT')
     }
-    if (!db.prepare('PRAGMA table_info(rooms)').all().some(column=>column.name==='hostProfile')) {
-      db.exec('ALTER TABLE rooms ADD COLUMN hostProfile TEXT; ALTER TABLE rooms ADD COLUMN guestProfile TEXT')
-    }
-    db.exec('CREATE TRIGGER IF NOT EXISTS cleanup_room_queue AFTER DELETE ON rooms BEGIN DELETE FROM matchmaking WHERE room=OLD.id; END')
+    if (!columns().includes('hostProfile')) db.exec('ALTER TABLE rooms ADD COLUMN hostProfile TEXT; ALTER TABLE rooms ADD COLUMN guestProfile TEXT')
+    if (!columns().includes('round')) db.exec('ALTER TABLE rooms ADD COLUMN round INTEGER; ALTER TABLE rooms ADD COLUMN score TEXT; ALTER TABLE rooms ADD COLUMN rematch TEXT; ALTER TABLE rooms ADD COLUMN departed TEXT')
+    // The former matchmaking queue lived in the database; it is in memory now.
+    db.exec('DROP TRIGGER IF EXISTS cleanup_room_queue; DROP TABLE IF EXISTS matchmaking')
+    this.matchmaking = new Matchmaking((seats,profiles)=>this.open(seats,profiles))
   }
   sweep() {
+    this.matchmaking.prune()
     if (Date.now()-this.lastFlush>=5_000) {
       this.db.exec('BEGIN')
       try {
@@ -52,43 +67,30 @@ export class Rooms {
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
   }
   match(token: string, input:Record<string,unknown>={}) {
-    if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400,'Invalid matchmaking request')
-    const digest = createHash('sha256').update(token).digest('hex')
-    const supplied=input.profile as Record<string,unknown>|undefined
-    const rawName=typeof supplied?.name==='string' ? supplied.name.normalize('NFKC').trim() : 'Player'
-    const rawTag=typeof supplied?.tag==='string' ? supplied.tag.toUpperCase() : digest.slice(0,4).toUpperCase()
-    if (!rawName || Array.from(rawName).length>20 || /[\p{C}]/u.test(rawName) || !/^[A-Z0-9]{4}$/.test(rawTag)) throw new RoomError(400,'Invalid player name')
-    const profile:Profile={name:rawName,tag:rawTag}
-    const now = Date.now()
-    this.db.prepare('DELETE FROM matchmaking WHERE expires<=?').run(now)
-    const existing = this.db.prepare('SELECT room,operation,matched FROM matchmaking WHERE token=?').get(digest) as {room:string;operation:'create'|'join';matched:number}|undefined
-    if (existing) {
-      if (!existing.matched) {
-        this.db.prepare('UPDATE matchmaking SET expires=? WHERE token=?').run(now+4_000,digest)
-        this.db.prepare('UPDATE rooms SET hostSeen=?,expires=? WHERE id=?').run(now,now+GRACE,existing.room)
-        this.db.prepare('UPDATE rooms SET hostProfile=? WHERE id=?').run(JSON.stringify(profile),existing.room)
-      }
-      return existing.matched ? {room:existing.room,operation:existing.operation} : {room:null}
+    try { return this.matchmaking.handle(token,input) } catch (error) {
+      if (error instanceof MatchError) throw new RoomError(error.status,error.message)
+      throw error
     }
-    // A client upgrading from the former per-search token must not match its own abandoned search.
-    const sameProfile=this.db.prepare("SELECT m.room FROM matchmaking m JOIN rooms r ON r.id=m.room WHERE m.matched=0 AND m.expires>? AND r.hostProfile=? LIMIT 1").get(now,JSON.stringify(profile))
-    if (sameProfile) return {room:null}
-    const waiting = this.db.prepare('SELECT token,room FROM matchmaking WHERE matched=0 AND token<>? AND expires>? ORDER BY rowid LIMIT 1').get(digest,now) as {token:string;room:string}|undefined
-    if (waiting) {
-      this.request(waiting.room,token,'join',{},-1)
-      this.db.prepare('UPDATE rooms SET guestProfile=? WHERE id=?').run(JSON.stringify(profile),waiting.room)
-      this.db.prepare('UPDATE matchmaking SET matched=1,expires=? WHERE token=?').run(now+DAY,waiting.token)
-      this.db.prepare("INSERT INTO matchmaking VALUES (?,?,'join',1,?)").run(digest,waiting.room,now+DAY)
-      return {room:waiting.room,operation:'join' as const}
-    }
-    const room = randomBytes(16).toString('hex')
-    this.request(room,token,'create',{},-1)
-    this.db.prepare('UPDATE rooms SET hostProfile=? WHERE id=?').run(JSON.stringify(profile),room)
-    this.db.prepare("INSERT INTO matchmaking VALUES (?,?,'create',0,?)").run(digest,room,now+4_000)
-    return {room:null}
+  }
+  /** Opens a dealt room for two matched players (seat digests), host first. */
+  private open(seats:[string,string],profiles:[Profile,Profile]) {
+    const now=Date.now()
+    this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(now)
+    if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
+    const id=randomBytes(16).toString('hex')
+    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round) VALUES (?,?,?,1,?,'',?,?,?,?,?,1)")
+      .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]))
+    return id
+  }
+  /** What an invitation link shows before the friend takes a seat: who is waiting, and whether the seat is free. */
+  info(id:string) {
+    if (!/^[a-f0-9]{32}$/.test(id)) throw new RoomError(400,'Invalid room request')
+    const row=this.db.prepare('SELECT hostProfile,guest FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as {hostProfile:string|null;guest:string|null}|undefined
+    if (!row) throw new RoomError(404,'Room expired')
+    return {host:parse(row.hostProfile),open:!row.guest}
   }
   // A synchronous read/transition/write on the single server process serializes competing moves.
-  request(id: string, token: string, operation: string, body: Record<string, unknown>, since: number) {
+  request(id: string, token: string, operation: string, body: Record<string, unknown>, since: number): RoomReply {
     if (!/^[a-f0-9]{32}$/.test(id) || !/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400,'Invalid room request')
     const digest = createHash('sha256').update(token).digest('hex')
     const db = this.db
@@ -104,12 +106,17 @@ export class Rooms {
     }
     this.flush(id)
     this.presence.delete(id)
+    let profile:Profile|null=null
+    if (operation==='create' || operation==='join') {
+      try { profile=readProfile(body.profile,digest,false) } catch { profile=null }
+    }
     let row = db.prepare('SELECT * FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as Row | undefined
     if (operation === 'create' && !row) {
       db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
       if (Number(db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
-      db.prepare("INSERT INTO rooms(id,host,revision,message,expires,hostSeen,guestSeen) VALUES (?,?,0,'',?,?,?)").run(id,digest,now+GRACE,now,now)
-      row = {host:digest,guest:null,revision:0,snapshot:null,message:'',hostSeen:now,guestSeen:now,winner:null,hostProfile:null,guestProfile:null}
+      const hostProfile=profile ? JSON.stringify(profile) : null
+      db.prepare("INSERT INTO rooms(id,host,revision,message,expires,hostSeen,guestSeen,hostProfile,round) VALUES (?,?,0,'',?,?,?,?,1)").run(id,digest,now+GRACE,now,now,hostProfile)
+      row = {host:digest,guest:null,revision:0,snapshot:null,message:'',hostSeen:now,guestSeen:now,winner:null,hostProfile,guestProfile:null,round:1,score:null,rematch:null,departed:null}
     }
     if (!row) throw new RoomError(404,'Room expired')
     if (operation === 'join' && !row.guest && row.host !== digest) {
@@ -117,19 +124,40 @@ export class Rooms {
       row.revision++
       row.snapshot = JSON.stringify({state:this.deal()})
       row.guestSeen=now
-      db.prepare('UPDATE rooms SET guest=?,revision=?,snapshot=?,guestSeen=? WHERE id=?').run(digest,row.revision,row.snapshot,now,id)
+      row.guestProfile=profile ? JSON.stringify(profile) : null
+      db.prepare('UPDATE rooms SET guest=?,revision=?,snapshot=?,guestSeen=?,guestProfile=? WHERE id=?').run(digest,row.revision,row.snapshot,now,row.guestProfile,id)
       this.onRevision?.(id)
     }
     const self: Player = digest === row.host ? 0 : 1
     if (self && row.guest !== digest) throw new RoomError(403,'Seat unavailable')
+    const other:Player = self ? 0 : 1
+    const round=row.round ?? 1
+    const score:Score=row.score ? JSON.parse(row.score) : {wins:[0,0],draws:0}
+    const rematch:Pair<boolean>=row.rematch ? JSON.parse(row.rematch) : [false,false]
+    const departed:Pair<boolean>=row.departed ? JSON.parse(row.departed) : [false,false]
+    const ended=()=>!!row!.snapshot && !!(JSON.parse(row!.snapshot) as {state:GameState}).state.end
+    /** Saves the table's round state with a new revision and wakes both players. */
+    const publish=()=>{
+      row!.revision++
+      db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=?,winner=?,round=?,score=?,rematch=?,departed=? WHERE id=?')
+        .run(row!.revision,row!.snapshot,row!.message,row!.winner,row!.round,JSON.stringify(score),JSON.stringify(rematch),JSON.stringify(departed),id)
+      this.onRevision?.(id)
+    }
     if (row.snapshot && row.winner===null && Math.min(row.hostSeen,row.guestSeen)<=now-GRACE) {
       const saved=JSON.parse(row.snapshot) as {state:GameState}
+      const away:Player=row.hostSeen>row.guestSeen?1:0
       if (!saved.state.end) {
-        row.winner=row.hostSeen>row.guestSeen?0:1
+        row.winner=away?0:1
         row.snapshot=JSON.stringify({state:{...saved.state,proof:undefined,end:{kind:'win',player:row.winner}}})
         row.message='Partner disconnected'
-        db.prepare('UPDATE rooms SET winner=?,snapshot=?,message=?,revision=? WHERE id=?').run(row.winner,row.snapshot,row.message,++row.revision,id)
-        this.onRevision?.(id)
+        score.wins[row.winner]++
+        departed[away]=true
+        publish()
+      } else if (!departed[away]) {
+        // A finished round: the player who stopped coming back has left the table.
+        departed[away]=true
+        rematch[away]=false
+        publish()
       }
     }
     if (row.winner===null || row.winner===self) {
@@ -137,14 +165,35 @@ export class Rooms {
       db.prepare('UPDATE rooms SET '+seen+'=?,expires=? WHERE id=?').run(now,now+GRACE,id)
       row[seen]=now
     }
-    if (row.guest && row.winner===null && operation!=='command') {
+    if (operation==='leave') {
+      if (row.snapshot && !ended()) throw new RoomError(409,'Finish the round first')
+      if (!departed[self]) { departed[self]=true; rematch[self]=false; publish() }
+    }
+    // Only for the round the player saw end; a repeated request, or one for a round already replaced, changes nothing.
+    if (operation==='rematch' && body.round===round) {
+      if (!row.snapshot || !ended() || departed[self]) throw new RoomError(409,'No round to repeat')
+      if (departed[other]) throw new RoomError(409,'Partner left')
+      if (!rematch[self]) {
+        rematch[self]=true
+        if (rematch[other]) {
+          row.snapshot=JSON.stringify({state:this.deal()})
+          row.round=round+1
+          row.message=''
+          row.winner=null
+          rematch[0]=rematch[1]=false
+        }
+        publish()
+      }
+    }
+    if (row.guest && row.winner===null && !['command','rematch','leave'].includes(operation)) {
       const {host,guest,revision,hostSeen,guestSeen}=row
       this.presence.set(id,{host,guest,revision,hostSeen,guestSeen,dirty:false})
     }
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
+    const table={round:row.round ?? 1,score,rematch,departed}
     if (!row.snapshot) {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
-      return {self,revision:row.revision,view:null}
+      return {self,revision:row.revision,view:null,...table,players:[parse(row.hostProfile),parse(row.guestProfile)]}
     }
     const {state,interruption} = JSON.parse(row.snapshot) as {state:GameState;interruption?:GameState}
     const session = new Session(state,'local',interruption)
@@ -158,13 +207,19 @@ export class Rooms {
       reply = session.execute(command,100_000)
       const next = session.checkpoint()
       if (state !== next.state) {
-        row.revision++
-        db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=? WHERE id=?').run(row.revision,JSON.stringify(next),reply.message,id)
-        this.onRevision?.(id)
+        // The round's result is counted once, at the move that ends it.
+        const end=next.state.end
+        if (end && !state.end) {
+          if (end.kind==='win') score.wins[end.player]++
+          else score.draws++
+        }
+        row.snapshot=JSON.stringify(next)
+        row.message=reply.message
+        publish()
       }
     }
-    const parseProfile=(value:string|null):Profile|null=>value ? JSON.parse(value) as Profile : null
     return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message,
-      players:[parseProfile(row.hostProfile),parseProfile(row.guestProfile)] }
+      players:[parse(row.hostProfile),parse(row.guestProfile)], ...table }
   }
 }
+const parse=(value:string|null):Profile|null=>value ? JSON.parse(value) as Profile : null
