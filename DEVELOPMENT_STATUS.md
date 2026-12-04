@@ -789,4 +789,14 @@ Three features, on `touch/v2-milestone-1` only.
 **Not verified:**
 - Everything above ran in Chromium with simulated phones, not on a physical phone or in the Android app.
 - The share sheet was not exercised: headless Chromium has none, so the copy-link fallback was what showed.
-- Not yet checked against the deployed services (see the deploy check below).
+
+**Deploy check** (commit `26ef09e`):
+- The Frankfurt and Oregon Render services are live with the new commit.
+- The Pages workflow passed, and the APK workflow published `android-v2.0.33` from this commit.
+- Live API on Frankfurt:
+  - Two fresh tokens were paired into an invitation, and a repeated accept changed nothing.
+  - The second accept dealt one room, and `info` named the host.
+  - The host's seat showed round 1, score 0–0 and both profiles.
+  - A rematch or a leave mid-round was refused.
+  - An old-style search without `confirm` still got the old answer.
+- The site on github.io could not be opened from the build container (blocked host), so the deployed web page itself was not looked at.
