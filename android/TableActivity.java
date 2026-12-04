@@ -79,7 +79,9 @@ public final class TableActivity extends Activity {
                         // Return a local 404 for missing assets, including unknown requests.
                     }
                 }
+                // The room server: Frankfurt, plus the older Oregon service kept so a rollback needs no new APK.
                 if (uri.toString().startsWith(REMOTE_URL) ||
+                    uri.toString().startsWith("https://touch-game-eu.onrender.com/api/") ||
                     uri.toString().startsWith("https://touch-game.onrender.com/api/")) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
             }

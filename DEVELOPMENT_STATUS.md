@@ -666,3 +666,24 @@ Verification:
 - Moves come from the computer player.
 - It calls TOUCH from the boards it saw before the opponent's decisions.
 - It was used for the recorded match.
+
+## Room server moved to Frankfurt (free plan)
+The online room server now runs closer to Israel. The old service was in Oregon, so every move crossed the Atlantic and the US twice.
+
+| | Before | Now |
+|---|---|---|
+| Service | `touch-game`, Oregon | `touch-game-eu`, Frankfurt |
+| Address | https://touch-game.onrender.com | https://touch-game-eu.onrender.com |
+| Plan | Free | Free (sleeps after 15 minutes idle, about a minute to wake, data lost on restart) |
+
+- The new service was created through Render's connector with the same branch, build and start commands and the `HOST`/`NODE_VERSION` variables. It deploys on every push to this branch.
+- It is not in `render.yaml`. That file still describes the Oregon service, which stays up as a fallback. The connector could not set a health-check path, so the new service has none.
+- The web app (`roomsApi` in `src/ui/OnlineRoom.tsx`) and the online opponent script now use the Frankfurt address.
+- The Android app allows both addresses, so switching back needs no new APK. **Older APKs only allow the Oregon address: online play there fails until the new APK is installed.**
+
+Verification:
+- First deploy went live in 36 seconds.
+- `/TOUCH/` and `/api/daily/<date>` answer 200 on the new service.
+- A CORS preflight from https://gilmilberg1.github.io is allowed.
+- 198 unit tests passed; build passed; 2 online room end-to-end tests passed (local server).
+- Not yet measured from Israel or played on a phone against the new server.

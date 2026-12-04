@@ -9,7 +9,7 @@ import { assessTouchViolation, chooseAction, type AiDifficulty } from '../../src
 import type { Action, Move, PublicPosition } from '../../src/engine'
 
 const args = process.argv.slice(2).filter(a => a !== '--')
-const [base = 'https://touch-game.onrender.com', levelArg = 'normal', logFile = 'online-opponent.log', name = 'Claude', tag = '4242'] = args
+const [base = 'https://touch-game-eu.onrender.com', levelArg = 'normal', logFile = 'online-opponent.log', name = 'Claude', tag = '4242'] = args
 const level = levelArg as AiDifficulty
 const token = randomBytes(32).toString('hex')
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
