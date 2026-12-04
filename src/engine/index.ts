@@ -5,7 +5,7 @@ import type { Action, End, Move, Pair, Player, Position, PublicPosition } from '
 
 export * from './types'
 export { deal, rank, red, resolveStartingTie, suit, top } from './deck'
-export { canMove, listMoves, publicPosition, reserveObligations, tableauSlot } from './moves'
+export { canMove, listMoves, movePublic, publicPosition, reserveObligations, tableauSlot } from './moves'
 export { findChainTransfer, findFoundationRoute, type SearchOptions, type SearchResult } from './search'
 
 type LiveEntry = {

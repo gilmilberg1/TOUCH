@@ -679,11 +679,15 @@ dialog > .controls button {
 .fan-scroll::-webkit-scrollbar {
   display: none;
 }
+/* The pile's scroll bar floats in the gap under the pile, so a pile that grows long never moves the table. */
 .fan-slider {
+  position: absolute;
+  inset-inline: 4%;
+  bottom: -8px;
+  z-index: 2;
   display: block;
-  width: 100%;
   margin: 0;
-  height: 19px;
+  height: 13px;
   accent-color: #d7bd88;
   touch-action: pan-x;
 }

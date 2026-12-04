@@ -642,3 +642,27 @@ Also:
 - The online two-player end-to-end test (`room-e2e/friends.spec.ts`) was out of date since the invitation redesign. It looked for a link field and a "Join game" button. It now takes the room address and uses "Join the table", and it passes.
 - The Pages workflow now runs this test after the build. Previously it never ran in CI.
 - The live server at onrender.com could not be reached from the development container (blocked by its network policy), so its current state was not checked.
+
+## Online table responsiveness (after a recorded phone match)
+
+A screen recording of a real online match on a phone showed the following problems.
+
+| What was seen in the video | Cause | Fix |
+| --- | --- | --- |
+| Nothing moved after a tap until the server answered: a round trip to the hosted server, then the card jumped | Every online action waited for the server's reply | Placements and discards now show the predicted public board at once (`predict` in `OnlineRoom.tsx`). The server's reply replaces it; a refusal restores the real board. Draws still wait, because they reveal a hidden card. |
+| An impossible drop hung, snapped back and was explained only after a round trip | The move was sent to the server to be refused | The board is public, so `canMove` refuses the move on the phone at once, with the same message and no request. A dragged card now flies back instead of jumping. |
+| An upward swipe of the drawn card became "That move cannot be made." | The flick counted only if the whole gesture took under 350 ms from the first touch | It now also counts when the finger is still moving up faster than 0.35 px/ms at release, so resting on the card first is fine. A slow drag that stops is still not a discard. |
+| The whole table jumped up about 10 px when a side pile grew long | The pile's scroll bar appeared in the layout flow | The scroll bar now floats in the gap under the pile. Measured at 411x914: row tops 289 → 280 before the fix, 289 → 289 after. |
+
+Verification:
+- 198 unit tests passed.
+- 61 table end-to-end tests passed. New tests: a flick after resting the finger discards; a slow drag to an empty spot does not.
+- 2 online room end-to-end tests passed. The new test checks two things:
+  - An impossible placement shows the message within 300 ms and sends no request.
+  - A discard shows on the waste within 400 ms while the server's reply is held back for 1.5 s.
+- Not yet checked on a real phone.
+
+`scripts/play/online-opponent.ts` plays a full online match through "Find a player" at human pace:
+- Moves come from the computer player.
+- It calls TOUCH from the boards it saw before the opponent's decisions.
+- It was used for the recorded match.

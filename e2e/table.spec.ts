@@ -991,6 +991,42 @@ test('a quick upward flick discards the drawn card', async ({ browser }) => {
   await expect(p.getByRole('status')).toContainText('Partner’s turn')
   await context.close()
 })
+test('a flick still discards when the finger rested on the card first', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, baseURL: 'http://127.0.0.1:4183' })
+  const p = await context.newPage()
+  await open(p, fixture({ players: [personal({ stock: [42, 43] }), personal({ reserve: [50], stock: [44] })] }))
+  await p.getByRole('button', { name: 'Me stock, 2 cards' }).click()
+  const drawn = pile(p, 'drawn-0')
+  await expect(drawn).toBeVisible()
+  const box = (await drawn.boundingBox())!
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.waitForTimeout(600)
+  await p.mouse.move(x + 2, y - 30, { steps: 2 })
+  await p.mouse.move(x + 4, y - 90, { steps: 2 })
+  await p.mouse.up()
+  await expect(pile(p, 'waste-0')).toHaveAttribute('data-card', '43')
+  await context.close()
+})
+test('a slow drag of the drawn card to an empty spot is not a discard', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, baseURL: 'http://127.0.0.1:4183' })
+  const p = await context.newPage()
+  await open(p, fixture({ players: [personal({ stock: [42, 43] }), personal({ reserve: [50], stock: [44] })] }))
+  await p.getByRole('button', { name: 'Me stock, 2 cards' }).click()
+  const drawn = pile(p, 'drawn-0')
+  await expect(drawn).toBeVisible()
+  const box = (await drawn.boundingBox())!
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  for (let i = 1; i <= 12; i++) { await p.mouse.move(x, y - i * 10); await p.waitForTimeout(40) }
+  await p.waitForTimeout(250)
+  await p.mouse.up()
+  await expect(pile(p, 'drawn-0')).toHaveAttribute('data-card', '43')
+  await expect(pile(p, 'waste-0')).not.toHaveAttribute('data-card', '43')
+  await context.close()
+})
 test('double-tap puts a card that fits only empty side piles on the first empty one, and leaves real choices to the player', async ({ page: p }) => {
   // The queen of clubs fits only empty piles here; the jack of hearts fits two black queens.
   const tableau = [[12], [38], [63], [37], [4], [5], [], [18]]

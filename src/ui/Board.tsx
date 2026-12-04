@@ -1,6 +1,6 @@
 import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { findChainTransfer, listMoves, reserveObligations, type Player, type Slot } from '../engine'
+import { canMove, findChainTransfer, listMoves, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
 import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
@@ -121,6 +121,8 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
         dragging: boolean
         pointer: number
         start: number
+        /** Recent pointer heights, to judge the speed at release. */
+        trail: { y: number; t: number }[]
       }
     | undefined
   >(undefined)
@@ -329,7 +331,11 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     if (view.proof) send({ kind: 'prove', move: { from, to } })
     else if (from.kind === 'drawn' && to.kind === 'waste' && from.player === to.player)
       send({ kind: 'play', action: { kind: 'discard' } })
-    else send({ kind: 'play', action: { kind: 'move', move: { from, to } } })
+    else {
+      send({ kind: 'play', action: { kind: 'move', move: { from, to } } })
+      // The table explains a refused placement; a dragged card flies back instead of jumping home.
+      return canMove(position, { from, to })
+    }
     return true
   }
   /**
@@ -408,13 +414,17 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
       dragging: false,
       pointer: e.pointerId,
       start: performance.now(),
+      trail: [{ y: e.clientY, t: performance.now() }],
     }
     el.setPointerCapture(e.pointerId)
   }
   function drag(e: PointerEvent) {
     const g = gesture.current
-    if (!g || e.pointerId !== g.pointer || (!g.dragging && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6))
-      return
+    if (!g || e.pointerId !== g.pointer) return
+    const now = performance.now()
+    g.trail.push({ y: e.clientY, t: now })
+    while (g.trail.length > 2 && now - g.trail[0].t > 140) g.trail.shift()
+    if (!g.dragging && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return
     if (!g.dragging) {
       g.dragging = true
       setMoving(g.pick)
@@ -436,10 +446,13 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     ignoreClick.current = true
     const x = e.clientX - g.dx,
       y = e.clientY - g.dy
-    // A quick upward flick of the drawn card throws it on the waste.
+    // An upward flick of the drawn card throws it on the waste. The finger may rest before the flick:
+    // what counts is that it still moves up quickly when it lets go (or the whole gesture was quick).
     const up = g.y - e.clientY, side = Math.abs(e.clientX - g.x)
+    const now = performance.now(), recent = g.trail.find(p => now - p.t <= 140) ?? g.trail[0]
+    const speed = (recent.y - e.clientY) / Math.max(16, now - recent.t)
     if (g.pick.slot.kind === 'drawn' && g.pick.slot.player === self && !view.proof &&
-      up > 45 && up > 1.5 * side && performance.now() - g.start < 350) {
+      up > 40 && up > 1.2 * side && (speed > 0.35 || now - g.start < 350)) {
       select(undefined)
       drop.current = { id: g.pick.id, x, y }
       send({ kind: 'play', action: { kind: 'discard' } })

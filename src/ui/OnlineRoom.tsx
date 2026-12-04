@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import type { Player } from '../engine'
+import { canMove, movePublic, type Move, type Player } from '../engine'
 import { Board } from './Board'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
@@ -13,6 +13,21 @@ export const matchToken=()=>{const saved=localStorage.getItem('touch-match-token
 type Seat = { token:string; operation:'create'|'join'|'state' }
 export type Profile = {name:string;tag:string}
 type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]}
+/**
+ * What the table will look like once the server accepts a placement or a discard. Both use only
+ * public cards, so the player sees the card land at once instead of after a round trip.
+ * Draws reveal a hidden card and wait for the server.
+ */
+export function predict(view:Screen,command:Command):Screen|undefined {
+  if (command.kind!=='play' || view.proof || view.phase==='ended') return
+  const {position}=view, active=position.active
+  const move:Move|undefined=command.action.kind==='move' ? command.action.move
+    : command.action.kind==='discard' && position.players[active].drawn!==null ? {from:{kind:'drawn',player:active},to:{kind:'waste',player:active}} : undefined
+  if (!move || (command.action.kind==='move' && !canMove(position,move))) return
+  const next=movePublic(position,move).position
+  const settled=move.from.kind==='drawn' ? {...next,phase:'preDraw' as const} : next
+  return {...view,position:settled,phase:settled.phase}
+}
 export const storedProfile=():Profile|null=>{try{return JSON.parse(localStorage.getItem('touch-profile') || 'null')}catch{return null}}
 
 export function OnlineRoom({language,picker,exit}:{language:Language;picker:ReactNode;exit:()=>void}) {
@@ -27,6 +42,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
   const [notice,setNotice] = useState('')
   const [connected,setConnected] = useState(false)
   const [busy,setBusy] = useState(false)
+  const [guess,setGuess] = useState<Screen|null>(null)
   const sending = useRef(false)
   const invite = new URL('#room='+id,location.href).href
   function update(next:Update) {
@@ -85,9 +101,16 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
     return ()=>{stopped=true;lifecycle.abort();clearTimeout(timer)}
   },[seat,id])
   async function send(command:Command) {
-    if (sending.current || !connected) return
+    const current=data?.view
+    if (sending.current || !connected || !current) return
+    // The board is public, so an impossible placement is refused here at once, as the server would.
+    if (command.kind==='play' && command.action.kind==='move' && !current.proof && !canMove(current.position,command.action.move)) {
+      setNotice('That move cannot be made.')
+      return
+    }
     sending.current=true
     setBusy(true)
+    setGuess(predict(current,command) ?? null)
     try {
       const next=await api('command',{revision:revision.current,command})
       update(next)
@@ -95,7 +118,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
     } catch(error) {
       const key=error instanceof Error ? error.message : ''
       setNotice(['Board updated','Wait for your turn.','Room expired'].includes(key)?key:'Reconnecting…')
-    } finally {sending.current=false;setBusy(false)}
+    } finally {sending.current=false;setBusy(false);setGuess(null)}
   }
   function leave() {
     history.replaceState(null,'',location.pathname+location.search)
@@ -134,7 +157,7 @@ export function OnlineRoom({language,picker,exit}:{language:Language;picker:Reac
   const proof=view.proof
   return <main className="room orientation-auto table-emerald">
     <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav><button onClick={leave}>{t('Menu')}</button></nav></header>
-    <Board language={language} view={view} self={self} names={data?.players?.map(p=>p ? `${p.name}#${p.tag}` : undefined) as [string|undefined,string|undefined]|undefined} busy={blocked || actor!==self} send={send}/>
+    <Board language={language} view={guess ?? view} self={self} names={data?.players?.map(p=>p ? `${p.name}#${p.tag}` : undefined) as [string|undefined,string|undefined]|undefined} busy={blocked || actor!==self} send={send}/>
     <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
       <strong>{proof?t('TOUCH proof')+' · '+(actor===self?t('Me'):opponent?`${opponent.name}#${opponent.tag}`:t('Partner')):actor===self?t('Your turn'):`${opponent?.name || t('Partner')}${opponent ? '#'+opponent.tag : ''} · ${t('Partner’s turn')}`}</strong>
       <small>{t(!connected?'Reconnecting…':notice || data?.message || '')}</small></div>
