@@ -1035,9 +1035,6 @@ Game vs computer now includes a persisted last-move switch, off for new and exis
 
 Android Settings > About & privacy now reads the installed package version from the native bridge. Older APKs point to Android app info. The game build is labeled separately. Strict TypeScript, production build and the focused settings browser test passed. Native packaging is verified by the Android release workflow.
 
-## Browser 3D table preview
-The computer game header toggles a perspective wooden table. The table=3d link selects the preview; saved games still use the normal lobby entry. The APK interface has no preview control. Strict TypeScript and production build passed, and the focused portrait Chromium test placed a reserve card using two taps and returned to the flat table with the card in place. Device performance has not been measured.
-
 ## Online ratings (Elo), tiers and leaderboard, stored in Turso (owner's choice: Turso free plan)
 - **Storage** (`server/store.ts`):
   - With `TURSO_URL` and `TURSO_TOKEN` set, the server keeps ratings in a Turso database through Turso's HTTP API (`/v2/pipeline`, JSON). No client library is added.
