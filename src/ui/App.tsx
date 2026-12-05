@@ -3,6 +3,7 @@ import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
+import { RoundAction } from './WaitingRoom'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
@@ -619,11 +620,14 @@ export function App({ initial }: { initial?: GameState }) {
   if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => setTutorial(false), 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
+    const earned = Object.keys(loadAchievements()).length
     return (
       <main className={'lobby entry-lobby' + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
-        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}<button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
+        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}
+          <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
+          <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
           {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
             : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
@@ -635,16 +639,15 @@ export function App({ initial }: { initial?: GameState }) {
         </button>
         {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
-        <section className="entry-actions">
+        {/* Round actions in two columns by the thumb: the way in on the start side, its quieter partner below it. */}
+        <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
-          {roomsEnabled ? <button className="entry-primary" onClick={()=>go(findPlayer, 'push')}><span>{t('Find a player')}</span><i aria-hidden="true">→</i></button>
-            : <button className="entry-primary" onClick={()=>go(()=>startGame({}), 'table')}><span>{t('Play now')}</span><i aria-hidden="true">→</i></button>}
-          {roomsEnabled && <button className="entry-friend" onClick={()=>go(()=>setOnline(true), 'push')}>{t('Play with a friend')}</button>}
-          {roomsEnabled ? <div className="entry-utilities">
-            <button onClick={()=>go(()=>setIntro(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>
-            <button onClick={()=>go(()=>startGame({}), 'table')}>{t('Play against the computer')}</button>
-          </div> : <button className="entry-secondary" onClick={()=>go(()=>setIntro(true), 'push')}>{t('Learn to play')}{newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</button>}
-          <button className="entry-progress" onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span>{t('My progress')}<small dir="ltr">{Object.keys(loadAchievements()).length}/{achievements.length}</small></button>
+          {roomsEnabled ? <RoundAction primary icon="search" className="entry-primary" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
+            : <RoundAction primary icon="cards" className="entry-primary" label={t('Play now')} onClick={()=>go(()=>startGame({}), 'table')} />}
+          {roomsEnabled && <RoundAction icon="friend" className="entry-friend" label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
+          <RoundAction icon="book" className={'entry-learn' + (roomsEnabled ? ' minor' : '')} label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
+            {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
+          {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Play against the computer')} onClick={()=>go(()=>startGame({}), 'table')} />}
         </section>
         <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<a className="entry-privacy" href="https://gilmilberg1.github.io/TOUCH/privacy.html">{t('Privacy')}</a><small className="build-version">{__BUILD_SHA__}</small></footer>
         {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>

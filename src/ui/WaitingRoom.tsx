@@ -69,7 +69,7 @@ function FarSeat({ seat }: { seat: SeatPlate }) {
   </div>
 }
 
-export type ActionIcon = 'cards' | 'close' | 'check' | 'arrow' | 'again' | 'home' | 'share' | 'link'
+export type ActionIcon = 'cards' | 'close' | 'check' | 'arrow' | 'again' | 'home' | 'share' | 'link' | 'search' | 'friend' | 'book' | 'computer'
 const icons: Record<ActionIcon, ReactNode> = {
   cards: <><rect x="3.6" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(-11 8.4 12)" /><rect className="front" x="10.2" y="5.4" width="9.6" height="13.6" rx="1.6" transform="rotate(9 15 12.2)" /></>,
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
@@ -79,15 +79,20 @@ const icons: Record<ActionIcon, ReactNode> = {
   home: <path d="M4 11.5L12 4.5l8 7M6.5 9.5V19.5h11V9.5" />,
   share: <path d="M12 14.5V4M8 8l4-4 4 4M6 11.5v8h12v-8" />,
   link: <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />,
+  search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="M14.6 14.6l4.9 4.9" /></>,
+  friend: <><circle cx="9.5" cy="8.5" r="3.5" /><path d="M3.5 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2M18.5 7.5v6M15.5 10.5h6" /></>,
+  book: <path d="M12 6.8C10.4 5.5 8 5 4.5 5v12.6c3.5 0 5.9.5 7.5 1.8 1.6-1.3 4-1.8 7.5-1.8V5C16 5 13.6 5.5 12 6.8zM12 6.8v12.6" />,
+  computer: <><rect x="3.5" y="4.5" width="17" height="11.5" rx="1.6" /><path d="M9 20h6M12 16v4" /></>,
 }
 
 /**
  * A round action by the player's thumb: the main one is a gold coin, the other a dark felt button
  * with a gold ring. The label sits under it and is the button's accessible name.
  */
-export function RoundAction({ icon, label, primary, ...button }: { icon: ActionIcon; label: string; primary?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button {...button} className={`round-action${primary ? ' primary' : ''}`}>
-    <span className="round-coin" aria-hidden="true"><svg viewBox="0 0 24 24">{icons[icon]}</svg></span>
+export function RoundAction({ icon, label, primary, className, children, ...button }: { icon: ActionIcon; label: string; primary?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button {...button} className={`round-action${primary ? ' primary' : ''}${className ? ' ' + className : ''}`}>
+    {/* `children` decorate the coin (e.g. a "new" mark) and are not part of the name. */}
+    <span className="round-coin" aria-hidden="true"><svg viewBox="0 0 24 24">{icons[icon]}</svg>{children}</span>
     <span className="round-label">{label}</span>
   </button>
 }

@@ -828,3 +828,22 @@ The waiting room now follows the owner's two phone mockups: a first-person view 
 
 **Not verified:** a physical phone and the Android app.
 
+
+## Lobby buttons rearranged to the owner's mockup
+Only the buttons changed; the lobby picture is unchanged.
+- The four ways in are round buttons with their labels underneath, in two columns by the thumb (`RoundAction`):
+  - Top row: "Find a player" (a gold coin with a magnifier) and "Play with a friend" (dark felt in a gold ring).
+  - Under them, as small coins: "Learn to play" and "Play against the computer".
+  - Without the room server: "Play now" and "Learn to play".
+- "My progress" moved from a pill under the buttons into the top bar, as a felt badge (★ over the count) between the language picker and Settings.
+- A new player's "NEW? START HERE" mark is now a small gold dot on the "Learn to play" coin.
+- The tagline is hidden on short phones.
+- On wide screens (landscape phones and desktop), the buttons sit on a dark felt panel over the table.
+- Kept, although the mockup leaves them out: the daily medal and the footer links (Privacy, Download for Android).
+
+**Verification:**
+- TypeScript check passed.
+- Unit tests: 209 passed.
+- Table end-to-end tests: 62 passed.
+- Room end-to-end tests: 5 of 5 passed.
+- Screenshots were compared with the mockup on a 390x844 phone (Hebrew and English), on a 360x640 phone, in landscape and on desktop.
