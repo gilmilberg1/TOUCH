@@ -1353,3 +1353,16 @@ test('a completed foundation lies closed: its King turns face down', async ({ pa
   await expect(closing.locator('.closed-face')).toBeHidden({ timeout: 3000 })
   await expect(closing.locator('svg.back')).toBeVisible()
 })
+
+test('web 3D table switches in place and accepts a two-tap placement', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, fixture())
+  const toggle = page.getByRole('button', { name: '3D table' })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await toggle.click()
+  await transfer(page, 'reserve-0', 'tableau-2')
+  const card = page.locator('.lane[data-slot="tableau-2"] .piece')
+  await expect(card).toHaveAttribute('data-card', '11')
+  await toggle.click()
+  await expect(card).toHaveAttribute('data-card', '11')
+})
