@@ -998,3 +998,7 @@ Changes:
   - Rooms and the live list still live on the free Render instance, which wipes them when it sleeps.
   - Tournaments (stage B, a private tournament by invitation) are not built yet.
   - Android code was not compiled locally; CI builds the APK.
+
+## Optional opponent move highlight
+
+Table & cards now includes a persisted last-move switch, off for new and existing preferences. The marker previously scaled exposed card faces to 86%; last-move rings now preserve artwork dimensions. Production build and strict typecheck passed. The focused Chromium test passed, covering immediate on/off changes after a computer turn, source and destination markers, unchanged face dimensions, clearing after player action and persistence on reload. Android WebView artifacts still require device verification.

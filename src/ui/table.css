@@ -2687,11 +2687,11 @@ footer:not(.proof) .status strong {
 /* A ring must never cover a card's corner index: on narrow phone cards a 2px ring hid the top of a "Q"
    so that it read as a "J". A marked card's artwork steps inside its ring, and a covered card's index
    strip moves clear of it. */
-.surface :is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from) .piece[data-count="1"] .card.face,
-.surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from, .selected) .card.face {
+.surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
+.surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face {
   scale: .86;
 }
-.surface :is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from, .piece.selected) .card-index { translate: 3px 3px; }
+.surface :is(.legal-target, .hint-source, .hint-target, .piece.selected) .card-index { translate: 3px 3px; }
 /* Legal destinations of the picked card (against the computer and in the tutorial). */
 .surface .legal-target::after { box-shadow: inset 0 0 0 2px #f3d58a, inset 0 0 14px #f3d58a99; }
 /* A suggested move: the source and destination pulse in brass for a few seconds (opacity only, cheap to animate). */

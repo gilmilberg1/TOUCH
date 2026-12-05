@@ -40,7 +40,7 @@ export const watchLink=(id:string)=>new URL('#watch='+id,location.href).href
 const shareBridge=()=>(window as Window & {TouchAndroid?: {share:(url:string)=>void}}).TouchAndroid
 const canShare=()=>!!shareBridge() || typeof navigator.share==='function'
 
-export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language:Language;picker:ReactNode;exit:()=>void;findAnother?:()=>void;arriving?:boolean}) {
+export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightLastMove}:{language:Language;picker:ReactNode;exit:()=>void;findAnother?:()=>void;arriving?:boolean;highlightLastMove:boolean}) {
   const t = (key:string) => translate(language,key)
   const [id] = useState(()=>location.hash.match(/^#room=([a-f0-9]{32})$/)?.[1] ?? hex(16))
   const [profile,setProfile]=useState<Profile|null>(storedProfile)
@@ -266,7 +266,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
     <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav>
       <button className="watch-invite" aria-label={t('Invite to watch')} onClick={()=>void inviteWatchers()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
-    <Board key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} busy={blocked || actor!==self || !!end} send={send}/>
+    <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}/>
     : <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
