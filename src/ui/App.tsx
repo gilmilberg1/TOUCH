@@ -4,11 +4,12 @@ import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
+import { SettingsPanel, cardBacks, type CardBack, type Orientation, type TableColor } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
 import { ProgressSheet } from './ProgressSheet'
-import { achievements, available, loadAchievements, recordAchievements, unlockedBy, type AchievementId } from './achievements'
+import { achievements, available, loadAchievements, recordAchievements, type AchievementId } from './achievements'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
@@ -25,6 +26,7 @@ import '@fontsource/instrument-sans/700.css'
 import '@fontsource/instrument-serif/400.css'
 /** Permanent link to the newest signed APK published by the Android release workflow. */
 const ANDROID_DOWNLOAD = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
+const PRIVACY = 'https://gilmilberg1.github.io/TOUCH/privacy.html'
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
 
@@ -63,19 +65,6 @@ const MAX_SEARCH_BUDGET = 100_000
 function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
-const tableColors = [
-  ['emerald', 'Emerald'],
-  ['navy', 'Navy blue'],
-  ['burgundy', 'Burgundy red'],
-  ['slate', 'Slate'],
-  ['wood', 'Wood'],
-  ['royal', 'Royal purple'],
-  ['midnight', 'Midnight'],
-] as const
-const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx']] as const
-type CardBack = (typeof cardBacks)[number][0]
-type TableColor = (typeof tableColors)[number][0]
-type Orientation = 'auto' | 'portrait' | 'landscape'
 type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; largeIndices: boolean; cardBack: CardBack }
 const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, largeIndices:false, cardBack:'classic' }
 function storedPreferences(): Preferences {
@@ -85,7 +74,6 @@ function storedPreferences(): Preferences {
   } catch { return defaultPreferences }
 }
 function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
-const paceOptions = [['slow',1200],['normal',500],['fast',250]] as const
 export function App({ initial }: { initial?: GameState }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
@@ -552,60 +540,13 @@ export function App({ initial }: { initial?: GameState }) {
     document.addEventListener('visibilitychange', store)
     return () => document.removeEventListener('visibilitychange', store)
   }, [mode, playing, daily])
-  const earned = loadAchievements()
-  /** Under a row of choices, say exactly what opens each locked one. */
-  const unlockNotes = (choices: (readonly [string, string])[]) => {
-    const locked = choices.filter(([value]) => !available(value, earned))
-    return locked.length > 0 && <ul className="unlock-notes">
-      {locked.map(([value, label]) => <li key={value}><span aria-hidden="true">🔒</span><b>{t(label)}</b> — {t(unlockedBy(value)!.detail)}</li>)}
-    </ul>
-  }
-  const preferenceControls = (showComputer = true) => <div className="preference-groups">
-    {showComputer && <section className="preference-group">
-      <div><strong>{t('Game')}</strong><small>{t('Choose how the computer plays.')}</small></div>
-      <div className="preference-field"><span>{t('Computer difficulty')}</span>
-        <div className="preference-segments" role="group" aria-label={t('Computer difficulty')}>
-          {(['easy','normal','hard','expert'] as const).map(level=><button key={level} aria-pressed={difficulty===level} onClick={()=>setDifficulty(level)}>{t(level[0].toUpperCase()+level.slice(1))}</button>)}
-        </div>
-      </div>
-      <div className="preference-field"><span>{t('Pace')}</span>
-        <div className="preference-segments" role="group" aria-label={t('Pace')}>
-          {paceOptions.map(([label,value])=><button key={label} aria-pressed={speed===value} onClick={()=>setSpeed(value)}>{t(label[0].toUpperCase()+label.slice(1))}</button>)}
-        </div>
-      </div>
-    </section>}
-    <section className="preference-group">
-      <div><strong>{t('Table')}</strong><small>{t('Make the table feel like yours.')}</small></div>
-      <div className="settings-color-field"><span>{t('Table color')}</span><div className="color-options" role="group" aria-label={t('Table color')}>
-        {tableColors.map(([value,label])=>{
-          const open = available(value, earned), by = unlockedBy(value)
-          return <button key={value} className={'color-choice' + (open ? '' : ' locked')} data-color={value} disabled={!open}
-            aria-label={t(label) + (open || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={tableColor===value} onClick={()=>setTableColor(value)}>
-            <span className="color-swatch">{!open && <i aria-hidden="true">🔒</i>}</span><span>{t(label)}</span></button>
-        })}
-      </div>{unlockNotes(tableColors.map(([value, label]) => [value, label]))}</div>
-      <div className="settings-color-field"><span>{t('Card back')}</span><div className="color-options back-options" role="group" aria-label={t('Card back')}>
-        {cardBacks.map(([value,label])=>{
-          const open = available(value, earned), by = unlockedBy(value)
-          return <button key={value} className={'color-choice back-choice' + (open ? '' : ' locked')} data-back={value} disabled={!open}
-            aria-label={t(label) + (open || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={cardBack===value} onClick={()=>setCardBack(value)}>
-            <span className="back-swatch"><Back player={0} />{!open && <i aria-hidden="true">🔒</i>}</span><span>{t(label)}</span></button>
-        })}
-      </div>{unlockNotes(cardBacks.map(([value, label]) => [value, label]))}</div>
-      <div className="preference-field"><span>{t('Card marks')}</span>
-        <div className="preference-segments" role="group" aria-label={t('Card marks')}>
-          {([[false,'Normal'],[true,'Large']] as const).map(([value,label])=><button key={label} aria-pressed={largeIndices===value} onClick={()=>setLargeIndices(value)}>{t(label)}</button>)}
-        </div>
-      </div>
-      <label>{t('Layout')}<select value={orientation} onChange={e=>setOrientation(e.target.value as Orientation)}><option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option></select></label>
-    </section>
-    <section className="preference-group compact"><div><strong>{t('Sound & vibration')}</strong></div>
-      <div className="preference-segments" role="group" aria-label={t('Sound & vibration')}>
-        {([[true,'On'],[false,'Off']] as const).map(([value,label])=><button key={label} aria-pressed={sound===value} onClick={()=>{ setSound(value); setSoundEnabled(value); if (value) cue('place') }}>{t(label)}</button>)}
-      </div>
-    </section>
-    <section className="preference-group compact"><div><strong>{t('Language')}</strong></div>{languagePicker}</section>
-  </div>
+  /** The settings pages, shared by the lobby sheet and the table's settings dialog. */
+  const settingsPanel = (showComputer: boolean) => <SettingsPanel language={language} setLanguage={setLanguage} showComputer={showComputer}
+    difficulty={difficulty} setDifficulty={setDifficulty} speed={speed} setSpeed={setSpeed}
+    tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack}
+    largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
+    sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
+    inApp={inAndroidApp} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
   if (online) return <OnlineRoom language={language} picker={languagePicker} arriving={arriving}
     exit={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
     findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
@@ -625,7 +566,7 @@ export function App({ initial }: { initial?: GameState }) {
       <main className={'lobby entry-lobby' + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
-        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>{languagePicker}
+        <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
           <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
@@ -644,15 +585,14 @@ export function App({ initial }: { initial?: GameState }) {
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
           {roomsEnabled ? <RoundAction primary icon="search" className="entry-primary" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
             : <RoundAction primary icon="cards" className="entry-primary" label={t('Play now')} onClick={()=>go(()=>startGame({}), 'table')} />}
-          {roomsEnabled && <RoundAction icon="friend" className="entry-friend" label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
-          <RoundAction icon="book" className={'entry-learn' + (roomsEnabled ? ' minor' : '')} label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
+          {roomsEnabled && <RoundAction icon="friend" className="entry-friend" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
+          <RoundAction icon="book" className={'entry-learn' + (roomsEnabled ? ' minor' : '')} label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
             {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
-          {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Play against the computer')} onClick={()=>go(()=>startGame({}), 'table')} />}
+          {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>startGame({}), 'table')} />}
         </section>
-        <footer className="entry-foot"><span>{t('Private rooms · No account needed')}</span>{!inAndroidApp && <a className="entry-download" href={ANDROID_DOWNLOAD} download>{t('Download for Android')}</a>}<a className="entry-privacy" href="https://gilmilberg1.github.io/TOUCH/privacy.html">{t('Privacy')}</a><small className="build-version">{__BUILD_SHA__}</small></footer>
-        {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
+        {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet settings-main" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
           <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setLobbySettings(false), 'close')}>×</button></div>
-          {preferenceControls(true)}<button className="settings-done" onClick={()=>go(()=>setLobbySettings(false), 'close')}>{t('Done')}</button>
+          {settingsPanel(true)}<button className="settings-done" onClick={()=>go(()=>setLobbySettings(false), 'close')}>{t('Done')}</button>
         </section></div>}
         {false && <section className="lobby-shell legacy-lobby" aria-labelledby="lobby-title">
           <div className="lobby-intro">
@@ -947,7 +887,7 @@ export function App({ initial }: { initial?: GameState }) {
         ) : modal === 'restart' ? (
           <p>{t("A new deal will replace this round.")}</p>
         ) : modal === 'settings' ? (
-          preferenceControls(mode === 'computer')
+          settingsPanel(mode === 'computer')
         ) : (
           <div className="menu-options">
             <button onClick={() => go(() => setModal('settings'), 'open')}>{t("Settings")}</button>

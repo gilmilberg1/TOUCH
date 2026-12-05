@@ -30,6 +30,10 @@ async function tableMenu(p: Page, item: 'Settings' | 'Restart' | 'Rules') {
   await p.getByRole('button', { name: 'Table menu' }).click()
   await p.getByRole('button', { name: item, exact: true }).click()
 }
+/** Open one page of the settings list (the list shows each category with its current choice). */
+async function settingsPage(p: Page, page: 'Game vs computer' | 'Table & cards' | 'About & privacy') {
+  await p.getByRole('button', { name: new RegExp('^' + page) }).click()
+}
 async function snap(page: Page, name: string) {
   await mkdir('docs/screenshots', { recursive: true })
   await page.screenshot({ path: 'docs/screenshots/' + name + '.png', fullPage: true, animations: 'disabled' })
@@ -149,6 +153,7 @@ test('table color changes without restarting and remains selected for a new roun
   await open(page, createGame(3))
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
   await tableMenu(page, 'Settings')
+  await settingsPage(page, 'Table & cards')
   const colors = new Set<string>()
   const colorNames = {
     navy: 'Navy blue',
@@ -163,6 +168,7 @@ test('table color changes without restarting and remains selected for a new roun
     await page.getByRole('button', { name: 'Done' }).click()
     await page.screenshot({ path: info.outputPath(color + '.png'), animations: 'disabled' })
     await tableMenu(page, 'Settings')
+    await settingsPage(page, 'Table & cards')
   }
   expect(colors.size).toBe(4)
   await page.getByRole('group', { name: 'Table color' }).getByRole('button', { name: 'Navy blue' }).click()
@@ -226,6 +232,7 @@ test('computer-only startup selects difficulty and changes the layout preference
   await expect(page.getByRole('button', { name: /Local two-player/ })).toHaveCount(0)
   await expect(page.getByLabel('Game mode')).toHaveCount(0)
   await page.getByRole('button', { name: 'Settings' }).click()
+  await settingsPage(page, 'Game vs computer')
   const difficultyOptions = page.getByRole('group', { name: 'Computer difficulty' })
   await difficultyOptions.getByRole('button', { name: 'Hard' }).click()
   await expect(difficultyOptions.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
@@ -237,12 +244,17 @@ test('computer-only startup selects difficulty and changes the layout preference
   await expect(page.locator('.mode')).toContainText('Computer · hard')
   await tableMenu(page, 'Settings')
   await expect(page.getByLabel('Game mode')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Game vs computer/ })).toContainText('Hard · Slow pace')
+  await settingsPage(page, 'Game vs computer')
   await expect(page.getByRole('group', { name: 'Computer difficulty' }).getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed','true')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await settingsPage(page, 'Table & cards')
   await page.getByLabel('Layout').selectOption('portrait')
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.room')).toHaveClass(/orientation-portrait/)
   const portraitWidth = await page.locator('.foundation-slot').first().evaluate((el) => el.getBoundingClientRect().width)
   await tableMenu(page, 'Settings')
+  await settingsPage(page, 'Table & cards')
   await page.getByLabel('Layout').selectOption('landscape')
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.room')).toHaveClass(/orientation-landscape/)
@@ -676,7 +688,12 @@ test('touch and keyboard send placements from reserve and drawn phases through t
 test('Hebrew persists on reload and can switch back during a match',async({page})=>{
   await page.setViewportSize({width:360,height:800})
   await page.goto('/')
-  await page.getByLabel('Language',{exact:true}).selectOption('he')
+  // The language is chosen in settings; the lobby's top bar keeps only progress and settings.
+  await expect(page.getByLabel('Language',{exact:true})).toHaveCount(0)
+  await page.getByRole('button',{name:'Settings'}).click()
+  await page.getByRole('group',{name:'Language'}).getByRole('button',{name:'עברית'}).click()
+  await expect(page.getByRole('heading',{name:'הגדרות'})).toBeVisible()
+  await page.getByRole('button',{name:'סיום'}).click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang','he')
   await page.getByRole('button',{name:'שחקו עכשיו'}).click()
@@ -684,7 +701,7 @@ test('Hebrew persists on reload and can switch back during a match',async({page}
   await page.getByRole('button',{name:'תפריט המשחק'}).click()
   await page.getByRole('button',{name:'הגדרות',exact:true}).click()
   const cards=await page.locator('.lane [data-card]').count()
-  await page.getByLabel('שפה',{exact:true}).selectOption('en')
+  await page.getByRole('group',{name:'שפה'}).getByRole('button',{name:'English'}).click()
   await page.getByRole('button',{name:'Done'}).click()
   await expect(page.locator('.lane [data-card]')).toHaveCount(cards)
 })
@@ -911,6 +928,7 @@ test('large card marks can be switched on and stay on after a reload', async ({ 
   await open(p, fixture())
   await expect(p.locator('.card-index').first()).toBeHidden()
   await tableMenu(p, 'Settings')
+  await settingsPage(p, 'Table & cards')
   await p.getByRole('group', { name: 'Card marks' }).getByRole('button', { name: 'Large' }).click()
   await p.getByRole('button', { name: 'Done' }).click()
   await expect(p.locator('[data-slot="reserve-0"] .card-index')).toBeVisible()
@@ -971,10 +989,17 @@ test('my progress shows the daily calendar, records and achievements, and reward
   await page.screenshot({ path: 'test-results/my-progress.png' })
   await sheet.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
+  await settingsPage(page, 'Table & cards')
   await expect(page.getByRole('button', { name: 'Jade', exact: true })).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Onyx · Locked: Win a game in under five minutes.' })).toBeDisabled()
-  await expect(page.locator('.unlock-notes').last()).toContainText('Onyx — Win a game in under five minutes.')
-  await expect(page.getByRole('button', { name: 'Royal purple · Locked: Win against the Expert computer.' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Royal purple · Locked: Win against the Expert computer.' })).toBeVisible()
+  // A locked back is not chosen: the tap opens a note on how to earn it.
+  await page.getByRole('button', { name: 'Onyx · Locked: Win a game in under five minutes.' }).click()
+  const note = page.getByRole('dialog', { name: 'Onyx' })
+  await expect(note).toContainText('Win a game in under five minutes.')
+  await expect(page.locator('html')).not.toHaveClass(/back-onyx/)
+  await note.getByRole('button', { name: 'Got it' }).click()
+  await expect(note).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
   await page.getByRole('button', { name: 'Jade', exact: true }).click()
   await expect(page.locator('html')).toHaveClass(/back-jade/)
 })
@@ -1200,4 +1225,42 @@ test('the table is repainted in full once it settles after a move, and cards fly
     expect(flight).toMatch(/^-?\d+px -?\d+px translate\(-?\d+px, ?-?\d+px\) scale\(/)
     expect(flight).not.toMatch(/perspective|rotateY/)
   }
+})
+
+test('the lobby keeps short one-line actions, and settings open as a list of pages with privacy under About', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 662 })
+  await page.goto('/')
+  // Without the room server the lobby has two actions; with it, four (checked in room-e2e).
+  await expect(page.locator('.entry-actions .round-label')).toHaveText(['Play now', 'Learn'])
+  await expect(page.getByRole('button', { name: 'Learn to play' })).toBeVisible()
+  await expect(page.locator('.entry-foot')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveCount(0)
+  // Every label stays on one line.
+  for (const label of await page.locator('.entry-actions .round-label').all()) {
+    const box = (await label.boundingBox())!
+    expect(box.height).toBeLessThan(30)
+  }
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Settings' })
+  await expect(sheet.locator('.settings-row')).toHaveCount(5)
+  await expect(sheet.getByRole('button', { name: /^Table & cards/ })).toContainText('Emerald · Classic blue')
+  await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'true')
+  await sheet.getByRole('switch', { name: 'Sound & vibration' }).click()
+  await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'false')
+  await settingsPage(page, 'Table & cards')
+  await expect(sheet.getByRole('heading', { name: 'Table & cards' })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Navy blue' }).click()
+  await sheet.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(sheet.getByRole('button', { name: /^Table & cards/ })).toContainText('Navy blue · Classic blue')
+  await expect(sheet.getByRole('button', { name: /^Table & cards/ })).toBeFocused()
+  await settingsPage(page, 'About & privacy')
+  await expect(sheet.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', /privacy\.html$/)
+  await expect(sheet.getByRole('link', { name: 'Download for Android' })).toBeVisible()
+  await expect(sheet.locator('.build-version')).not.toBeEmpty()
+  // The sheet keeps one height from page to page on a phone.
+  const about = (await sheet.boundingBox())!.height
+  await sheet.getByRole('button', { name: 'Back', exact: true }).click()
+  expect((await sheet.boundingBox())!.height).toBe(about)
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await expect(sheet).toHaveCount(0)
 })

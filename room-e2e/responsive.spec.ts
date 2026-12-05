@@ -8,6 +8,9 @@ test('online placements land at once and impossible ones are refused without the
   try {
     const [host,friend]=await Promise.all(clients.map(c=>c.newPage()))
     await host.goto('http://127.0.0.1:4185/TOUCH/')
+    // The lobby's four round actions carry short labels; their full names stay for assistive technology.
+    await expect(host.locator('.entry-actions .round-label')).toHaveText(['Find a player','With a friend','Learn','Computer'])
+    await expect(host.getByRole('button',{name:'Play against the computer'})).toBeVisible()
     await host.getByRole('button',{name:'Play with a friend'}).click()
     await host.getByLabel('Player name').fill('Gil')
     await host.getByRole('button',{name:'Open the table'}).click()

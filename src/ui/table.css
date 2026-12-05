@@ -504,8 +504,7 @@ dialog p,
 }
 .game-dialog-settings { width:min(620px,94vw); padding:0; overflow:hidden; background:linear-gradient(155deg,#18362b,#091a14 82%); border-color:#d8ba7152 }
 .game-dialog-settings .dialog-heading { margin:0; padding:24px 24px 18px; border-bottom:1px solid #ffffff12; background:#ffffff05 }
-.game-dialog-settings .preference-groups { padding:18px 24px 0; grid-template-columns:1fr 1fr }
-.game-dialog-settings .preference-group:first-child { grid-column:1/-1 }
+.game-dialog-settings .settings-panel { padding:18px 24px 0 }
 .game-dialog-settings > .controls { margin:18px 24px 24px }
 dialog button.dialog-close {
   flex: 0 0 40px;
@@ -534,8 +533,7 @@ dialog > .controls button {
 @media (max-width: 700px) {
   .game-dialog-settings { width:100%; max-width:none; max-height:92svh; margin:auto 0 0; border-radius:24px 24px 0 0; border-bottom:0 }
   .game-dialog-settings .dialog-heading { padding:20px 18px 15px }
-  .game-dialog-settings .preference-groups { padding:14px 16px 0; grid-template-columns:1fr }
-  .game-dialog-settings .preference-group:first-child { grid-column:auto }
+  .game-dialog-settings .settings-panel { padding:14px 16px 0 }
   .game-dialog-settings > .controls { margin:14px 16px max(16px,env(safe-area-inset-bottom)) }
   .room {
     --w: clamp(46px, 12.8vw, 70px);
@@ -2856,10 +2854,6 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 .earned .achievement-seal { color: #2a1a0e; background: radial-gradient(circle at 35% 30%, #fff1c4, #dcb468 55%, #a77a33); }
 .achievement-badge { background: linear-gradient(135deg, #fff1c4, #dcb468); color: #2a1a0e; }
 /* What opens each locked reward. */
-.unlock-notes { grid-column: 1 / -1; list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.76rem; line-height: 1.35; color: #5c4631; }
-.unlock-notes li { display: flex; gap: 6px; align-items: baseline; }
-.unlock-notes b { color: #2a1a0e; white-space: nowrap; }
-dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }
 /* Pile labels on narrow phones: tighter so "Stock 26", "Waste 5" and "Reserve 13" never run into each other. */
 @media (max-width: 520px) {
   .room .personal-pile small { letter-spacing: 0.02em; font-size: 0.56rem; }
@@ -3205,3 +3199,83 @@ dialog:not(.game-dialog) .unlock-notes { color: #cdbd98; }
   .room.intro-round .tutorial-card.done { max-height: calc(100svh - 66px); }
   .room.intro-round .tutorial-card .tutorial-result { display: none; }
 }
+
+/* ── Settings: a short list of categories, each opening its own page (Settings.tsx) ── */
+.settings-panel { position: relative; min-height: 300px; }
+.settings-list { display: grid; overflow: hidden; border: 1px solid #c9a35b66; border-radius: 14px; background: #fffaf0b3; box-shadow: inset 0 1px #fff, 0 1px 2px #6b4a2014; }
+.settings-row, dialog .settings-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 14px;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink, #2a1a0e); text-align: start; text-shadow: none; box-shadow: none; }
+.settings-row + .settings-row { box-shadow: inset 0 1px #c9a35b4d; }
+button.settings-row:hover:enabled { background: #c9a35b1a; }
+button.settings-row:active { background: #c9a35b2e; }
+.settings-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(180deg, #2c5547, #163027); box-shadow: inset 0 1px #ffffff33, 0 1px 2px #0005; }
+.settings-icon svg { width: 20px; height: 20px; fill: none; stroke: #f3dfa8; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.settings-row-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.settings-row-text b { font-size: .95rem; font-weight: 650; line-height: 1.2; }
+.settings-row-text small { overflow: hidden; color: #7a654c; font-size: .78rem; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; }
+.settings-chevron { flex: none; width: 8px; height: 8px; border: solid #8a6428; border-width: 1.7px 1.7px 0 0; transform: rotate(45deg); }
+[dir='rtl'] .settings-chevron { transform: rotate(-135deg); }
+:is(.room dialog, .settings-sheet) .settings-row.inline .preference-segments { flex: none; width: 136px; }
+:is(.room dialog, .settings-sheet) .settings-row.inline .preference-segments button { min-height: 34px; font-size: .78rem; }
+/* A page: a back link to the list and the page's name, centred. */
+.settings-page-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: -4px 0 12px; }
+.settings-back, dialog .settings-back { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin: 0; padding: 0 10px 0 4px;
+  border: 0; border-radius: 10px; background: transparent; color: #7a5a22; font-size: .86rem; font-weight: 650; box-shadow: none; text-shadow: none; }
+.settings-back:hover:enabled { background: #c9a35b1f; }
+.settings-back .settings-chevron { transform: rotate(-135deg); }
+[dir='rtl'] .settings-back .settings-chevron { transform: rotate(45deg); }
+.settings-page-head h3, dialog .settings-page-head h3 { margin: 0; color: var(--ink, #2a1a0e); font: 400 1.35rem/1.1 var(--serif, Georgia, serif); text-align: center; white-space: nowrap; }
+.settings-page-body { gap: 18px; }
+.settings-page.to-page, .settings-page.from-page { animation: settings-page .24s cubic-bezier(.2, .8, .3, 1); }
+.settings-page.to-page { --from: 28px; }
+.settings-page.from-page { --from: -28px; }
+[dir='rtl'] .settings-page.to-page { --from: -28px; }
+[dir='rtl'] .settings-page.from-page { --from: 28px; }
+@keyframes settings-page { from { opacity: 0; transform: translateX(var(--from)); } }
+@media (prefers-reduced-motion: reduce) { .settings-page.to-page, .settings-page.from-page { animation: none; } }
+/* A locked swatch still answers a tap, with a note on how to earn it. */
+:is(.room dialog, .settings-sheet) .preference-group .color-choice.locked { opacity: .72; }
+:is(.room dialog, .settings-sheet) .preference-group .color-choice.locked:hover { opacity: 1; }
+/* About: who we are, the privacy page, the Android download and the version. */
+.settings-about { gap: 0; padding: 6px 16px; }
+.settings-about p, dialog .settings-about p { margin: 10px 0; color: var(--ink-soft, #5c4631); font-size: .86rem; }
+.settings-about .settings-about-brand { color: var(--ink, #2a1a0e); font: 400 1.4rem/1 var(--serif, Georgia, serif); letter-spacing: .08em; }
+.settings-about-brand span { color: #8a6428; }
+.settings-link { display: flex; align-items: center; justify-content: space-between; min-height: 50px; color: var(--ink, #2a1a0e); font-weight: 650; text-decoration: none; box-shadow: inset 0 1px #c9a35b4d; }
+.settings-link:hover { color: #7a5a22; }
+.settings-about .settings-version { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 14px 0 10px; box-shadow: inset 0 1px #c9a35b4d; }
+.settings-version .build-version { color: #7a654c; font-size: .8rem; }
+/* The lock note: a small ivory card over the settings. */
+dialog.lock-note, .room dialog.lock-note { width: min(290px, 86vw); max-height: none; padding: 20px 18px 16px; overflow: visible; text-align: center;
+  color: var(--ink, #2a1a0e); border: 1px solid #c9a35b; border-radius: 18px; background: #fffaf0; box-shadow: 0 18px 44px #1a0c0480, inset 0 0 0 4px #fffaf0, inset 0 0 0 5px #c9a35b66; }
+dialog.lock-note::backdrop { background: #0d080566; backdrop-filter: blur(2px); }
+.lock-note-badge { display: grid; place-items: center; width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 50%; font-size: 1.15rem;
+  background: linear-gradient(180deg, #2c5547, #163027); box-shadow: inset 0 1px #ffffff33, 0 2px 6px #0004; }
+.lock-note small { color: #8a6428; font-size: .66rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+dialog.lock-note h4 { margin: 2px 0 6px; color: var(--ink, #2a1a0e); font: 400 1.5rem/1.1 var(--serif, Georgia, serif); }
+dialog.lock-note p { margin: 0 0 16px; color: var(--ink-soft, #5c4631); font-size: .92rem; line-height: 1.4; }
+dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; color: #2a1a0e; font-weight: 750;
+  background: linear-gradient(180deg, #f8e2a6, #d6ad62); box-shadow: inset 0 1px #fff7d6, 0 0 0 1px #8a6428, 0 2px 4px #6b4a2040; }
+
+/* Clean lobby: one short line under each coin, and a small caption above them. */
+.entry-actions .round-label { white-space: nowrap; }
+.entry-actions .entry-tagline { gap: 0; margin-bottom: 6px; font-size: .64rem; letter-spacing: .1em; }
+.entry-actions .entry-tagline span { font-size: 1.05rem; }
+.entry-actions .round-action.minor { color: #efe5cd; font-size: .86rem; }
+/* Sound: an on/off switch in its row. */
+.settings-switch, dialog .settings-switch { position: relative; flex: none; width: 52px; min-width: 0; height: 30px; min-height: 0; margin: 0; padding: 0;
+  border: 1px solid #8a642880; border-radius: 999px; background: #e5d8bc; box-shadow: inset 0 1px 3px #6b4a2040; transition: background .18s; }
+.settings-switch[aria-checked='true'] { background: linear-gradient(180deg, #2f6a54, #1b4234); border-color: #1b4234; }
+.settings-switch i { position: absolute; top: 2px; inset-inline-start: 2px; width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(180deg, #fffaf0, #f0e2c2); box-shadow: 0 1px 3px #0005; transition: inset-inline-start .18s; }
+.settings-switch[aria-checked='true'] i { inset-inline-start: 24px; background: linear-gradient(180deg, #f8e2a6, #d6ad62); }
+@media (prefers-reduced-motion: reduce) { .settings-switch, .settings-switch i { transition: none; } }
+/* The lobby's settings sheet keeps one height on phones, so it does not jump between pages; a long page scrolls inside. */
+@media (max-width: 700px) {
+  .settings-sheet.settings-main { display: flex; flex-direction: column; height: min(600px, 88svh); max-height: none; overflow: hidden; }
+  .settings-main .settings-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-inline: -4px; padding-inline: 4px; }
+  .settings-main .settings-done { flex: none; }
+}
+/* The table's settings dialog ends with the same full-width Done as the lobby's sheet. */
+.game-dialog-settings > .controls button.gold { flex: 1; min-height: 48px; border-radius: 12px; }

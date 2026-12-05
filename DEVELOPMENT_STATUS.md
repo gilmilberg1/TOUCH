@@ -866,3 +866,39 @@ Only the buttons changed; the lobby picture is unchanged.
 - Unit tests: 209 passed.
 - Table end-to-end tests: 63 passed.
 - Room end-to-end tests: 5 of 5 passed.
+
+## Lobby cleaned up and settings split into pages
+The owner's phone screenshot showed two problems: too much text under the lobby buttons, and settings that mixed everything together (colours, then notes about locked items) on one screen. The owner chose "4 round buttons, clean" and "a menu with pages". The background pictures are unchanged.
+- **Lobby**
+  - The four round actions carry short one-line labels:
+    - English: Find a player, With a friend, Learn, Computer.
+    - Hebrew: מצאו שחקן, עם חבר, למדו, מחשב.
+  - Their full names stay as accessible names (`aria-label`): "Play with a friend", "Learn to play", "Play against the computer".
+  - The tagline is smaller and narrower.
+  - The language picker left the top bar, which now holds only progress and settings.
+  - The footer moved into Settings › About & privacy. It held: private rooms, the Android download, privacy and the version.
+- **Settings** (new `src/ui/Settings.tsx`, used by both the lobby sheet and the in-game settings dialog)
+  - A list of rows with icons and current values: Game vs computer (in computer games only), Table & cards, Sound & vibration, Language and About & privacy.
+  - Sound is a switch in its row. Language is two buttons in its row (English | עברית).
+  - Game, Table & cards and About each open their own page with a Back link. The page slides in, except with reduced motion. Focus returns to the row on the way back.
+  - On phones the lobby sheet keeps one height, so it does not jump between pages. A long page scrolls inside it.
+- **Locked colours and backs**
+  - They are no longer disabled, and the list of notes under them is gone.
+  - Tapping one opens a small card with how to earn it ("Royal purple · Win against the Expert computer.") and a "Got it" button. The choice does not change.
+  - Escape, "Got it" or a tap outside closes only that card.
+- **Tests**
+  - Updated for the pages and for the language moving into settings: `e2e/table.spec.ts` and `room-e2e/friends.spec.ts`.
+  - The locked-note test replaces the notes-list test.
+  - New lobby/settings navigation test (360x662): one-line labels, no footer, current values in rows, the sound switch, Back with focus, privacy under About, and the same sheet height between pages.
+  - `room-e2e/responsive.spec.ts` checks the four short labels and the full accessible names.
+
+**Verification:**
+- TypeScript check passed.
+- Unit tests: 209 passed.
+- Table end-to-end tests: 64 passed.
+- Room end-to-end tests: 5 of 5 passed.
+- After the last CSS touch (full-width Done in the in-game settings), the affected tests were rerun: 5 passed.
+- Screenshots checked by eye:
+  - 360x662, 412x915, 844x390 and 1280x800.
+  - English and Hebrew.
+  - Lobby, settings list, each page, the lock note, and in-game settings.
