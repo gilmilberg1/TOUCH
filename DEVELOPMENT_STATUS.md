@@ -1072,11 +1072,8 @@ Android Settings > About & privacy now reads the installed package version from 
   - Ratings are per device, like the player name: the website and the Android app (or a cleared browser) are different players.
   - Matchmaking does not yet pair by rating, and scheduled tier tournaments are not built.
 
-## The 3D table on the owner's photograph
-- The browser 3D preview (`?table=3d`, the 3D button in computer games) now uses the owner's photograph of an empty mahogany table as its surface (`src/ui/photo-table.webp`, 841x1870, 80 KB). The opponent and the room show beyond the far edge.
-- The game's own piles keep the existing perspective tilt. On a phone held upright, the photo spans the width, so its far edge is placed with viewport units and the opponent's piles start on the wood. Wider or landscape screens show the photo with cover sizing.
-- The previous splash overlay and frame are hidden in this view.
-- **Verification:** screenshots checked at 360x800 and 412x915 (Hebrew, computer game); typecheck; table e2e 68/68.
-- **Limitations:**
-  - Only the browser preview uses it; the Android app does not offer the 3D toggle yet.
-  - Landscape and tablet layouts were not tuned.
+## "Mahogany room": a table option on the owner's photograph
+- New table option in Settings (`photo`, "Mahogany room"): the owner's photograph of an empty mahogany table (`src/ui/photo-table.webp`, 841x1870, 80 KB) is the surface, with the opponent and the room beyond the far edge. It follows the owner's choice to make it a settings option rather than a separate 3D button (the other session had reverted that preview).
+- The piles lie flat on the photo, with no CSS 3D transforms (those left stray pixels in Android WebView before); the opponent's seat is slightly smaller. On an upright phone, the photo spans the width and its far edge is placed with viewport units, so the opponent's piles start on the wood.
+- It applies where the other table colors apply (computer games, tutorial, intro). Online rooms keep their fixed table.
+- **Verification:** screenshots checked at 360x800 and 412x915 (Hebrew, computer game); typecheck; unit tests 221/221; table e2e 67/67 (after the other session's revert of its 3D test).

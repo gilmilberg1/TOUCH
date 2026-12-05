@@ -12,6 +12,7 @@ export const tableColors = [
   ['wood', 'Wood'],
   ['royal', 'Royal purple'],
   ['midnight', 'Midnight'],
+  ['photo', 'Mahogany room'],
 ] as const
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx']] as const
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const

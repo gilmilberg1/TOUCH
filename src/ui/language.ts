@@ -250,6 +250,7 @@ const hebrew: Record<string,string> = {
   "Fast pace": "קצב מהיר",
   "Before move": "לפני מהלך",
   "Online rating": "דירוג אונליין",
+  "Mahogany room": "חדר מהגוני",
   "Draws": "תיקו",
   "Losses": "הפסדים",
   "Place": "מקום",
