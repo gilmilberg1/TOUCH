@@ -998,3 +998,33 @@ Changes:
   - Rooms and the live list still live on the free Render instance, which wipes them when it sleeps.
   - Tournaments (stage B, a private tournament by invitation) are not built yet.
   - Android code was not compiled locally; CI builds the APK.
+
+## TOUCH alarm and private tournaments by invitation (stage B)
+- **TOUCH alarm.** The moment a TOUCH call opens a proof, every screen at the table shows a big centered "TOUCH!" with gold rays and a short subtitle. It lasts about 2.6 s and does not block taps.
+  - The player called on sees "{name} called TOUCH on you!", the caller sees "You called TOUCH. Show the route!", and a spectator sees "{name} called TOUCH!".
+  - It comes with a new rising "alarm" sound and a vibration pattern (both follow the sound setting).
+  - The text follows the language direction (checked in Hebrew).
+  - With reduced motion it shows without animation.
+- **Private tournaments** (server `server/tournaments.ts`, client `src/ui/Tournament.tsx`). These count for nothing outside the tournament: there is no ranking or ELO.
+  - A trophy button in the lobby opens "Private tournament": up to 4 or up to 8 players, knockout or groups + playoff.
+  - The organizer shares `#tournament=<id>`. Friends join with a name, a joined player may leave before the start, and only the organizer starts (knockout needs at least 2 players, groups at least 3).
+  - **Knockout:** the order is drawn at random, and byes go to the first seeds.
+  - **Groups:** up to 5 players play one group, more play two. Everyone plays everyone (3 points for a win, 1 for a draw). The top two go to the playoff: a final, or crossed semifinals A1-B2 and B1-A2 then a final.
+  - Each match is one round, in a room of its own opened as soon as both players are free (one match at a time per player).
+    - The seat is the player's device token, so "Play your match" seats the player directly.
+    - Tournament rooms are not in the live-games list, and there is no rematch in them.
+    - The round end offers "Back to the tournament".
+    - Others' live matches have a Watch button.
+  - A drawn knockout match is replayed in a new room. A player who leaves a match for 90 s loses it (the existing room forfeit), and the result reaches the tournament.
+  - The Android share bridge now also allows `#tournament=` links; this needs the new APK.
+- **Verification:**
+  - typecheck;
+  - unit tests 215/215, including 5 new tournament tests: knockout of 4; byes and a draw replay; a group of 3 one match at a time then the final; 8 players in two groups with crossed semifinals and the full/started errors; a real room forfeit crowning the champion;
+  - table e2e 67/67 (the proof test now waits for the alarm to leave before its screenshot);
+  - room e2e 8/8, including the new two-browser tournament: create, invite by link, join, start, play the final, no rematch, champion shown; and the alarm on the called player's screen.
+  - Screenshots checked at 360x800 in Hebrew: the lobby with the trophy, the tournament sheet, the invitation, the organizer's lobby, the running groups page, and the alarm for the called player and for the caller.
+- **Limitations:**
+  - Tournaments live in the same SQLite file as rooms; on the free Render instance they are wiped when it sleeps or redeploys (12-hour lifetime otherwise).
+  - If both players of a match vanish, that match (and so the tournament) stalls.
+  - No scheduled events, tiers or ELO yet (they need persistent storage, deferred by the owner).
+  - Android code was not compiled locally; CI builds the APK.

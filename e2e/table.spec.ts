@@ -411,6 +411,8 @@ test('human interrupts the computer between atomic moves', async ({ page }) => {
   await expect(pile(page, 'foundation-0')).toHaveAttribute('data-card', '0', { timeout: 15000 })
   await page.getByRole('button', { name: 'Call TOUCH' }).click()
   await expect(page.getByRole('status')).toContainText('TOUCH proof · Me')
+  // The call stops the table with a big alarm, which clears by itself.
+  await expect(page.getByRole('alert')).toContainText('You called TOUCH')
   await expect(pile(page, 'tableau-0')).toHaveAttribute('data-card', '0')
   await page.waitForTimeout(2200)
   await expect(page.getByRole('status')).toContainText('TOUCH proof · Me')
@@ -507,8 +509,10 @@ test('interactive correct proof, baseline reset and counterchallenge', async ({ 
   await expect(p.getByRole('status')).toContainText('TOUCH proof · Partner')
   await transfer(p, 'tableau-0', 'tableau-1')
   await expect(p.getByRole('status')).toContainText('1 proof move')
+  // The TOUCH alarm leaves the table before the screenshot (its cancelled animations are not waited for).
+  await expect(p.getByRole('alert')).toBeHidden({ timeout: 5000 })
   await p.evaluate(async () => {
-    await Promise.all(document.getAnimations().map((a) => a.finished))
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)))
   })
   await snap(p, 'proof')
   await p.getByText('Reset proof', { exact: true }).click()

@@ -3,6 +3,7 @@ import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { LiveGames, WatchRoom } from './WatchRoom'
+import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
 import { SettingsPanel, cardBacks, type CardBack, type Orientation, type TableColor } from './Settings'
@@ -81,6 +82,9 @@ export function App({ initial }: { initial?: GameState }) {
   // A spectator at someone's table (a shared watch link or the lobby's list of live games).
   const [watching, setWatching] = useState(() => roomsEnabled ? location.hash.match(/^#watch=([0-9a-f]{32})$/)?.[1] ?? null : null)
   const [liveOpen, setLiveOpen] = useState(false)
+  // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
+  const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
+  const [cupSheet, setCupSheet] = useState(false)
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
   const [profile,setProfile] = useState<Profile|null>(storedProfile)
@@ -552,10 +556,20 @@ export function App({ initial }: { initial?: GameState }) {
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
     inApp={inAndroidApp} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
-    exit={() => go(() => { history.replaceState(null, '', location.pathname + location.search); setWatching(null) }, 'back')} />
+    exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
   if (online) return <OnlineRoom language={language} picker={languagePicker} arriving={arriving}
-    exit={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
+    tournament={id => go(() => { history.replaceState(null, '', '#tournament=' + id); setCup(id); setOnline(false); setLastRoom(storedRoom()) }, 'back')}
+    exit={() => go(() => { if (cup) history.replaceState(null, '', '#tournament=' + cup); setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
     findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
+  if (cup) return <TournamentRoom id={cup} language={language} picker={languagePicker}
+    exit={() => go(() => { history.replaceState(null, '', location.pathname + location.search); setCup(null) }, 'back')}
+    play={room => go(() => {
+      try { localStorage.setItem('touch-seat-' + room, JSON.stringify({ token, operation: 'state' })) } catch { /* the room asks again */ }
+      history.replaceState(null, '', '#room=' + room)
+      setArriving(true)
+      setOnline(true)
+    }, 'push')}
+    watch={room => go(() => { history.replaceState(null, '', '#watch=' + room); setWatching(room) }, 'push')} />
   if (matching && !practice) return <QuickMatch language={language} picker={languagePicker} profile={profile} setProfile={setProfile}
     search={quick.search} lastOpponent={quick.lastOpponent} answer={accept => void quick.answer(accept)} again={quick.again}
     practice={() => go(() => { setPractice(true); startGame({}) }, 'table')}
@@ -574,6 +588,7 @@ export function App({ initial }: { initial?: GameState }) {
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
           <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
+          {roomsEnabled && <button className="entry-icon entry-cup" aria-label={t('Private tournament')} onClick={()=>go(()=>setCupSheet(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5"/></svg></button>}
           {roomsEnabled && <button className="entry-icon entry-live" aria-label={t('Live games')} onClick={()=>go(()=>setLiveOpen(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
@@ -586,6 +601,8 @@ export function App({ initial }: { initial?: GameState }) {
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
         {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'close')} />}
+        {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
+          open={id=>go(()=>{ setCupSheet(false); history.replaceState(null, '', '#tournament=' + id); setCup(id) }, 'push')} />}
         {liveOpen && <LiveGames language={language} close={()=>go(()=>setLiveOpen(false), 'close')}
           watch={id=>go(()=>{ setLiveOpen(false); history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}

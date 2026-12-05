@@ -12,11 +12,14 @@ export type Score = { wins: Pair<number>; draws: number }
 export type RoomReply = {
   revision: number; self?: Player; view?: Screen | null; message?: string; players?: (Profile | null)[]
   round?: number; score?: Score; rematch?: Pair<boolean>; departed?: Pair<boolean>
+  /** The private tournament this table's match belongs to (one round, no rematch). */
+  tournament?: string
 }
 type Row = {
   host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen: number; guestSeen: number
   winner: Player | null; hostProfile: string | null; guestProfile: string | null
   round: number | null; score: string | null; rematch: string | null; departed: string | null
+  tournament?: string | null
 }
 const GRACE = 90_000
 const MAX_ROOMS = 1_000
@@ -25,6 +28,8 @@ export class RoomError extends Error {
 }
 export class Rooms {
   onRevision?: (id:string)=>void
+  /** A round ended at a table (by its last move, or because a player left); tournaments record it. */
+  onRoundEnd?: (id:string, tournament:string, end:{kind:'win';player:Player}|{kind:'draw'})=>void
   private matchmaking: Matchmaking
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
   private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
@@ -49,6 +54,7 @@ export class Rooms {
     if (!columns().includes('round')) db.exec('ALTER TABLE rooms ADD COLUMN round INTEGER; ALTER TABLE rooms ADD COLUMN score TEXT; ALTER TABLE rooms ADD COLUMN rematch TEXT; ALTER TABLE rooms ADD COLUMN departed TEXT')
     // Tables dealt through "Find a player" are listed for spectators; a friend's table stays private.
     if (!columns().includes('public')) db.exec('ALTER TABLE rooms ADD COLUMN public INTEGER')
+    if (!columns().includes('tournament')) db.exec('ALTER TABLE rooms ADD COLUMN tournament TEXT')
     // The former matchmaking queue lived in the database; it is in memory now.
     db.exec('DROP TRIGGER IF EXISTS cleanup_room_queue; DROP TABLE IF EXISTS matchmaking')
     this.matchmaking = new Matchmaking((seats,profiles)=>this.open(seats,profiles))
@@ -74,14 +80,14 @@ export class Rooms {
       throw error
     }
   }
-  /** Opens a dealt room for two matched players (seat digests), host first. */
-  private open(seats:[string,string],profiles:[Profile,Profile]) {
+  /** Opens a dealt room for two matched players (seat digests), host first; a tournament's match room is not listed as a live game. */
+  open(seats:[string,string],profiles:[Profile,Profile],tournament?:string) {
     const now=Date.now()
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(now)
     if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
     const id=randomBytes(16).toString('hex')
-    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,1)")
-      .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]))
+    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public,tournament) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,?,?)")
+      .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
     return id
   }
   /** What an invitation link shows before the friend takes a seat: who is waiting, and whether the seat is free. */
@@ -180,6 +186,7 @@ export class Rooms {
         score.wins[row.winner]++
         departed[away]=true
         publish()
+        if (row.tournament) this.onRoundEnd?.(id,row.tournament,{kind:'win',player:row.winner})
       } else if (!departed[away]) {
         // A finished round: the player who stopped coming back has left the table.
         departed[away]=true
@@ -198,7 +205,7 @@ export class Rooms {
     }
     // Only for the round the player saw end; a repeated request, or one for a round already replaced, changes nothing.
     if (operation==='rematch' && body.round===round) {
-      if (!row.snapshot || !ended() || departed[self]) throw new RoomError(409,'No round to repeat')
+      if (!row.snapshot || !ended() || departed[self] || row.tournament) throw new RoomError(409,'No round to repeat')
       if (departed[other]) throw new RoomError(409,'Partner left')
       if (!rematch[self]) {
         rematch[self]=true
@@ -217,7 +224,7 @@ export class Rooms {
       this.presence.set(id,{host,guest,revision,hostSeen,guestSeen,dirty:false})
     }
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
-    const table={round:row.round ?? 1,score,rematch,departed}
+    const table={round:row.round ?? 1,score,rematch,departed,...(row.tournament ? {tournament:row.tournament} : {})}
     if (!row.snapshot) {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
       return {self,revision:row.revision,view:null,...table,players:[parse(row.hostProfile),parse(row.guestProfile)]}
@@ -247,6 +254,7 @@ export class Rooms {
         row.snapshot=JSON.stringify(next)
         row.message=reply.message
         publish()
+        if (end && !state.end && row.tournament) this.onRoundEnd?.(id,row.tournament,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
       }
     }
     return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message,

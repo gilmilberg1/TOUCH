@@ -6,6 +6,7 @@ import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Daily } from './daily'
 import { RoomError, Rooms } from './rooms'
+import { Tournaments } from './tournaments'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 // Browser tests can deal a fixed position (TOUCH_DEAL names a JSON game state) to reach the end of a round quickly.
@@ -18,6 +19,9 @@ updates.setMaxListeners(0)
 const watchers = new Map<string, number>()
 const MAX_WATCHERS = 50
 rooms.onRevision = id => { updates.emit(id) }
+const tournaments = new Tournaments(db, (seats, profiles, tournament) => rooms.open(seats, profiles, tournament))
+tournaments.onChange = id => { updates.emit('T' + id) }
+rooms.onRoundEnd = (room, tournament, end) => tournaments.finished(tournament, room, end)
 /** Holds a long poll until the room changes (true) or 15 s pass or the client goes away (false). */
 function changeOf(id:string, res:ServerResponse) {
   return new Promise<boolean>(resolve=>{
@@ -35,6 +39,7 @@ function changeOf(id:string, res:ServerResponse) {
   })
 }
 setInterval(()=>rooms.sweep(),1000).unref()
+setInterval(()=>tournaments.sweep(),60_000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
 async function bodyOf(req:IncomingMessage) {
@@ -79,6 +84,32 @@ const server = createServer(async (req,res) => {
       const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(board))
+      return
+    }
+    const cup = /^\/api\/tournaments(?:\/([a-f0-9]{32})(?:\/(join|leave|start))?)?$/.exec(url.pathname)
+    if (cup) {
+      const [,id,op] = cup
+      const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+      let result
+      if (!id) {
+        if (req.method !== 'POST') throw new RoomError(405,'Invalid tournament request')
+        result = tournaments.create(token,await bodyOf(req))
+      } else if (op) {
+        if (req.method !== 'POST') throw new RoomError(405,'Invalid tournament request')
+        const body = await bodyOf(req)
+        result = op === 'join' ? tournaments.join(id,token,body) : op === 'leave' ? tournaments.leave(id,token) : tournaments.start(id,token)
+      } else {
+        if (req.method !== 'GET') throw new RoomError(405,'Invalid tournament request')
+        const since = Number(url.searchParams.get('since') ?? -1)
+        result = tournaments.get(id,token,since)
+        if (url.searchParams.get('wait')==='1' && result.revision===since) {
+          const changed = await changeOf('T'+id,res)
+          if (res.destroyed) return
+          if (changed) result = tournaments.get(id,token,since)
+        }
+      }
+      res.setHeader('Content-Type','application/json')
+      res.end(JSON.stringify(result))
       return
     }
     if (url.pathname === '/api/live') {

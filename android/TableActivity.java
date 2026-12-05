@@ -141,7 +141,8 @@ public final class TableActivity extends Activity {
 
     private final class ShareBridge {
         @JavascriptInterface public void share(String url) {
-            if (url == null || !(url.startsWith(REMOTE_URL + "#room=") || url.startsWith(REMOTE_URL + "#watch="))) return;
+            if (url == null || !(url.startsWith(REMOTE_URL + "#room=") || url.startsWith(REMOTE_URL + "#watch=")
+                || url.startsWith(REMOTE_URL + "#tournament="))) return;
             runOnUiThread(() -> {
                 Intent intent = new Intent(Intent.ACTION_SEND);
                 intent.setType("text/plain");

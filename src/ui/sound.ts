@@ -2,7 +2,7 @@
  * Quiet table sounds synthesized with Web Audio (no audio files) plus short vibrations on
  * phones. Everything is best effort: missing APIs or a blocked audio context are ignored.
  */
-export type Cue = 'place' | 'draw' | 'touch' | 'win' | 'lose' | 'refuse' | 'turn'
+export type Cue = 'place' | 'draw' | 'touch' | 'win' | 'lose' | 'refuse' | 'turn' | 'alarm'
 
 let context: AudioContext | undefined
 let enabled = true
@@ -50,7 +50,7 @@ function bell(ctx: AudioContext, at: number, frequency: number, level: number, l
   oscillator.stop(at + length + 0.05)
 }
 
-const vibrations: Record<Cue, number | number[]> = { place: 8, draw: 6, touch: [18, 40, 18], win: [30, 60, 30, 60, 60], lose: 40, refuse: [12, 30, 12], turn: [35, 70, 35] }
+const vibrations: Record<Cue, number | number[]> = { place: 8, draw: 6, touch: [18, 40, 18], win: [30, 60, 30, 60, 60], lose: 40, refuse: [12, 30, 12], turn: [35, 70, 35], alarm: [70, 50, 70, 50, 180] }
 
 type Bridge = { vibrate?: (pattern: string) => void }
 function vibrate(pattern: number | number[]) {
@@ -73,6 +73,12 @@ export function cue(kind: Cue) {
     case 'draw': slap(ctx, now, 2600, 0.3, 0.035); break
     case 'refuse': slap(ctx, now, 380, 0.45, 0.07); break
     case 'touch': bell(ctx, now, 784, 0.12, 0.35); bell(ctx, now + 0.09, 1175, 0.1, 0.5); break
+    // TOUCH was called: a hit on the table, then a bright rising fanfare.
+    case 'alarm':
+      slap(ctx, now, 220, 0.8, 0.12)
+      ;[523, 659, 784, 1047, 1319].forEach((f, i) => bell(ctx, now + 0.05 + i * 0.07, f, 0.13, 0.7))
+      bell(ctx, now + 0.45, 1568, 0.1, 1.1)
+      break
     case 'win': [523, 659, 784, 1047].forEach((f, i) => bell(ctx, now + i * 0.12, f, 0.1, 0.9)); break
     case 'lose': bell(ctx, now, 392, 0.08, 0.7); bell(ctx, now + 0.16, 330, 0.07, 0.9); break
   }

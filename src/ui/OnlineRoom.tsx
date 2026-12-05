@@ -16,7 +16,7 @@ type Seat = { token:string; operation:'create'|'join'|'state' }
 export type Profile = {name:string;tag:string}
 type Score = {wins:[number,number];draws:number}
 type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]
-  round?:number;score?:Score;rematch?:[boolean,boolean];departed?:[boolean,boolean]}
+  round?:number;score?:Score;rematch?:[boolean,boolean];departed?:[boolean,boolean];tournament?:string}
 /** How long the arrival holds the two names at the table before the deal. */
 const ARRIVAL_MS = 1300
 /**
@@ -40,7 +40,9 @@ export const watchLink=(id:string)=>new URL('#watch='+id,location.href).href
 const shareBridge=()=>(window as Window & {TouchAndroid?: {share:(url:string)=>void}}).TouchAndroid
 const canShare=()=>!!shareBridge() || typeof navigator.share==='function'
 
-export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language:Language;picker:ReactNode;exit:()=>void;findAnother?:()=>void;arriving?:boolean}) {
+export function OnlineRoom({language,picker,exit,findAnother,arriving,tournament}:{language:Language;picker:ReactNode;exit:()=>void;findAnother?:()=>void;arriving?:boolean
+  /** Goes back to the private tournament this table's match belongs to. */
+  tournament?:(id:string)=>void}) {
   const t = (key:string) => translate(language,key)
   const [id] = useState(()=>location.hash.match(/^#room=([a-f0-9]{32})$/)?.[1] ?? hex(16))
   const [profile,setProfile]=useState<Profile|null>(storedProfile)
@@ -268,7 +270,8 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
       <button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
     <Board key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
-      again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}/>
+      again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}
+      toTournament={data?.tournament && tournament ? ()=>depart(()=>tournament(data.tournament!)) : undefined}/>
     : <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
       <strong>{proof?t('TOUCH proof')+' · '+(actor===self?t('Me'):opponent?`${opponent.name}#${opponent.tag}`:t('Partner')):actor===self?t('Your turn'):`${opponent?.name || t('Partner')}${opponent ? '#'+opponent.tag : ''} · ${t('Partner’s turn')}`}</strong>
       <small>{t(!connected?'Reconnecting…':notice || (proof && actor===self ? 'Demonstrate your route, then submit.' : data?.message) || '')}</small></div>
@@ -288,8 +291,8 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
 }
 
 /** The end of an online round: both names stay in their seats, with the result, the score and a rematch. */
-function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother}:{language:Language;data:Update;self:Player;opponentName:string;busy:boolean
-  again:()=>void;leave:()=>void;findAnother?:()=>void}) {
+function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,toTournament}:{language:Language;data:Update;self:Player;opponentName:string;busy:boolean
+  again:()=>void;leave:()=>void;findAnother?:()=>void;toTournament?:()=>void}) {
   const t=(key:string)=>translate(language,key)
   const other:Player=self ? 0 : 1
   const end=data.view!.end!
@@ -299,7 +302,7 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother}
   const me=data.players?.[self]?.name ?? t('Me')
   const title=end.kind==='win' ? end.player===self ? t('You win') : t('{name} wins').replace('{name}',opponentName) : t('Round drawn')
   const named=(key:string)=>t(key).replace('{name}',opponentName)
-  const status=departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
+  const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">
     <small>{t('ROUND')} {data.round ?? 1}</small>
     <h2 id="round-end-title">{title}</h2>
@@ -309,7 +312,8 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother}
       {score.draws > 0 && <small>{score.draws} {t(score.draws===1 ? 'drawn round' : 'drawn rounds')}</small>}</p>
     <p className="round-status" role="status">{status}</p>
     <div className="waiting-actions">
-      {departed[other] ? <>
+      {data.tournament ? <button className="waiting-primary" onClick={toTournament ?? leave}>{t('Back to the tournament')}</button>
+      : departed[other] ? <>
         {findAnother && <button className="waiting-primary" onClick={findAnother}>{t('Find another player')}</button>}
         <button className="waiting-secondary" onClick={leave}>{t('Back to home')}</button>
       </> : <>

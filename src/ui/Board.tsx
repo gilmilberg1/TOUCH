@@ -651,6 +651,21 @@ export function Board({ language, view, send, busy, self = 0, names, spectator, 
     ]
     return () => undo.forEach(f => f())
   }, [lastMove, openingDeal, selection, moving, shake])
+  // A TOUCH call stops the table: a big alarm in the middle, above all for the player it is called on.
+  const [alarm, setAlarm] = useState<{ challenger: Player; key: number }>()
+  const proofOpen = useRef(!!view.proof)
+  useEffect(() => {
+    const was = proofOpen.current
+    proofOpen.current = !!view.proof
+    if (was || !view.proof) return
+    setAlarm({ challenger: view.proof.challenger, key: performance.now() })
+    cue('alarm')
+  }, [view.proof])
+  useEffect(() => {
+    if (!alarm) return
+    const timer = setTimeout(() => setAlarm(undefined), 2600)
+    return () => clearTimeout(timer)
+  }, [alarm])
   // A short glow and buzz when the turn comes back to the player.
   const [arrived, setArrived] = useState(false)
   const turnHolder = useRef(position.active)
@@ -696,7 +711,7 @@ export function Board({ language, view, send, busy, self = 0, names, spectator, 
   useEffect(() => {
     const timer = setTimeout(() => repaintTable(veil.current), SETTLE_MS)
     return () => clearTimeout(timer)
-  }, [view, selection, moving, hint, targets, shake, openingDeal, celebrate])
+  }, [view, selection, moving, hint, targets, shake, openingDeal, celebrate, alarm])
   return (
     <div
       className={'surface' + (openingDeal ? ' opening-deal-active' : '') + (celebrate ? ' celebrating' : '')}
@@ -712,6 +727,15 @@ export function Board({ language, view, send, busy, self = 0, names, spectator, 
       }}
     >
       <i className="repaint-veil" ref={veil} aria-hidden="true" />
+      {alarm && <div className={'touch-alarm' + (alarm.challenger === self && !spectator ? ' mine' : '')} key={alarm.key} role="alert">
+        <div className="touch-alarm-burst" aria-hidden="true" />
+        <div className="touch-alarm-card" dir={language === 'he' ? 'rtl' : 'ltr'}>
+          <strong dir="ltr">TOUCH!</strong>
+          <span>{alarm.challenger === self && !spectator ? t('You called TOUCH. Show the route!')
+            : spectator ? t('{name} called TOUCH!').replace('{name}', seatName(alarm.challenger))
+              : t('{name} called TOUCH on you!').replace('{name}', seatName(alarm.challenger))}</span>
+        </div>
+      </div>}
       {player(self === 0 ? 1 : 0)}
       <section className="rows" aria-label={language==="he"?"לוח המשחק":"Shared playing area"}>
         <div className="row-labels">

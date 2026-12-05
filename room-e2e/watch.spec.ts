@@ -37,6 +37,9 @@ test('a spectator watches a friend table, and a TOUCH call against a human opens
     await expect(call).toBeEnabled()
     await call.click()
     await expect(peer.locator('footer.proof')).toBeVisible()
+    // The player the call is on cannot miss it: a big alarm in the middle of the table.
+    await expect(actor.getByRole('alert')).toContainText(/TOUCH!.*called TOUCH on you!/)
+    await expect(actor.getByRole('alert')).toBeHidden({timeout:5000})
     await expect(peer.getByRole('status')).toContainText('TOUCH proof')
     await expect(peer.getByRole('button',{name:'Submit proof'})).toBeVisible()
     await expect(viewer.getByRole('status')).toContainText('TOUCH proof')
