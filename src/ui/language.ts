@@ -241,7 +241,6 @@ const hebrew: Record<string,string> = {
   "Table & cards": "שולחן וקלפים",
   "About & privacy": "אודות ופרטיות",
   "Game build": "גרסת המשחק",
-  "3D table": "שולחן תלת־ממד",
   "App version": "גרסת האפליקציה",
   "See Android app info": "מופיעה בפרטי האפליקציה באנדרואיד",
   "Version": "גרסה",
