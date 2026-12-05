@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { canMove, findChainTransfer, listMoves, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
-import { animateTable, flyCard, type Drop, type Frame } from './animateTable'
+import { animateTable, flyCard, repaintTable, SETTLE_MS, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
 
 export const seats = ['Me', 'Partner']
@@ -670,6 +670,12 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     ]
     return () => undo.forEach(f => f())
   }, [hint, selection, moving, view, shake])
+  // Once the table settles after any change (a move, a flight, a mark), repaint all of it once.
+  const veil = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const timer = setTimeout(() => repaintTable(veil.current), SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [view, selection, moving, hint, targets, shake, openingDeal, celebrate])
   return (
     <div
       className={'surface' + (openingDeal ? ' opening-deal-active' : '') + (celebrate ? ' celebrating' : '')}
@@ -684,6 +690,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
         setMoving(undefined)
       }}
     >
+      <i className="repaint-veil" ref={veil} aria-hidden="true" />
       {player(self === 0 ? 1 : 0)}
       <section className="rows" aria-label={language==="he"?"לוח המשחק":"Shared playing area"}>
         <div className="row-labels">

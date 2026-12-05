@@ -1174,3 +1174,30 @@ test('the one-minute intro: one move, the computer skips a foundation route, the
   await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('button', { name: /Learn to play/ })).toBeVisible()
 })
+test('the table is repainted in full once it settles after a move, and cards fly on whole pixels in 2D', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Play now' }).click()
+  await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
+  const veil = page.locator('.surface > .repaint-veil')
+  await expect(veil).toHaveCount(1)
+  // The veil is invisible: a 1/255 black tint under everything on the table.
+  await expect(veil).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.004)')
+  await expect(veil).toHaveCSS('z-index', '-1')
+  const before = await veil.getAttribute('data-pass')
+  const flights: string[] = []
+  await page.exposeFunction('flight', (transform: string) => flights.push(transform))
+  await page.evaluate(() => new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+    const card = node as HTMLElement
+    if (card.classList?.contains('flying-card')) {
+      const style = card.style
+      ;(window as unknown as { flight: (s: string) => void }).flight([style.left, style.top, String(card.getAnimations()[0]?.effect && (card.getAnimations()[0].effect as KeyframeEffect).getKeyframes()[0].transform)].join(' '))
+    }
+  }))).observe(document.body, { subtree: true, childList: true }))
+  await page.locator('button[data-stock="0"]').click()
+  await expect.poll(() => veil.getAttribute('data-pass')).not.toBe(before)
+  expect(flights.length).toBeGreaterThan(0)
+  for (const flight of flights) {
+    expect(flight).toMatch(/^-?\d+px -?\d+px translate\(-?\d+px, ?-?\d+px\) scale\(/)
+    expect(flight).not.toMatch(/perspective|rotateY/)
+  }
+})

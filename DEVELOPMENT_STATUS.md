@@ -847,3 +847,22 @@ Only the buttons changed; the lobby picture is unchanged.
 - Table end-to-end tests: 62 passed.
 - Room end-to-end tests: 5 of 5 passed.
 - Screenshots were compared with the mockup on a 390x844 phone (Hebrew and English), on a 360x640 phone, in landscape and on desktop.
+
+## Fixes after the owner's phone screenshots: lobby layout and stale pixels on the table
+- **Lobby buttons spread too wide, and the tagline gone** (owner's phone browser, 360x662 CSS px).
+  - Cause of the spread: the two `1fr` columns grew to the 160 px buttons, so they ran to the screen edges.
+  - Cause of the missing tagline: the short-screen rule hid it.
+  - Now there are two fixed 140 px columns centred as in the mockup, and the tagline always shows. Short screens only get smaller coins.
+  - A soft dark pool behind the group keeps the labels readable over the cards in the picture. The picture itself is unchanged.
+  - Reproduced and checked at 360x662, 360x600, 390x844 and 412x915, in English and Hebrew.
+- **Stale pixels on the table** (owner's Android screenshot): slivers of cards, shadows and corner indices, plus single coloured pixels, left where cards had been.
+  - The table is now repainted in full once it settles after any change: a move, a card flight, a selection or a hint. An invisible veil under the cards (1/255 black) flips its tint 320 ms after the last change. That invalidates the whole table area, so every pixel of it is drawn afresh.
+  - Card flights now use whole pixels and a flat 2D turn (`scaleX`) instead of a 3D `perspective`/`rotateY` turn.
+  - A new end-to-end test checks that the veil exists, is invisible and flips after a move, and that each flight is 2D on whole pixels.
+  - **Not verified on the owner's phone:** headless Chromium does not show the artefact, so whether it is gone has to be checked on the device.
+
+**Verification:**
+- TypeScript check passed.
+- Unit tests: 209 passed.
+- Table end-to-end tests: 63 passed.
+- Room end-to-end tests: 5 of 5 passed.

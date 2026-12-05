@@ -16,17 +16,18 @@ export function flyCard(
   copy.removeAttribute('data-visual')
   copy.setAttribute('aria-hidden', 'true')
   copy.className = 'flying-card'
+  // Whole pixels and a flat (2D) turn: the Android WebView left stray pixels behind fractional and 3D flights.
   Object.assign(copy.style, {
-    left: rect.x + 'px',
-    top: rect.y + 'px',
-    width: rect.width + 'px',
-    height: rect.height + 'px',
+    left: Math.round(rect.x) + 'px',
+    top: Math.round(rect.y) + 'px',
+    width: Math.round(rect.width) + 'px',
+    height: Math.round(rect.height) + 'px',
   })
   table.append(copy)
   face.style.visibility = 'hidden'
   const animation = copy.animate(
     [
-      { transform: `translate(${dx}px,${dy}px) perspective(400px) rotateY(${flip ? -82 : 0}deg) scale(1.025)` },
+      { transform: `translate(${Math.round(dx)}px,${Math.round(dy)}px) scale(${flip ? 0.14 : 1.025}, 1.025)` },
       { transform: 'none' },
     ],
     { duration: flip ? 225 : 170, easing: 'cubic-bezier(.18,.76,.24,1)' },
@@ -75,4 +76,15 @@ export function animateTable(table: HTMLElement, board: PublicPosition, previous
     cleanup.push(flyCard(table, face, rect, dx, dy, flip))
   }
   return { frame: { positions, board }, stop: () => cleanup.forEach((stop) => stop()) }
+}
+
+/** How long after the last change on the table it is repainted (after the longest card flight). */
+export const SETTLE_MS = 320
+/**
+ * Repaint the whole table once. Some Android WebViews leave stale pixels (slivers of a card, its
+ * shadow or corner index) where something was, after it moved. Changing the barely visible tint of
+ * a veil that covers the table invalidates the full area, so every pixel of it is drawn afresh.
+ */
+export function repaintTable(veil: HTMLElement | null) {
+  if (veil) veil.dataset.pass = veil.dataset.pass === '1' ? '0' : '1'
 }
