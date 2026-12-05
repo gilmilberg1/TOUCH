@@ -1077,3 +1077,10 @@ Android Settings > About & privacy now reads the installed package version from 
 - The piles lie flat on the photo, with no CSS 3D transforms (those left stray pixels in Android WebView before); the opponent's seat is slightly smaller. On an upright phone, the photo spans the width and its far edge is placed with viewport units, so the opponent's piles start on the wood.
 - It applies where the other table colors apply (computer games, tutorial, intro). Online rooms keep their fixed table.
 - **Verification:** screenshots checked at 360x800 and 412x915 (Hebrew, computer game); typecheck; unit tests 221/221; table e2e 67/67 (after the other session's revert of its 3D test).
+
+## Turso connected in production
+- The owner created the Turso database (Europe, Frankfurt) and set `TURSO_TOKEN` on both Render services; `TURSO_URL` was set through the Render API.
+- After the redeploy, both services log "Ratings are stored in Turso".
+- `GET /api/leaderboard` and `GET /api/rating` on the production server answer 200 with an empty board. A Turso failure would answer 503, so this confirms the schema was created in Turso and queries work.
+- No "Rating update failed" or "Ratings unavailable" errors in the logs.
+- A rated round on production has not been played yet.
