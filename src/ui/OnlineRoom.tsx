@@ -35,6 +35,8 @@ export function predict(view:Screen,command:Command):Screen|undefined {
   return {...view,position:settled,phase:settled.phase}
 }
 export const storedProfile=():Profile|null=>{try{return JSON.parse(localStorage.getItem('touch-profile') || 'null')}catch{return null}}
+/** The address a player shares so others can watch the table. */
+export const watchLink=(id:string)=>new URL('#watch='+id,location.href).href
 const shareBridge=()=>(window as Window & {TouchAndroid?: {share:(url:string)=>void}}).TouchAndroid
 const canShare=()=>!!shareBridge() || typeof navigator.share==='function'
 
@@ -152,7 +154,8 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
       setNotice(next.message || '')
     } catch(error) {
       const key=error instanceof Error ? error.message : ''
-      setNotice(['Board updated','Wait for your turn.','Room expired'].includes(key)?key:'Reconnecting…')
+      setNotice(key==='TOUCH window closed' ? 'The turn already passed. Call TOUCH during your opponent’s turn.'
+        : ['Board updated','Wait for your turn.','Room expired'].includes(key)?key:'Reconnecting…')
     } finally {sending.current=false;setBusy(false);setGuess(null)}
   }
   /** Asks for another round. The server keeps it idempotent, so a double tap or a refresh deals once. */
@@ -182,6 +185,16 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
       else if (navigator.share) await navigator.share({title:'TOUCH',url:invite})
       else await copy()
     } catch { /* Dismissed: the copy button stays available. */ }
+  }
+  /** Shares this table's watch link: anyone with it sees the public board, without a seat. */
+  async function inviteWatchers() {
+    const link=watchLink(id)
+    try {
+      const android = shareBridge()
+      if (android) android.share(link)
+      else if (navigator.share) await navigator.share({title:'TOUCH',url:link})
+      else { await navigator.clipboard.writeText(link); setNotice('Watch link copied') }
+    } catch { /* Dismissed. */ }
   }
   async function copy() {
     try { await navigator.clipboard.writeText(invite); setNotice('Link copied') } catch { setNotice('Copy this invitation link') }
@@ -250,23 +263,26 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
   const names=players?.map(p=>p ? `${p.name}#${p.tag}` : undefined) as [string|undefined,string|undefined]|undefined
   const end=view.end
   return <main className="room orientation-auto table-emerald">
-    <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav><button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
+    <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav>
+      <button className="watch-invite" aria-label={t('Invite to watch')} onClick={()=>void inviteWatchers()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
     <Board key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}/>
     : <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
       <strong>{proof?t('TOUCH proof')+' · '+(actor===self?t('Me'):opponent?`${opponent.name}#${opponent.tag}`:t('Partner')):actor===self?t('Your turn'):`${opponent?.name || t('Partner')}${opponent ? '#'+opponent.tag : ''} · ${t('Partner’s turn')}`}</strong>
-      <small>{t(!connected?'Reconnecting…':notice || data?.message || '')}</small></div>
+      <small>{t(!connected?'Reconnecting…':notice || (proof && actor===self ? 'Demonstrate your route, then submit.' : data?.message) || '')}</small></div>
       <div className="controls">{proof ? actor===self && <>
+        <label className="baseline">{t('Before move')}{' '}
         <select aria-label={t('Disputed move')} value={proof.baseline} disabled={blocked}
           onChange={e=>send({kind:'call',baseline:Number(e.target.value)})}>
-          {view.decisions.map(d=><option key={d.index} value={d.index}>{d.index+1} · {t(d.action.kind)}</option>)}</select>
+          {view.decisions.map(d=><option key={d.index} value={d.index}>{d.index+1} · {t(d.action.kind)}</option>)}</select></label>
         <button disabled={blocked} onClick={()=>send({kind:'call',baseline:proof.baseline})}>{t('Reset proof')}</button>
         <button disabled={blocked} onClick={()=>send({kind:'finish'})}>{t('Submit proof')}</button></> : <>
         {actor===self && view.phase==='drawn' && <button disabled={blocked} onClick={()=>send({kind:'play',action:{kind:'discard'}})}>{t('Discard')}</button>}
         {actor===self && view.phase!=='drawn' && !view.position.players[self].stockCount && !view.position.players[self].wasteCount &&
           <button disabled={blocked} onClick={()=>send({kind:'play',action:{kind:'pass'}})}>{t('Pass turn')}</button>}
-        <button className="gold touch" disabled={blocked || self!==view.challenger || view.wrongCalls[self]>=3}
+        <button className="gold touch" disabled={blocked || self!==view.challenger || view.wrongCalls[self]>=3 || !view.decisions.length}
           onClick={()=>send({kind:'call'})}>{t('Call TOUCH')}</button></>}</div></footer>}
   </main>
 }

@@ -892,7 +892,7 @@ test('legal destinations light up against the computer and the hint points at a 
   // The queen fits any of the eight empty side piles, nothing else.
   await expect(p.locator('.legal-target')).toHaveCount(8)
   await expect(p.locator('.lane[data-slot="tableau-0"] .vacant')).toHaveClass(/legal-target/)
-  // Wait out the double-tap window, which would otherwise place the queen.
+  // Wait out the double-tap window, which would otherwise lay the queen on an empty pile.
   await p.waitForTimeout(350)
   await pile(p, 'reserve-0').click()
   await expect(p.locator('.legal-target')).toHaveCount(0)
@@ -915,14 +915,21 @@ test('no hint button on Expert', async ({ page }) => {
   await expect(page.locator('.legal-target')).toHaveCount(8)
   await expect(page.getByRole('button', { name: 'Hint', exact: true })).toHaveCount(0)
 })
-test('double-tap sends a card to its foundation first, then to an empty side pile when nothing else takes it', async ({ page: p }) => {
+test('double-tap lays a reserve card only on an empty side pile: never an Ace, never to a foundation or from the tableau', async ({ page: p }) => {
   await open(p, fixture({ players: [personal({ reserve: [11, 0], stock: [42] }), personal({ reserve: [50], stock: [44] })] }))
+  // The Ace would only fit a foundation (or break the rules on an empty pile): it shakes and stays.
   await pile(p, 'reserve-0').dblclick()
-  await expect(p.locator('[data-slot="foundation-0"] .piece')).toHaveAttribute('data-card', '0')
+  await expect(pile(p, 'reserve-0')).toHaveClass(/shake/)
+  await expect(pile(p, 'reserve-0')).toHaveAttribute('data-card', '0')
+  await expect(p.locator('[data-slot="foundation-0"] .piece')).toHaveCount(0)
+  await transfer(p, 'reserve-0', 'foundation-0')
   await expect(pile(p, 'reserve-0')).toHaveAttribute('data-card', '11')
   await pile(p, 'reserve-0').dblclick()
   await expect(p.locator('.lane[data-slot="tableau-0"] .piece')).toHaveAttribute('data-card', '11')
   await expect(p.locator('.piece.selected')).toHaveCount(0)
+  // A side pile's card is not a source pile: a double tap moves nothing.
+  await pile(p, 'tableau-0').dblclick()
+  await expect(p.locator('.lane[data-slot="tableau-0"] .piece')).toHaveAttribute('data-card', '11')
 })
 test('large card marks can be switched on and stay on after a reload', async ({ page: p }) => {
   await open(p, fixture())
@@ -1057,8 +1064,8 @@ test('a slow drag of the drawn card to an empty spot is not a discard', async ({
   await expect(pile(p, 'waste-0')).not.toHaveAttribute('data-card', '43')
   await context.close()
 })
-test('double-tap puts a card that fits only empty side piles on the first empty one, and leaves real choices to the player', async ({ page: p }) => {
-  // The queen of clubs fits only empty piles here; the jack of hearts fits two black queens.
+test('double-tap puts a reserve card on the first empty side pile, and shakes when no pile is empty', async ({ page: p }) => {
+  // The queen of clubs goes to the one empty pile; then the jack of hearts, which fits two black queens, has no empty pile.
   const tableau = [[12], [38], [63], [37], [4], [5], [], [18]]
   await open(p, fixture({ tableau, players: [personal({ reserve: [49, 11], stock: [42] }), personal({ reserve: [50], stock: [44] })] }))
   await pile(p, 'reserve-0').dblclick()
@@ -1300,4 +1307,23 @@ test('a drawn face card keeps its corner index clear of the selection ring on a 
   await p.locator('.surface').click({ position: { x: 5, y: 5 } })
   await expect(veil).not.toHaveAttribute('data-pass', before ?? '')
   await context.close()
+})
+
+test('a completed foundation lies closed: its King turns face down', async ({ page: p }) => {
+  const clubs = Array.from({ length: 13 }, (_, i) => i), diamonds = Array.from({ length: 12 }, (_, i) => 13 + i)
+  await open(p, fixture({ foundations: [clubs, diamonds, [], [], [], [], [], []],
+    players: [personal({ reserve: [30, 25], stock: [42] }), personal({ reserve: [50], stock: [44] })] }))
+  // Complete when the table appears: closed at once.
+  const done = p.locator('[data-slot="foundation-0"] .piece.closed')
+  await expect(done).toHaveAttribute('data-card', '12')
+  await expect(done.locator('svg.back')).toBeVisible()
+  await expect(done.locator('.closed-turn')).not.toHaveClass(/turning/)
+  await expect(done).toHaveAccessibleName(/complete/)
+  // The King of diamonds completes the second pile during play: it lands, then turns over.
+  await transfer(p, 'reserve-0', 'foundation-1')
+  const closing = p.locator('[data-slot="foundation-1"] .piece.closed')
+  await expect(closing).toHaveAttribute('data-card', '25')
+  await expect(closing.locator('.closed-turn')).toHaveClass(/turning/)
+  await expect(closing.locator('.closed-face')).toBeHidden({ timeout: 3000 })
+  await expect(closing.locator('svg.back')).toBeVisible()
 })

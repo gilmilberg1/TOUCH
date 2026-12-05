@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
+import { LiveGames, WatchRoom } from './WatchRoom'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
 import { SettingsPanel, cardBacks, type CardBack, type Orientation, type TableColor } from './Settings'
@@ -77,6 +78,9 @@ function storedRoom() { try { return localStorage.getItem('touch-last-room') } c
 export function App({ initial }: { initial?: GameState }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
+  // A spectator at someone's table (a shared watch link or the lobby's list of live games).
+  const [watching, setWatching] = useState(() => roomsEnabled ? location.hash.match(/^#watch=([0-9a-f]{32})$/)?.[1] ?? null : null)
+  const [liveOpen, setLiveOpen] = useState(false)
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
   const [profile,setProfile] = useState<Profile|null>(storedProfile)
@@ -547,6 +551,8 @@ export function App({ initial }: { initial?: GameState }) {
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
     inApp={inAndroidApp} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
+  if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
+    exit={() => go(() => { history.replaceState(null, '', location.pathname + location.search); setWatching(null) }, 'back')} />
   if (online) return <OnlineRoom language={language} picker={languagePicker} arriving={arriving}
     exit={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
     findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
@@ -568,6 +574,7 @@ export function App({ initial }: { initial?: GameState }) {
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
           <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
+          {roomsEnabled && <button className="entry-icon entry-live" aria-label={t('Live games')} onClick={()=>go(()=>setLiveOpen(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
           {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
@@ -579,6 +586,8 @@ export function App({ initial }: { initial?: GameState }) {
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
         {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'close')} />}
+        {liveOpen && <LiveGames language={language} close={()=>go(()=>setLiveOpen(false), 'close')}
+          watch={id=>go(()=>{ setLiveOpen(false); history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
         {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
             then the computer and, quietest, the lessons as small round buttons. */}

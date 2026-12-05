@@ -958,3 +958,43 @@ Changes:
   - the selected card no longer uses a `filter`.
 - Verification: typecheck; unit 209/209; table e2e 66/66; room e2e 5/5.
 - Limitations: the stray pixels come from the device's GPU and were never reproduced in headless Chromium, so whether they are gone must be checked on the phone. The native `repaint()` needs the new APK, which CI builds; it was not compiled locally.
+
+## Online TOUCH call, closed foundations, double tap to an empty pile only, and spectators (stage A)
+
+- **Online TOUCH call (owner report: the proof did not open against a human).**
+  - The server path worked (`tests/rooms.test.ts`), but a call failed silently in three cases:
+    - it carried an old board revision because the opponent had just moved, and got 409 "Board updated";
+    - the turn had already passed;
+    - there was nothing to dispute yet.
+  - A first call (`call` without `baseline`) is now accepted with an older revision while its sender may still challenge.
+  - A call after the turn passed is answered with "The turn already passed. Call TOUCH during your opponent’s turn."
+  - The button stays disabled until the opponent has made a decision.
+  - The online proof footer now shows the same guidance as against the computer ("Demonstrate your route, then submit.", "Before move").
+  - New room e2e test: one player moves, the other calls TOUCH, and the proof opens.
+- **Completed foundation.** A foundation holding Ace to King lies closed: its King shows the card back (deck 0 or 1, as for the stock).
+  - The King lands face up and turns over after about 0.3 s; there is no animation with reduced motion.
+  - A pile already complete when the table appears shows closed without the turn.
+  - New e2e test.
+- **Double tap.**
+  - Double tap now works only on the player's own source card (the reserve, or the drawn card).
+  - It lays that card only on the first empty side pile. It never sends a card to a foundation or onto another card, and it never moves an Ace (an Ace on an empty pile would be a TOUCH violation).
+  - Otherwise the card shakes. Side-pile cards do not react.
+  - The e2e tests were updated.
+- **Spectators.**
+  - New route `GET /api/rooms/{id}/watch` (long poll, no token). It returns the same public view the players get (no hidden card), with names, round and score.
+  - Watching keeps no seat and does not extend the room's life. There are at most 50 waiting spectators per room.
+  - New route `GET /api/live` lists up to 20 tables dealt through "Find a player" (new `public` column). Friend tables are never listed.
+  - On the client:
+    - `#watch=<id>` opens a read-only table (`WatchRoom`), which shows both players' names;
+    - an eye button in the lobby opens "Live games";
+    - an eye button at an online table shares its watch link. The Android share bridge now also allows `#watch=` links; this needs the new APK.
+- **Verification:**
+  - typecheck;
+  - unit tests 210/210, including a new spectator test (no seat, no presence refresh, no hidden cards, friend tables not listed);
+  - table e2e 67/67;
+  - room e2e 7/7, including the new spectator and TOUCH-call test and the empty live list.
+  - Screenshots checked at 360x800: the closed foundations, the live-games sheet and the watch screen.
+- **Limitations:**
+  - Rooms and the live list still live on the free Render instance, which wipes them when it sleeps.
+  - Tournaments (stage B, a private tournament by invitation) are not built yet.
+  - Android code was not compiled locally; CI builds the APK.

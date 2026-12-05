@@ -3348,3 +3348,29 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 @media (min-height: 501px) {
   .daily-medal, .entry-chip { top: calc(max(14px, var(--safe-top)) + 64px); }
 }
+
+/* A completed foundation lies closed: the King turns face down once it has landed. */
+.piece.closed .closed-turn { position: relative; display: block; width: 100%; height: 100%; }
+.piece.closed .closed-face { position: absolute; inset: 0; z-index: 1; visibility: hidden; }
+.piece.closed .closed-turn.turning { animation: pile-close .56s ease-in-out .3s both; }
+.piece.closed .closed-turn.turning .closed-face { animation: pile-close-face .56s linear .3s both; }
+@keyframes pile-close { 0% { transform: none; } 50% { transform: scaleX(0); } 100% { transform: none; } }
+@keyframes pile-close-face { 0%, 49.9% { visibility: visible; } 50%, 100% { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .piece.closed .closed-turn.turning, .piece.closed .closed-turn.turning .closed-face { animation: none; }
+}
+
+/* Watching a table: an eye button invites spectators; the lobby lists live games. */
+.room > header nav:has(.watch-invite) { display: flex; align-items: center; gap: 8px; }
+.room > header nav button.watch-invite { display: grid; place-items: center; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0;
+  border: 1px solid #c9a35b8c; border-radius: 50%; color: #f3d58a; background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06); box-shadow: 0 2px 8px #0008; }
+.watch-invite svg, .entry-live svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.entry-live { display: inline-grid; place-items: center; }
+.room.watching .watch-empty { flex: 1; display: grid; place-items: center; color: #e7deca; }
+.live-sheet { max-width: 460px; }
+.live-empty { margin: 18px 0 6px; color: var(--ink, #2a1a0e); opacity: .72; text-align: center; }
+.live-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.live-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #c9a35b40; border-radius: 14px; background: #c9a35b14; color: var(--ink, #2a1a0e); }
+.live-list li > span { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.live-list small { color: #8a6428; }
+.live-list button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; }

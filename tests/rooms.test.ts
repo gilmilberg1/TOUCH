@@ -67,8 +67,9 @@ describe('private rooms', () => {
     expect(()=>rooms.request(id,actor,'command',{revision:1,command:{kind:'prove',move:{}}},-1)).toThrow('Invalid')
     expect(rooms.request(id,actor,'command',body,-1).revision).toBe(2)
     expect(()=>rooms.request(id,actor,'command',body,-1)).toThrow('Board updated')
-    expect(()=>rooms.request(id,other,'command',{revision:1,command:{kind:'call'}},-1)).toThrow('Board updated')
-    const proof=rooms.request(id,other,'command',{revision:2,command:{kind:'call'}},-1)
+    expect(()=>rooms.request(id,actor,'command',{revision:2,command:{kind:'call'}},-1)).toThrow('TOUCH window closed')
+    // A call sent before the caller saw the opponent's latest placement still opens the proof.
+    const proof=rooms.request(id,other,'command',{revision:1,command:{kind:'call'}},-1)
     expect(proof.view!.proof).toBeTruthy()
     const restored=new Rooms(db)
     expect(restored.request(id,other,'state',{},-1).view).toEqual(proof.view)
@@ -148,6 +149,32 @@ describe('matchmaking with invitations',()=>{
     // Searching again on purpose after that table starts a fresh search instead of returning the old room.
     expect(rooms.match(a,{profile:gil,confirm:true,restart:true})).toEqual({status:'searching',room:null})
     expect(rooms.match(b,{profile:dana,confirm:true,restart:true}).status).toBe('offer')
+  })
+  it('lets anyone watch a matched table without a seat, lists it as live, and keeps friend tables private',()=>{
+    const db=new DatabaseSync(':memory:')
+    const rooms=new Rooms(db,()=>createGame(3))
+    search(rooms,a,gil)
+    const id=search(rooms,b,dana).offer!.id
+    rooms.match(a,{confirm:true,action:'accept',offer:id})
+    const room=rooms.match(b,{confirm:true,action:'accept',offer:id}).room!
+    rooms.request(room,a,'create',{},-1)
+    rooms.request(room,b,'join',{},-1)
+    const friend='f'.repeat(32)
+    rooms.request(friend,'3'.repeat(64),'create',{},-1)
+    rooms.request(friend,'4'.repeat(64),'join',{},-1)
+    expect(rooms.live().games.map(g=>g.id)).toEqual([room])
+    expect(rooms.live().games[0].players).toEqual([gil,dana])
+    const expires=()=>db.prepare('SELECT expires FROM rooms WHERE id=?').get(room)?.expires
+    const before=expires()
+    const seen=rooms.watch(room,-1)
+    expect(seen.self).toBeUndefined()
+    expect(seen.players).toEqual([gil,dana])
+    expect(seen.view!.position.players).toHaveLength(2)
+    expect(JSON.stringify(seen)).not.toMatch(/"stock":|"before":|"seed":|"snapshot":/)
+    expect(rooms.watch(room,seen.revision)).toEqual({revision:seen.revision})
+    // Watching keeps no seat alive and opens none.
+    expect(expires()).toBe(before)
+    expect(()=>rooms.watch('0'.repeat(32),-1)).toThrow('Room expired')
   })
   it('sends the other player back to searching after a decline, and the decliner stops',()=>{
     const rooms=new Rooms(new DatabaseSync(':memory:'),()=>createGame(3))

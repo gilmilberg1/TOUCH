@@ -47,6 +47,8 @@ export class Rooms {
     }
     if (!columns().includes('hostProfile')) db.exec('ALTER TABLE rooms ADD COLUMN hostProfile TEXT; ALTER TABLE rooms ADD COLUMN guestProfile TEXT')
     if (!columns().includes('round')) db.exec('ALTER TABLE rooms ADD COLUMN round INTEGER; ALTER TABLE rooms ADD COLUMN score TEXT; ALTER TABLE rooms ADD COLUMN rematch TEXT; ALTER TABLE rooms ADD COLUMN departed TEXT')
+    // Tables dealt through "Find a player" are listed for spectators; a friend's table stays private.
+    if (!columns().includes('public')) db.exec('ALTER TABLE rooms ADD COLUMN public INTEGER')
     // The former matchmaking queue lived in the database; it is in memory now.
     db.exec('DROP TRIGGER IF EXISTS cleanup_room_queue; DROP TABLE IF EXISTS matchmaking')
     this.matchmaking = new Matchmaking((seats,profiles)=>this.open(seats,profiles))
@@ -78,7 +80,7 @@ export class Rooms {
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(now)
     if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
     const id=randomBytes(16).toString('hex')
-    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round) VALUES (?,?,?,1,?,'',?,?,?,?,?,1)")
+    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,1)")
       .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]))
     return id
   }
@@ -88,6 +90,31 @@ export class Rooms {
     const row=this.db.prepare('SELECT hostProfile,guest FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as {hostProfile:string|null;guest:string|null}|undefined
     if (!row) throw new RoomError(404,'Room expired')
     return {host:parse(row.hostProfile),open:!row.guest}
+  }
+  /**
+   * What a spectator sees: the same public table both players see (no hidden card), the names and the
+   * score, without a seat. Watching keeps no one's seat and does not keep the room alive.
+   */
+  watch(id:string, since:number): RoomReply {
+    if (!/^[a-f0-9]{32}$/.test(id)) throw new RoomError(400,'Invalid room request')
+    const row=this.db.prepare('SELECT revision,snapshot,message,hostProfile,guestProfile,round,score,departed FROM rooms WHERE id=? AND expires>?')
+      .get(id,Date.now()) as Pick<Row,'revision'|'snapshot'|'message'|'hostProfile'|'guestProfile'|'round'|'score'|'departed'>|undefined
+    if (!row) throw new RoomError(404,'Room expired')
+    if (since===row.revision) return {revision:row.revision}
+    const table={round:row.round ?? 1,score:row.score ? JSON.parse(row.score) as Score : {wins:[0,0],draws:0} as Score,
+      departed:row.departed ? JSON.parse(row.departed) as Pair<boolean> : [false,false] as Pair<boolean>,
+      players:[parse(row.hostProfile),parse(row.guestProfile)]}
+    if (!row.snapshot) return {revision:row.revision,view:null,...table}
+    const {state,interruption}=JSON.parse(row.snapshot) as {state:GameState;interruption?:GameState}
+    const reply=new Session(state,'local',interruption).view(row.message)
+    return {revision:row.revision,view:{...reply.view,history:[]},message:reply.message,...table}
+  }
+  /** Tables in play from "Find a player", newest first, for the lobby's list of live games. */
+  live() {
+    const rows=this.db.prepare("SELECT id,hostProfile,guestProfile,round,score FROM rooms WHERE public=1 AND guest IS NOT NULL AND winner IS NULL AND expires>? AND (departed IS NULL OR departed NOT LIKE '%true%') ORDER BY rowid DESC LIMIT 20")
+      .all(Date.now()) as {id:string;hostProfile:string|null;guestProfile:string|null;round:number|null;score:string|null}[]
+    return {games:rows.map(r=>({id:r.id,players:[parse(r.hostProfile),parse(r.guestProfile)],round:r.round ?? 1,
+      score:r.score ? JSON.parse(r.score) as Score : {wins:[0,0],draws:0}}))}
   }
   // A synchronous read/transition/write on the single server process serializes competing moves.
   request(id: string, token: string, operation: string, body: Record<string, unknown>, since: number): RoomReply {
@@ -199,10 +226,14 @@ export class Rooms {
     const session = new Session(state,'local',interruption)
     let reply = session.view(row.message)
     if (operation === 'command') {
-      if (body.revision !== row.revision) throw new RoomError(409,'Board updated')
       const command = body.command
       if (!isCommand(command)) throw new RoomError(400,'Invalid room request')
+      // A first TOUCH call disputes the turn as the server holds it, so a call that crossed the
+      // opponent's next placement still counts while its caller may challenge.
+      const opening = command.kind === 'call' && command.baseline === undefined && !state.proof
+      if (body.revision !== row.revision && !opening) throw new RoomError(409,'Board updated')
       const actor = command.kind === 'play' ? reply.view.position.active : reply.view.proof?.challenger ?? reply.view.challenger
+      if (opening && self !== actor && !state.end) throw new RoomError(403,'TOUCH window closed')
       if (self !== actor || state.end || (state.proof && command.kind === 'play')) throw new RoomError(403,'Wait for your turn.')
       reply = session.execute(command,100_000)
       const next = session.checkpoint()

@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { EventEmitter } from 'node:events'
 import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
@@ -13,7 +13,27 @@ const fixture = process.env.TOUCH_DEAL
 const rooms = new Rooms(db, fixture ? () => JSON.parse(readFileSync(fixture, 'utf8')) : undefined)
 const daily = new Daily(db)
 const updates = new EventEmitter()
+// Both players and any spectators wait on a room; spectators are capped per room below.
+updates.setMaxListeners(0)
+const watchers = new Map<string, number>()
+const MAX_WATCHERS = 50
 rooms.onRevision = id => { updates.emit(id) }
+/** Holds a long poll until the room changes (true) or 15 s pass or the client goes away (false). */
+function changeOf(id:string, res:ServerResponse) {
+  return new Promise<boolean>(resolve=>{
+    function finish(changed:boolean) {
+      clearTimeout(timer)
+      updates.off(id,wake)
+      res.off('close',closed)
+      resolve(changed)
+    }
+    const wake=()=>finish(true)
+    const closed=()=>finish(false)
+    const timer=setTimeout(closed,15_000)
+    updates.once(id,wake)
+    res.once('close',closed)
+  })
+}
 setInterval(()=>rooms.sweep(),1000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
@@ -61,14 +81,38 @@ const server = createServer(async (req,res) => {
       res.end(JSON.stringify(board))
       return
     }
+    if (url.pathname === '/api/live') {
+      if (req.method !== 'GET') throw new RoomError(405,'Invalid room request')
+      res.setHeader('Content-Type','application/json')
+      res.end(JSON.stringify(rooms.live()))
+      return
+    }
     if (url.pathname.startsWith('/api/')) {
-      const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command|info|rematch|leave)$/.exec(url.pathname)
+      const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command|info|rematch|leave|watch)$/.exec(url.pathname)
       if (!match) throw new RoomError(404,'Room expired')
       const [,id,op] = match
-      if (req.method !== (op === 'state' || op === 'info' ? 'GET' : 'POST')) throw new RoomError(405,'Invalid room request')
+      if (req.method !== (op === 'state' || op === 'info' || op === 'watch' ? 'GET' : 'POST')) throw new RoomError(405,'Invalid room request')
       if (op === 'info') {
         res.setHeader('Content-Type','application/json')
         res.end(JSON.stringify(rooms.info(id)))
+        return
+      }
+      if (op === 'watch') {
+        const since = Number(url.searchParams.get('since') ?? -1)
+        let result = rooms.watch(id,since)
+        if (url.searchParams.get('wait')==='1' && result.revision===since) {
+          const count = watchers.get(id) ?? 0
+          if (count >= MAX_WATCHERS) throw new RoomError(503,'Too many spectators')
+          watchers.set(id,count+1)
+          const changed = await changeOf(id,res).finally(()=>{
+            const left=(watchers.get(id) ?? 1)-1
+            if (left>0) watchers.set(id,left); else watchers.delete(id)
+          })
+          if (res.destroyed) return
+          if (changed) result=rooms.watch(id,since)
+        }
+        res.setHeader('Content-Type','application/json')
+        res.end(JSON.stringify({...result,waitSupported:true}))
         return
       }
       const body=await bodyOf(req)
@@ -77,19 +121,7 @@ const server = createServer(async (req,res) => {
       let result = rooms.request(id,token,op,body,since)
       if (op==='state' && url.searchParams.get('wait')==='1' && result.revision===since) {
         // Register synchronously after the revision check so no intervening move is lost.
-        const changed = await new Promise<boolean>(resolve=>{
-          function finish(changed:boolean) {
-            clearTimeout(timer)
-            updates.off(id,wake)
-            res.off('close',closed)
-            resolve(changed)
-          }
-          const wake=()=>finish(true)
-          const closed=()=>finish(false)
-          const timer=setTimeout(closed,15_000)
-          updates.once(id,wake)
-          res.once('close',closed)
-        })
+        const changed = await changeOf(id,res)
         if (res.destroyed) return
         if (changed) result=rooms.request(id,token,'state',{},since)
       }

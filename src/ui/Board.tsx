@@ -1,6 +1,6 @@
 import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { canMove, findChainTransfer, listMoves, reserveObligations, type Player, type Slot } from '../engine'
+import { canMove, findChainTransfer, listMoves, rank, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
 import { animateTable, flyCard, repaintTable, SETTLE_MS, type Drop, type Frame } from './animateTable'
@@ -88,6 +88,8 @@ function mark(elements: (HTMLElement | null)[], name: string) {
 }
 type Props = {
   language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined]
+  /** A spectator: both seats show their players' names, and the table is read-only (with busy). */
+  spectator?: boolean
   /** Reports whether the opening deal animation is running, so automated play can wait for it. */
   onDealing?: (active: boolean) => void
   /** Highlight the legal destinations of the picked card (games against the computer and the tutorial only). */
@@ -97,7 +99,7 @@ type Props = {
   /** Play the win wave over the foundations. */
   celebrate?: boolean
 }
-export function Board({ language, view, send, busy, self = 0, names, onDealing, guide, hint, celebrate }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, spectator, onDealing, guide, hint, celebrate }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -131,6 +133,8 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
   const drop = useRef<Drop | undefined>(undefined)
   const ignoreClick = useRef(false)
   const lastTap = useRef<{ id: number; time: number }>(undefined)
+  // Foundations already complete when the table appeared: they show closed without the turn.
+  const closedAtStart = useRef<Set<number>>(undefined)
   const [shake, setShake] = useState<number>()
   const shakeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(shakeTimer.current), [])
@@ -143,7 +147,7 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     position.players.every((p) => p.stockCount + p.reserveCount === 48 && p.wasteCount === 0 && p.drawn === null)
   const [openingDeal, setOpeningDeal] = useState(freshDeal)
   const dealLayer = useRef<HTMLDivElement>(null)
-  const seatName=(who:Player)=>who===self?t('Me'):names?.[who] || t('Partner')
+  const seatName=(who:Player)=>who===self && !spectator?t('Me'):names?.[who] || t('Partner')
   useLayoutEffect(() => {
     const lane = board.current?.querySelector<HTMLElement>('.lane')
     const foundation = board.current?.querySelector<HTMLElement>('.foundation-slot')
@@ -339,18 +343,14 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     return true
   }
   /**
-   * Where a double-tapped card goes: a foundation first; else the one non-empty side pile that takes it;
-   * else, when it fits only empty side piles, the first of them. Several non-empty choices are left to the player.
+   * Where a double-tapped card from the player's own source (reserve or drawn card) goes: only to the first
+   * empty side pile. It never picks a foundation or a card to build on, so a double tap gives no hints.
+   * An Ace is never laid on an empty pile (that would be a TOUCH violation).
    */
-  function autoTarget(from: Slot): Slot | undefined {
-    const moves = listMoves(position).filter(m => key(m.from) === key(from))
-    const home = moves.find(m => m.to.kind === 'foundation')
-    if (home) return home.to
-    const sides = moves.filter(m => m.to.kind === 'tableau')
-    const built = sides.filter(m => 'index' in m.to && position.tableau[m.to.index].length > 0)
-    if (built.length === 1) return built[0].to
-    if (built.length === 0 && sides.length) return sides[0].to
-    return undefined
+  function autoTarget(from: Slot, id: number): Slot | undefined {
+    if (rank(id) === 1) return undefined
+    return listMoves(position).find(m => key(m.from) === key(from) && m.to.kind === 'tableau' &&
+      position.tableau[m.to.index].length === 0)?.to
   }
   function pickFrom(el: HTMLElement): Pick | undefined {
     if (!el.dataset.source) return
@@ -377,13 +377,15 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
     }
     const target = el.closest<HTMLElement>('[data-slot]')?.dataset.slot
     const pick = pickFrom(el)
-    // A second tap on the same card within 300ms sends it where it clearly belongs (see autoTarget), or shakes it.
+    // A second tap within 300ms on the reserve or drawn card lays it on an empty side pile (see autoTarget), or shakes it.
     const now = performance.now()
     const previousTap = lastTap.current
-    lastTap.current = pick && pick.count === 1 ? { id: pick.id, time: now } : undefined
-    if (pick && pick.count === 1 && previousTap?.id === pick.id && now - previousTap.time < 300 && !view.proof && position.active === self) {
+    const own = pick && (pick.slot.kind === 'reserve' || pick.slot.kind === 'drawn') ? pick : undefined
+    lastTap.current = own ? { id: own.id, time: now } : undefined
+    if (own && previousTap?.id === own.id && now - previousTap.time < 300 && !view.proof && position.active === self) {
       lastTap.current = undefined
-      const home = autoTarget(pick.slot)
+      const pick = own
+      const home = autoTarget(pick.slot, pick.id)
       if (home) place(pick, home)
       else {
         select(undefined)
@@ -604,8 +606,27 @@ export function Board({ language, view, send, busy, self = 0, names, onDealing, 
       id = position.foundations[i].at(-1)
     return (
       <div className="foundation-slot" key={key(slot)} data-slot={key(slot)} style={{ '--i': i } as CSSProperties}>
-        {id === undefined ? vacant(slot, 'A') : card(slot, id)}
+        {id === undefined ? vacant(slot, 'A') : position.foundations[i].length === 13 ? closed(slot, i, id) : card(slot, id)}
       </div>
+    )
+  }
+  /**
+   * A completed foundation (Ace to King) lies closed: its King turns face down. The turn plays only when
+   * the pile is completed during play, after the King has landed face up.
+   */
+  function closed(slot: Slot, i: number, id: number) {
+    closedAtStart.current ??= new Set(position.foundations.flatMap((pile, n) => (pile.length === 13 ? [n] : [])))
+    const turning = !closedAtStart.current.has(i)
+    return (
+      <button key={id} className="piece closed" data-slot={key(slot)} data-card={id} data-count={1}
+        aria-label={`${label(slot, language, self)}, ${t('complete')}`}>
+        <span className="visual" data-visual={'card-' + id}>
+          <span className={'closed-turn' + (turning ? ' turning' : '')}>
+            <span className="closed-face"><Face id={id} /></span>
+            <Back player={id < 52 ? 0 : 1} />
+          </span>
+        </span>
+      </button>
     )
   }
   // The opponent's latest placement stays outlined until the player acts.
