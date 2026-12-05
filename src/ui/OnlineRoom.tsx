@@ -4,6 +4,7 @@ import { Board } from './Board'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
 import { makeProfile, saveProfile } from './QuickMatch'
+import { signed, type RatingChange } from './Ratings'
 import type { Command, Screen } from './session'
 import { RoundAction, WaitingRoom, type SeatPlate } from './WaitingRoom'
 
@@ -16,7 +17,9 @@ type Seat = { token:string; operation:'create'|'join'|'state' }
 export type Profile = {name:string;tag:string}
 type Score = {wins:[number,number];draws:number}
 type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]
-  round?:number;score?:Score;rematch?:[boolean,boolean];departed?:[boolean,boolean];tournament?:string}
+  round?:number;score?:Score;rematch?:[boolean,boolean];departed?:[boolean,boolean];tournament?:string
+  /** A "Find a player" table: rounds change ratings; `rating` holds both after this round, once recorded. */
+  rated?:boolean;rating?:[RatingChange,RatingChange]}
 /** How long the arrival holds the two names at the table before the deal. */
 const ARRIVAL_MS = 1300
 /**
@@ -302,6 +305,10 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
   const me=data.players?.[self]?.name ?? t('Me')
   const title=end.kind==='win' ? end.player===self ? t('You win') : t('{name} wins').replace('{name}',opponentName) : t('Round drawn')
   const named=(key:string)=>t(key).replace('{name}',opponentName)
+  const rating=data.rating?.[self]
+  // The rating is recorded a moment after the round; if that never comes, the line goes away.
+  const [waited,setWaited]=useState(false)
+  useEffect(()=>{ const timer=setTimeout(()=>setWaited(true),20_000); return ()=>clearTimeout(timer) },[data.round])
   const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">
     <small>{t('ROUND')} {data.round ?? 1}</small>
@@ -310,6 +317,9 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
       <span className="screen-reader">{`${t('Score at this table')}: ${me} ${score.wins[self]}, ${opponentName} ${score.wins[other]}`}</span>
       <bdi aria-hidden="true">{me}</bdi><b aria-hidden="true">{score.wins[self]}</b><span aria-hidden="true">–</span><b aria-hidden="true">{score.wins[other]}</b><bdi aria-hidden="true">{opponentName}</bdi>
       {score.draws > 0 && <small>{score.draws} {t(score.draws===1 ? 'drawn round' : 'drawn rounds')}</small>}</p>
+    {data.rated && (rating || !waited) && <p className="round-rating" aria-live="polite">{rating ? <>
+      {t('Rating')} <b dir="ltr">{rating.rating}</b> <span dir="ltr" className={rating.delta>0?'up':rating.delta<0?'down':''}>{signed(rating.delta)}</span>
+      {rating.tier && <small>{t('Tier '+rating.tier)}</small>}</> : t('Updating rating…')}</p>}
     <p className="round-status" role="status">{status}</p>
     <div className="waiting-actions">
       {data.tournament ? <button className="waiting-primary" onClick={toTournament ?? leave}>{t('Back to the tournament')}</button>

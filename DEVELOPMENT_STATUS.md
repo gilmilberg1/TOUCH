@@ -1032,3 +1032,40 @@ Game vs computer now includes a persisted last-move switch, off for new and exis
   - If both players of a match vanish, that match (and so the tournament) stalls.
   - No scheduled events, tiers or ELO yet (they need persistent storage, deferred by the owner).
   - Android code was not compiled locally; CI builds the APK.
+
+## Online ratings (Elo), tiers and leaderboard, stored in Turso (owner's choice: Turso free plan)
+- **Storage** (`server/store.ts`):
+  - With `TURSO_URL` and `TURSO_TOKEN` set, the server keeps ratings in a Turso database through Turso's HTTP API (`/v2/pipeline`, JSON). No client library is added.
+  - Without them, ratings live in the server's own SQLite file (tests, local runs).
+  - The protocol shape (typed values, batch steps with conditions) was checked against the official `@libsql/hrana-client` source. That package was not added to the project.
+  - Rooms and tournaments stay in the local file.
+- **Ratings** (`server/ratings.ts`):
+  - Elo: everyone starts at 1200. The change is K × (score − expected), with K 40 for a player's first 10 games and 24 after.
+  - Tiers: A 1500+, B 1300+, C 1100+, D below. A tier is given after 5 rated games ("New" until then).
+  - Only rounds at "Find a player" tables count, including rematch rounds and forfeits. Friend tables and private tournaments do not.
+  - Updates are serialized per server and retried twice. Changes are added, not overwritten, so another server's update is kept.
+  - Players are identified by the digest of their device token, which is never sent to clients.
+- **API:**
+  - `GET /api/rating`: the player's own rating, tier, place and results.
+  - `GET /api/leaderboard`: the top 50 players, cached for 15 s.
+  - A Turso failure is a 503 "Ratings unavailable", never a crash.
+  - After a rated round, the room shows both players their new rating (`rated`, `rating` in the room reply, kept per round).
+- **Client:**
+  - At the end of a rated round: "Rating 1220 +20" (and the tier once there is one), or "Updating rating…" for up to 20 s.
+  - "My progress" opens with "Online rating": the player's rating, tier, place and wins/losses/draws, the leaderboard with the player highlighted, and the tier rules.
+- **Verification:**
+  - typecheck;
+  - unit tests 221/221, including 6 new ones:
+    - Elo math and tiers;
+    - wins, draws, ranks and names on the local store;
+    - the tier after 5 games;
+    - the Turso client against a local stand-in speaking the same JSON pipeline: bearer token, integer encoding, rollback of a failed transaction;
+    - a forfeit at a "Find a player" table reaching the ratings and both players seeing their new rating;
+    - a friend table not rated.
+  - Room e2e 8/8: the match test now checks "Rating 1220 +20" / "Rating 1180 −20" after the first round, "+18" after the second, and the rating and leaderboard in "My progress".
+  - Table e2e 67/67. One unrelated computer-proof test timed out once while screenshots ran in parallel, and passed twice when rerun alone.
+  - Screenshots checked at 360x800 in Hebrew: both round ends and "My progress".
+- **Not verified yet / limitations:**
+  - The real Turso database is not connected yet: it needs the owner's Turso account, the database address and a token set on both Render services. Until then production keeps ratings in the local file, which the free Render instance wipes.
+  - Ratings are per device, like the player name: the website and the Android app (or a cleared browser) are different players.
+  - Matchmaking does not yet pair by rating, and scheduled tier tournaments are not built.

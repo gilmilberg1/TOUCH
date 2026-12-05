@@ -4,6 +4,7 @@ import { createGame, type GameState, type Player } from '../src/engine'
 import { Session, type Screen } from '../src/ui/session'
 import { isCommand } from './command'
 import { MatchError, Matchmaking, readProfile, type Profile } from './matchmaking'
+import type { RatingChange } from './ratings'
 
 type Pair<T> = [T, T]
 /** Rounds won by each seat at this table, and drawn rounds. */
@@ -14,13 +15,21 @@ export type RoomReply = {
   round?: number; score?: Score; rematch?: Pair<boolean>; departed?: Pair<boolean>
   /** The private tournament this table's match belongs to (one round, no rematch). */
   tournament?: string
+  /** A table found through "Find a player": its rounds change both players' ratings. */
+  rated?: boolean
+  /** Both players' ratings after the current round, once recorded (host first). */
+  rating?: [RatingChange, RatingChange]
 }
 type Row = {
   host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen: number; guestSeen: number
   winner: Player | null; hostProfile: string | null; guestProfile: string | null
   round: number | null; score: string | null; rematch: string | null; departed: string | null
   tournament?: string | null
+  public?: number | null
+  rating?: string | null
 }
+/** Where a finished round goes: a tournament records the result, a rated table the players' ratings. */
+export type RoundInfo = { tournament?: string; rated: boolean; seats: [string, string]; profiles: [Profile | null, Profile | null]; round: number }
 const GRACE = 90_000
 const MAX_ROOMS = 1_000
 export class RoomError extends Error {
@@ -28,8 +37,8 @@ export class RoomError extends Error {
 }
 export class Rooms {
   onRevision?: (id:string)=>void
-  /** A round ended at a table (by its last move, or because a player left); tournaments record it. */
-  onRoundEnd?: (id:string, tournament:string, end:{kind:'win';player:Player}|{kind:'draw'})=>void
+  /** A round ended at a table (by its last move, or because a player left); tournaments and ratings record it. */
+  onRoundEnd?: (id:string, info:RoundInfo, end:{kind:'win';player:Player}|{kind:'draw'})=>void
   private matchmaking: Matchmaking
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
   private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
@@ -55,6 +64,7 @@ export class Rooms {
     // Tables dealt through "Find a player" are listed for spectators; a friend's table stays private.
     if (!columns().includes('public')) db.exec('ALTER TABLE rooms ADD COLUMN public INTEGER')
     if (!columns().includes('tournament')) db.exec('ALTER TABLE rooms ADD COLUMN tournament TEXT')
+    if (!columns().includes('rating')) db.exec('ALTER TABLE rooms ADD COLUMN rating TEXT')
     // The former matchmaking queue lived in the database; it is in memory now.
     db.exec('DROP TRIGGER IF EXISTS cleanup_room_queue; DROP TABLE IF EXISTS matchmaking')
     this.matchmaking = new Matchmaking((seats,profiles)=>this.open(seats,profiles))
@@ -90,6 +100,15 @@ export class Rooms {
       .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
     return id
   }
+  /** Shows both players their new ratings once a rated round is recorded, if the table is still on that round. */
+  rated(id:string, round:number, change:[RatingChange,RatingChange]) {
+    this.flush(id)
+    this.presence.delete(id)
+    const row=this.db.prepare('SELECT revision,round FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as {revision:number;round:number|null}|undefined
+    if (!row || (row.round ?? 1)!==round) return
+    this.db.prepare('UPDATE rooms SET revision=?,rating=? WHERE id=?').run(row.revision+1,JSON.stringify({round,change}),id)
+    this.onRevision?.(id)
+  }
   /** What an invitation link shows before the friend takes a seat: who is waiting, and whether the seat is free. */
   info(id:string) {
     if (!/^[a-f0-9]{32}$/.test(id)) throw new RoomError(400,'Invalid room request')
@@ -121,6 +140,12 @@ export class Rooms {
       .all(Date.now()) as {id:string;hostProfile:string|null;guestProfile:string|null;round:number|null;score:string|null}[]
     return {games:rows.map(r=>({id:r.id,players:[parse(r.hostProfile),parse(r.guestProfile)],round:r.round ?? 1,
       score:r.score ? JSON.parse(r.score) as Score : {wins:[0,0],draws:0}}))}
+  }
+  private roundEnd(id:string,row:Row,end:{kind:'win';player:Player}|{kind:'draw'}) {
+    const rated=row.public===1 && !row.tournament
+    if (!rated && !row.tournament) return
+    this.onRoundEnd?.(id,{tournament:row.tournament ?? undefined,rated,seats:[row.host,row.guest!],
+      profiles:[parse(row.hostProfile),parse(row.guestProfile)],round:row.round ?? 1},end)
   }
   // A synchronous read/transition/write on the single server process serializes competing moves.
   request(id: string, token: string, operation: string, body: Record<string, unknown>, since: number): RoomReply {
@@ -186,7 +211,7 @@ export class Rooms {
         score.wins[row.winner]++
         departed[away]=true
         publish()
-        if (row.tournament) this.onRoundEnd?.(id,row.tournament,{kind:'win',player:row.winner})
+        this.roundEnd(id,row,{kind:'win',player:row.winner})
       } else if (!departed[away]) {
         // A finished round: the player who stopped coming back has left the table.
         departed[away]=true
@@ -224,7 +249,9 @@ export class Rooms {
       this.presence.set(id,{host,guest,revision,hostSeen,guestSeen,dirty:false})
     }
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
-    const table={round:row.round ?? 1,score,rematch,departed,...(row.tournament ? {tournament:row.tournament} : {})}
+    const recorded=row.rating ? JSON.parse(row.rating) as {round:number;change:[RatingChange,RatingChange]} : null
+    const table={round:row.round ?? 1,score,rematch,departed,...(row.tournament ? {tournament:row.tournament} : {}),
+      ...(row.public===1 && !row.tournament ? {rated:true} : {}),...(recorded && recorded.round===(row.round ?? 1) ? {rating:recorded.change} : {})}
     if (!row.snapshot) {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
       return {self,revision:row.revision,view:null,...table,players:[parse(row.hostProfile),parse(row.guestProfile)]}
@@ -254,7 +281,7 @@ export class Rooms {
         row.snapshot=JSON.stringify(next)
         row.message=reply.message
         publish()
-        if (end && !state.end && row.tournament) this.onRoundEnd?.(id,row.tournament,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
+        if (end && !state.end) this.roundEnd(id,row,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
       }
     }
     return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message,

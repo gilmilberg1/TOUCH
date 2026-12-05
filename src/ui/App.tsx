@@ -602,7 +602,7 @@ export function App({ initial }: { initial?: GameState }) {
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
-        {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'close')} />}
+        {progressOpen && <ProgressSheet language={language} online={roomsEnabled} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
           open={id=>go(()=>{ setCupSheet(false); history.replaceState(null, '', '#tournament=' + id); setCup(id) }, 'push')} />}
         {liveOpen && <LiveGames language={language} close={()=>go(()=>setLiveOpen(false), 'close')}

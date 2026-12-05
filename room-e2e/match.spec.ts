@@ -52,6 +52,9 @@ test('practice while searching, accept together, then another round counted once
     await win(gil)
     await expect(gil.getByRole('heading',{name:'You win'})).toBeVisible()
     await expect(dana.getByRole('heading',{name:'Gil wins'})).toBeVisible()
+    // A "Find a player" table is rated: everyone starts at 1200, and both see the change.
+    await expect(gil.locator('.round-rating')).toContainText('Rating 1220 +20')
+    await expect(dana.locator('.round-rating')).toContainText('Rating 1180 −20')
     const again=gil.getByRole('button',{name:'Another round with Dana?'})
     await again.dblclick()
     await expect(gil.getByRole('button',{name:'Waiting for Dana…'})).toBeDisabled()
@@ -65,6 +68,15 @@ test('practice while searching, accept together, then another round counted once
     // Round two: the score carries over and grows by one.
     await win(gil)
     await expect(dana.locator('.round-score')).toContainText('Score at this table: Dana 0, Gil 2')
+    // The favourite gains less from the second win (1220 against 1180).
+    await expect(gil.locator('.round-rating')).toContainText('Rating 1238 +18')
+    // "My progress" shows the rating, the place and the leaderboard.
+    const lobby=await contexts[0].newPage()
+    await lobby.goto(nearWin)
+    await lobby.getByRole('button',{name:/My progress/}).click()
+    const sheet=lobby.getByRole('dialog',{name:'My progress'})
+    await expect(sheet.locator('.rating-mine')).toContainText(/1238.*New.*Place \d+ · Wins 2 · Losses 0 · Draws 0/)
+    await expect(sheet.getByRole('list',{name:'Leaderboard'})).toContainText(/Gil#\d{4}New1238/)
   } finally { await Promise.all(contexts.map(c=>c.close())) }
 })
 

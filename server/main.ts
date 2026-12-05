@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { EventEmitter } from 'node:events'
 import { createReadStream, readFileSync } from 'node:fs'
@@ -6,6 +7,8 @@ import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Daily } from './daily'
 import { RoomError, Rooms } from './rooms'
+import { Ratings } from './ratings'
+import { localStore, tursoStore } from './store'
 import { Tournaments } from './tournaments'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
@@ -21,7 +24,22 @@ const MAX_WATCHERS = 50
 rooms.onRevision = id => { updates.emit(id) }
 const tournaments = new Tournaments(db, (seats, profiles, tournament) => rooms.open(seats, profiles, tournament))
 tournaments.onChange = id => { updates.emit('T' + id) }
-rooms.onRoundEnd = (room, tournament, end) => tournaments.finished(tournament, room, end)
+// Ratings live in Turso when TURSO_URL and TURSO_TOKEN are set (they survive the free server's wiped disk), else in the local file.
+const ratings = new Ratings(process.env.TURSO_URL && process.env.TURSO_TOKEN
+  ? tursoStore(process.env.TURSO_URL, process.env.TURSO_TOKEN) : localStore(db))
+console.log('Ratings are stored ' + (ratings.kind === 'turso' ? 'in Turso' : 'in the local database'))
+rooms.onRoundEnd = (room, info, end) => {
+  if (info.tournament) tournaments.finished(info.tournament, room, end)
+  else if (info.rated) ratings.record(info.seats, info.profiles, end)
+    .then(change => rooms.rated(room, info.round, change), error => console.error('Rating update failed:', error instanceof Error ? error.message : error))
+}
+/** The ratings read from Turso; a failure there is a temporary 503, never a crash. */
+async function rating<T>(work: () => Promise<T>) {
+  try { return await work() } catch (error) {
+    console.error('Ratings unavailable:', error instanceof Error ? error.message : error)
+    throw new RoomError(503, 'Ratings unavailable')
+  }
+}
 /** Holds a long poll until the room changes (true) or 15 s pass or the client goes away (false). */
 function changeOf(id:string, res:ServerResponse) {
   return new Promise<boolean>(resolve=>{
@@ -107,6 +125,20 @@ const server = createServer(async (req,res) => {
           if (res.destroyed) return
           if (changed) result = tournaments.get(id,token,since)
         }
+      }
+      res.setHeader('Content-Type','application/json')
+      res.end(JSON.stringify(result))
+      return
+    }
+    if (url.pathname === '/api/rating' || url.pathname === '/api/leaderboard') {
+      if (req.method !== 'GET') throw new RoomError(405,'Invalid rating request')
+      let result
+      if (url.pathname === '/api/leaderboard') result = await rating(() => ratings.leaderboard())
+      else {
+        const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+        if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(401,'Invalid rating request')
+        const digest = createHash('sha256').update(token).digest('hex')
+        result = { player: await rating(() => ratings.mine(digest)) }
       }
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(result))

@@ -107,7 +107,7 @@ describe('private tournaments', () => {
       const db = new DatabaseSync(':memory:')
       const rooms = new Rooms(db, () => createGame(3))
       const cups = new Tournaments(db, (seats, profiles, tournament) => rooms.open(seats, profiles, tournament))
-      rooms.onRoundEnd = (room, tournament, end) => cups.finished(tournament, room, end)
+      rooms.onRoundEnd = (room, info, end) => cups.finished(info.tournament!, room, end)
       const id = gather(cups, 2, { size: 4, format: 'knockout' })
       cups.start(id, tokens[0])
       const room = view(cups, id).yourRoom!

@@ -2,6 +2,7 @@ import { translate, type Language } from './language'
 import { clock } from './DailyBoard'
 import { liveStreak, loadDaily, loadStats, today } from './progress'
 import { achievements, loadAchievements } from './achievements'
+import { RatingPanel } from './Ratings'
 
 const levels = ['easy', 'normal', 'hard', 'expert'] as const
 
@@ -10,8 +11,8 @@ function weeks(end = new Date()) {
   return Array.from({ length: 35 }, (_, i) => today(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 34 + i)))
 }
 
-/** "My progress": the daily-deal calendar, records per level and achievements. All of it is stored on this device. */
-export function ProgressSheet({ language, close }: { language: Language; close: () => void }) {
+/** "My progress": the online rating (from the server), then the daily-deal calendar, records per level and achievements, stored on this device. */
+export function ProgressSheet({ language, close, online }: { language: Language; close: () => void; online?: boolean }) {
   const t = (text: string) => translate(language, text)
   const daily = loadDaily(), stats = loadStats(), earned = loadAchievements(), now = today()
   return <div className="settings-backdrop" onClick={close}>
@@ -20,6 +21,7 @@ export function ProgressSheet({ language, close }: { language: Language; close: 
         <div><small>{t('ON THIS DEVICE')}</small><h2 id="progress-title">{t('My progress')}</h2></div>
         <button aria-label={t('Close dialog')} onClick={close}>×</button>
       </div>
+      {online && <RatingPanel language={language} />}
       <h3 className="progress-title">{t('Daily deal')}<small>{t('Day streak')} <b>{liveStreak(daily)}</b> · {t('Best')} <b>{daily.bestStreak}</b></small></h3>
       <ol className="progress-calendar" aria-label={t('Daily deals of the last five weeks')}>
         {weeks().map(date => {
