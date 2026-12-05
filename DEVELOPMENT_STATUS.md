@@ -999,6 +999,10 @@ Changes:
   - Tournaments (stage B, a private tournament by invitation) are not built yet.
   - Android code was not compiled locally; CI builds the APK.
 
+## Optional opponent move highlight
+
+Game vs computer now includes a persisted last-move switch, off for new and existing preferences. The marker previously scaled exposed card faces to 86%; last-move rings now preserve artwork dimensions. Production build and strict typecheck passed. The focused Chromium test passed, covering immediate on/off changes after a computer turn, source and destination markers, unchanged face dimensions, clearing after player action and persistence on reload. Android WebView artifacts still require device verification.
+
 ## TOUCH alarm and private tournaments by invitation (stage B)
 - **TOUCH alarm.** The moment a TOUCH call opens a proof, every screen at the table shows a big centered "TOUCH!" with gold rays and a short subtitle. It lasts about 2.6 s and does not block taps.
   - The player called on sees "{name} called TOUCH on you!", the caller sees "You called TOUCH. Show the route!", and a spectator sees "{name} called TOUCH!".

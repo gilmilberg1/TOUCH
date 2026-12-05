@@ -88,6 +88,7 @@ function mark(elements: (HTMLElement | null)[], name: string) {
 }
 type Props = {
   language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined]
+  highlightLastMove?: boolean
   /** A spectator: both seats show their players' names, and the table is read-only (with busy). */
   spectator?: boolean
   /** Reports whether the opening deal animation is running, so automated play can wait for it. */
@@ -99,7 +100,7 @@ type Props = {
   /** Play the win wave over the foundations. */
   celebrate?: boolean
 }
-export function Board({ language, view, send, busy, self = 0, names, spectator, onDealing, guide, hint, celebrate }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -631,7 +632,7 @@ export function Board({ language, view, send, busy, self = 0, names, spectator, 
   }
   // The opponent's latest placement stays outlined until the player acts.
   const lastMove = useMemo(() => {
-    if (view.proof) return undefined
+    if (!highlightLastMove || view.proof) return undefined
     for (let i = view.history.length - 1; i >= 0; i--) {
       const entry = view.history[i]
       if (entry.kind !== 'action') continue
@@ -641,7 +642,7 @@ export function Board({ language, view, send, busy, self = 0, names, spectator, 
       if (action.kind === 'chain') return { from: 'tableau-' + action.from, to: 'tableau-' + action.to }
     }
     return undefined
-  }, [view, self])
+  }, [view, self, highlightLastMove])
   useLayoutEffect(() => {
     const root = board.current
     if (!root || !lastMove || openingDeal) return

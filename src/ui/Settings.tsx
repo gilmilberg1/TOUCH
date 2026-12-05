@@ -46,6 +46,8 @@ export type SettingsProps = {
   setTableColor: (color: TableColor) => void
   cardBack: CardBack
   setCardBack: (back: CardBack) => void
+  highlightLastMove: boolean
+  setHighlightLastMove: (enabled: boolean) => void
   largeIndices: boolean
   setLargeIndices: (large: boolean) => void
   orientation: Orientation
@@ -139,6 +141,10 @@ export function SettingsPanel(props: SettingsProps) {
           <div className="preference-segments" role="group" aria-label={t('Pace')}>
             {paceOptions.map(([label, value]) => <button key={label} aria-pressed={props.speed === value} onClick={() => props.setSpeed(value)}>{t(capital(label))}</button>)}
           </div>
+        </div>
+        <div className="preference-field"><span>{t("Highlight opponent's last move")}</span>
+          <button className="settings-switch" role="switch" aria-label={t("Highlight opponent's last move")}
+            aria-checked={props.highlightLastMove} onClick={() => props.setHighlightLastMove(!props.highlightLastMove)}><i aria-hidden="true" /></button>
         </div>
       </div>}
       {page === 'look' && <div className="preference-group settings-page-body">

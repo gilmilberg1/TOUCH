@@ -960,11 +960,33 @@ test('the computer\'s last placement is marked and the turn coming back glows', 
   await expect(p.locator('footer .status strong')).toHaveText('Your turn', { timeout: 15000 })
   await expect(p.locator('.seat.turn-arrives')).toHaveCount(1)
   await expect.poll(() => p.evaluate(() => JSON.stringify((window as unknown as { vibrations: unknown[] }).vibrations.at(-1)))).toBe('[35,70,35]')
+  const face = p.locator('.lane[data-slot="tableau-0"] .piece[data-card="49"] .card.face')
+  const size = () => face.evaluate(el => {
+    const { width, height } = el.getBoundingClientRect()
+    return [width, height]
+  })
+  const original = await size()
+  const marks = p.locator('.last-move, .last-move-from')
+  await expect(marks).toHaveCount(0)
+  const toggle = p.getByRole('switch', { name: "Highlight opponent's last move" })
+  for (const enabled of [true, false, true]) {
+    await tableMenu(p, 'Settings')
+    await settingsPage(p, 'Game vs computer')
+    await expect(toggle).toHaveAttribute('aria-checked', String(!enabled))
+    await toggle.click()
+    await p.getByRole('button', { name: 'Done' }).click()
+    await expect(marks).toHaveCount(enabled ? 2 : 0)
+    expect(await size()).toEqual(original)
+  }
   await expect(p.locator('.lane[data-slot="tableau-0"] .piece[data-card="49"]')).toHaveClass(/last-move/)
   await expect(p.locator('.last-move-from')).toHaveCount(1)
   await expect(p.locator('.seat.turn-arrives')).toHaveCount(0, { timeout: 3000 })
   await p.getByRole('button', { name: 'Me stock, 2 cards' }).click()
   await expect(p.locator('.last-move')).toHaveCount(0)
+  await p.reload()
+  await p.getByRole('button', { name: 'Settings', exact: true }).click()
+  await settingsPage(p, 'Game vs computer')
+  await expect(toggle).toBeChecked()
 })
 test('undo on Easy takes back a placement before drawing', async ({ page: p }) => {
   await resume(p, fixture(), 'easy')

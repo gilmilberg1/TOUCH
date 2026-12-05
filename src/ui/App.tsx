@@ -67,8 +67,8 @@ const MAX_SEARCH_BUDGET = 100_000
 function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; largeIndices: boolean; cardBack: CardBack }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, largeIndices:false, cardBack:'classic' }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic' }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -165,6 +165,7 @@ export function App({ initial }: { initial?: GameState }) {
   const [sound, setSound] = useState(preferences.sound !== false)
   setSoundEnabled(sound)
   // Large rank and suit marks in each card's corner, in every mode (set on the document so the tutorial and online tables follow).
+  const [highlightLastMove, setHighlightLastMove] = useState(preferences.highlightLastMove === true)
   const [largeIndices, setLargeIndices] = useState(preferences.largeIndices === true)
   useEffect(() => { document.documentElement.classList.toggle('cards-large', largeIndices) }, [largeIndices])
   // Locked rewards fall back to the defaults, so a copied preference file cannot skip an achievement.
@@ -193,8 +194,8 @@ export function App({ initial }: { initial?: GameState }) {
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,cardBack})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,cardBack])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -552,12 +553,13 @@ export function App({ initial }: { initial?: GameState }) {
   const settingsPanel = (showComputer: boolean) => <SettingsPanel language={language} setLanguage={setLanguage} showComputer={showComputer}
     difficulty={difficulty} setDifficulty={setDifficulty} speed={speed} setSpeed={setSpeed}
     tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack}
+    highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
     inApp={inAndroidApp} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
-  if (online) return <OnlineRoom language={language} picker={languagePicker} arriving={arriving}
+  if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}
     tournament={id => go(() => { history.replaceState(null, '', '#tournament=' + id); setCup(id); setOnline(false); setLastRoom(storedRoom()) }, 'back')}
     exit={() => go(() => { if (cup) history.replaceState(null, '', '#tournament=' + cup); setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
     findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
@@ -760,7 +762,7 @@ export function App({ initial }: { initial?: GameState }) {
             </section>
           ) : (
             <>
-              <Board language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating}
+              <Board highlightLastMove={highlightLastMove} language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating}
                 guide={mode === 'computer' && !daily} hint={story?.next ?? (hint?.pass ? undefined : hint)} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className="status" role="status">

@@ -232,6 +232,7 @@ const hebrew: Record<string,string> = {
   "Royal purple": "סגול מלכותי",
   "Midnight": "חצות",
   "Undo": "ביטול מהלך",
+  "Highlight opponent's last move": "סמן את המהלך האחרון של היריב",
   "Card marks": "סימני הקלפים",
   "Large": "גדול",
   "With a friend": "עם חבר",
