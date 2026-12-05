@@ -161,6 +161,11 @@ public final class TableActivity extends Activity {
             });
         }
 
+        /** Redraw the whole table once it settles: some GPUs left stray pixels where cards had moved. */
+        @JavascriptInterface public void repaint() {
+            runOnUiThread(() -> table.invalidate());
+        }
+
         /** Vibrate with a comma-separated on/off pattern in milliseconds, e.g. "18,40,18". */
         @JavascriptInterface public void vibrate(String pattern) {
             if (pattern == null || pattern.isEmpty() || pattern.length() > 64) return;

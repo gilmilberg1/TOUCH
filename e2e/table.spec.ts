@@ -1281,3 +1281,23 @@ test('in a daily deal on a phone the round menu icon stays in view, and the head
   await menu.click()
   await expect(page.locator('.menu-options button')).toHaveText(['Settings', 'Restart', 'Rules', 'Main menu'])
 })
+
+test('a drawn face card keeps its corner index clear of the selection ring on a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const p = await context.newPage()
+  // The queen of spades (37) is drawn: on narrow cards the ring used to hide the top of its "Q".
+  await open(p, fixture({ phase: 'drawn', players: [personal({ reserve: [10], waste: [21], stock: [42], drawn: 37 }), personal({ reserve: [50], stock: [44] })] }))
+  const drawn = pile(p, 'drawn-0')
+  await expect(drawn).toHaveClass(/selected/)
+  const inset = await drawn.evaluate(e => {
+    const card = e.getBoundingClientRect(), art = e.querySelector('img')!.getBoundingClientRect()
+    return Math.min(art.left - card.left, art.top - card.top, card.right - art.right, card.bottom - art.bottom)
+  })
+  expect(inset).toBeGreaterThanOrEqual(2)
+  // Once the table settles it is repainted, lanes that scroll (their own layers) included.
+  const veil = p.locator('.repaint-veil')
+  const before = await veil.getAttribute('data-pass')
+  await p.locator('.surface').click({ position: { x: 5, y: 5 } })
+  await expect(veil).not.toHaveAttribute('data-pass', before ?? '')
+  await context.close()
+})

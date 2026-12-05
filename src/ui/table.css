@@ -355,7 +355,6 @@ button:hover:enabled:is(nav button, footer button, dialog button, .result button
 .piece.selected {
   outline: 2px solid #f2c779;
   outline-offset: 0;
-  filter: brightness(1.06);
 }
 .lifted {
   opacity: 0.5;
@@ -368,6 +367,8 @@ button:hover:enabled:is(nav button, footer button, dialog button, .result button
   pointer-events: none;
   filter: drop-shadow(0 5px 6px #0006);
 }
+/* No drag, no ghost: an idle (empty) ghost would keep a filtered layer over the table. */
+.ghost:empty { display: none; }
 .ghost b {
   position: absolute;
   right: 0;
@@ -776,6 +777,8 @@ dialog > .controls button {
    to have the whole table drawn afresh once it settles. */
 .surface > .repaint-veil { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #00000001; }
 .surface > .repaint-veil[data-pass='1'] { background: #00000002; }
+/* A lane that scrolls is drawn in a layer of its own, which the veil does not reach: tint it in step. */
+.surface:has(> .repaint-veil[data-pass='1']) .fan-scroll { background-color: #00000001; }
 
 /* A shallow leather rail frames the wool playing surface. */
 .room {
@@ -2681,6 +2684,14 @@ footer:not(.proof) .status strong {
 }
 /* The picked card. */
 .surface .piece.selected::after { box-shadow: inset 0 0 0 2px var(--brass-hi, #f2c779); }
+/* A ring must never cover a card's corner index: on narrow phone cards a 2px ring hid the top of a "Q"
+   so that it read as a "J". A marked card's artwork steps inside its ring, and a covered card's index
+   strip moves clear of it. */
+.surface :is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from) .piece[data-count="1"] .card.face,
+.surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from, .selected) .card.face {
+  scale: .86;
+}
+.surface :is(.legal-target, .hint-source, .hint-target, .last-move, .last-move-from, .piece.selected) .card-index { translate: 3px 3px; }
 /* Legal destinations of the picked card (against the computer and in the tutorial). */
 .surface .legal-target::after { box-shadow: inset 0 0 0 2px #f3d58a, inset 0 0 14px #f3d58a99; }
 /* A suggested move: the source and destination pulse in brass for a few seconds (opacity only, cheap to animate). */

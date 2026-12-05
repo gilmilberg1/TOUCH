@@ -947,3 +947,14 @@ Changes:
 - **Not verified here:**
   - The Java change was not compiled locally (no Android SDK in this environment). The APK workflow compiles it.
   - The cutout offset on the owner's phone still needs a check on the device after installing the new APK.
+
+## Drawn face cards read correctly; stronger repaint against stray pixels
+
+- **Misread rank (owner report: a drawn "J" turned out to be a queen):** on a 360 px wide phone the 2px selection ring sat over the artwork's corner index and hid the top of the "Q". Reproduced with Q♠ drawn at 360x780, DPR 3. A marked card (selected, legal target, hint, opponent's last move) now draws its artwork slightly inside the ring (`scale: .86`), and a covered card's index strip moves clear of the ring. New e2e test: the drawn card's art keeps at least 2px inside the ring.
+- **Stray pixels after computer moves:** a layer dump (mobile emulation, DPR 2) shows that lanes that scroll sideways get layers of their own, and the repaint veil does not reach them. Changes:
+  - each `.fan-scroll` is now tinted along with the veil;
+  - inside the Android app, `TouchAndroid.repaint()` now also redraws the whole WebView natively once the table settles. The web page checks that the call exists first, so older APKs keep working;
+  - the idle drag ghost is hidden (it was a filtered fixed layer);
+  - the selected card no longer uses a `filter`.
+- Verification: typecheck; unit 209/209; table e2e 66/66; room e2e 5/5.
+- Limitations: the stray pixels come from the device's GPU and were never reproduced in headless Chromium, so whether they are gone must be checked on the phone. The native `repaint()` needs the new APK, which CI builds; it was not compiled locally.

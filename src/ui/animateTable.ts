@@ -87,4 +87,7 @@ export const SETTLE_MS = 320
  */
 export function repaintTable(veil: HTMLElement | null) {
   if (veil) veil.dataset.pass = veil.dataset.pass === '1' ? '0' : '1'
+  // Inside the Android app, also have the whole WebView redrawn natively (older apps lack this call).
+  const app = (window as { TouchAndroid?: { repaint?: () => void } }).TouchAndroid
+  if (typeof app?.repaint === 'function') app.repaint()
 }
