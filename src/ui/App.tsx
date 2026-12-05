@@ -29,6 +29,7 @@ import '@fontsource/instrument-serif/400.css'
 /** Permanent link to the newest signed APK published by the Android release workflow. */
 const ANDROID_DOWNLOAD = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
 const PRIVACY = 'https://gilmilberg1.github.io/TOUCH/privacy.html'
+const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
 
@@ -144,7 +145,8 @@ export function App({ initial }: { initial?: GameState }) {
   const planBudget = useRef(0)
   const actionBudget = useRef(10_000)
   const settings = useRef({ difficulty: 'normal' as AiDifficulty, speed: 500 })
-  const [playing, setPlaying] = useState(!!initial)
+  const [table3d, setTable3d] = useState(() => !inAndroidApp && new URLSearchParams(location.search).get('table') === '3d')
+  const [playing, setPlaying] = useState(() => !!initial || (table3d && !loadSaved()))
   // What the next computer round starts from: a saved round to resume and/or the daily deal's seed.
   const launch = useRef<{ state?: GameState; elapsed?: number; seed?: number }>({})
   const [daily, setDaily] = useState<string>()
@@ -556,7 +558,7 @@ export function App({ initial }: { initial?: GameState }) {
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
-    inApp={inAndroidApp} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
+    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}
@@ -699,7 +701,7 @@ export function App({ initial }: { initial?: GameState }) {
   }
   return (
     <main
-      className={'room orientation-' + orientation + ' table-' + tableColor}
+      className={'room orientation-' + orientation + ' table-' + (table3d ? 'wood table-perspective' : tableColor)}
       onTouchStartCapture={startTap}
       onTouchMoveCapture={trackTap}
       onTouchEndCapture={endTap}
@@ -717,6 +719,8 @@ export function App({ initial }: { initial?: GameState }) {
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
+          {!inAndroidApp && <button className="table-view-toggle" aria-label={t('3D table')} aria-pressed={table3d}
+            onClick={() => setTable3d(active => !active)}>3D</button>}
           {/* The same round settings icon as the lobby, always in view at the end of the header. */}
           <button className="table-menu" aria-haspopup="dialog" aria-label={t('Table menu')} onClick={() => go(() => setModal('controls'), 'open')}><span aria-hidden="true">⚙</span></button>
         </nav>

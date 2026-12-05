@@ -1033,6 +1033,11 @@ Game vs computer now includes a persisted last-move switch, off for new and exis
   - No scheduled events, tiers or ELO yet (they need persistent storage, deferred by the owner).
   - Android code was not compiled locally; CI builds the APK.
 
+Android Settings > About & privacy now reads the installed package version from the native bridge. Older APKs point to Android app info. The game build is labeled separately. Strict TypeScript, production build and the focused settings browser test passed. Native packaging is verified by the Android release workflow.
+
+## Browser 3D table preview
+The computer game header toggles a perspective wooden table. The table=3d link selects the preview; saved games still use the normal lobby entry. The APK interface has no preview control. Strict TypeScript and production build passed, and the focused portrait Chromium test placed a reserve card using two taps and returned to the flat table with the card in place. Device performance has not been measured.
+
 ## Online ratings (Elo), tiers and leaderboard, stored in Turso (owner's choice: Turso free plan)
 - **Storage** (`server/store.ts`):
   - With `TURSO_URL` and `TURSO_TOKEN` set, the server keeps ratings in a Turso database through Turso's HTTP API (`/v2/pipeline`, JSON). No client library is added.
@@ -1063,7 +1068,7 @@ Game vs computer now includes a persisted last-move switch, off for new and exis
     - a forfeit at a "Find a player" table reaching the ratings and both players seeing their new rating;
     - a friend table not rated.
   - Room e2e 8/8: the match test now checks "Rating 1220 +20" / "Rating 1180 −20" after the first round, "+18" after the second, and the rating and leaderboard in "My progress".
-  - Table e2e 67/67. One unrelated computer-proof test timed out once while screenshots ran in parallel, and passed twice when rerun alone.
+  - Table e2e 68/68 after merging the parallel 3D-table and Android-version commits. Before the merge, one unrelated computer-proof test timed out once while screenshots ran in parallel, and passed twice when rerun alone.
   - Screenshots checked at 360x800 in Hebrew: both round ends and "My progress".
 - **Not verified yet / limitations:**
   - The real Turso database is not connected yet: it needs the owner's Turso account, the database address and a token set on both Render services. Until then production keeps ratings in the local file, which the free Render instance wipes.
