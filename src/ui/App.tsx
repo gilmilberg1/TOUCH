@@ -29,6 +29,7 @@ import '@fontsource/instrument-serif/400.css'
 /** Permanent link to the newest signed APK published by the Android release workflow. */
 const ANDROID_DOWNLOAD = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
 const PRIVACY = 'https://gilmilberg1.github.io/TOUCH/privacy.html'
+const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
 
@@ -556,7 +557,7 @@ export function App({ initial }: { initial?: GameState }) {
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
-    inApp={inAndroidApp} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
+    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}

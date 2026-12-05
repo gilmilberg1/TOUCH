@@ -140,6 +140,14 @@ public final class TableActivity extends Activity {
     }
 
     private final class ShareBridge {
+        @JavascriptInterface public String appVersion() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (android.content.pm.PackageManager.NameNotFoundException missing) {
+                return null;
+            }
+        }
+
         @JavascriptInterface public void share(String url) {
             if (url == null || !(url.startsWith(REMOTE_URL + "#room=") || url.startsWith(REMOTE_URL + "#watch=")
                 || url.startsWith(REMOTE_URL + "#tournament="))) return;

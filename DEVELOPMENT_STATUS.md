@@ -1032,3 +1032,5 @@ Game vs computer now includes a persisted last-move switch, off for new and exis
   - If both players of a match vanish, that match (and so the tournament) stalls.
   - No scheduled events, tiers or ELO yet (they need persistent storage, deferred by the owner).
   - Android code was not compiled locally; CI builds the APK.
+
+Android Settings > About & privacy now reads the installed package version from the native bridge. Older APKs point to Android app info. The game build is labeled separately. Strict TypeScript, production build and the focused settings browser test passed. Native packaging is verified by the Android release workflow.
