@@ -1001,4 +1001,4 @@ Changes:
 
 ## Optional opponent move highlight
 
-Table & cards now includes a persisted last-move switch, off for new and existing preferences. The marker previously scaled exposed card faces to 86%; last-move rings now preserve artwork dimensions. Production build and strict typecheck passed. The focused Chromium test passed, covering immediate on/off changes after a computer turn, source and destination markers, unchanged face dimensions, clearing after player action and persistence on reload. Android WebView artifacts still require device verification.
+Game vs computer now includes a persisted last-move switch, off for new and existing preferences. The marker previously scaled exposed card faces to 86%; last-move rings now preserve artwork dimensions. Production build and strict typecheck passed. The focused Chromium test passed, covering immediate on/off changes after a computer turn, source and destination markers, unchanged face dimensions, clearing after player action and persistence on reload. Android WebView artifacts still require device verification.

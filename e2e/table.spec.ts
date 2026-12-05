@@ -967,7 +967,7 @@ test('the computer\'s last placement is marked and the turn coming back glows', 
   const toggle = p.getByRole('switch', { name: "Highlight opponent's last move" })
   for (const enabled of [true, false, true]) {
     await tableMenu(p, 'Settings')
-    await settingsPage(p, 'Table & cards')
+    await settingsPage(p, 'Game vs computer')
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled))
     await toggle.click()
     await p.getByRole('button', { name: 'Done' }).click()
@@ -981,7 +981,7 @@ test('the computer\'s last placement is marked and the turn coming back glows', 
   await expect(p.locator('.last-move')).toHaveCount(0)
   await p.reload()
   await p.getByRole('button', { name: 'Settings', exact: true }).click()
-  await settingsPage(p, 'Table & cards')
+  await settingsPage(p, 'Game vs computer')
   await expect(toggle).toBeChecked()
 })
 test('undo on Easy takes back a placement before drawing', async ({ page: p }) => {

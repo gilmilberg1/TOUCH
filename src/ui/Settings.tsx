@@ -142,6 +142,10 @@ export function SettingsPanel(props: SettingsProps) {
             {paceOptions.map(([label, value]) => <button key={label} aria-pressed={props.speed === value} onClick={() => props.setSpeed(value)}>{t(capital(label))}</button>)}
           </div>
         </div>
+        <div className="preference-field"><span>{t("Highlight opponent's last move")}</span>
+          <button className="settings-switch" role="switch" aria-label={t("Highlight opponent's last move")}
+            aria-checked={props.highlightLastMove} onClick={() => props.setHighlightLastMove(!props.highlightLastMove)}><i aria-hidden="true" /></button>
+        </div>
       </div>}
       {page === 'look' && <div className="preference-group settings-page-body">
         <div className="settings-color-field"><span>{t('Table color')}</span>
@@ -161,10 +165,6 @@ export function SettingsPanel(props: SettingsProps) {
             {([[false, 'Normal'], [true, 'Large']] as const).map(([value, label]) =>
               <button key={label} aria-pressed={props.largeIndices === value} onClick={() => props.setLargeIndices(value)}>{t(label)}</button>)}
           </div>
-        </div>
-        <div className="preference-field"><span>{t("Highlight opponent's last move")}</span>
-          <button className="settings-switch" role="switch" aria-label={t("Highlight opponent's last move")}
-            aria-checked={props.highlightLastMove} onClick={() => props.setHighlightLastMove(!props.highlightLastMove)}><i aria-hidden="true" /></button>
         </div>
         <label>{t('Layout')}<select value={props.orientation} onChange={e => props.setOrientation(e.target.value as Orientation)}>
           <option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option>
