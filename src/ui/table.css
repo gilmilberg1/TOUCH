@@ -3495,3 +3495,12 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 @media (orientation: portrait) and (max-width: 700px) {
   .room.table-photo .surface { background-position: center -26vw; background-size: 100% auto; padding-top: 39vw; }
 }
+/* The piles lie on the photographed wood: one shared perspective for the whole table, every part tilted back
+   like the tabletop, the far seat pushed deeper. Seats lose their panels so the cards sit on the wood. */
+.room.table-photo .surface { perspective: 640px; perspective-origin: 50% 20%; }
+.room.table-photo .surface > .rows { transform: rotateX(26deg); transform-origin: 50% 100%; }
+.room.table-photo .surface > .seat { background: none; border-color: transparent; box-shadow: none; transform: rotateX(24deg); }
+.room.table-photo .surface > .seat:first-of-type { scale: none; transform: translateZ(-50px) rotateX(24deg); transform-origin: 50% 100%; }
+.room.table-photo .surface > .seat:last-of-type { transform-origin: 50% 0; }
+.room.table-photo .row-labels, .room.table-photo .personal-pile > small { visibility: hidden; }
+.room.table-photo .seat-name { opacity: .8; }

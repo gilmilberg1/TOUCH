@@ -1084,3 +1084,12 @@ Android Settings > About & privacy now reads the installed package version from 
 - `GET /api/leaderboard` and `GET /api/rating` on the production server answer 200 with an empty board. A Turso failure would answer 503, so this confirms the schema was created in Turso and queries work.
 - No "Rating update failed" or "Ratings unavailable" errors in the logs.
 - A rated round on production has not been played yet.
+
+## "Mahogany room": the piles in the photo's perspective (owner's markup)
+- The owner marked up the splash: the opponent's three piles at the far edge with no panel, then the shared area, then the player's piles, with TOUCH and the status below.
+- The photo table now gives the surface one shared perspective (640px, origin high). Every part is tilted back 24–26° like the tabletop (the rows from their near edge), and the opponent's seat is pushed deeper.
+- Seat panels, row labels and pile counters are hidden in this view.
+- **Verification:**
+  - screenshots checked at 360x800 and 412x915;
+  - table e2e 67/67.
+- **Risk:** this brings back CSS 3D transforms, but only for this table option. Android WebView has left stray pixels with 3D transforms before, so it needs a check on the owner's phone.
