@@ -2547,7 +2547,7 @@ footer:not(.proof) .status strong {
     position: absolute;
     z-index: 30;
     top: 21%;
-    left: max(14px, env(safe-area-inset-left));
+    left: max(14px, var(--safe-left));
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2566,22 +2566,9 @@ footer:not(.proof) .status strong {
     min-height: 0;
     padding: 0;
     border-radius: 50%;
-    font-size: 0;
     border: 1px solid #c9a35b;
     background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06);
     box-shadow: 0 4px 12px #000a;
-    position: relative;
-  }
-  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header nav button::before {
-    content: '';
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    top: 13px;
-    height: 2px;
-    border-radius: 1px;
-    background: #f3d58a;
-    box-shadow: 0 6px 0 #f3d58a, 0 12px 0 #f3d58a;
   }
   .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header .daily-clock { padding: 3px 10px 3px 4px; column-gap: 6px; box-shadow: 0 4px 12px #000a; }
   .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > header .daily-clock-face { width: 24px; height: 24px; }
@@ -3314,4 +3301,39 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 700px) {
   .entry-actions .round-action.minor { --slot: 48px; --coin: 48px; }
+}
+
+/* ── The table's header (owner's phone screenshots) ──
+   A small wordmark, the daily clock as a compact pill and the menu as the lobby's round settings icon, always in view.
+   In the Android app it sits below the camera cutout: the app passes the cutout as --app-inset-* (TableActivity). */
+:root {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--app-inset-top, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--app-inset-left, 0px));
+}
+.room > header { min-width: 0; }
+.room > header .brand { flex: none; font-size: 1.05rem; letter-spacing: .18em; }
+.room > header .brand span { width: 1.6em; height: 1.6em; font-size: .78em; }
+.room > header nav { flex: none; margin-inline-start: auto; }
+.room > header nav button.table-menu { display: grid; place-items: center; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0;
+  border: 1px solid #c9a35b8c; border-radius: 50%; color: #f3d58a; background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06);
+  font: 1.15rem/1 sans-serif; text-shadow: none; box-shadow: 0 2px 8px #0008; }
+.room > header nav button.table-menu:hover:enabled { border-color: #f3d58a; background: radial-gradient(circle at 50% 35%, #4a2915, #1a0e07); }
+.room > header .daily-clock { min-width: 0; padding: 3px 12px 3px 4px; column-gap: 7px; }
+.room > header .daily-clock-face { width: 26px; height: 26px; }
+.room > header .daily-clock b { font-size: 1rem; }
+@media (orientation: portrait) {
+  .room > header { height: auto; min-height: calc(49px + var(--safe-top)); padding-top: var(--safe-top); }
+}
+@media (max-width: 700px) {
+  /* On a phone the clock is only the time; the hint about the board stays on the daily sheet. */
+  .room > header .daily-clock small { display: none; }
+  .room > header .daily-clock-face { grid-row: 1; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .room > header { min-height: calc(47px + var(--safe-top)); }
+}
+.entry-topbar { padding-top: max(10px, var(--safe-top)); }
+/* The lobby's medal and resume chip move down with the top bar under a camera cutout. */
+@media (min-height: 501px) {
+  .daily-medal, .entry-chip { top: calc(max(14px, var(--safe-top)) + 64px); }
 }

@@ -689,7 +689,8 @@ export function App({ initial }: { initial?: GameState }) {
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
-          <button aria-haspopup="dialog" onClick={() => go(() => setModal('controls'), 'open')}>{t("Table menu")}</button>
+          {/* The same round settings icon as the lobby, always in view at the end of the header. */}
+          <button className="table-menu" aria-haspopup="dialog" aria-label={t('Table menu')} onClick={() => go(() => setModal('controls'), 'open')}><span aria-hidden="true">⚙</span></button>
         </nav>
       </header>
       {matching && practice && <PracticeSearch language={language} search={quick.search} lastOpponent={quick.lastOpponent}

@@ -30,18 +30,26 @@ public final class TableActivity extends Activity {
     private static final String REMOTE_URL = "https://" + REMOTE_HOST + "/TOUCH/";
     private WebView table;
     private View splash;
+    /** Sets the camera cutout as CSS variables on the page; rerun after each page load. */
+    private String insetsScript = "";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         table = new WebView(this);
         table.setBackgroundColor(0xff113b30);
+        // A WebView does not move its page for padding, so the camera cutout is handed to the page as CSS
+        // variables (--app-inset-*), which keep the header and the side controls clear of it.
         table.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 28) {
                 DisplayCutout cutout = insets.getDisplayCutout();
-                view.setPadding(cutout == null ? 0 : cutout.getSafeInsetLeft(),
-                    cutout == null ? 0 : cutout.getSafeInsetTop(),
-                    cutout == null ? 0 : cutout.getSafeInsetRight(),
-                    cutout == null ? 0 : cutout.getSafeInsetBottom());
+                float density = getResources().getDisplayMetrics().density;
+                insetsScript = "(function(s){"
+                    + "s.setProperty('--app-inset-top','" + (cutout == null ? 0 : Math.round(cutout.getSafeInsetTop() / density)) + "px');"
+                    + "s.setProperty('--app-inset-left','" + (cutout == null ? 0 : Math.round(cutout.getSafeInsetLeft() / density)) + "px');"
+                    + "s.setProperty('--app-inset-right','" + (cutout == null ? 0 : Math.round(cutout.getSafeInsetRight() / density)) + "px');"
+                    + "s.setProperty('--app-inset-bottom','" + (cutout == null ? 0 : Math.round(cutout.getSafeInsetBottom() / density)) + "px');"
+                    + "})(document.documentElement.style)";
+                table.evaluateJavascript(insetsScript, null);
             }
             return insets;
         });
@@ -53,6 +61,7 @@ public final class TableActivity extends Activity {
         table.addJavascriptInterface(new ShareBridge(), "TouchAndroid");
         table.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
+                if (!insetsScript.isEmpty()) view.evaluateJavascript(insetsScript, null);
                 view.postDelayed(() -> revealTable(), 180);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

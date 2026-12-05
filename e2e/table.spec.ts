@@ -1264,3 +1264,20 @@ test('the lobby keeps short one-line actions, and settings open as a list of pag
   await sheet.getByRole('button', { name: 'Done' }).click()
   await expect(sheet).toHaveCount(0)
 })
+test('in a daily deal on a phone the round menu icon stays in view, and the header clears a camera cutout', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  // The Android app passes the cutout as --app-inset-top; 32 px stands in for a phone's camera.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--app-inset-top', '32px')))
+  await page.goto('/')
+  await page.locator('.daily-medal').click()
+  await page.getByRole('button', { name: 'Play today’s deal' }).click()
+  await expect(page.locator('header .daily-clock')).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Table menu' })
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  // On a phone the clock is only the time.
+  await expect(page.locator('header .daily-clock small')).toBeHidden()
+  for (const part of [menu, page.locator('header .brand'), page.locator('header .daily-clock')]) expect((await part.boundingBox())!.y).toBeGreaterThanOrEqual(32)
+  await menu.click()
+  await expect(page.locator('.menu-options button')).toHaveText(['Settings', 'Restart', 'Rules', 'Main menu'])
+})

@@ -919,3 +919,31 @@ After the previous version the owner said the buttons still did not look organis
 - Unit tests: 209 passed.
 - Table end-to-end tests: 64 passed.
 - Room end-to-end tests: 5 of 5 passed. The label order check in `room-e2e/responsive.spec.ts` was updated to the new order.
+
+## Table header: the menu always in view, a compact clock and title, and clear of the camera
+The owner's screenshots of a daily deal in the Android app (360x800) showed four problems:
+- The "Table menu" button was pushed off the screen.
+- The clock with its "Fastest win tops the board" line filled the header.
+- The TOUCH title was large.
+- The header sat behind the phone's front camera.
+
+Changes:
+- **Menu button:** the round settings icon (⚙) used in the lobby replaces the "Table menu" text button. It is always at the end of the header, and keeps "Table menu" as its accessible name. Phone landscape uses the same icon in its floating button, instead of three lines.
+- **Daily clock:** smaller. On phones (≤700 px wide) it shows only the time; the hint stays on the daily sheet.
+- **Title:** the TOUCH title in the table header is smaller.
+- **Camera cutout:** the Android app now passes the cutout's safe insets to the page as CSS variables (`--app-inset-top/left/right/bottom`, in CSS px).
+  - It does this in `android/TableActivity.java`, after each page load and whenever the insets change.
+  - It previously set padding on the WebView, which does not move the page.
+  - The page uses the inset for the table header in portrait, the floating menu in phone landscape, and the lobby's top bar, medal and resume chip.
+  - Browsers use `env(safe-area-inset-*)` as before, so a browser without a cutout looks unchanged.
+- **New end-to-end test:** a daily deal at 360x800 with a 32 px inset. It checks that the menu icon is fully in view, the page has no horizontal scroll, the clock shows only the time, the header sits below the inset, and the menu opens.
+
+**Verification:**
+- TypeScript check passed.
+- Unit tests: 209 passed.
+- Table end-to-end tests: 64 passed before the new test was added; the new test passed on its own.
+- Room end-to-end tests: 5 of 5 passed.
+- Screenshots checked by eye at 360x800 (with and without the inset), 800x360 and 1280x800, in English and Hebrew.
+- **Not verified here:**
+  - The Java change was not compiled locally (no Android SDK in this environment). The APK workflow compiles it.
+  - The cutout offset on the owner's phone still needs a check on the device after installing the new APK.
