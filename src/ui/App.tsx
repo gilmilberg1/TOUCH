@@ -580,15 +580,16 @@ export function App({ initial }: { initial?: GameState }) {
         </button>
         {progressOpen && <ProgressSheet language={language} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
-        {/* Round actions in two columns by the thumb: the way in on the start side, its quieter partner below it. */}
+        {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
+            then the computer and, quietest, the lessons as small round buttons. */}
         <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
-          {roomsEnabled ? <RoundAction primary icon="search" className="entry-primary" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
-            : <RoundAction primary icon="cards" className="entry-primary" label={t('Play now')} onClick={()=>go(()=>startGame({}), 'table')} />}
-          {roomsEnabled && <RoundAction icon="friend" className="entry-friend" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
-          <RoundAction icon="book" className={'entry-learn' + (roomsEnabled ? ' minor' : '')} label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
-            {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
+          {roomsEnabled ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
+            : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>startGame({}), 'table')} />}
+          {roomsEnabled && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
           {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>startGame({}), 'table')} />}
+          <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
+            {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
         </section>
         {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet settings-main" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
           <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setLobbySettings(false), 'close')}>×</button></div>

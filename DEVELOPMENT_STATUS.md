@@ -902,3 +902,20 @@ The owner's phone screenshot showed two problems: too much text under the lobby 
   - 360x662, 412x915, 844x390 and 1280x800.
   - English and Hebrew.
   - Lobby, settings list, each page, the lock note, and in-game settings.
+
+## Lobby actions ordered by weight (owner's choice "C")
+After the previous version the owner said the buttons still did not look organised. I rendered three arrangements at the owner's app size (360x800): one row of four, an even 2x2 grid, and a wide main button with smaller ones. The owner chose the third, and asked for "With a friend" to stand out more and "Learn" to be the least prominent.
+- **Find a player:** a wide gold button (pill), with the search icon beside the label. Without the room server, the same button reads "Play now".
+- **With a friend:** a second wide button in green felt with a gold border.
+- **Computer:** a small round gold-ringed coin below.
+- **Learn:** a small round coin beside Computer, outlined and muted.
+  - It is centred under "Play now" when there is no room server.
+  - The gold dot for new players stays on it.
+- The DOM order is now Find, Friend, Computer, Learn. The full accessible names are unchanged.
+- Checked by eye at 360x800, 360x662, 360x600, 412x915, 844x390 and 1280x800, in English and Hebrew. The background picture is unchanged.
+
+**Verification:**
+- TypeScript check passed.
+- Unit tests: 209 passed.
+- Table end-to-end tests: 64 passed.
+- Room end-to-end tests: 5 of 5 passed. The label order check in `room-e2e/responsive.spec.ts` was updated to the new order.

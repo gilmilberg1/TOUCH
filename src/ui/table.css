@@ -3279,3 +3279,39 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 }
 /* The table's settings dialog ends with the same full-width Done as the lobby's sheet. */
 .game-dialog-settings > .controls button.gold { flex: 1; min-height: 48px; border-radius: 12px; }
+
+/* Lobby actions by weight (owner's choice "C"): a wide gold button to find a player, a felt button to play a friend,
+   then two small round buttons, the computer and (quietest, outlined) the lessons. */
+.entry-actions { grid-template-columns: repeat(2, 140px); gap: 10px 0; }
+.entry-actions .round-action.pill { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 54px; padding: 0 22px; border-radius: 999px; font: 650 1.02rem/1 'Instrument Sans', 'Source Sans 3', sans-serif; letter-spacing: .01em; }
+.entry-actions .round-action.pill .round-coin { --coin: 22px; --slot: 22px; margin: 0; border: 0; background: none; box-shadow: none; }
+.entry-actions .round-action.pill .round-coin::after { display: none; }
+.entry-actions .round-action.pill .round-coin svg { width: 100%; height: 100%; stroke-width: 2; }
+.entry-actions .round-action.pill:active { transform: scale(.98); }
+.entry-actions .round-action.pill:active .round-coin { transform: none; }
+.entry-actions .round-action.pill:focus-visible { outline: 2px solid #f3d58a; outline-offset: 3px; }
+.entry-actions .round-action.pill.primary { color: #1c2a20; text-shadow: none; border: 1px solid #f1d795;
+  background: radial-gradient(120% 140% at 50% 0, #f8e9bd, #ead08f 46%, #cfa75f 82%, #b08742);
+  box-shadow: 0 10px 24px #000a, inset 0 1px #fffa, inset 0 -2px #8a642855; }
+.entry-actions .round-action.pill.primary .round-coin svg { stroke: #1c3a29; }
+.entry-actions .round-action.pill.entry-friend { min-height: 50px; color: #f8eed8; border: 1.5px solid #d9b86a;
+  background: linear-gradient(180deg, #235341, #133325); box-shadow: 0 8px 20px #0009, inset 0 1px #ffffff2b; }
+.entry-actions .round-action.pill.entry-friend .round-coin svg { stroke: #f0d48c; }
+.entry-actions .round-action.pill:hover { filter: brightness(1.06); }
+/* The small pair: the computer in full colour, the lessons outlined and muted. */
+.entry-actions .round-action.minor { --slot: 44px; --coin: 44px; gap: 6px; margin-top: 4px; font-size: .84rem; }
+.entry-actions .round-action.entry-learn { color: #cbbfa6; }
+.entry-actions .round-action.entry-learn .round-coin { background: #0b1a1366; border: 1.5px solid #d9b86a80; box-shadow: none; }
+.entry-actions .round-action.entry-learn .round-coin svg { stroke: #d6c595; }
+/* Without the room server there is no partner button: the lessons sit centred under "Play now". */
+.entry-actions:not(.with-rooms) .entry-learn { grid-column: 1 / -1; }
+@media (max-height: 700px) {
+  .entry-actions { gap: 8px 0; }
+  .entry-actions .round-action.pill { min-height: 48px; }
+  .entry-actions .round-action.pill.entry-friend { min-height: 44px; }
+  .entry-actions .round-action.minor { --slot: 38px; --coin: 38px; gap: 4px; margin-top: 2px; }
+}
+@media (min-aspect-ratio: 1/1) and (min-height: 700px) {
+  .entry-actions .round-action.minor { --slot: 48px; --coin: 48px; }
+}
