@@ -1093,3 +1093,9 @@ Android Settings > About & privacy now reads the installed package version from 
   - screenshots checked at 360x800 and 412x915;
   - table e2e 67/67.
 - **Risk:** this brings back CSS 3D transforms, but only for this table option. Android WebView has left stray pixels with 3D transforms before, so it needs a check on the owner's phone.
+- **Revised to match the splash (owner's feedback "follow the splash"):**
+  - a gentler shared angle (12°, perspective 900px);
+  - the far seat only slightly deeper;
+  - the three areas packed from the far edge down (no even spacing, no row labels);
+  - stocks show a stacked edge.
+  - Screenshots checked at 360x800 and 412x915; table e2e 67/67.

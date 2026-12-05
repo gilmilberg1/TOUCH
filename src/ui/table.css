@@ -3495,12 +3495,15 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 @media (orientation: portrait) and (max-width: 700px) {
   .room.table-photo .surface { background-position: center -26vw; background-size: 100% auto; padding-top: 39vw; }
 }
-/* The piles lie on the photographed wood: one shared perspective for the whole table, every part tilted back
-   like the tabletop, the far seat pushed deeper. Seats lose their panels so the cards sit on the wood. */
-.room.table-photo .surface { perspective: 640px; perspective-origin: 50% 20%; }
-.room.table-photo .surface > .rows { transform: rotateX(26deg); transform-origin: 50% 100%; }
-.room.table-photo .surface > .seat { background: none; border-color: transparent; box-shadow: none; transform: rotateX(24deg); }
-.room.table-photo .surface > .seat:first-of-type { scale: none; transform: translateZ(-50px) rotateX(24deg); transform-origin: 50% 100%; }
+/* The piles lie on the photographed wood as in the splash: a gentle camera angle shared by the whole table,
+   the far seat a little deeper, the three areas close together from the far edge down, and stocks with a
+   visible edge of stacked cards. Seats lose their panels so the cards sit on the wood. */
+.room.table-photo .surface { perspective: 900px; perspective-origin: 50% 10%; justify-content: flex-start; gap: 3vw; }
+.room.table-photo .surface > .rows { transform: rotateX(12deg); transform-origin: 50% 100%; }
+.room.table-photo .surface > .seat { background: none; border-color: transparent; box-shadow: none; transform: rotateX(12deg); }
+.room.table-photo .surface > .seat:first-of-type { scale: none; transform: translateZ(-30px) rotateX(12deg); transform-origin: 50% 100%; }
 .room.table-photo .surface > .seat:last-of-type { transform-origin: 50% 0; }
-.room.table-photo .row-labels, .room.table-photo .personal-pile > small { visibility: hidden; }
+.room.table-photo .row-labels { display: none; }
+.room.table-photo .personal-pile > small { visibility: hidden; }
 .room.table-photo .seat-name { opacity: .8; }
+.room.table-photo .stocked .card.back { box-shadow: 0 1.5px 0 #efe5d0, 0 3px 0 #cdbb98, 0 4.5px 0 #efe5d0, 0 6px 0 #b9a47c, 0 8px 9px #0009; }
