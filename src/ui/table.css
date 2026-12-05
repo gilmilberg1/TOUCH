@@ -3505,3 +3505,18 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .round-rating .up { color: #8fe0a2; font-weight: 700; }
 .round-rating .down { color: #f0a08f; font-weight: 700; }
 .round-rating small { padding: 1px 8px; border-radius: 999px; color: #2a1f0d; background: #e2c581; font-weight: 700; font-size: .68rem; }
+
+/* ── Photo table: the 3D view sits on a photograph of an empty mahogany table (photo-table.webp, no cards
+   or marks in it); the game's own piles are laid on the wood in the photo's perspective. ── */
+.room.table-perspective .surface {
+  background: #0c0705 url('./photo-table.webp') center var(--photo-y, 18%) / cover no-repeat;
+  border-inline: 0; border-radius: 0; box-shadow: none;
+  padding-top: var(--photo-edge, 17%);
+}
+.room.table-perspective .surface::before, .room.table-perspective .surface::after { display: none; }
+/* On a phone held upright the photo spans the table's width, so its far edge sits at a fixed share of that
+   width (68% of it, less the 26vw cropped from the top): the opponent's piles start right there, on the wood. */
+@media (orientation: portrait) and (max-width: 700px) {
+  .room.table-perspective .surface { background-position: center -26vw; background-size: 100% auto; padding-top: 39vw; }
+  .room.table-perspective .surface > .seat { background-color: #12080466; }
+}

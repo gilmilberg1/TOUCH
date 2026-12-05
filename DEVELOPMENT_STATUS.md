@@ -1074,3 +1074,12 @@ The computer game header toggles a perspective wooden table. The table=3d link s
   - The real Turso database is not connected yet: it needs the owner's Turso account, the database address and a token set on both Render services. Until then production keeps ratings in the local file, which the free Render instance wipes.
   - Ratings are per device, like the player name: the website and the Android app (or a cleared browser) are different players.
   - Matchmaking does not yet pair by rating, and scheduled tier tournaments are not built.
+
+## The 3D table on the owner's photograph
+- The browser 3D preview (`?table=3d`, the 3D button in computer games) now uses the owner's photograph of an empty mahogany table as its surface (`src/ui/photo-table.webp`, 841x1870, 80 KB). The opponent and the room show beyond the far edge.
+- The game's own piles keep the existing perspective tilt. On a phone held upright, the photo spans the width, so its far edge is placed with viewport units and the opponent's piles start on the wood. Wider or landscape screens show the photo with cover sizing.
+- The previous splash overlay and frame are hidden in this view.
+- **Verification:** screenshots checked at 360x800 and 412x915 (Hebrew, computer game); typecheck; table e2e 68/68.
+- **Limitations:**
+  - Only the browser preview uses it; the Android app does not offer the 3D toggle yet.
+  - Landscape and tablet layouts were not tuned.
