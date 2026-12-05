@@ -5,7 +5,7 @@ import { Symbols } from './Card'
 import { translate, type Language } from './language'
 import { makeProfile, saveProfile } from './QuickMatch'
 import type { Command, Screen } from './session'
-import { WaitingRoom, type SeatPlate } from './WaitingRoom'
+import { RoundAction, WaitingRoom, type SeatPlate } from './WaitingRoom'
 
 const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
 export const roomsEnabled = hostedRooms || location.hostname === 'gilmilberg1.github.io'
@@ -214,8 +214,8 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
       notice={closed ? t('Ask your friend for a new invitation.') : t('The game begins as soon as you sit down.')}>
       {!closed && !profile && <label className="waiting-field">{t('Your name (optional)')}<input maxLength={20} value={draft} onChange={e=>setDraft(e.target.value)} autoComplete="nickname"/></label>}
       <div className="waiting-actions">
-        {closed ? <button className="waiting-secondary" onClick={leave}>{t('Back to home')}</button>
-          : <button className="waiting-primary" onClick={join}>{t('Join the game')}</button>}
+        {closed ? <RoundAction icon="home" label={t('Back to home')} onClick={leave} />
+          : <RoundAction primary icon="cards" label={t('Join the game')} onClick={join} />}
       </div>
     </WaitingRoom>
   }
@@ -226,7 +226,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
       near={{waiting:t('Your seat'),state:'empty'}} far={{waiting:t('Your friend'),state:'empty'}} notice={t('Your friend will see it on the invitation.')}>
       <form onSubmit={e=>{e.preventDefault();start()}}>
         <label className="waiting-field">{t('Player name')}<input autoFocus maxLength={20} value={draft} onChange={e=>setDraft(e.target.value)} autoComplete="nickname"/></label>
-        <div className="waiting-actions"><button className="waiting-primary" disabled={!draft.trim()}>{t('Open the table')}</button></div>
+        <div className="waiting-actions"><RoundAction primary icon="arrow" label={t('Open the table')} disabled={!draft.trim()} /></div>
       </form>
     </WaitingRoom>
   }
@@ -239,10 +239,10 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving}:{language
       title={expired ? t(notice) : arrived ? t('{name} sat down at the table').replace('{name}',opponentName) : data ? t('Invite a friend to your table') : t('Preparing your table…')}
       near={plate(me,t('Your seat'))} far={arrived ? {name:opponent?.name ?? t('Partner'),tag:opponent?.tag,state:'seated'} : {waiting:t('Waiting for your friend…'),state:'empty'}}
       notice={expired ? '' : arrived ? t('Dealing the cards…') : t(notice || (!connected ? (data ? 'Reconnecting…' : 'Waking the table and securing your seat.') : 'The game begins when your friend sits down.'))}>
-      {expired ? <div className="waiting-actions"><button className="waiting-secondary" onClick={leave}>{t('Back to home')}</button></div>
+      {expired ? <div className="waiting-actions"><RoundAction icon="home" label={t('Back to home')} onClick={leave} /></div>
         : !arrived && data && <div className="waiting-actions">
-          <button className="waiting-primary" onClick={share_ ? share : copy}>{t(share_ ? 'Invite a friend' : 'Copy invitation link')}</button>
-          {share_ && <button className="waiting-secondary" onClick={copy}>{t('Copy link')}</button>}
+          <RoundAction primary icon={share_ ? 'share' : 'link'} label={t(share_ ? 'Invite a friend' : 'Copy invitation link')} onClick={share_ ? share : copy} />
+          {share_ && <RoundAction icon="link" label={t('Copy link')} onClick={copy} />}
         </div>}
     </WaitingRoom>
   }

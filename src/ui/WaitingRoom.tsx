@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /** Who sits (or will sit) at one edge of the table. */
 export type SeatPlate = {
@@ -12,16 +12,19 @@ export type SeatPlate = {
 }
 
 /**
- * The waiting room: the player already sits at the near edge of a TOUCH table at eye level, and the
- * chair across stays empty until the other player arrives. The scene is drawn here (original
- * artwork, no photo), so the far seat is truly empty. While waiting nothing moves except one quiet
- * marker; the arrival (`arrived`) lights the far seat before the deal.
+ * The waiting room, seen from the player's own chair: a round TOUCH table with the deck in the
+ * lamplight and an empty armchair across. The picture carries no text; the far seat's label, the
+ * player's name plate in the rim, the status on the felt and the actions by the thumb are live.
+ * While waiting nothing moves except one quiet marker; the arrival (`arrived`) fills the far seat
+ * and warms the light before the deal.
  */
-export function WaitingRoom({ dir, top, eyebrow, title, near, far, arrived, notice, children }: {
+export function WaitingRoom({ dir, top, eyebrow, title, quiet, near, far, arrived, notice, children }: {
   dir: 'ltr' | 'rtl'
   top: ReactNode
   eyebrow: string
   title: string
+  /** The far seat already says it (e.g. "Looking for a player…"): keep the title for screen readers only. */
+  quiet?: boolean
   near: SeatPlate
   far: SeatPlate
   arrived?: boolean
@@ -29,58 +32,62 @@ export function WaitingRoom({ dir, top, eyebrow, title, near, far, arrived, noti
   children?: ReactNode
 }) {
   return <main className="waiting-room" dir={dir} data-arrived={arrived ? 'true' : undefined}>
-    {top}
-    <div className="seat-scene">
-      <div className="scene-stage">
-        <div className="scene-backdrop" aria-hidden="true" />
-        <Chair />
-        <div className="scene-glow" aria-hidden="true" />
-        <div className="scene-table" aria-hidden="true"><div className="scene-felt" /></div>
-        <Plate className="far" seat={far} />
-        <Plate className="near" seat={near} />
+    <div className="waiting-backdrop" aria-hidden="true" />
+    <div className="waiting-stage">
+      <div className="waiting-photo" aria-hidden="true" />
+      <div className="waiting-glow" aria-hidden="true" />
+      <FarSeat seat={far} />
+      <div className={`seat-plate near ${near.state}`} data-seat="near">
+        {near.name
+          ? <span className="seat-name" dir="auto"><i aria-hidden="true">♠</i><bdi>{near.name}</bdi></span>
+          : <span className="seat-waiting">{near.waiting}</span>}
       </div>
     </div>
+    {top}
     <section className="waiting-panel">
-      <small>{eyebrow}</small>
-      <h1>{title}</h1>
-      <p className="waiting-notice" role="status">{notice}</p>
-      {children}
+      <div className="waiting-felt">
+        <small className="screen-reader">{eyebrow}</small>
+        <h1 className={quiet ? 'screen-reader' : undefined}>{title}</h1>
+        <p className="waiting-notice" role="status">{notice}</p>
+      </div>
+      <div className="waiting-thumb">{children}</div>
     </section>
   </main>
 }
 
-function Plate({ className, seat }: { className: string; seat: SeatPlate }) {
-  return <div className={`seat-plate ${className} ${seat.state}`} data-seat={className}>
+/** The seat across: a small empty chair with its label, or the other player's name. */
+function FarSeat({ seat }: { seat: SeatPlate }) {
+  return <div className={`seat-plate far ${seat.state}`} data-seat="far">
     {seat.name
       ? <span className="seat-name" dir="auto"><bdi>{seat.name}</bdi>{seat.tag && <b dir="ltr">#{seat.tag}</b>}</span>
-      : <span className="seat-waiting">{seat.state === 'empty' && <i aria-hidden="true" />}{seat.waiting}</span>}
+      : <>
+        <svg className="seat-chair" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 11V6.5C6 4.6 8.7 3 12 3s6 1.6 6 3.5V11M4 11.5c0-1 .9-1.5 2-1.5s2 .5 2 1.5V14h8v-2.5c0-1 .9-1.5 2-1.5s2 .5 2 1.5V17H4zM6 17v3M18 17v3" />
+        </svg>
+        <span className="seat-waiting">{seat.waiting}</span>
+      </>}
   </div>
 }
 
-/** An empty leather armchair facing the player across the table. */
-function Chair() {
-  return <svg className="scene-chair" viewBox="0 0 240 200" aria-hidden="true">
-    <defs>
-      <linearGradient id="chair-leather" x1="0" x2="1" y1="0" y2="1">
-        <stop offset="0" stopColor="#6b3a22" />
-        <stop offset=".45" stopColor="#4a2414" />
-        <stop offset="1" stopColor="#24100a" />
-      </linearGradient>
-      <linearGradient id="chair-wing" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stopColor="#5a2e1a" />
-        <stop offset="1" stopColor="#1f0e08" />
-      </linearGradient>
-      <radialGradient id="chair-light" cx=".28" cy=".18" r=".7">
-        <stop offset="0" stopColor="#ffb866" stopOpacity=".34" />
-        <stop offset="1" stopColor="#ffb866" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    {/* Wings and arms first, then the tall back between them. */}
-    <path d="M18 92c0-26 10-40 30-42l8 150H26c-6 0-8-4-8-10z" fill="url(#chair-wing)" />
-    <path d="M222 92c0-26-10-40-30-42l-8 150h30c6 0 8-4 8-10z" fill="url(#chair-wing)" />
-    <path d="M52 200V46c0-24 22-40 68-40s68 16 68 40v154z" fill="url(#chair-leather)" />
-    <path d="M52 200V46c0-24 22-40 68-40s68 16 68 40v154z" fill="url(#chair-light)" />
-    <path d="M86 26v170M120 20v176M154 26v170" stroke="#1a0b06" strokeOpacity=".45" strokeWidth="1.4" fill="none" />
-    <path d="M57 44c4-20 26-33 63-33" stroke="#e0a15f" strokeOpacity=".32" strokeWidth="2" fill="none" strokeLinecap="round" />
-  </svg>
+export type ActionIcon = 'cards' | 'close' | 'check' | 'arrow' | 'again' | 'home' | 'share' | 'link'
+const icons: Record<ActionIcon, ReactNode> = {
+  cards: <><rect x="3.6" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(-11 8.4 12)" /><rect className="front" x="10.2" y="5.4" width="9.6" height="13.6" rx="1.6" transform="rotate(9 15 12.2)" /></>,
+  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  arrow: <path className="flip" d="M5 12h14M13 6l6 6-6 6" />,
+  again: <path d="M19 12a7 7 0 1 1-2.05-4.95M17.5 3.5v3.8h-3.8" />,
+  home: <path d="M4 11.5L12 4.5l8 7M6.5 9.5V19.5h11V9.5" />,
+  share: <path d="M12 14.5V4M8 8l4-4 4 4M6 11.5v8h12v-8" />,
+  link: <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />,
+}
+
+/**
+ * A round action by the player's thumb: the main one is a gold coin, the other a dark felt button
+ * with a gold ring. The label sits under it and is the button's accessible name.
+ */
+export function RoundAction({ icon, label, primary, ...button }: { icon: ActionIcon; label: string; primary?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button {...button} className={`round-action${primary ? ' primary' : ''}`}>
+    <span className="round-coin" aria-hidden="true"><svg viewBox="0 0 24 24">{icons[icon]}</svg></span>
+    <span className="round-label">{label}</span>
+  </button>
 }

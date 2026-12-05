@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { translate, type Language } from './language'
 import type { Profile } from './OnlineRoom'
 import type { Offer, Search, SearchNotice } from './search'
-import { WaitingRoom } from './WaitingRoom'
+import { RoundAction, WaitingRoom } from './WaitingRoom'
 
 /** A new player name with a random four-digit tag, as the server expects. */
 export function makeProfile(raw: string): Profile | null {
@@ -48,7 +48,7 @@ export function QuickMatch({ language, picker, profile, setProfile, search, last
     return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Choose your player name')} near={near} far={{ waiting: t('Free seat'), state: 'empty' }}>
       <form onSubmit={submit}>
         <label className="waiting-field">{t('Player name')}<input autoFocus maxLength={20} value={draft} onChange={e => setDraft(e.target.value)} autoComplete="nickname" /></label>
-        <div className="waiting-actions"><button className="waiting-primary" disabled={!draft.trim()}>{t('Start searching')}</button></div>
+        <div className="waiting-actions"><RoundAction primary icon="arrow" label={t('Start searching')} disabled={!draft.trim()} /></div>
       </form>
     </WaitingRoom>
   }
@@ -61,28 +61,28 @@ export function QuickMatch({ language, picker, profile, setProfile, search, last
       title={t(accepted ? 'Waiting for {name}…' : '{name} is ready to play').replace('{name}', name)}
       far={{ name: them?.name, tag: them?.tag, state: search.status === 'matched' ? 'seated' : 'pending' }}
       notice={accepted ? t('The game starts when you both accept.') : t('Accept to sit down together. The game starts when you both accept.')}>
-      <div className="waiting-actions">
-        {!accepted && <button className="waiting-primary" onClick={() => answer(true)}>{t('Play {name}').replace('{name}', name)}</button>}
-        <button className="waiting-secondary" onClick={() => accepted ? exit() : answer(false)}>{t(accepted ? 'Cancel search' : 'Not now')}</button>
-      </div>
       {offer && <span className="waiting-countdown">{t('Answer within')} 0:{String(seconds).padStart(2, '0')}</span>}
+      <div className="waiting-actions">
+        {!accepted && <RoundAction primary icon="check" label={t('Play {name}').replace('{name}', name)} onClick={() => answer(true)} />}
+        <RoundAction icon="close" label={t(accepted ? 'Cancel search' : 'Not now')} onClick={() => accepted ? exit() : answer(false)} />
+      </div>
     </WaitingRoom>
   }
   if (search.status === 'stopped') {
     return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Search paused')} near={near} far={{ waiting: t('Free seat'), state: 'empty' }}
       notice={t('Search again whenever you are ready.')}>
       <div className="waiting-actions">
-        <button className="waiting-primary" onClick={again}>{t('Search again')}</button>
-        <button className="waiting-secondary" onClick={exit}>{t('Back to home')}</button>
+        <RoundAction primary icon="again" label={t('Search again')} onClick={again} />
+        <RoundAction icon="home" label={t('Back to home')} onClick={exit} />
       </div>
     </WaitingRoom>
   }
   const notice = search.status === 'searching' ? search.offline ? t('Reconnecting…') : noticeText(t, search.notice, lastOpponent?.name ?? t('Partner')) : ''
-  return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Finding a player')} near={near}
-    far={{ waiting: t('Looking for a player…'), state: 'empty' }} notice={notice || t('You can play the computer while you wait. We will call you to the table.')}>
+  return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Finding a player')} quiet near={near}
+    far={{ waiting: t('Looking for a player…'), state: 'empty' }} notice={notice}>
     <div className="waiting-actions">
-      <button className="waiting-primary" onClick={practice}>{t('Play the computer meanwhile')}</button>
-      <button className="waiting-secondary" onClick={exit}>{t('Cancel search')}</button>
+      <RoundAction primary icon="cards" label={t('Play the computer meanwhile')} onClick={practice} />
+      <RoundAction icon="close" label={t('Cancel search')} onClick={exit} />
     </div>
   </WaitingRoom>
 }

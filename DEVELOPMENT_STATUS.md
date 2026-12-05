@@ -716,7 +716,7 @@ Three features, on `touch/v2-milestone-1` only.
 
 ### 2. Waiting rooms and practice during the search
 - **The scene:** one new scene (`src/ui/WaitingRoom.tsx`) replaces the old waiting screens. It shows a TOUCH table at eye level with a wood rim and green felt, the player's name at the near edge, and an empty armchair across.
-  - The artwork is original (CSS and inline SVG, no photo), so the far seat is truly empty.
+  - The artwork was first drawn in CSS and inline SVG; it is now the owner's picture (see "Waiting room redesigned to the owner's mockup" below).
   - While waiting, only one small marker pulses.
   - When the other player sits down, their name fills the far plate and the light warms. The deal follows 1.3 s later (0.5 s with reduced motion).
 - **Quick match:**
@@ -800,3 +800,31 @@ Three features, on `touch/v2-milestone-1` only.
   - A rematch or a leave mid-round was refused.
   - An old-style search without `confirm` still got the old answer.
 - The site on github.io could not be opened from the build container (blocked host), so the deployed web page itself was not looked at.
+
+## Waiting room redesigned to the owner's mockup
+The waiting room now follows the owner's two phone mockups: a first-person view of a round table in a dark lounge, with an empty green armchair across and the deck in the lamplight.
+
+- **Picture:** `src/ui/waiting-table.webp` (1080x2050, about 110 KB) is the owner's second mockup with its text and buttons removed.
+  - Removed: the TOUCH logo, the far chair icon and label, the name plate, and both buttons with their labels.
+  - Method: Pillow and numpy only. Row interpolation with feathering on the felt and rim, wood grain borrowed from the rim beside the plate, and a coarse-to-fine smooth fill on the wall and over the knees. Then a 1.5x Lanczos upscale with light sharpening and grain.
+  - The source mockup was 720 px wide, so the picture is softer than a native render. A full-resolution original would make it sharper.
+- **Live parts on the picture**, positioned by their height in it, so they stay in place in portrait and in the landscape band:
+  - the far seat: a small chair, "Looking for a player…" between gold rules, or the other player's name
+  - the player's name in a brass-edged trapezoid plate set into the near rim
+- **Round actions by the thumb** (`RoundAction` in `src/ui/WaitingRoom.tsx`):
+  - The main action is a gold coin with a dark green icon. The other is dark felt in a gold ring with a gold icon. Labels sit under them and are the buttons' accessible names.
+  - Used in every waiting-room state: name form, searching, invitation, paused search, host invitation, friend invitation and expired table.
+  - The round-end sheet and the invitation above a practice game keep their pill buttons.
+  - In RTL the main action is on the right, as in the mockup.
+  - Smaller coins on short screens and short landscape.
+- **Hebrew labels** now match the mockup: "תרגול מול המחשב" and "ביטול חיפוש". English is unchanged.
+
+**Verification:**
+- TypeScript check passed.
+- Unit tests: 209 passed.
+- Table end-to-end tests: 62 passed.
+- Room end-to-end tests: 5 of 5 passed.
+- The after screenshots and `compare-*.jpg` in `docs/screenshots/waiting-rooms/` were recaptured and reviewed: phone (English and Hebrew, with a 20-character name), landscape and desktop.
+
+**Not verified:** a physical phone and the Android app.
+
