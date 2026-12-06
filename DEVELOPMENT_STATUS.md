@@ -1174,3 +1174,16 @@ Android Settings > About & privacy now reads the installed package version from 
   - A layer check at phone resolution (2.625x) shows only 5 composited layers for the whole screen, so no card is drawn as a stretched bitmap.
   - Removed the colour filter on faces (one less paint pass per card).
 - **Verification:** typecheck and build pass; unit tests 225/225; table e2e 68/68 (with the new photo-table test). Not yet seen on a real phone.
+
+## "Mahogany room": sharper cards (owner's report: "the cards are not sharp enough" next to the splash)
+- **What was checked:**
+  - **The owner's phone screenshot** (720x1600) still showed the artwork's small corner indices, i.e. a build from before the big indices.
+  - **Transform test:** an SVG face drawn under the board's scale transform and the same face drawn natively at that size give the same edge sharpness: the grey edge pixels are 2100 vs 2125 at 2x. The faces are replayed as vectors, so the flat transforms cost no sharpness, at least in this browser.
+  - **Not checked:** a phone's GPU raster could not be emulated here; headless Chromium gave identical output with GPU raster flags.
+- **Real soft spots found and fixed (cards only):**
+  - **Aces of clubs, diamonds and hearts:** their artwork drew the big pip with a fading gradient and blurred gloss highlights (`feGaussianBlur`). They are now flat, solid pips like every other card and like the splash's aces. No other face in the deck uses a filter or gradient.
+  - **"10"** overflowed the big corner index into the first pip; it is drawn narrower now.
+  - **Fans:** a card laid over another casts a thin, crisp shadow on it, so each card in a fan reads on its own, as in the splash.
+  - **Card edge and sheen:** the edge hairline is a little stronger. The light sheen across the face is fainter, so the upper pips keep their contrast. The corner index is a touch darker.
+- **Side effect:** the three aces' SVGs are now under Vite's 4 KB inline limit, so they are inlined like most pip cards. The two e2e tests that delay or block a face's file now use the ace of spades, which is still fetched as a file.
+- **Verification:** typecheck and build pass; unit tests 225/225; table e2e: 66 passed in the full run, and the 2 moved tests pass after the move (68/68). Compared side by side with the splash at 360x800, 2x. Not yet seen on a real phone.
