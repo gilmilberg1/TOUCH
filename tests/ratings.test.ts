@@ -138,6 +138,24 @@ describe('rated tables', () => {
       expect(rooms.request(room, hex('b'), 'state', {}, -1).rating?.[1].rating).toBe(1220)
     } finally { vi.useRealTimers() }
   })
+  it('shows both players each other\'s current rating once it is read, and the new one after a round', () => {
+    const rooms = new Rooms(new DatabaseSync(':memory:'), () => createGame(3))
+    const opened: unknown[] = []
+    rooms.onRatedOpen = (room, seats) => opened.push({ room, seats })
+    const room = rooms.open([digest(hex('a')), digest(hex('b'))], [gil, dana])
+    expect(opened).toEqual([{ room, seats: [digest(hex('a')), digest(hex('b'))] }])
+    const before = rooms.request(room, hex('b'), 'state', {}, -1)
+    expect(before.standings).toBeUndefined()
+    rooms.seated(room, [{ rating: 1340, tier: 'B' }, { rating: 1200, tier: null }])
+    const after = rooms.request(room, hex('b'), 'state', {}, before.revision)
+    expect(after.revision).toBe(before.revision + 1)
+    expect(after.standings).toEqual([{ rating: 1340, tier: 'B' }, { rating: 1200, tier: null }])
+    rooms.rated(room, 1, [{ rating: 1320, delta: -20, tier: 'B' }, { rating: 1220, delta: 20, tier: null }])
+    expect(rooms.request(room, hex('a'), 'state', {}, -1).standings?.[1]).toEqual({ rating: 1220, tier: null })
+    // A tournament match is not rated, so it has no lookup.
+    rooms.open([digest(hex('c')), digest(hex('d'))], [gil, dana], 'tournament')
+    expect(opened).toHaveLength(1)
+  })
   it('a table with a friend is not rated', () => {
     vi.useFakeTimers()
     try {

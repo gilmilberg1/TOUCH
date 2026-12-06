@@ -1,15 +1,23 @@
 import { findFoundationRoute, listMoves, rank, suit, type Action, type Move, type PublicPosition, type SearchResult } from '../engine'
 import { canMove, exposed, isAceViolation, moveKey, movePublic } from '../engine/moves'
+import type { Player } from '../engine'
+
+/** A short text key for a public position, used to vary a level's attention from turn to turn. */
+const stateKey = (position: PublicPosition) => JSON.stringify([position.tableau, position.players.map(p => [p.reserve, p.reserveCount, p.wasteCount, p.stockCount])])
 
 export type AiDifficulty = 'easy' | 'normal' | 'hard' | 'expert'
 export type AiOptions = { seed?: number; budget?: number; cancelled?: () => boolean }
 export type AiDecision = { action: Action; explored: number; status: 'found' | 'no-route' | 'unknown' }
 
-const settings: Record<AiDifficulty, { budget: number; proofDepth: number; reserve: number; load: number; mobility: number }> = {
-  easy: { budget: 10_000, proofDepth: 1, reserve: 7, load: 0, mobility: 0 },
-  normal: { budget: 12_000, proofDepth: 2, reserve: 10, load: 3, mobility: 1 },
-  hard: { budget: 15_000, proofDepth: 4, reserve: 14, load: 6, mobility: 2 },
-  expert: { budget: 20_000, proofDepth: Infinity, reserve: 18, load: 9, mobility: 4 },
+/**
+ * `plan` is how many optional moves ahead the computer looks before drawing (loading the opponent,
+ * opening tableau spaces, making its reserve playable), and `planRate` how often it bothers to look.
+ */
+const settings: Record<AiDifficulty, { budget: number; proofDepth: number; reserve: number; load: number; mobility: number; plan: number; planRate: number }> = {
+  easy: { budget: 10_000, proofDepth: 1, reserve: 7, load: 0, mobility: 0, plan: 0, planRate: 0 },
+  normal: { budget: 12_000, proofDepth: 2, reserve: 10, load: 3, mobility: 1, plan: 1, planRate: 0.5 },
+  hard: { budget: 15_000, proofDepth: 4, reserve: 14, load: 6, mobility: 2, plan: 2, planRate: 0.95 },
+  expert: { budget: 20_000, proofDepth: Infinity, reserve: 18, load: 9, mobility: 4, plan: 3, planRate: 1 },
 }
 
 /** Default maximum public positions expanded per search, before an explicit retry. */
@@ -44,17 +52,6 @@ function canPlayReserve(position: PublicPosition, player = position.active): boo
   return listMoves(view).some(move => move.from.kind === 'reserve' && !isAceViolation(view, move))
 }
 
-function usefulTableauLoad(position: PublicPosition, move: Move): boolean {
-  if (move.from.kind !== 'tableau' || (move.to.kind !== 'reserve' && move.to.kind !== 'waste')) return false
-  const next = movePublic(position, move).position
-  if (!next.tableau[move.from.index].length) return true
-  if (!canPlayReserve(position) && canPlayReserve(next)) return true
-  const sourceIndex = move.from.index
-  return listMoves(next).some(follow => follow.from.kind === 'tableau' && follow.from.index === sourceIndex
-    && !isAceViolation(next, follow)
-    && (follow.to.kind !== 'tableau' || next.tableau[follow.to.index].length > 0))
-}
-
 function score(position: PublicPosition, move: Move, difficulty: AiDifficulty, seed: number): number {
   const weights = settings[difficulty]
   const card = exposed(position, move.from)!
@@ -86,6 +83,59 @@ function score(position: PublicPosition, move: Move, difficulty: AiDifficulty, s
 }
 
 /**
+ * How good a public position is for `me` between moves of one turn: a smaller own reserve, more cards
+ * loaded on the opponent, empty tableau spaces, a reserve or any exposed card that can be played next,
+ * and the opponent's reserve left stuck.
+ */
+export function standing(position: PublicPosition, me: Player): number {
+  const own = position.players[me], other = position.players[me === 0 ? 1 : 0]
+  const empty = position.tableau.filter(pile => !pile.length).length
+  const fits = (card: number | null) => card !== null && position.foundations.some(pile => {
+    const top = pile.at(-1)
+    return top === undefined ? rank(card) === 1 : suit(card) === suit(top) && rank(card) === rank(top) + 1
+  })
+  const toFoundation = [own.reserve, ...position.tableau.map(pile => pile.at(-1) ?? null)].some(fits)
+  return -20 * own.reserveCount + 10 * (other.reserveCount + other.wasteCount) + 8 * empty
+    + (canPlayReserve(position, me) ? 5 : 0) + (toFoundation ? 30 : 0)
+    - (other.reserveCount && canPlayReserve(position, me === 0 ? 1 : 0) ? 4 : 0)
+}
+
+/** Optional pre-draw moves worth searching: tableau rearrangements and loads from the tableau. */
+function planMoves(position: PublicPosition): Move[] {
+  return listMoves(position).filter(move => move.from.kind === 'tableau' && move.to.kind !== 'foundation'
+    && !isAceViolation(position, move)
+    // A lone card moved to another empty space changes nothing.
+    && !(move.to.kind === 'tableau' && !position.tableau[move.to.index].length && position.tableau[move.from.index].length === 1))
+}
+
+/**
+ * The first move of the best sequence of up to `depth` optional moves before drawing, if that sequence
+ * leaves the position better than it is now. Ties go to the shorter sequence, so a neutral first move
+ * is only made when the move after it is a strict gain, and a turn can never cycle.
+ */
+export function planBeforeDraw(position: PublicPosition, depth: number): Move | null {
+  const me = position.active
+  const now = standing(position, me)
+  type Best = { move: Move; value: number; length: number }
+  const found: { best: Best | null } = { best: null }
+  const visit = (board: PublicPosition, first: Move | null, length: number) => {
+    if (first) {
+      const value = standing(board, me)
+      const best = found.best
+      if (value > now && (!best || value > best.value || (value === best.value && length < best.length))) found.best = { move: first, value, length }
+    }
+    if (length >= depth) return
+    for (const move of planMoves(board)) {
+      const next = movePublic(board, move)
+      if (next.hidden) continue
+      visit(next.position, first ?? move, length + 1)
+    }
+  }
+  visit(position, null, 0)
+  return found.best?.move ?? null
+}
+
+/**
  * Select using public cards only. An unknown result is explicitly marked: the
  * fallback is structurally playable, but its priority cannot be certified.
  */
@@ -99,15 +149,17 @@ export function chooseAction(position: PublicPosition, difficulty: AiDifficulty,
   const seed = options.seed ?? 0
   const ordered = candidates.map(move => ({ move, value: score(position, move, difficulty, seed) }))
     .sort((a, b) => b.value - a.value || moveKey(a.move).localeCompare(moveKey(b.move)))
-  // Optional loads must create public progress, not start reversible tableau rearrangements.
-  const loading = difficulty === 'expert' && result.kind === 'no-route'
-    ? ordered.find(({ move, value }) => value > 0 && usefulTableauLoad(position, move)) : undefined
+  // Before drawing, stronger levels look a few optional moves ahead for loads and open spaces.
+  const weights = settings[difficulty]
+  const looks = position.phase === 'preDraw' && !reserve.length && result.kind === 'no-route' && weights.plan > 0
+    && (weights.planRate >= 1 || tieBreak(stateKey(position), seed + 7) < weights.planRate)
+  const planned = looks ? planBeforeDraw(position, weights.plan) : null
   const own = position.players[position.active]
   const canDraw = position.phase === 'preDraw' && (own.stockCount > 0 || own.wasteCount > 0)
   let action: Action
   if (position.phase === 'drawn') action = ordered.length ? { kind: 'move', move: ordered[0].move } : { kind: 'discard' }
   else if (reserve.length) action = { kind: 'move', move: ordered[0].move }
-  else if (loading) action = { kind: 'move', move: loading.move }
+  else if (planned) action = { kind: 'move', move: planned }
   else if (canDraw) action = { kind: 'draw' }
   else if (ordered.length && result.kind === 'unknown') action = { kind: 'move', move: ordered[0].move }
   else action = { kind: 'pass' }

@@ -253,6 +253,7 @@ test('computer-only startup selects difficulty and changes the layout preference
   await expect(page.locator('.surface')).toBeVisible()
   await expect(page.getByText('Partner', { exact: true }).first()).toBeVisible()
   await expect(page.locator('.mode')).toContainText('Computer · hard')
+  await expect(page.locator('.seat-note')).toHaveText('Hard')
   await tableMenu(page, 'Settings')
   await expect(page.getByLabel('Game mode')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Game vs computer/ })).toContainText('Hard · Slow pace')

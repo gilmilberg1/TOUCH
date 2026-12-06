@@ -110,8 +110,10 @@ type Props = {
   hint?: Hint
   /** Play the win wave over the foundations. */
   celebrate?: boolean
+  /** A quiet note after each seat's name: the computer's level, or an online player's rating. */
+  notes?: [string|undefined, string|undefined]
 }
-export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate, notes }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -606,7 +608,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
           </span>
           <div>
             <strong>{seatName(who)}</strong>
-            <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}</small>
+            <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}{notes?.[who] && <span className="seat-note">{notes[who]}</span>}</small>
           </div>
         </div>
         <div className="personal">

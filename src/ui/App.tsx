@@ -774,7 +774,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             </section>
           ) : (
             <>
-              <Board highlightLastMove={highlightLastMove} language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating}
+              <Board highlightLastMove={highlightLastMove} language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating} notes={mode === 'computer' ? [undefined, t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))] : undefined}
                 guide={mode === 'computer' && !daily} hint={story?.next ?? (hint?.pass ? undefined : hint)} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className={'status' + (!proof ? ' turn-announcement' : '')} role="status">

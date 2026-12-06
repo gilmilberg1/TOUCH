@@ -20,7 +20,9 @@ type Score = {wins:[number,number];draws:number}
 type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]
   round?:number;score?:Score;rematch?:[boolean,boolean];departed?:[boolean,boolean];tournament?:string
   /** A "Find a player" table: rounds change ratings; `rating` holds both after this round, once recorded. */
-  rated?:boolean;rating?:[RatingChange,RatingChange]}
+  rated?:boolean;rating?:[RatingChange,RatingChange]
+  /** Both players' current ratings at a rated table (host first), once the server has read them. */
+  standings?:[{rating:number;tier:RatingChange['tier']},{rating:number;tier:RatingChange['tier']}]}
 /** How long the arrival holds the two names at the table before the deal. */
 const ARRIVAL_MS = 1300
 /**
@@ -268,11 +270,13 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
   const proof=view.proof
   const names=players?.map(p=>p ? `${p.name}#${p.tag}` : undefined) as [string|undefined,string|undefined]|undefined
   const end=view.end
+  const standing=(who:Player)=>{ const s=data?.standings?.[who]; return s ? (s.tier ? t('Tier '+s.tier)+' · ' : '')+s.rating : undefined }
+  const notes=data?.rated && data.standings ? [standing(0),standing(1)] as [string|undefined,string|undefined] : undefined
   return <main className="room orientation-auto table-emerald">
     <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav>
       <button className="watch-invite" aria-label={t('Invite to watch')} onClick={()=>void inviteWatchers()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
-    <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} busy={blocked || actor!==self || !!end} send={send}/>
+    <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} notes={notes} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}
       toTournament={data?.tournament && tournament ? ()=>depart(()=>tournament(data.tournament!)) : undefined}/>

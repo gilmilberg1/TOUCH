@@ -4,7 +4,9 @@ import { createGame, type GameState, type Player } from '../src/engine'
 import { Session, type Screen } from '../src/ui/session'
 import { isCommand } from './command'
 import { MatchError, Matchmaking, readProfile, type Profile } from './matchmaking'
-import type { RatingChange } from './ratings'
+import type { RatingChange, Tier } from './ratings'
+/** A seated player's rating as the table shows it (tier null while still provisional). */
+export type Seat = { rating: number; tier: Tier | null }
 
 type Pair<T> = [T, T]
 /** Rounds won by each seat at this table, and drawn rounds. */
@@ -19,6 +21,8 @@ export type RoomReply = {
   rated?: boolean
   /** Both players' ratings after the current round, once recorded (host first). */
   rating?: [RatingChange, RatingChange]
+  /** Both players' current ratings at a rated table (host first), once read. */
+  standings?: [Seat, Seat]
 }
 type Row = {
   host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen: number; guestSeen: number
@@ -39,6 +43,10 @@ export class Rooms {
   onRevision?: (id:string)=>void
   /** A round ended at a table (by its last move, or because a player left); tournaments and ratings record it. */
   onRoundEnd?: (id:string, info:RoundInfo, end:{kind:'win';player:Player}|{kind:'draw'})=>void
+  /** A rated table opened; the server looks up both players' ratings and passes them to `seated`. */
+  onRatedOpen?: (id:string, seats:[string,string])=>void
+  /** Both players' current ratings at rated tables (host first), kept in memory for a day. */
+  private seats = new Map<string,{at:number;value:[Seat,Seat]}>()
   private matchmaking: Matchmaking
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
   private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
@@ -98,6 +106,8 @@ export class Rooms {
     const id=randomBytes(16).toString('hex')
     this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public,tournament) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,?,?)")
       .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
+    for (const [room,entry] of this.seats) if (now-entry.at>86_400_000) this.seats.delete(room)
+    if (!tournament) this.onRatedOpen?.(id,seats)
     return id
   }
   /** Shows both players their new ratings once a rated round is recorded, if the table is still on that round. */
@@ -106,7 +116,19 @@ export class Rooms {
     this.presence.delete(id)
     const row=this.db.prepare('SELECT revision,round FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as {revision:number;round:number|null}|undefined
     if (!row || (row.round ?? 1)!==round) return
+    this.seats.set(id,{at:Date.now(),value:[{rating:change[0].rating,tier:change[0].tier},{rating:change[1].rating,tier:change[1].tier}]})
     this.db.prepare('UPDATE rooms SET revision=?,rating=? WHERE id=?').run(row.revision+1,JSON.stringify({round,change}),id)
+    this.onRevision?.(id)
+  }
+  /** Shows both players each other's current rating once it is read. */
+  seated(id:string, value:[Seat,Seat]) {
+    if (this.seats.has(id)) return
+    this.seats.set(id,{at:Date.now(),value})
+    this.flush(id)
+    this.presence.delete(id)
+    const row=this.db.prepare('SELECT revision FROM rooms WHERE id=? AND expires>?').get(id,Date.now()) as {revision:number}|undefined
+    if (!row) return
+    this.db.prepare('UPDATE rooms SET revision=? WHERE id=?').run(row.revision+1,id)
     this.onRevision?.(id)
   }
   /** What an invitation link shows before the friend takes a seat: who is waiting, and whether the seat is free. */
@@ -251,7 +273,7 @@ export class Rooms {
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
     const recorded=row.rating ? JSON.parse(row.rating) as {round:number;change:[RatingChange,RatingChange]} : null
     const table={round:row.round ?? 1,score,rematch,departed,...(row.tournament ? {tournament:row.tournament} : {}),
-      ...(row.public===1 && !row.tournament ? {rated:true} : {}),...(recorded && recorded.round===(row.round ?? 1) ? {rating:recorded.change} : {})}
+      ...(row.public===1 && !row.tournament ? {rated:true,...(this.seats.has(id) ? {standings:this.seats.get(id)!.value} : {})} : {}),...(recorded && recorded.round===(row.round ?? 1) ? {rating:recorded.change} : {})}
     if (!row.snapshot) {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
       return {self,revision:row.revision,view:null,...table,players:[parse(row.hostProfile),parse(row.guestProfile)]}

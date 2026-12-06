@@ -162,6 +162,12 @@ button:hover:enabled:is(nav button, footer button, dialog button, .result button
     serif;
   display: block;
 }
+.seat-note {
+  color: var(--muted);
+}
+.seat-note::before {
+  content: ' · ';
+}
 .seat-name small {
   display: block;
   color: var(--muted);

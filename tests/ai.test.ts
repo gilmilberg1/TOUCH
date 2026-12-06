@@ -107,18 +107,26 @@ describe('public AI decisions', () => {
     expect(chooseAction(publicPosition(next.position), 'expert').action).toEqual({
       kind: 'move', move: move(reserve(), table(0)),
     })
-    for (const level of ['easy', 'normal', 'hard'] as const) {
-      expect(chooseAction(view, level).action).toEqual({ kind: 'draw' })
-    }
+    // Hard looks ahead too; Easy never does.
+    expect(chooseAction(view, 'hard').action).toEqual(decision.action)
+    expect(chooseAction(view, 'easy').action).toEqual({ kind: 'draw' })
   })
 
-  it('Expert still draws when a legal load opens no useful public continuation', () => {
+  it('Expert loads a tableau card onto the opponent before drawing, adding to their work', () => {
     const tableau = Array.from({ length: 8 }, (_, i) => [i + 17])
     tableau[0] = [25, 6]
-    const view = publicPosition(fixture({ tableau, players: [
+    let state = fixture({ tableau, players: [
       personal({ stock: [42] }), personal({ waste: [7], stock: [44] }),
-    ] }).position)
-    expect(chooseAction(view, 'expert')).toMatchObject({ status: 'no-route', action: { kind: 'draw' } })
+    ] })
+    // Play the computer's optional moves until it draws: it must have loaded the opponent's waste on the way.
+    let decision = chooseAction(publicPosition(state.position), 'expert')
+    expect(decision).toMatchObject({ status: 'no-route', action: { kind: 'move' } })
+    for (let step = 0; decision.action.kind === 'move' && step < 10; step++) {
+      state = accepted(applyAction(state, 0, decision.action))
+      decision = chooseAction(publicPosition(state.position), 'expert')
+    }
+    expect(decision.action).toEqual({ kind: 'draw' })
+    expect(publicPosition(state.position).players[1].wasteCount).toBeGreaterThan(1)
   })
 
   it('Expert prefers tableau play over a load that gives the opponent a blocked reserve escape', () => {
@@ -193,7 +201,7 @@ it('reports capped and inconclusive games without inventing results', () => {
 })
 
 it('distinguishes a long real game from a capped game without forcing a result', () => {
-  const options = { seeds: [2], difficulties: ['easy', 'normal'] as const, budget: 10_000 }
+  const options = { seeds: [3], difficulties: ['easy', 'normal'] as const, budget: 10_000 }
   const capped = simulate({ ...options, moveCap: 300 })
   expect(capped).toMatchObject({ incomplete: 1, capReached: 1, unknownStopped: 0, meanMoves: 300, draws: 0 })
   const completed = simulate({ ...options, moveCap: 1200 })

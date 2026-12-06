@@ -1,5 +1,23 @@
 # Development status
 
+## Stronger Hard and Expert computer, level and rating on the seat plate (2.0.21)
+
+- **Planner:** before drawing, Hard and Expert search short sequences of tableau moves (Hard depth 2, used on 95% of turns; Expert depth 3, every turn). A sequence is kept when it improves the computer's standing: fewer of its reserve cards, more cards loaded onto the opponent, empty lanes, a playable reserve, or a foundation route. Loading the opponent weighs more than freeing space, so a planned move does not bury a loadable card. Normal plans one move on half of its turns. Easy is unchanged.
+- **AI simulation** (`npm run simulate`, 200 games per pairing, wins):
+
+  | Pairing | Before | After |
+  |---|---|---|
+  | Normal vs Hard | 63–60 | 53–144 |
+  | Normal vs Expert | 38–139 | 45–154 |
+  | Hard vs Expert | 38–139 | 79–121 |
+  | Easy vs Normal | not run | 29–158 |
+
+  Max decision time is about 600 ms. Games with Normal repeat positions more often (cycles rose); draws stayed low.
+- **Plate notes:** the computer's seat plate shows its level after the seat status, for example "At table · Hard".
+- **Online ratings:** at "Find a player" tables, the server reads both players' current ratings when the table opens, and sends them in the room update as `standings`. After each recorded round, `standings` holds the new ratings. Both plates show the tier and rating. A player still in the first five games shows the rating only.
+- **Not verified:** the online plates were not tested in a browser against the live server. Unit tests cover the server side.
+- **Verification:** typecheck passed. 237 unit tests passed, including new AI and rated-table tests. The build passed. The full e2e suite had 71 passing and 3 failing. Two of those failures came from the new note text; after moving the note out of the name, those two tests passed. The third passed on rerun.
+
 ## Gameplay turn announcements
 
 Seat plates identify the active player throughout regular play. Turn updates stay accessible without flashing below the seats. Build and turn-transfer browser regression passed.

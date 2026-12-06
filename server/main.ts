@@ -6,8 +6,8 @@ import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Daily } from './daily'
-import { RoomError, Rooms } from './rooms'
-import { Ratings } from './ratings'
+import { RoomError, Rooms, type Seat } from './rooms'
+import { Ratings, START } from './ratings'
 import { localStore, tursoStore } from './store'
 import { Tournaments } from './tournaments'
 
@@ -32,6 +32,11 @@ rooms.onRoundEnd = (room, info, end) => {
   if (info.tournament) tournaments.finished(info.tournament, room, end)
   else if (info.rated) ratings.record(info.seats, info.profiles, end)
     .then(change => rooms.rated(room, info.round, change), error => console.error('Rating update failed:', error instanceof Error ? error.message : error))
+}
+rooms.onRatedOpen = (room, seats) => {
+  Promise.all(seats.map(digest => ratings.mine(digest)))
+    .then(rows => rooms.seated(room, [0, 1].map(i => ({ rating: rows[i]?.rating ?? START, tier: rows[i]?.tier ?? null })) as [Seat, Seat]),
+      error => console.error('Rating lookup failed:', error instanceof Error ? error.message : error))
 }
 /** The ratings read from Turso; a failure there is a temporary 503, never a crash. */
 async function rating<T>(work: () => Promise<T>) {
