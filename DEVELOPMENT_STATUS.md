@@ -1180,5 +1180,6 @@ Android Settings > About & privacy now reads the installed package version from 
 - **Version number:**
   - About (and the small label in the game header) shows the game's version number from package.json, not the Git commit.
   - The number is raised on every push, and the owner is told which version each push carries.
-  - This push is **2.0.1**.
+  - 2.0.1 did not reach the site: the Pages check (scripts/check-pages.mjs) still looked for the commit label. It now checks the version label. The fix is **2.0.2**.
 - **Verification:** typecheck and build pass (the built bundle carries 2.0.1); unit tests 225/225; table e2e 68/68.
+- **Pages check** passes locally for 2.0.2 (`node scripts/check-pages.mjs` against the built site).
