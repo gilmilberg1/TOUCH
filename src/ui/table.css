@@ -3476,34 +3476,77 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .round-rating small { padding: 1px 8px; border-radius: 999px; color: #2a1f0d; background: #e2c581; font-weight: 700; font-size: .68rem; }
 
 /* ── Photo table ("Mahogany room"): the owner's photograph of an empty mahogany table (photo-table.webp, no
-   cards or marks in it) is the surface; the game's piles lie flat on the wood (no 3D transforms, which leave
-   stray pixels in Android WebView), the opponent's side a little smaller, as it is farther away. ── */
+   cards or marks in it). On a phone held upright the piles lie on the photographed table top itself: every
+   pile area is placed in "table units" (a card about 100 wide) and mapped onto the photo by one homography
+   (--plane, set by the board from photoTable.ts), so the whole table shares the photo's camera, as in the
+   splash. The names, TOUCH calls, status and buttons sit below the player's piles, where the splash shows
+   the hands. Other orientations keep the photo as a flat backdrop. ── */
 .room.table-photo { background: #0c0705; }
 .table-photo header, .table-photo footer { background: #150d09; }
 .room.table-photo .surface {
   background: #0c0705 url('./photo-table.webp') center 18% / cover no-repeat;
   border-inline: 0; border-radius: 0; box-shadow: none;
-  padding-top: 17%;
 }
 .room.table-photo .surface::before, .room.table-photo .surface::after { display: none; }
 .room.table-photo .surface > .seat { background-color: #12080466; }
-.room.table-photo .surface > .seat:first-of-type { scale: .92; }
 .room.table-photo .surface .card { box-shadow: 0 1px 0 #d2c3a8, 1px 2px 0 #ac9576, 1px 4px 6px #180c0790; }
 .color-choice[data-color='photo'] .color-swatch { background: url('./photo-table.webp') center 70% / 300% auto, #3a1709; }
-/* On a phone held upright the photo spans the table's width, so its far edge sits at a fixed share of that
-   width (68% of it, less the 26vw cropped from the top): the opponent's piles start right there, on the wood. */
-@media (orientation: portrait) and (max-width: 700px) {
-  .room.table-photo .surface { background-position: center -26vw; background-size: 100% auto; padding-top: 39vw; }
+@media (orientation: portrait) {
+  /* While the table is up (not the result screen) the photo fills the screen under a see-through header and footer. */
+  .room.table-photo:has(> .surface) { --info: 84px; position: relative; height: 100svh; min-height: 0; overflow: hidden; }
+  .room.table-photo:has(> .surface) > header { position: absolute; inset: 0 0 auto; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c0705f2 55%, #0c070500); }
+  .room.table-photo:has(> .surface) > footer { position: absolute; inset: auto 0 0; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c070500, #0c0705e6 26%); }
+  .room.table-photo .surface {
+    position: absolute; inset: 0; z-index: 0; display: block; min-height: 0; height: auto; margin: 0; padding: 0; border: 0;
+    background: #0c0705 url('./photo-table.webp') no-repeat var(--photo, 0 0 / 100% auto);
+  }
+  /* Pile areas: each is placed on the table plane at its offset in table units. */
+  .room.table-photo .surface > .seat { position: static; display: block; width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; }
+  .room.table-photo .surface > .seat .personal,
+  .room.table-photo .surface > .rows { position: absolute; left: 0; top: 0; margin: 0; padding: 0; transform-origin: 0 0; --w: 104px; --h: 150px; }
+  .room.table-photo .surface > .seat:first-of-type .personal { gap: 46px; transform: var(--plane) translate(26px, -356px); }
+  .room.table-photo .surface > .seat:last-of-type .personal { --w: 112px; --h: 160px; gap: 25px; transform: var(--plane) translate(37px, 560px); }
+  .room.table-photo .personal-pile > small { display: none; }
+  /* The shared area: four lanes each side of the foundations' 4 x 2 frame (0,0)-(460,398). */
+  .room.table-photo .surface > .rows { display: block; width: 830px; height: 721px; transform: var(--plane) translate(-184px, -165px); }
+  .room.table-photo .row-labels { display: none; }
+  .room.table-photo .tableau-column { position: absolute; top: 0; width: 170px; display: grid; grid-auto-rows: calc(var(--h) + 7px); row-gap: 31px; }
+  .room.table-photo .tableau-column:nth-of-type(2) { left: 6px; }
+  .room.table-photo .tableau-column:last-child { left: 654px; width: 175px; }
+  .room.table-photo .lane { min-height: 0; }
+  .room.table-photo .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; }
+  .room.table-photo .foundations::before { content: ''; position: absolute; inset: -25px -8.5px -35px; border: 1.6px solid #c9a35acc; pointer-events: none; }
+  .room.table-photo .vacant { background: none; border: 1.6px solid #c9a35ab3; box-shadow: none; border-radius: 6px; color: #c9a35a; }
+  .room.table-photo .foundation-slot .vacant { outline: 0; }
+  .room.table-photo .personal .vacant span { font-size: 46px; line-height: 1; }
+  .room.table-photo .foundation-slot .vacant span { display: grid; place-items: center; width: 40px; height: 40px; border: 1.4px solid #c9a35ab3; border-radius: 50%; font: 26px Georgia, serif; color: #c9a35a; }
+  .room.table-photo .surface .card { box-shadow: 0 2px 0 #b9a47c, 0 5px 9px #000a; }
+  .room.table-photo .stocked .card.back { box-shadow: 0 2px 0 #efe5d0, 0 4px 0 #c9b48e, 0 6px 0 #efe5d0, 0 8px 0 #c9b48e, 0 10px 0 #efe5d0, 0 12px 0 #b9a47c, 0 16px 12px #000b; }
+  /* Names and TOUCH calls: one plate per player above the footer, the player's own first. */
+  .room.table-photo .surface > .seat .seat-name,
+  .room.table-photo .surface > .seat .allowance { position: absolute; bottom: calc(var(--info) + 8px); z-index: 2; }
+  .room.table-photo .surface > .seat .seat-name {
+    display: flex; align-items: center; width: calc(50% - 14px); height: 52px; box-sizing: border-box; padding: 0 8px; gap: 7px; opacity: 1;
+    background: #0c0705c4; border: 1px solid #c9a35b4d; border-radius: 12px;
+  }
+  .room.table-photo .surface > .seat:first-of-type .seat-name { right: 10px; }
+  .room.table-photo .surface > .seat:last-of-type .seat-name { left: 10px; }
+  .room.table-photo .surface > .seat.active-seat .seat-name { border-color: #e2c27fcc; box-shadow: 0 0 0 1px #e2c27f55, 0 0 14px #e2c27f40; }
+  .room.table-photo .seat-name .seal { width: 28px; height: 28px; margin: 0; font-size: 1.2rem; flex: none; }
+  .room.table-photo .seat-name > div { min-width: 0; line-height: 1.15; }
+  .room.table-photo .seat-name strong { font-size: 1rem; }
+  .room.table-photo .seat-name small { font-size: .62rem; margin: 0; white-space: nowrap; }
+  .room.table-photo .surface > .seat .allowance { bottom: calc(var(--info) + 17px); gap: 4px; font-size: .54rem; letter-spacing: .1em; }
+  /* The plate is narrow: the three diamonds keep a one-word title (the full name stays in the label). */
+  .room.table-photo .surface > .seat .allowance > span:first-child { display: none; }
+  .room.table-photo .surface > .seat .allowance::before { content: 'TOUCH'; }
+  .room.table-photo .surface > .seat:first-of-type .allowance { right: 18px; }
+  .room.table-photo .surface > .seat:last-of-type .allowance { right: calc(50% + 12px); }
+  /* Hebrew reads from the right: the player's own plate comes first there, each plate right to left. */
+  :root:lang(he) .room.table-photo .surface > .seat :is(.seat-name, .allowance) { direction: rtl; text-align: right; }
+  :root:lang(he) .room.table-photo .surface > .seat .dots { justify-content: flex-start; }
+  :root:lang(he) .room.table-photo .surface > .seat:first-of-type .seat-name { right: auto; left: 10px; }
+  :root:lang(he) .room.table-photo .surface > .seat:last-of-type .seat-name { left: auto; right: 10px; }
+  :root:lang(he) .room.table-photo .surface > .seat:first-of-type .allowance { right: auto; left: 18px; }
+  :root:lang(he) .room.table-photo .surface > .seat:last-of-type .allowance { right: auto; left: calc(50% + 12px); }
 }
-/* The piles lie on the photographed wood as in the splash: a gentle camera angle shared by the whole table,
-   the far seat a little deeper, the three areas close together from the far edge down, and stocks with a
-   visible edge of stacked cards. Seats lose their panels so the cards sit on the wood. */
-.room.table-photo .surface { perspective: 900px; perspective-origin: 50% 10%; justify-content: flex-start; gap: 3vw; }
-.room.table-photo .surface > .rows { transform: rotateX(12deg); transform-origin: 50% 100%; }
-.room.table-photo .surface > .seat { background: none; border-color: transparent; box-shadow: none; transform: rotateX(12deg); }
-.room.table-photo .surface > .seat:first-of-type { scale: none; transform: translateZ(-30px) rotateX(12deg); transform-origin: 50% 100%; }
-.room.table-photo .surface > .seat:last-of-type { transform-origin: 50% 0; }
-.room.table-photo .row-labels { display: none; }
-.room.table-photo .personal-pile > small { visibility: hidden; }
-.room.table-photo .seat-name { opacity: .8; }
-.room.table-photo .stocked .card.back { box-shadow: 0 1.5px 0 #efe5d0, 0 3px 0 #cdbb98, 0 4.5px 0 #efe5d0, 0 6px 0 #b9a47c, 0 8px 9px #0009; }

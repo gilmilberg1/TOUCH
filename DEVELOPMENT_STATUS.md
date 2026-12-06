@@ -1099,3 +1099,44 @@ Android Settings > About & privacy now reads the installed package version from 
   - the three areas packed from the far edge down (no even spacing, no row labels);
   - stocks show a stacked edge.
   - Screenshots checked at 360x800 and 412x915; table e2e 67/67.
+
+## "Mahogany room": rebuilt from the splash on one table plane
+- **Owner's direction:** stop pushing the whole regular screen into 3D. First rebuild the splash scene on the empty photo with only the cards, compare until every angle matches, and only then find room for the information, with no scrolling.
+- **Step 1: the scene alone.**
+  - Fitted a planar homography from "table units" (a card about 100 wide) to the photo.
+    - Taken from the gold foundations frame of the owner's framed image.
+    - Its proportions are chosen so that a card-sized slot lands on the photo's own card slot near the player, within about 2 px.
+  - Laid the splash's cards on that one plane in a standalone page:
+    - the opponent's stock, waste and reserve;
+    - the four lanes on each side;
+    - the 4 x 2 foundations frame;
+    - the player's stock, discard slot and reserve.
+  - Compared it with the splash side by side and as a 50% overlay: the frame, the slots, the lanes and both seats' piles coincide.
+- **Step 2: the game uses the same plane** (`src/ui/photoTable.ts`, the board, `table.css`), on phones held upright.
+  - The surface is the photo. It fills the width; on a short screen it slides up (the room is cut, the table stays whole); on a wide screen it is centred.
+  - The board sets `--plane`, a CSS `matrix3d` from the homography and that fit. Each pile area (opponent's piles, the shared rows, the player's piles) is placed on the plane at its offset in table units.
+  - The tableau fans keep their own spacing and scrolling.
+- **Step 3: the information sits below the player's piles**, where the splash shows the hands.
+  - Each player has a plate with name, status and the three TOUCH-call diamonds, with the player's own plate first (on the right in Hebrew).
+  - Below the plates, the see-through footer holds the status, Hint and Call TOUCH.
+  - The plates follow the footer's height (`--info`, measured), so the taller TOUCH-proof footer does not cover them.
+  - No scrolling at 360x800 or 393x852.
+- Landscape and the result screen keep the flat photo backdrop and the normal layout.
+- **Verification:**
+  - Typecheck passes.
+  - Unit tests 224/224, including 3 new tests for the plane:
+    - the frame corners and the photo's card slot (within 3 px);
+    - the fit on phone, short and wide screens;
+    - the CSS matrix against the homography.
+  - Table e2e 67/67 (they run on the default table).
+  - Screenshots checked at 360x800, 393x852 and 412x915, in Hebrew and English:
+    - the opening deal, long fans, a drawn card;
+    - the computer's TOUCH alarm and the proof footer;
+    - the round end;
+    - the first-time intro round;
+    - landscape.
+  - A 50% overlay of the 360x800 game screen on the splash: the piles, the frame and the slots coincide.
+- **Not verified / limitations:**
+  - Not yet seen on a real phone. This brings back one CSS `matrix3d` per pile area for this table option only, and Android WebView has left stray pixels with 3D transforms before.
+  - During the opening deal, the flying cards are flat and land on the piles' screen boxes.
+  - Online rooms still use their fixed green table, as before.

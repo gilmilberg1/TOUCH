@@ -5,6 +5,7 @@ import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
 import { animateTable, flyCard, repaintTable, SETTLE_MS, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
+import { PHOTO, photoLayout } from './photoTable'
 
 export const seats = ['Me', 'Partner']
 type Pick = { slot: Slot; count: number; id: number }
@@ -158,6 +159,24 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     obs.observe(lane)
     obs.observe(foundation)
     update()
+    return () => obs.disconnect()
+  }, [])
+  // The "Mahogany room" lays the piles on a photographed table top: its plane follows the surface's size, and
+  // the players' plates stay just above the footer (--info), whose height changes with its buttons and text.
+  useLayoutEffect(() => {
+    const surface = board.current
+    if (!surface) return
+    const footer = surface.parentElement?.querySelector<HTMLElement>(':scope > footer')
+    const fit = () => {
+      const { scale, x, y, transform } = photoLayout(surface.clientWidth, surface.clientHeight)
+      surface.style.setProperty('--plane', transform)
+      surface.style.setProperty('--photo', `${x}px ${y}px / ${PHOTO.width * scale}px auto`)
+      if (footer) surface.style.setProperty('--info', footer.offsetHeight + 'px')
+    }
+    const obs = new ResizeObserver(fit)
+    obs.observe(surface)
+    if (footer) obs.observe(footer)
+    fit()
     return () => obs.disconnect()
   }, [])
   useEffect(() => {
