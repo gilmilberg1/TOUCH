@@ -3535,7 +3535,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
      cards' small size (the artwork's own corner is tiny). A covered card in a fan shows a narrower one. */
   .room.table-photo .face-art .card-index {
     display: grid; position: absolute; z-index: 2; top: 1.5%; left: 1%; width: 20%; justify-items: center; padding: 3% 0 2%;
-    border-radius: 4px; background: #fcf6e6; color: #0d1011; line-height: .88; font-family: 'Instrument Sans', system-ui, sans-serif; pointer-events: none;
+    border-radius: 4px; background: #fcf6e6; color: #141819; line-height: .88; font-family: 'Instrument Sans', system-ui, sans-serif; pointer-events: none;
   }
   .room.table-photo .face-art .card-index.red { color: #c21f2d; }
   .room.table-photo .face-art .card-index b { display: block; color: inherit; font-size: 27px; font-weight: 800; letter-spacing: -.1em; text-indent: -.1em; }
@@ -3544,17 +3544,10 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: 25px; font-weight: 800; }
   .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: 20px; }
   .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #c21f2d; }
-  /* "10" is two digits: drawn narrower, so it stays inside the corner and off the pips. */
-  .room.table-photo .face-art .card-index.ten { left: .5%; width: 18%; }
-  .room.table-photo .face-art .card-index.ten b { font-size: 24px; letter-spacing: -.12em; text-indent: -.12em; transform: scaleX(.8); }
   .room.table-photo .surface .face-art::after {
     content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(168deg, #ffffff1c 0%, #ffffff00 28%, #00000000 66%, #2a180c14 100%);
-    box-shadow: inset 0 0 0 1.5px #3b2c1c52, inset 0 2px 0 #ffffff80;
-  }
-  /* A card laid over another in a fan casts a thin, crisp shadow on the card under it, so each card reads on its own. */
-  .room.table-photo .fan > .piece + .piece :is(.face-art, .card.back) {
-    box-shadow: -1.5px 0 0 #5c4e3a8c, -4px 1px 5px #2a180c47, 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366;
+    background: linear-gradient(168deg, #ffffff38 0%, #ffffff00 34%, #00000000 62%, #2a180c1f 100%);
+    box-shadow: inset 0 0 0 1px #3a2a1a2e, inset 0 1.5px 0 #ffffff70;
   }
   .room.table-photo .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }
   .room.table-photo [data-depth='1'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {

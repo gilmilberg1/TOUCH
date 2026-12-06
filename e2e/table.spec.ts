@@ -180,20 +180,19 @@ test('table color changes without restarting and remains selected for a new roun
   await expect(page.locator('.room')).toHaveClass(/table-navy/)
 })
 
-// The ace of spades' artwork is larger than Vite's inline limit, so it is fetched as its own file (small faces are inlined).
 test('card rank and suit stay visible until the face artwork loads', async ({ page }) => {
   let releaseImage = () => {}
   const imageGate = new Promise<void>((resolve) => {
     releaseImage = resolve
   })
-  await page.route('**/src/ui/deck/AS.svg', async (route) => {
+  await page.route('**/src/ui/deck/AC.svg', async (route) => {
     await imageGate
     await route.continue()
   })
-  await open(page, fixture({ tableau: [[26], [], [], [], [], [], [], []] }), 'domcontentloaded')
-  const face = page.locator('[data-card="26"] .face-art')
+  await open(page, fixture({ tableau: [[0], [], [], [], [], [], [], []] }), 'domcontentloaded')
+  const face = page.locator('[data-card="0"] .face-art')
   await expect(face).toHaveAttribute('data-face-loaded', 'false')
-  await expect(face.locator('.face-placeholder-corner')).toHaveText('A♠\uFE0E')
+  await expect(face.locator('.face-placeholder-corner')).toHaveText('A♣\uFE0E')
   releaseImage()
   await expect(face).toHaveAttribute('data-face-loaded', 'true')
 })
@@ -203,10 +202,10 @@ test('card rank and suit remain visible when face artwork fails to load', async 
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.route('**/src/ui/deck/AS.svg', (route) => route.abort())
-  await open(page, fixture({ tableau: [[26], [], [], [], [], [], [], []] }))
-  const face = page.locator('[data-card="26"] .face-art')
-  await expect(face.locator('.face-placeholder-corner')).toHaveText('A♠\uFE0E')
+  await page.route('**/src/ui/deck/AC.svg', (route) => route.abort())
+  await open(page, fixture({ tableau: [[0], [], [], [], [], [], [], []] }))
+  const face = page.locator('[data-card="0"] .face-art')
+  await expect(face.locator('.face-placeholder-corner')).toHaveText('A♣\uFE0E')
   await expect.poll(() => errors.some((error) => error.includes('Unable to load card artwork'))).toBe(true)
   await expect(face).toHaveAttribute('data-face-loaded', 'false')
 })
