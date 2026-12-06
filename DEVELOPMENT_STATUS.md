@@ -1,9 +1,9 @@
 # Development status
 
-## Owner's unlock for the hidden card backs (2.0.26)
+## Owner's unlock for the hidden card backs (2.0.27)
 
 - **Change:** tap "Game version" in Settings › About & privacy seven times, and the Jade and Onyx card backs open on this device. They are stored as gifts (`touch-gifts-v1`), and their achievements stay unearned. It works in the browser and in the Android app, but each keeps its own storage.
-- **Verification:** 240 unit tests and all 75 e2e tests passed, including a new test for the unlock.
+- **Verification:** 240 unit tests and all 75 e2e tests passed, including a new test for the unlock. Merged with the Midnight Cup work of another agent, which had also used 2.0.26. After the merge: 242 unit tests passed, 75 e2e tests passed, and 9 rooms e2e tests (`playwright.rooms.config.ts`, including the club event) passed.
 
 ## Wider tableau fans on the Mahogany room table (2.0.25)
 
