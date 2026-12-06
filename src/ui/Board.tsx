@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { canMove, findChainTransfer, listMoves, rank, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
-import { animateTable, flyCard, repaintTable, SETTLE_MS, type Drop, type Frame } from './animateTable'
+import { animateTable, carrySizes, cssMatrix, flyCard, onPlane, placementOf, repaintTable, resized, scaledAbout, SETTLE_MS, shifted, type Drop, type Frame, type Placement } from './animateTable'
 import type { Command, Screen } from './session'
 import { boxTransform, PHOTO, photoLayout, project } from './photoTable'
 
@@ -125,6 +125,9 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
         dy: number
         width: number
         height: number
+        /** Where the picked card is drawn: the carried card is drawn the same way, moved with the finger. */
+        place: Placement
+        plane: boolean
         dragging: boolean
         pointer: number
         start: number
@@ -233,36 +236,43 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       }
       return clone
     }
-    const placeClone = (target: HTMLElement, template: HTMLElement) => {
+    // On the photo plane every copy keeps the card's own box and is drawn with the pile's perspective,
+    // so the deal shows the same cards that are then left on the table; off it, plain rectangles as before.
+    const plane = onPlane(root)
+    /** Where `el` is drawn, in the deal layer's coordinates. */
+    const placeIn = (el: HTMLElement): Placement => {
       const rootBox = root.getBoundingClientRect()
-      const box = target.getBoundingClientRect()
+      return shifted(placementOf(el, root, plane), -rootBox.left, -rootBox.top)
+    }
+    /** Puts an element of the deal layer at `p`. */
+    const put = (el: HTMLElement, p: Placement) => {
+      if (plane) Object.assign(el.style, { left: '0', top: '0', width: `${p.width}px`, height: `${p.height}px`, transformOrigin: '0 0', transform: cssMatrix(p) })
+      else Object.assign(el.style, { left: `${p.matrix[4]}px`, top: `${p.matrix[5]}px`, width: `${p.width}px`, height: `${p.height}px` })
+    }
+    const placeClone = (target: HTMLElement, template: HTMLElement) => {
       const clone = copy(template)
       clone.className += ' opening-card'
-      Object.assign(clone.style, {
-        position: 'absolute', left: `${box.left - rootBox.left}px`, top: `${box.top - rootBox.top}px`,
-        width: `${box.width}px`, height: `${box.height}px`, margin: '0',
-      })
+      if (plane) carrySizes(clone, target)
+      Object.assign(clone.style, { position: 'absolute', margin: '0' })
+      put(clone, placeIn(target))
       layer.append(clone)
       return clone
     }
-    const box = (el: HTMLElement) => {
-      const rootBox = root.getBoundingClientRect()
-      const b = el.getBoundingClientRect()
-      return { left: b.left - rootBox.left, top: b.top - rootBox.top, width: b.width, height: b.height }
-    }
     /** Builds a thick face-down pack of 52 cards on the player's waste slot. */
     const buildPack = (who: Player, template: HTMLElement, at: HTMLElement) => {
-      const place = box(at)
+      const place = placeIn(at)
       const pack = document.createElement('div')
       pack.className = 'opening-pack'
-      Object.assign(pack.style, {
-        left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, height: `${place.height}px`,
-      })
+      if (plane) carrySizes(pack, at)
+      put(pack, place)
+      // The layers step by about a pixel on screen: in the pack's own units on the plane.
+      const [a, b, c, d] = place.matrix
+      const unit = plane ? 1 / Math.sqrt(Math.abs(a * d - b * c)) : 1
       const layers: HTMLElement[] = []
       for (let i = 0; i < 6; i++) {
         const sheet = copy(template)
         sheet.className += ' opening-pack-layer'
-        sheet.style.transform = `translate(${-i * 0.9}px,${-i * 1.1}px)`
+        sheet.style.transform = `translate(${-i * 0.9 * unit}px,${-i * 1.1 * unit}px)`
         pack.append(sheet)
         layers.push(sheet)
       }
@@ -273,32 +283,39 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
         const visible = Math.max(1, Math.ceil(remaining / 9))
         layers.forEach((sheet, i) => (sheet.style.visibility = i < visible ? 'visible' : 'hidden'))
       }
-      return { pack, setRemaining }
+      return { pack, place, setRemaining }
     }
-    /** Flies one card from the pack to `target`, optionally flipping it to `face`. */
-    const deal = async (pack: HTMLElement, template: HTMLElement, target: HTMLElement, face?: HTMLElement, duration = 85) => {
+    /** Flies one card from the pack to `target`, optionally turning it up as `face`. */
+    const deal = async (from: Placement, template: HTMLElement, target: HTMLElement, face?: HTMLElement, duration = 85) => {
       if (cancelled) return
-      const from = box(pack)
-      const to = box(target)
+      const to = placeIn(target)
       const clone = copy(template)
       clone.className += ' opening-card'
-      Object.assign(clone.style, {
-        position: 'absolute', left: `${from.left}px`, top: `${from.top}px`,
-        width: `${to.width}px`, height: `${to.height}px`, margin: '0',
-      })
+      Object.assign(clone.style, { position: 'absolute', margin: '0' })
+      if (plane) {
+        carrySizes(clone, target)
+        put(clone, to)
+      } else {
+        put(clone, { ...to, matrix: from.matrix })
+      }
       layer.append(clone)
       await clone.animate(
-        [
-          { transform: 'translate3d(0,0,0) scale(.98)' },
-          { transform: `translate3d(${to.left - from.left}px,${to.top - from.top}px,0) scale(1)` },
-        ],
+        plane
+          ? [{ transform: cssMatrix(scaledAbout(resized(from, to.width, to.height), 0.98)) }, { transform: cssMatrix(to) }]
+          : [
+              { transform: 'translate3d(0,0,0) scale(.98)' },
+              { transform: `translate3d(${to.matrix[4] - from.matrix[4]}px,${to.matrix[5] - from.matrix[5]}px,0) scale(1)` },
+            ],
         { duration, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' },
       ).finished.catch(() => undefined)
       if (face && !cancelled) {
         clone.remove()
         const revealed = placeClone(target, face)
+        // On the plane the card turns face up in 2D, within its own tilt.
         await revealed.animate(
-          [{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(0)' }],
+          plane
+            ? [{ transform: cssMatrix(scaledAbout(to, 0.2, 1)) }, { transform: cssMatrix(to) }]
+            : [{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(0)' }],
           { duration: 65, easing: 'ease-out', fill: 'forwards' },
         ).finished.catch(() => undefined)
       }
@@ -313,26 +330,28 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
         const waste = root.querySelector<HTMLElement>(`[data-slot="waste-${who}"]`)
         const reserve = root.querySelector<HTMLElement>(`[data-slot="reserve-${who}"]`)
         if (!stock || !template || !waste || cancelled) return
-        const { pack, setRemaining } = buildPack(who, template, waste)
+        const { pack, place, setRemaining } = buildPack(who, template, waste)
         let remaining = 52
         setRemaining(remaining)
-        await pack.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }],
+        await pack.animate(plane
+          ? [{ opacity: 0, transform: cssMatrix(scaledAbout(place, 0.92)) }, { opacity: 1, transform: cssMatrix(place) }]
+          : [{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }],
           { duration: 110, easing: 'ease-out' }).finished.catch(() => undefined)
         const flights: Promise<void>[] = []
         for (let row = 0; row < 4; row++) {
           const target = root.querySelector<HTMLElement>(`[data-slot="tableau-${row + who * 4}"] .piece`)
-          if (target) flights.push(wait(row * 45).then(() => { setRemaining(--remaining); return deal(pack, template, target, target, 170) }))
+          if (target) flights.push(wait(row * 45).then(() => { setRemaining(--remaining); return deal(place, template, target, target, 170) }))
         }
         const count = position.players[who].reserveCount
         if (reserve && count > 0) {
-          flights.push(wait(180).then(() => { remaining -= count; setRemaining(remaining); return deal(pack, template, reserve, reserve, 190) }))
+          flights.push(wait(180).then(() => { remaining -= count; setRemaining(remaining); return deal(place, template, reserve, reserve, 190) }))
         }
         await Promise.all(flights)
         if (cancelled) return
-        const from = box(pack)
-        const to = box(stock.querySelector<HTMLElement>('.visual') ?? stock)
-        await pack.animate(
-          [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${to.left - from.left}px,${to.top - from.top}px,0)` }],
+        const to = placeIn(stock.querySelector<HTMLElement>('.visual') ?? stock)
+        await pack.animate(plane
+          ? [{ transform: cssMatrix(place) }, { transform: cssMatrix(resized(to, place.width, place.height)) }]
+          : [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${to.matrix[4] - place.matrix[4]}px,${to.matrix[5] - place.matrix[5]}px,0)` }],
           { duration: 180, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' },
         ).finished.catch(() => undefined)
       }
@@ -449,6 +468,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     ignoreClick.current = false
     if (!el || !pick) return
     const r = el.getBoundingClientRect()
+    const plane = !!board.current && onPlane(board.current)
+    const visual = el.querySelector<HTMLElement>('.visual') ?? el
     gesture.current = {
       pick,
       x: e.clientX,
@@ -457,6 +478,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       dy: e.clientY - r.top,
       width: r.width,
       height: r.height,
+      place: board.current ? placementOf(visual, board.current, plane) : { width: r.width, height: r.height, matrix: [1, 0, 0, 1, r.left, r.top] },
+      plane,
       dragging: false,
       pointer: e.pointerId,
       start: performance.now(),
@@ -471,13 +494,24 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     g.trail.push({ y: e.clientY, t: now })
     while (g.trail.length > 2 && now - g.trail[0].t > 140) g.trail.shift()
     if (!g.dragging && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return
+    const el = ghost.current
     if (!g.dragging) {
       g.dragging = true
       setMoving(g.pick)
       select(undefined)
+      // On the photo plane the carried card keeps the picked card's box, sizes and tilt.
+      if (el && g.plane) carrySizes(el, board.current?.querySelector<HTMLElement>('[data-visual="card-' + g.pick.id + '"]') ?? el)
+      else if (el) {
+        el.style.removeProperty('--w')
+        el.style.removeProperty('--h')
+      }
     }
-    const el = ghost.current
-    if (el) {
+    if (el && g.plane) {
+      el.style.width = g.place.width + 'px'
+      el.style.height = g.place.height + 'px'
+      el.style.transformOrigin = '0 0'
+      el.style.transform = cssMatrix(shifted(g.place, e.clientX - g.x, e.clientY - g.y))
+    } else if (el) {
       el.style.width = g.width + 'px'
       el.style.height = g.height + 'px'
       el.style.transform = `translate3d(${e.clientX - g.dx}px,${e.clientY - g.dy}px,0)`
@@ -492,6 +526,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     ignoreClick.current = true
     const x = e.clientX - g.dx,
       y = e.clientY - g.dy
+    // Where the carried card was let go.
+    const at = shifted(g.place, e.clientX - g.x, e.clientY - g.y)
     // An upward flick of the drawn card throws it on the waste. The finger may rest before the flick:
     // what counts is that it still moves up quickly when it lets go (or the whole gesture was quick).
     const up = g.y - e.clientY, side = Math.abs(e.clientX - g.x)
@@ -500,7 +536,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     if (g.pick.slot.kind === 'drawn' && g.pick.slot.player === self && !view.proof &&
       up > 40 && up > 1.2 * side && (speed > 0.35 || now - g.start < 350)) {
       select(undefined)
-      drop.current = { id: g.pick.id, x, y }
+      drop.current = { ...at, id: g.pick.id }
       send({ kind: 'play', action: { kind: 'discard' } })
       return
     }
@@ -512,11 +548,10 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       center?.closest<HTMLElement>('button[data-slot]')?.dataset.slot ??
       hit?.closest<HTMLElement>('[data-slot]')?.dataset.slot
     if (dest && dest !== key(g.pick.slot) && place(g.pick, parse(dest))) {
-      drop.current = { id: g.pick.id, x, y }
+      drop.current = { ...at, id: g.pick.id }
     } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const face = board.current?.querySelector<HTMLElement>('[data-visual="card-' + g.pick.id + '"]')
-      const bounds = face?.getBoundingClientRect()
-      if (face && bounds && board.current) flyCard(board.current, face, bounds, x - bounds.x, y - bounds.y)
+      if (face && board.current) flyCard(board.current, face, at, placementOf(face, board.current, g.plane), false, g.plane)
     }
   }
   function card(slot: Slot, id: number, count = 1, style?: CSSProperties) {

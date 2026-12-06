@@ -1383,6 +1383,147 @@ test('on the Mahogany room table every pile takes a touch, and a card drags from
   } finally { await context.close() }
 })
 
+/**
+ * On the photo table, records where every deal and flight copy lands (its box and the last keyframe), and
+ * gives the page `placeOf(el)`: an element's box size, on-screen bounding box and the linear part of the
+ * transforms of it and its ancestors (the pile's perspective).
+ */
+async function watchCopies(page: Page) {
+  await page.addInitScript(() => {
+    type Landing = { cls: string; width: number; height: number; first: string; last: string }
+    const w = window as unknown as { landed: Landing[]; placeOf: (el: Element) => unknown }
+    w.landed = []
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (keyframes, options) {
+      const el = this as HTMLElement
+      if (el.matches?.('.opening-card, .flying-card') && Array.isArray(keyframes))
+        w.landed.push({ cls: el.className, width: el.offsetWidth, height: el.offsetHeight, first: String(keyframes[0]?.transform), last: String(keyframes.at(-1)?.transform) })
+      return animate.call(this, keyframes, options)
+    }
+    w.placeOf = (el: Element) => {
+      const surface = el.closest('.surface')
+      let m = new DOMMatrixReadOnly()
+      for (let n: Element | null = el; n && n !== surface; n = n.parentElement) {
+        const t = getComputedStyle(n).transform
+        if (t && t !== 'none') m = new DOMMatrixReadOnly(t).multiply(m)
+      }
+      const r = el.getBoundingClientRect()
+      return { width: (el as HTMLElement).offsetWidth, height: (el as HTMLElement).offsetHeight, box: [r.x, r.y, r.width, r.height], linear: [m.a, m.b, m.c, m.d] }
+    }
+  })
+}
+type Place = { width: number; height: number; box: number[]; linear: number[] }
+/** The on-screen bounding box and linear part of a copy drawn with `matrix(...)` in a `width` x `height` box. */
+function copyPlace(width: number, height: number, transform: string): Place {
+  const [a, b, c, d, e, f] = transform.match(/matrix\(([^)]*)\)/)![1].split(',').map(Number)
+  const xs = [0, a * width, c * height, a * width + c * height].map(x => x + e)
+  const ys = [0, b * width, d * height, b * width + d * height].map(y => y + f)
+  return { width, height, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)], linear: [a, b, c, d] }
+}
+/** Whether a copy lies exactly over a card: the same box, the same tilt and size, the same place (within a pixel). */
+const sameCard = (copy: Place, card: Place) =>
+  copy.width === card.width && copy.height === card.height &&
+  copy.linear.every((n, i) => Math.abs(n - card.linear[i]) < 0.01) &&
+  copy.box.every((n, i) => Math.abs(n - card.box[i]) < 1)
+
+test('on the Mahogany room table the deal and the flights draw each card with its own tilt and size, and land exactly on it', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+  try {
+    const page = await context.newPage()
+    await watchCopies(page)
+    await page.addInitScript(() => localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty: 'normal', speed: 2000, orientation: 'auto', tableColor: 'photo', sound: false })))
+    // A fixed deal where the player draws first and nothing goes to a foundation, so the test never waits on the computer.
+    // The opening deal plays on a full table (48 cards each), so all 104 cards are placed: kings on the pile ends, aces deep in the stocks.
+    const c = (rank: number, suit: number, deck = 0) => deck * 52 + suit * 13 + rank - 1
+    const tableau = [[c(5, 2)], [c(9, 3)], [c(3, 1)], [c(11, 0)], [c(7, 1)], [c(12, 2)], [c(8, 0)], [c(10, 3)]]
+    const aces = [0, 1].flatMap(deck => [0, 1, 2, 3].map(suit => c(1, suit, deck)))
+    const used = new Set([...tableau.flat(), ...aces, c(13, 0), c(13, 0, 1), c(13, 1), c(13, 1, 1)])
+    const free = [...Array(104).keys()].filter(i => !used.has(i))
+    const take = (n: number) => free.splice(0, n)
+    const state = fixture({ tableau, players: [
+      personal({ reserve: [c(13, 0), ...take(9), c(13, 0, 1)], stock: [c(13, 1), ...take(17), ...aces.slice(0, 4), ...take(14), c(13, 1, 1)] }),
+      personal({ reserve: take(11), stock: [...take(18), ...aces.slice(4), ...take(15)] }),
+    ] })
+    await page.addInitScript((initial: GameState) => {
+      const NativeWorker = Worker
+      window.Worker = class extends NativeWorker {
+        override postMessage(request: TableRequest) {
+          super.postMessage(request.kind === 'start' && request.mode === 'computer' ? { ...request, initial } : request)
+        }
+      }
+    }, state)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Play now' }).click()
+    await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
+    await expect(page.locator('.opening-card, .opening-pack')).toHaveCount(0)
+    const { landed, cards } = await page.evaluate(() => {
+      const w = window as unknown as { landed: { cls: string; width: number; height: number; first: string; last: string }[]; placeOf: (el: Element) => unknown }
+      return { landed: w.landed, cards: [...document.querySelectorAll('.surface .piece, .surface [data-stock] .visual')].map(el => w.placeOf(el)) }
+    }) as { landed: { cls: string; width: number; height: number; first: string; last: string }[]; cards: Place[] }
+    const dealt = landed.filter(l => l.cls.includes('opening-card'))
+    // Eight tableau cards (each flown face down, then turned up) and the two reserves.
+    expect(dealt.length).toBeGreaterThanOrEqual(18)
+    for (const copy of dealt) {
+      // Drawn in table units through the photo's perspective, never as a flat screen-sized rectangle.
+      expect(copy.width).toBeGreaterThanOrEqual(100)
+      expect(copy.first).toMatch(/^matrix\(/)
+      const at = copyPlace(copy.width, copy.height, copy.last)
+      expect(Math.abs(at.linear[0])).toBeLessThan(0.6)
+      expect(cards.some(card => sameCard(at, card)), JSON.stringify(at)).toBe(true)
+    }
+
+    // A draw: the card turns up over the stock and lands exactly on the drawn card (with its small turn).
+    await page.evaluate(() => { (window as unknown as { landed: unknown[] }).landed.length = 0 })
+    await page.locator('button[data-stock="0"]').click()
+    await expect(page.locator('.drawn [data-card]')).toHaveCount(1)
+    await expect(page.locator('.flying-card')).toHaveCount(0)
+    const draw = await page.evaluate(() => {
+      const w = window as unknown as { landed: { cls: string; width: number; height: number; first: string; last: string }[]; placeOf: (el: Element) => unknown }
+      return { landed: w.landed, card: w.placeOf(document.querySelector('.drawn .visual')!) }
+    }) as { landed: { cls: string; width: number; height: number; first: string; last: string }[]; card: Place }
+    const flight = draw.landed.find(l => l.cls === 'flying-card' && sameCard(copyPlace(l.width, l.height, l.last), draw.card))
+    expect(flight, JSON.stringify(draw)).toBeDefined()
+  } finally { await context.close() }
+})
+
+test('on the Mahogany room table a dragged card looks like the card itself, moved with the finger', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+  try {
+    const page = await context.newPage()
+    await watchCopies(page)
+    const c = (rank: number, suit: number) => suit * 13 + rank - 1
+    const tableau = [[c(8, 0)], [c(5, 2)], [c(10, 1)], [c(4, 1)], [c(2, 2)], [c(9, 3)], [c(6, 2)], [c(13, 0)]]
+    await resume(page, fixture({ tableau, players: [personal({ reserve: [c(13, 1)], stock: [c(3, 0), c(3, 1)] }), personal({ reserve: [c(12, 2)], stock: [c(3, 3)] })] }),
+      'normal', false, false, 'photo')
+    // The table slides in when it opens: measure once it has settled.
+    await expect.poll(() => page.evaluate(() => document.querySelector('.surface')!.getAnimations().length)).toBe(0)
+    const source = await page.evaluate(() => (window as unknown as { placeOf: (el: Element) => unknown }).placeOf(document.querySelector('[data-slot="tableau-1"] .piece .visual')!)) as Place
+    const [x, y] = [source.box[0] + source.box[2] / 2, source.box[1] + source.box[3] / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 20, y - 10, { steps: 4 })
+    await page.mouse.move(x + 60, y - 40, { steps: 6 })
+    const ghost = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.ghost')!
+      return { width: el.offsetWidth, height: el.offsetHeight, transform: getComputedStyle(el).transform }
+    })
+    const carried = copyPlace(ghost.width, ghost.height, ghost.transform)
+    expect(sameCard(carried, { ...source, box: [source.box[0] + 60, source.box[1] - 40, source.box[2], source.box[3]] }), JSON.stringify({ carried, source })).toBe(true)
+    // Let go on the table away from any pile: the card flies back from where it was let go, onto itself.
+    await page.evaluate(() => { (window as unknown as { landed: unknown[] }).landed.length = 0 })
+    await page.mouse.up()
+    await expect(page.locator('.flying-card')).toHaveCount(0)
+    const back = await page.evaluate(() => (window as unknown as { landed: { cls: string; width: number; height: number; first: string; last: string }[] }).landed.filter(l => l.cls === 'flying-card'))
+    expect(back.length).toBe(1)
+    const start = copyPlace(back[0].width, back[0].height, back[0].first)
+    const centre = (p: Place) => [p.box[0] + p.box[2] / 2, p.box[1] + p.box[3] / 2]
+    centre(start).forEach((n, i) => expect(Math.abs(n - centre(carried)[i])).toBeLessThan(1))
+    const rest = await page.evaluate(() => (window as unknown as { placeOf: (el: Element) => unknown }).placeOf(document.querySelector('[data-slot="tableau-1"] .piece .visual')!)) as Place
+    expect(sameCard(copyPlace(back[0].width, back[0].height, back[0].last), source), JSON.stringify({ last: copyPlace(back[0].width, back[0].height, back[0].last), source })).toBe(true)
+    expect(sameCard(rest, source)).toBe(true)
+  } finally { await context.close() }
+})
+
 test('club preview opens mid-game and plays independently of the saved round', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.addInitScript(() => localStorage.setItem('touch-saved-game-v1', 'original saved round'))

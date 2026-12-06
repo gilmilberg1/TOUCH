@@ -1189,3 +1189,25 @@ Android Settings > About & privacy now reads the installed package version from 
 Open /TOUCH/?preview=club in a browser for a separate game against the computer. The scene uses an edited version of the waiting-room photograph, with its velvet chair, lamp and curved walnut rail. The board starts at a checkpoint reached after 18 legal actions from deal 3. The preview skips saved-round and result writes, including on backgrounding. Normal entry and installed-app navigation use their existing game.
 
 Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwright test found eight foundations and a four-card fan, moved the three of diamonds onto the two of diamonds with two taps, discarded, waited for the computer's turn and verified the saved round was preserved. Production build, strict TypeScript and the Pages smoke test passed. Physical Redmi testing remains open.
+
+## 2.0.4 — cards keep the Mahogany table's tilt while they move
+- **What the owner's video showed:** the table is crisp at rest. Every defect happened only in motion: in the deal, a draw, a computer move and a drag, the moving card was drawn flat and too wide, with a huge corner index, then jumped into the real card.
+- **Cause:** every animation copy (opening deal, flying card, drag ghost) was placed by `getBoundingClientRect`, the upright box around the tilted card.
+  - The copy lost the table's tilt and took the box's width.
+  - Card content is sized in table units (scaled about 0.43 on the photo table), so an unscaled copy showed indices about 2.3x too large.
+- **Fix (no engine change):** a perspective-aware placement in `src/ui/animateTable.ts`.
+  - `Placement = { width, height, matrix }`: the card's own layout size plus the 2D matrix that puts it on screen.
+  - The linear part is the product of computed transforms up to the table. The shift comes from the bounding-box centre, which an affine map preserves.
+  - Flights, the opening deal (pack, deal, face-up turn, pack slide) and the drag ghost now animate between placements on the photo table, so a copy has the card's tilt and size on every frame and ends exactly on the card.
+  - A flight measures its copy's containing block, because the table itself is the containing block while it slides in.
+  - The face-up turn in the deal is a 2D narrow-to-full turn within the card's own tilt.
+  - Flat tables keep the previous whole-pixel path unchanged.
+- **Verification (run here):**
+  - typecheck and build pass; unit tests 228/228 (new `tests/placement.test.ts`: tilted lane card, a drawn card turned 3°, resizing and scaling);
+  - e2e 71/71 after merging 2.0.3 (club preview). The two new photo-table e2e tests use a fixed full deal and check that:
+    - each dealt and flying copy starts tilted at table size and lands on its card within 1px;
+    - the drag ghost equals the card moved with the finger, and a rejected drop flies back from where it was released.
+  - Both new e2e tests fail on 2.0.2 and pass now.
+  - The flat-table "whole pixels in 2D" test still passes. The Pages check passes locally.
+- **Comparison video:** recorded locally at 360x800, DPR 2, with the same fixed deal on 2.0.2 and on this version; not committed.
+- **Limits:** not yet seen on a real phone. Headless Chromium does not reproduce a phone GPU's rasterisation, so sharpness while moving on the device still needs the owner's check.
