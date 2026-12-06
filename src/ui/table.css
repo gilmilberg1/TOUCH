@@ -3564,6 +3564,27 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .face-art .card-index,
   .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index { display: none; }
   .room.table-photo .lane .piece:not([data-count='1']) .card.face { visibility: visible; }
+  /* The artwork's own corner index is too small to read in a fan's strip on a phone, so a covered card gets a
+     crisp rank and suit on card-white stock over that corner, sized to the strip the fan leaves visible. */
+  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index {
+    display: grid;
+    position: absolute;
+    z-index: 2;
+    top: 1.5%;
+    left: 0.5%;
+    width: 19.5%;
+    padding: 3% 0 5%;
+    justify-items: center;
+    line-height: 0.88;
+    background: #fbf8f1;
+    border-radius: 3px 0 0 0;
+    color: #1d2221;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    pointer-events: none;
+  }
+  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #b3262f; }
+  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: calc(var(--w) * 0.2); font-weight: 700; letter-spacing: -0.09em; }
+  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: calc(var(--w) * 0.19); font-style: normal; }
   .room.table-photo .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
   .room.table-photo .surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face { scale: none; }
   .room.table-photo .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }

@@ -1,5 +1,11 @@
 # Development status
 
+## Readable covered cards on the Mahogany room table (2.0.24)
+
+- **Change:** on the photo table, a card covered by the next one in a tableau fan now shows a crisp rank and suit over its corner, on card-white stock and sized to the visible strip. Before, it showed only a thin strip of the artwork's own tiny corner index, which was hard to read on phones. Top cards and every other face still show the deck artwork exactly as drawn.
+- **Test:** the e2e test for the Mahogany room artwork now expects the index on covered cards only.
+- **Verification:** compared screenshots at a 360 px width before and after. The full e2e run had 73 passing; the one failure was this artwork test, which passed after the update. Not checked on the owner's phone.
+
 ## Online turn clock (2.0.23)
 
 - **Rule:** at online tables (friend rooms, "Find a player", tournament matches), a player has one minute to start each turn. When time runs out, the turn passes to the opponent. After three turns in a row run out, the opponent wins the round (technical win). The rule is written in RULES.md.

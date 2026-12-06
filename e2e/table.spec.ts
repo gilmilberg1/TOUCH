@@ -1622,17 +1622,19 @@ test('on the Mahogany room table every face is the deck artwork exactly as drawn
     await expect(page.locator('.drawn .piece.selected')).toHaveCount(1)
     await expect.poll(() => page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && !(a.effect as KeyframeEffect).getTiming?.().iterations?.toString().includes('Infinity')).length)).toBe(0)
     // Each face shows only its artwork image, filling the card, unscaled, uncut and with nothing drawn over it;
-    // covered cards in a fan show their strip of the same artwork.
+    // covered cards in a fan show their strip of the same artwork, with a crisp rank and suit over its corner.
     const faces = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.surface .face-art')].map(art => {
       const img = art.querySelector<HTMLElement>('img.card.face')!, style = getComputedStyle(img)
       return {
-        card: img.getAttribute('src')!.split('/').pop(), index: getComputedStyle(art.querySelector('.card-index')!).display,
+        card: img.getAttribute('src')!.split('/').pop(), covered: !!art.closest('.lane .piece:not([data-count="1"])'),
+        index: getComputedStyle(art.querySelector('.card-index')!).display,
         over: getComputedStyle(art, '::after').content, visible: style.visibility, scale: style.scale, clip: style.clipPath, transform: style.transform,
         fills: img.offsetLeft === 0 && img.offsetTop === 0 && img.offsetWidth === art.clientWidth && img.offsetHeight === art.clientHeight,
       }
     }))
     expect(faces.length).toBeGreaterThanOrEqual(12)
-    for (const face of faces) expect(face, JSON.stringify(face)).toMatchObject({ index: 'none', over: 'none', visible: 'visible', scale: 'none', clip: 'none', transform: 'none', fills: true })
+    expect(faces.filter(face => face.covered)).toHaveLength(2)
+    for (const face of faces) expect(face, JSON.stringify(face)).toMatchObject({ index: face.covered ? 'grid' : 'none', over: 'none', visible: 'visible', scale: 'none', clip: 'none', transform: 'none', fills: true })
     // The tableau fan lies in a light arc: its end cards turn outward, the middle one stays upright.
     expect(await page.locator('[data-slot="tableau-0"] .piece').evaluateAll(pieces => pieces.map(piece => getComputedStyle(piece).rotate)))
       .toEqual(['-2deg', '0deg', '2deg'])
