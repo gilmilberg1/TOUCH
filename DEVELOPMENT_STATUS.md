@@ -1268,3 +1268,17 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
 - **Verification (run here):**
   - typecheck and build pass; unit tests 229/229 (new: no-skew transform keeps scale and centre); e2e 72/72.
   - The photo-face e2e test now also checks the arc on a three-card fan.
+
+## 2.0.9 — tableau fans stay on screen; a quiet footer with a central TOUCH button (3D tables)
+- **Fans:**
+  - The 2.0.8 arc turned cards about a point far below them, which moved the end cards about 24 table units sideways: off the lane, under the screen edge, with the first card's index hidden.
+  - Each card now turns at most 2° about its own centre, and the middle of the fan rises a little.
+  - On the 3D tables the top card stays where a lone card sits, and the fan grows toward the middle of the table: rightward in the left lanes, leftward in the right lanes. The overflow rule and the scroll slider are unchanged.
+  - A fan that fits its lane is no longer clipped.
+- **Footer (3D tables):**
+  - The usual turn line and instructions are visually hidden; they stay for screen readers. Messages, the computer's TOUCH story and proofs still show.
+  - Whose turn it is shows on the plates: the active plate glows gently (no animation with reduced motion).
+  - The controls are a three-column row: Hint, a large central "Call TOUCH" on one line (bright gold when it can be pressed), and Discard / Pass.
+- **Verification (run here):**
+  - typecheck and build pass; unit tests 229/229; e2e 72/72. The arc test now expects -2°, 0° and 2°.
+  - Emulated 360x800 screenshots (club table) were checked by eye, before and after drawing a card. Taps on every top card and its corners hit the right pile (0 misses).

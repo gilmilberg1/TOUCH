@@ -3530,12 +3530,12 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .fan-slider { opacity: .45; }
   /* Tableau fans lie in a light arc, like cards held in a hand: each card turns about a point well below it
      (up to 6 degrees at the ends) and the middle of the fan rises a little. */
-  /* Room above and below the fan for the turned corners, without changing the lane's size. */
-  .room.table-photo .lane .fan-scroll { padding-block: 16px; margin-block: -16px; height: calc(var(--h) + 36px); box-sizing: border-box; }
-  .room.table-photo .lane .fan .piece {
-    transform-origin: 50% 260%;
-    rotate: calc(var(--arc, 0) * var(--spread, 0) * 1deg);
-  }
+  /* Tableau fans lie in a light arc, like cards held in a hand: each card turns slightly about its own centre
+     (2 degrees at the ends) and the middle of the fan rises a little, so no card moves sideways. A fan that fits
+     its lane is not clipped; a longer one keeps its scroll box and slider. */
+  .room.table-photo .lane .fan .piece { rotate: calc(var(--arc, 0) * 4deg); translate: 0 calc(var(--rise, 0) * -1px); }
+  .room.table-photo .lane:not([data-overflow]) .fan-scroll { overflow: visible; }
+  .room.table-photo .lane .fan { margin-inline: var(--fan-at, 0) 0; }
   .room.table-photo .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; }
   .room.table-photo .photo-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .room.table-photo .photo-frame polygon { fill: none; stroke: #d2ad62e6; stroke-width: 1; }
@@ -3581,6 +3581,18 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .surface > .seat:first-of-type .seat-name { right: 10px; }
   .room.table-photo .surface > .seat:last-of-type .seat-name { left: 10px; }
   .room.table-photo .surface > .seat.active-seat .seat-name { border-color: #e2c27fcc; box-shadow: 0 0 0 1px #e2c27f55, 0 0 14px #e2c27f40; }
+  /* Whose turn it is shows on the plates: the active one glows gently. The footer then keeps only messages and the
+     buttons; the usual turn line stays for screen readers. */
+  .room.table-photo .surface > .seat.active-seat .seat-name { animation: plate-turn 1.8s ease-in-out infinite alternate; }
+  .room.table-photo:has(> .surface) > footer .status.quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .room.table-photo:has(> .surface) > footer:not(.proof) .controls { display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center; gap: 10px; width: 100%; margin: 0; }
+  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch { grid-column: 2; grid-row: 1; min-height: 58px; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em; }
+  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch:enabled {
+    color: #23160a; background: linear-gradient(#f6dd97, #d6ae5f 55%, #b8893d); border: 1px solid #f9e6ad;
+    box-shadow: 0 0 0 1px #0007, 0 6px 16px #0009, inset 0 1px 0 #fff6d6;
+  }
+  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .hint-button { grid-column: 1; grid-row: 1; justify-self: start; }
+  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > :not(.touch, .hint-button) { grid-column: 3; justify-self: end; }
   .room.table-photo .seat-name .seal { width: 28px; height: 28px; margin: 0; font-size: 1.2rem; flex: none; }
   .room.table-photo .seat-name > div { min-width: 0; line-height: 1.15; }
   .room.table-photo .seat-name strong { font-size: 1rem; }
@@ -3603,3 +3615,6 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 /* The invitation-link preview uses the waiting-room photograph edited to clear the playing surface. */
 .room.table-photo:is(.club-preview, .table-club) .surface { background-image: url('./club-table.webp'); }
 .color-choice[data-color='club'] .color-swatch { background: url('./club-table.webp') center 70% / 300% auto, #2a120a; }
+
+@keyframes plate-turn { from { box-shadow: 0 0 0 1px #e2c27f55, 0 0 8px #e2c27f30; } to { box-shadow: 0 0 0 1px #e2c27faa, 0 0 18px #e2c27f80; } }
+@media (prefers-reduced-motion: reduce) { .room.table-photo .surface > .seat.active-seat .seat-name { animation: none; } }

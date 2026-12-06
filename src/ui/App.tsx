@@ -767,7 +767,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
               <Board highlightLastMove={highlightLastMove} language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating}
                 guide={mode === 'computer' && !daily} hint={story?.next ?? (hint?.pass ? undefined : hint)} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
-                <div className="status" role="status">
+                <div className={'status' + (!proof && !story && !reply.message && !busy && !thinking ? ' quiet' : '')} role="status">
                   {story && !busy && !reply.message ? <div className="proof-story">
                     <strong>{t('The computer called TOUCH')}</strong>
                     {story.disputed && <p className="proof-disputed">{t('Before your move')}: <b>{story.disputed}</b></p>}

@@ -25,6 +25,7 @@ function TableauLane({ language,
   slot,
   width,
   laneWidth,
+  cardWidth,
   length,
   children,
 }: {
@@ -32,18 +33,23 @@ function TableauLane({ language,
   slot: Slot
   width: number
   laneWidth: number
+  cardWidth: number
   length: number
   children: React.ReactNode
 }) {
   const scroll = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const overflow = Math.max(0, Math.ceil(width + 2 - laneWidth))
+  // On the 3D tables the top card stays where a lone card sits and the fan grows toward the middle of the table
+  // (rightward in the left lanes 0-3, leftward in the right lanes 4-7), never toward the screen's edge.
+  const alone = (laneWidth - cardWidth) / 2
+  const fanAt = width >= laneWidth ? 0 : 'index' in slot && slot.index < 4 ? Math.min(alone, laneWidth - width) : Math.max(0, alone - (width - cardWidth))
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth
     if (slider.current) slider.current.value = String(overflow)
   }, [length, overflow])
   return (
-    <div className="lane" data-slot={key(slot)} aria-label={label(slot,language)}>
+    <div className="lane" data-slot={key(slot)} data-overflow={overflow > 0 || undefined} aria-label={label(slot,language)}>
       <div
         className="fan-scroll"
         ref={scroll}
@@ -51,7 +57,7 @@ function TableauLane({ language,
           if (slider.current) slider.current.value = String(e.currentTarget.scrollLeft)
         }}
       >
-        <div className="fan" style={{ width }}>
+        <div className="fan" style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>
           {children}
         </div>
       </div>
@@ -667,7 +673,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     )
     const width = size.card + step * Math.max(0, pile.length - 1)
     return (
-      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} length={pile.length}>
+      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} cardWidth={size.card} length={pile.length}>
         {pile.length
           ? pile.map((id, n) =>
               card(slot, id, pile.length - n, {
@@ -676,9 +682,10 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
                   pile.length < 2
                     ? 0
                     : Math.sin((Math.PI * n) / (pile.length - 1)) * Math.min(4, pile.length * 0.45),
-                // A light arc, like cards held in a hand (the 3D tables use it): -0.5..0.5 along the fan.
+                // A light arc, like cards held in a hand (the 3D tables use it): -0.5..0.5 along the fan, and how
+                // far each card rises (most in the middle).
                 '--arc': pile.length < 2 ? 0 : n / (pile.length - 1) - 0.5,
-                '--spread': Math.min(12, 3.5 * (pile.length - 1)),
+                '--rise': pile.length < 2 ? 0 : Math.sin((Math.PI * n) / (pile.length - 1)) * Math.min(10, pile.length * 2.5),
               } as CSSProperties),
             )
           : vacant(slot, '◇')}

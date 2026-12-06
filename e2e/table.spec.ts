@@ -1575,6 +1575,6 @@ test('on the Mahogany room table every face is the deck artwork exactly as drawn
     for (const face of faces) expect(face, JSON.stringify(face)).toMatchObject({ index: 'none', over: 'none', visible: 'visible', scale: 'none', clip: 'none', transform: 'none', fills: true })
     // The tableau fan lies in a light arc: its end cards turn outward, the middle one stays upright.
     expect(await page.locator('[data-slot="tableau-0"] .piece').evaluateAll(pieces => pieces.map(piece => getComputedStyle(piece).rotate)))
-      .toEqual(['-3.5deg', '0deg', '3.5deg'])
+      .toEqual(['-2deg', '0deg', '2deg'])
   } finally { await context.close() }
 })
