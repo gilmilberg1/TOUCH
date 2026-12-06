@@ -1,5 +1,9 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Midnight Cup":"גביע חצות",
+  "Midnight Laurel":"זר חצות",
+  "Win the Midnight Cup exhibition final.":"נצחו בגמר אירוע ההדגמה גביע חצות.",
+  "Bot":"בוט",
   "Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: before you draw, it must be played whenever it fits one of the side piles.":"הקופה, ערימת הזריקה והרזרבה קרובות אליכם. הרזרבה (13 קלפים, העליון גלוי) היא הערימה שמנצחת משחקים: לפני שמושכים, חייבים לשחק ממנה בכל פעם שהקלף מתאים לאחת מערימות הצד.",
   "Before you draw, if your top reserve card fits one of the eight side piles (on a matching card or an empty pile), you must play it. Loading it onto your partner is optional.":"לפני שמושכים, אם קלף הרזרבה העליון מתאים לאחת משמונה ערימות הצד (על קלף מתאים או לערימה ריקה), חובה לשחק אותו. העמסה על היריב היא בחירה.",
   "Play your reserve black eight onto the red nine. (Try tapping the stock first: the table will stop you and your reserve will flash.)":"שחקו את השמונה השחורה מהרזרבה על התשע האדומה. (נסו קודם להקיש על הקופה: השולחן יעצור אתכם והרזרבה תהבהב.)",

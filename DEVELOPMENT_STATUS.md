@@ -1386,3 +1386,9 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
 - While the repository is public the build uses the public release address. Once it is private, the Cloudflare build needs a read-only `GITHUB_TOKEN` build variable; without it the site still deploys, only without the APK.
 - The Cloudflare build runs alongside the Android workflow, so a push that changes the app shell serves its APK from the next push on.
 - **Verification (run here):** typecheck and build pass; unit tests 236/236; the related e2e tests pass; the script added the 7.5 MB APK locally.
+
+## Midnight Cup public exhibition
+
+The lobby and `#event=midnight` open a scheduled rehearsal heat each minute, with one human seat and three labelled bots. The Frankfurt service checks the cutoff, runs the abbreviated final using the game engine, and stores its result in SQLite. Registered players can resume on the same device. Win the final to reveal and equip Midnight Laurel. Simulated semifinals advance the registered player. Unfinished heats award the final to the bot after one hour. The event is separate from ranked matches and private tournaments.
+
+Verified the registration deadline, second-seat rejection, bot and human wins, replay protection and all 104 cards. The browser test registers, reloads, plays a real final move against the local fixture server, and equips the reward after winning.

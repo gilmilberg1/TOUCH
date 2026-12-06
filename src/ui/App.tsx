@@ -3,6 +3,7 @@ import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { LiveGames, WatchRoom } from './WatchRoom'
+import { ClubEvent } from './ClubEvent'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
@@ -87,6 +88,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [liveOpen, setLiveOpen] = useState(false)
   // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
   const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
+  const [eventOpen, setEventOpen] = useState(() => /^#event=midnight(?:&heat=\d+)?$/.test(location.hash))
   const [cupSheet, setCupSheet] = useState(false)
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
@@ -569,6 +571,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
     inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
+  if (eventOpen) return <ClubEvent language={language} table={tableClass(tableColor)} equip={()=>setCardBack('laurel')}
+    close={()=>{history.replaceState(null, '', location.pathname + location.search); setEventOpen(false)}}/>
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}
@@ -614,6 +618,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
+        {roomsEnabled && <button className="entry-event" onClick={()=>{history.replaceState(null, '', '#event=midnight');setEventOpen(true)}}>
+          ♛ {language === 'he' ? 'אירוע · גביע חצות' : 'Event · Midnight Cup'}</button>}
         {progressOpen && <ProgressSheet language={language} online={roomsEnabled} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
           open={id=>go(()=>{ setCupSheet(false); history.replaceState(null, '', '#tournament=' + id); setCup(id) }, 'push')} />}

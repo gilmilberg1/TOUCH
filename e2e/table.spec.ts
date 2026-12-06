@@ -1032,7 +1032,7 @@ test('my progress shows the daily calendar, records and achievements, and reward
   await expect(sheet.locator('.today')).toHaveClass(/day-won/)
   await expect(sheet.locator('.progress-records tbody tr').nth(2).locator('th, td')).toHaveText(['Hard', '3', '5', '4:11', '2'])
   await expect(sheet.locator('.progress-achievements .earned')).toHaveCount(2)
-  await expect(sheet.locator('.progress-title').last()).toContainText('2 / 9')
+  await expect(sheet.locator('.progress-title').last()).toContainText('2 / 10')
   await page.screenshot({ path: 'test-results/my-progress.png' })
   await sheet.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()

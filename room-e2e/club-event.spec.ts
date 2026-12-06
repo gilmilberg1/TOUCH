@@ -1,0 +1,26 @@
+import { test, expect } from '@playwright/test'
+test('enter a scheduled exhibition, win the final and equip its deck',async ({page})=>{
+  test.setTimeout(100000)
+  const site='http://127.0.0.1:4186/TOUCH/'
+  // Start with enough time for the first browser navigation before registration closes.
+  const initial = await (await page.request.get(new URL('/api/club-event', site).href, {headers:{Authorization:'Bearer '+'f'.repeat(64)}})).json()
+  if (initial.starts - initial.now < 5000) await new Promise(resolve=>setTimeout(resolve,initial.starts-initial.now+100))
+  await page.goto(site)
+  await page.getByRole('button',{name:/Event · Midnight Cup/}).click()
+  const register=page.getByRole('button',{name:'Reserve my seat'})
+  if (await page.getByRole('heading',{name:'Registration has closed'}).isVisible())
+    await page.getByRole('button',{name:'Next event'}).click()
+  await register.click()
+  await expect(page.getByRole('heading',{name:'Your seat is reserved'})).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading',{name:'Semifinals'})).toBeVisible({timeout:65000})
+  const reserve=page.locator('[data-source="reserve-0"]')
+  await expect(reserve).toBeVisible({timeout:12000})
+  await reserve.click()
+  await page.locator('[data-slot="foundation-0"]').last().click()
+  await expect(page.getByRole('heading',{name:'You won the Midnight Cup'})).toBeVisible()
+  await page.getByRole('button',{name:'Use this deck'}).click()
+  await page.getByRole('button',{name:'Lobby'}).click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/back-laurel/)
+})

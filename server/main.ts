@@ -5,6 +5,7 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { ClubEvents } from './club-event'
 import { Daily } from './daily'
 import { RoomError, Rooms, type Seat } from './rooms'
 import { Ratings, START } from './ratings'
@@ -14,7 +15,9 @@ import { Tournaments } from './tournaments'
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 // Browser tests can deal a fixed position (TOUCH_DEAL names a JSON game state) to reach the end of a round quickly.
 const fixture = process.env.TOUCH_DEAL
-const rooms = new Rooms(db, fixture ? () => JSON.parse(readFileSync(fixture, 'utf8')) : undefined)
+const testDeal = fixture ? () => JSON.parse(readFileSync(fixture, 'utf8')) : undefined
+const rooms = new Rooms(db, testDeal)
+const clubEvents = new ClubEvents(db, Date.now, testDeal)
 const daily = new Daily(db)
 const updates = new EventEmitter()
 // Both players and any spectators wait on a room; spectators are capped per room below.
@@ -62,7 +65,7 @@ function changeOf(id:string, res:ServerResponse) {
   })
 }
 setInterval(()=>rooms.sweep(),1000).unref()
-setInterval(()=>tournaments.sweep(),60_000).unref()
+setInterval(()=>{ tournaments.sweep(); clubEvents.sweep() },60_000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
 async function bodyOf(req:IncomingMessage) {
@@ -108,6 +111,16 @@ const server = createServer(async (req,res) => {
       const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(board))
+      return
+    }
+    const event = /^\/api\/club-event(?:\/(\d+)(?:\/(join|play|bot))?)?$/.exec(url.pathname)
+    if (event) {
+      const [, starts, op] = event
+      if (req.method !== (op ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid event request')
+      const token = req.headers.authorization?.replace(/^Bearer /, '') || ''
+      const result = clubEvents.handle(token, starts ? Number(starts) : undefined, op, op ? await bodyOf(req) : {})
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(result))
       return
     }
     const cup = /^\/api\/tournaments(?:\/([a-f0-9]{32})(?:\/(join|leave|start))?)?$/.exec(url.pathname)

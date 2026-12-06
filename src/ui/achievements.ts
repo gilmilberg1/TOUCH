@@ -7,8 +7,8 @@ const KEY = 'touch-achievements-v1'
 const CALLS = 'touch-correct-calls-v1'
 
 export type AchievementId = 'first-win' | 'expert-win' | 'touch-call' | 'daily-seven' | 'fast-win'
-  | 'ten-wins' | 'touch-master' | 'tier-a' | 'tournament-champion'
-export type Unlock = ({ kind: 'table'; value: 'royal' | 'midnight' } | { kind: 'back'; value: 'jade' | 'onyx' }
+  | 'ten-wins' | 'touch-master' | 'tier-a' | 'midnight-cup' | 'tournament-champion'
+export type Unlock = ({ kind: 'table'; value: 'royal' | 'midnight' } | { kind: 'back'; value: 'jade' | 'onyx' | 'laurel' }
   | { kind: 'skin'; value: 'leather' | 'coin' | 'ace' | 'crystal' | 'crown' }) & { label: string }
 /** `soon` marks an achievement no game can award yet; it is shown but stays locked. */
 export type Achievement = { id: AchievementId; title: string; detail: string; unlock?: Unlock; skin?: Unlock; soon?: boolean }
@@ -23,6 +23,8 @@ export const achievements: readonly Achievement[] = [
   { id: 'ten-wins', title: 'Ten wins', detail: 'Win ten games against the computer.', unlock: { kind: 'skin', value: 'leather', label: 'Leather TOUCH button' } },
   { id: 'touch-master', title: 'TOUCH master', detail: 'Make 25 correct TOUCH calls.', unlock: { kind: 'skin', value: 'coin', label: 'Gold coin TOUCH button' } },
   { id: 'tier-a', title: 'Tier A', detail: 'Reach online rating tier A (1500+).', unlock: { kind: 'skin', value: 'crystal', label: 'Amethyst TOUCH button' } },
+  { id: 'midnight-cup', title: 'Midnight Cup', detail: 'Win the Midnight Cup exhibition final.',
+    unlock: { kind: 'back', value: 'laurel', label: 'Midnight Laurel' } },
   { id: 'tournament-champion', title: 'Champion', detail: 'Win first place in an official TOUCH tournament (coming soon).', soon: true,
     unlock: { kind: 'skin', value: 'crown', label: 'Crown TOUCH button' } },
 ]
