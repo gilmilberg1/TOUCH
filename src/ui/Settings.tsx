@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AiDifficulty } from '../ai'
 import { available, loadAchievements, unlockedBy } from './achievements'
 import { Back } from './Card'
+import type { Graphics } from './graphics'
 import { translate, type Language } from './language'
 
 export const tableColors = [
@@ -57,6 +58,10 @@ export type SettingsProps = {
   setCardBack: (back: CardBack) => void
   touchSkin: TouchSkin
   setTouchSkin: (skin: TouchSkin) => void
+  graphics: Graphics
+  setGraphics: (graphics: Graphics) => void
+  /** Whether light graphics are in effect now (what "Auto" chose on this device). */
+  lightNow: boolean
   highlightLastMove: boolean
   setHighlightLastMove: (enabled: boolean) => void
   largeIndices: boolean
@@ -178,6 +183,13 @@ export function SettingsPanel(props: SettingsProps) {
             {touchSkins.map(([value, label]) => choice('skin', value, label, props.touchSkin === value, () => props.setTouchSkin(value),
               <span className={'touch-swatch skin-' + value} aria-hidden="true" />))}
           </div>
+        </div>
+        <div className="preference-field"><span>{t('Graphics')}</span>
+          <div className="preference-segments" role="group" aria-label={t('Graphics')}>
+            {([['auto', 'Auto'], ['full', 'Full'], ['light', 'Light']] as const).map(([value, label]) =>
+              <button key={value} aria-pressed={props.graphics === value} onClick={() => props.setGraphics(value)}>{t(label)}</button>)}
+          </div>
+          <small className="preference-note">{t(props.lightNow ? 'Light graphics are on: simpler shadows and sharper cards for slower phones.' : 'Full graphics are on.')}</small>
         </div>
         <div className="preference-field"><span>{t('Card marks')}</span>
           <div className="preference-segments" role="group" aria-label={t('Card marks')}>

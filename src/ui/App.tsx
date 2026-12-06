@@ -6,6 +6,7 @@ import { LiveGames, WatchRoom } from './WatchRoom'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
+import { isLight, lightOn, type Graphics } from './graphics'
 import { SettingsPanel, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
@@ -68,8 +69,8 @@ const MAX_SEARCH_BUDGET = 100_000
 function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack; touchSkin: TouchSkin }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic', touchSkin:'ace' }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack; touchSkin: TouchSkin; graphics: Graphics }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic', touchSkin:'ace', graphics:'auto' }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -169,6 +170,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [highlightLastMove, setHighlightLastMove] = useState(preferences.highlightLastMove === true)
   const [largeIndices, setLargeIndices] = useState(preferences.largeIndices === true)
   useEffect(() => { document.documentElement.classList.toggle('cards-large', largeIndices) }, [largeIndices])
+  const [graphics, setGraphics] = useState<Graphics>(['auto', 'full', 'light'].includes(preferences.graphics) ? preferences.graphics : 'auto')
+  useEffect(() => { document.documentElement.classList.toggle('lite', lightOn(graphics)) }, [graphics])
   // Locked rewards fall back to the defaults, so a copied preference file cannot skip an achievement.
   const [cardBack, setCardBack] = useState<CardBack>(available(preferences.cardBack) ? preferences.cardBack : 'classic')
   useEffect(() => {
@@ -200,8 +203,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin,graphics})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin,graphics])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -312,7 +315,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       setBusy(false)
       // A player's win holds the table for a short foundation wave before the result screen.
       if (data.view.end?.kind === 'win' && data.view.end.player === 0 && !lastEnd.current &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        !matchMedia('(prefers-reduced-motion: reduce)').matches && !isLight()) {
         setCelebrating(true)
         clearTimeout(celebration.current)
         celebration.current = setTimeout(() => setCelebrating(false), 1400)
@@ -560,7 +563,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   /** The settings pages, shared by the lobby sheet and the table's settings dialog. */
   const settingsPanel = (showComputer: boolean) => <SettingsPanel language={language} setLanguage={setLanguage} showComputer={showComputer}
     difficulty={difficulty} setDifficulty={setDifficulty} speed={speed} setSpeed={setSpeed}
-    tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack} touchSkin={touchSkin} setTouchSkin={setTouchSkin}
+    tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack} touchSkin={touchSkin} setTouchSkin={setTouchSkin} graphics={graphics} setGraphics={setGraphics} lightNow={lightOn(graphics)}
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}

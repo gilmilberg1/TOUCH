@@ -1,5 +1,6 @@
 import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { isLight } from './graphics'
 import { canMove, findChainTransfer, listMoves, rank, reserveObligations, type Player, type Slot } from '../engine'
 import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
@@ -187,7 +188,9 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       const plane = getComputedStyle(surface).getPropertyValue('--photo-plane').trim() === '1'
       const layout = photoLayout(surface.clientWidth, surface.clientHeight)
       // A/B check: `?skew=0` lays the piles with scale only, no skew.
-      const skew = new URLSearchParams(location.search).get('skew') !== '0'
+      // Light graphics lay the piles with scale only as well: no skew stays sharper on soft screens.
+      const asked = new URLSearchParams(location.search).get('skew')
+      const skew = asked === '1' || (asked !== '0' && !isLight())
       surface.style.setProperty('--photo', `${layout.x}px ${layout.y}px / ${PHOTO.width * layout.scale}px auto`)
       if (footer) surface.style.setProperty('--info', footer.offsetHeight + 'px')
       for (const box of surface.querySelectorAll<HTMLElement>('.lane, .foundation-slot, .personal-pile')) {
@@ -227,7 +230,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   }, [])
   useEffect(() => {
     if (!openingDeal || !board.current || !dealLayer.current) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || isLight()) {
       setOpeningDeal(false)
       return
     }
