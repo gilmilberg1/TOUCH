@@ -557,7 +557,7 @@ export function App({ initial }: { initial?: GameState }) {
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
-    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__BUILD_SHA__} />
+    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}
@@ -714,7 +714,7 @@ export function App({ initial }: { initial?: GameState }) {
           <span aria-hidden="true">♠</span> TOUCH
         </div>
         <div className="mode">
-          {mode === 'local' ? t('Local two-player') : practice ? t('Practice') + ' · ' + t(difficulty[0].toUpperCase() + difficulty.slice(1)) : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Build ' + __BUILD_SHA__}>{__BUILD_SHA__}</small>
+          {mode === 'local' ? t('Local two-player') : practice ? t('Practice') + ' · ' + t(difficulty[0].toUpperCase() + difficulty.slice(1)) : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Version ' + __APP_VERSION__}>{__APP_VERSION__}</small>
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>

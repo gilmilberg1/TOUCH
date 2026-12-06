@@ -125,7 +125,7 @@ export function SettingsPanel(props: SettingsProps) {
               <button key={value} lang={value} aria-pressed={language === value} onClick={() => props.setLanguage(value)}>{label}</button>)}
           </div>
         </div>
-        {row('about', t('About & privacy'), props.androidVersion ? `${t('App version')} ${props.androidVersion}` : `${t('Game build')} ${props.version}`)}
+        {row('about', t('About & privacy'), props.androidVersion ? `${t('App version')} ${props.androidVersion}` : `${t('Game version')} ${props.version}`)}
       </div>
     </div> : <div className="settings-page to-page" key={page}>
       <div className="settings-page-head">
@@ -178,7 +178,7 @@ export function SettingsPanel(props: SettingsProps) {
         <a className="settings-link entry-privacy" href={props.privacyUrl}>{t('Privacy')}<span className="settings-chevron" aria-hidden="true" /></a>
         {!props.inApp && <a className="settings-link entry-download" href={props.downloadUrl} download>{t('Download for Android')}<span className="settings-chevron" aria-hidden="true" /></a>}
         {props.inApp && <p className="settings-version"><span>{t('App version')}</span><small>{props.androidVersion || t('See Android app info')}</small></p>}
-        <p className="settings-version"><span>{t('Game build')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
+        <p className="settings-version"><span>{t('Game version')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
       </div>}
     </div>}
     {locked && <LockNote label={locked.label} detail={locked.detail} t={t} close={() => setLocked(undefined)} />}

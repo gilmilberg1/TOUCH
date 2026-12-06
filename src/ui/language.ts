@@ -240,7 +240,7 @@ const hebrew: Record<string,string> = {
   "Game vs computer": "משחק נגד המחשב",
   "Table & cards": "שולחן וקלפים",
   "About & privacy": "אודות ופרטיות",
-  "Game build": "גרסת המשחק",
+  "Game version": "גרסת המשחק",
   "App version": "גרסת האפליקציה",
   "See Android app info": "מופיעה בפרטי האפליקציה באנדרואיד",
   "Version": "גרסה",

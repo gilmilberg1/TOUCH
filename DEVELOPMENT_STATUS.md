@@ -1174,3 +1174,11 @@ Android Settings > About & privacy now reads the installed package version from 
   - A layer check at phone resolution (2.625x) shows only 5 composited layers for the whole screen, so no card is drawn as a stretched bitmap.
   - Removed the colour filter on faces (one less paint pass per card).
 - **Verification:** typecheck and build pass; unit tests 225/225; table e2e 68/68 (with the new photo-table test). Not yet seen on a real phone.
+
+## Version number instead of the commit in About; sharper-cards change reverted
+- **Revert:** the owner preferred the previous cards, so commit 6be7b5c ("sharper cards") was reverted. The cards are back to f647bde exactly.
+- **Version number:**
+  - About (and the small label in the game header) shows the game's version number from package.json, not the Git commit.
+  - The number is raised on every push, and the owner is told which version each push carries.
+  - This push is **2.0.1**.
+- **Verification:** typecheck and build pass (the built bundle carries 2.0.1); unit tests 225/225; table e2e 68/68.
