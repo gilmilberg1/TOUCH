@@ -827,7 +827,7 @@ test('winning against the computer records a best time and the result can be sha
   await page.screenshot({ path: 'test-results/result-highlights.png' })
   await page.getByRole('button', { name: 'Share' }).click()
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^I beat the TOUCH computer on Hard in 1:0\d \(personal best!\)\. Can you\? https:\/\/gilmilberg1\.github\.io\/TOUCH\/$/)
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^I beat the TOUCH computer on Hard in 1:0\d \(personal best!\)\. Can you\? https:\/\/touch\.gilmilberg1\.workers\.dev\/TOUCH\/$/)
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('main.entry-lobby')).toBeVisible()

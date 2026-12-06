@@ -26,8 +26,12 @@ import java.util.Locale;
 /** Opens the online table and keeps the bundled table as an offline fallback. */
 public final class TableActivity extends Activity {
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
-    private static final String REMOTE_HOST = "gilmilberg1.github.io";
+    private static final String REMOTE_HOST = "touch.gilmilberg1.workers.dev";
     private static final String REMOTE_URL = "https://" + REMOTE_HOST + "/TOUCH/";
+    /** The old address. Opened once so it can hand this app's saved progress over to the new one. */
+    private static final String OLD_HOST = "gilmilberg1.github.io";
+    private static final String OLD_URL = "https://" + OLD_HOST + "/TOUCH/";
+    private static final String MOVED = "moved-to-cloudflare";
     private WebView table;
     private View splash;
     /** Sets the camera cutout as CSS variables on the page; rerun after each page load. */
@@ -61,13 +65,15 @@ public final class TableActivity extends Activity {
         table.addJavascriptInterface(new ShareBridge(), "TouchAndroid");
         table.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
+                if (url != null && url.startsWith(REMOTE_URL)) moved();
                 if (!insetsScript.isEmpty()) view.evaluateJavascript(insetsScript, null);
                 view.postDelayed(() -> revealTable(), 180);
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String path = uri.getPath() == null ? "" : uri.getPath();
-                boolean table = uri.toString().startsWith(REMOTE_URL) && !path.endsWith(".html") || LOCAL_HOST.equals(uri.getHost());
+                boolean table = (uri.toString().startsWith(REMOTE_URL) || uri.toString().startsWith(OLD_URL)) && !path.endsWith(".html")
+                    || LOCAL_HOST.equals(uri.getHost());
                 if (table) return false;
                 // Other https pages (privacy policy, project page) open in the device browser.
                 if ("https".equals(uri.getScheme())) {
@@ -89,12 +95,18 @@ public final class TableActivity extends Activity {
                     }
                 }
                 // The room server: Frankfurt, plus the older Oregon service kept so a rollback needs no new APK.
-                if (uri.toString().startsWith(REMOTE_URL) ||
+                if (uri.toString().startsWith(REMOTE_URL) || uri.toString().startsWith(OLD_URL) ||
                     uri.toString().startsWith("https://touch-game-eu.onrender.com/api/") ||
                     uri.toString().startsWith("https://touch-game.onrender.com/api/")) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                // The old address may be gone (a private repository): skip the handover and open the new one.
+                if (request.isForMainFrame() && OLD_HOST.equals(request.getUrl().getHost())) {
+                    moved();
+                    view.loadUrl(REMOTE_URL);
+                    return;
+                }
                 if (request.isForMainFrame() && REMOTE_HOST.equals(request.getUrl().getHost())) {
                     view.loadUrl("https://" + LOCAL_HOST + "/TOUCH/");
                 }
@@ -106,7 +118,14 @@ public final class TableActivity extends Activity {
         stage.addView(splash, new FrameLayout.LayoutParams(-1, -1));
         setContentView(stage);
         hideSystemBars();
-        table.loadUrl(REMOTE_URL);
+        // First start after the move: open the old address once, which forwards to the new one with this
+        // app's saved progress, settings and online name. Later starts open the new address directly.
+        boolean handedOver = getSharedPreferences("touch", MODE_PRIVATE).getBoolean(MOVED, false);
+        table.loadUrl(handedOver ? REMOTE_URL : OLD_URL + "?move=1");
+    }
+
+    private void moved() {
+        getSharedPreferences("touch", MODE_PRIVATE).edit().putBoolean(MOVED, true).apply();
     }
 
     private void revealTable() {

@@ -1325,3 +1325,15 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
 - The site is now also served from Cloudflare (Worker `touch`, static assets) at `https://touch.gilmilberg1.workers.dev/TOUCH/`, built from `touch/v2-milestone-1` on every push. Checked here: `/` redirects to `/TOUCH/`; the page is served `no-cache` and the hashed assets `public, max-age=31536000, immutable`.
 - The rooms server accepts requests from that origin (CORS), and the client turns online play on there too. GitHub Pages keeps working unchanged; the APK still loads github.io until the move is finished.
 - **Verification (run here):** typecheck, client and rooms builds pass; unit tests 233/233. Online play from the Cloudflare address needs the Render deploy of this commit; checked after the push (see below if recorded).
+
+## 2.0.19 — the game moves to Cloudflare; progress comes along
+- **Website:** `gilmilberg1.github.io/TOUCH/` now forwards every visitor to `https://touch.gilmilberg1.workers.dev/TOUCH/`. On the way it hands over the browser's TOUCH entries (progress, achievements, settings, online name, saved game) in the address fragment, which is never sent to a server. The new site stores them only if it has no TOUCH data yet and the page came from the old site, so a crafted link cannot overwrite a player's data. A room, watch or tournament link keeps its fragment.
+- **Android app:**
+  - The app now loads the Cloudflare address.
+  - On its first start it opens the old address once with `?move=1`, which forwards to the new one with the app's saved data; later starts go straight to Cloudflare. If the old address is gone, it skips the handover.
+  - Older installed apps are not forwarded, since they would open the new address in the browser; they keep using github.io until updated.
+- **Links:** sharing, privacy policy and `og:url` use the new address. The APK download link still points to GitHub Releases. It must move before the repository becomes private.
+- **Verification (run here):**
+  - Typecheck and build pass; unit tests 236/236 (three new handover tests); e2e 74/74 (the shared-result text now expects the new address).
+  - A Playwright run serving the built site at both addresses checked the handover: stats, settings and language moved, the room fragment was kept, and a second handover did not overwrite the new site's data.
+  - The APK is built by CI and has not been installed on a device here.

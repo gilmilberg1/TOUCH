@@ -7,6 +7,7 @@ import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
 import { isLight, lightOn, type Graphics } from './graphics'
+import { NEW_SITE } from './move'
 import { SettingsPanel, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
@@ -29,7 +30,7 @@ import '@fontsource/instrument-sans/700.css'
 import '@fontsource/instrument-serif/400.css'
 /** Permanent link to the newest signed APK published by the Android release workflow. */
 const ANDROID_DOWNLOAD = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
-const PRIVACY = 'https://gilmilberg1.github.io/TOUCH/privacy.html'
+const PRIVACY = NEW_SITE + 'privacy.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
@@ -380,7 +381,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   async function shareResult(end: NonNullable<Reply['view']['end']>) {
     const seconds = Math.max(0, Math.round(finalMs / 1000))
     const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-    const url = 'https://gilmilberg1.github.io/TOUCH/'
+    const url = NEW_SITE
     const won = end.kind === 'win' && end.player === 0
     const streak = liveStreak(loadDaily())
     const level = t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))
