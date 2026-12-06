@@ -1,8 +1,12 @@
 # Development status
 
+## Deeper Expert planning (2.0.22)
+
+Expert plans up to 5 moves ahead before drawing (was 3). Positions already reached by a route that is no longer than the current one are skipped, and a limit of 40,000 positions per turn bounds the search. Hard vs Expert results (200 games, wins): depth 3 79–121, depth 4 79–120, depth 5 73–126 (max decision 304 ms), depth 7 73–126 (max decision 2.2 s). The gain stops at depth 5, so 5 was kept. The daily deal already plays against Expert. Verification: typecheck, 237 unit tests, build, and all 74 e2e tests passed.
+
 ## Stronger Hard and Expert computer, level and rating on the seat plate (2.0.21)
 
-- **Planner:** before drawing, Hard and Expert search short sequences of tableau moves (Hard depth 2, used on 95% of turns; Expert depth 3, every turn). A sequence is kept when it improves the computer's standing: fewer of its reserve cards, more cards loaded onto the opponent, empty lanes, a playable reserve, or a foundation route. Loading the opponent weighs more than freeing space, so a planned move does not bury a loadable card. Normal plans one move on half of its turns. Easy is unchanged.
+- **Planner:** before drawing, Hard and Expert search short sequences of tableau moves (Hard depth 2, used on 95% of turns; Expert depth 5, every turn). A sequence is kept when it improves the computer's standing: fewer of its reserve cards, more cards loaded onto the opponent, empty lanes, a playable reserve, or a foundation route. Loading the opponent weighs more than freeing space, so a planned move does not bury a loadable card. Normal plans one move on half of its turns. Easy is unchanged.
 - **AI simulation** (`npm run simulate`, 200 games per pairing, wins):
 
   | Pairing | Before | After |

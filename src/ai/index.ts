@@ -17,7 +17,7 @@ const settings: Record<AiDifficulty, { budget: number; proofDepth: number; reser
   easy: { budget: 10_000, proofDepth: 1, reserve: 7, load: 0, mobility: 0, plan: 0, planRate: 0 },
   normal: { budget: 12_000, proofDepth: 2, reserve: 10, load: 3, mobility: 1, plan: 1, planRate: 0.5 },
   hard: { budget: 15_000, proofDepth: 4, reserve: 14, load: 6, mobility: 2, plan: 2, planRate: 0.95 },
-  expert: { budget: 20_000, proofDepth: Infinity, reserve: 18, load: 9, mobility: 4, plan: 3, planRate: 1 },
+  expert: { budget: 20_000, proofDepth: Infinity, reserve: 18, load: 9, mobility: 4, plan: 5, planRate: 1 },
 }
 
 /** Default maximum public positions expanded per search, before an explicit retry. */
@@ -113,8 +113,11 @@ function planMoves(position: PublicPosition): Move[] {
  * leaves the position better than it is now. Ties go to the shorter sequence, so a neutral first move
  * is only made when the move after it is a strict gain, and a turn can never cycle.
  */
-export function planBeforeDraw(position: PublicPosition, depth: number): Move | null {
+export function planBeforeDraw(position: PublicPosition, depth: number, limit = 40_000): Move | null {
   const me = position.active
+  // A position reached again by a longer or equal route adds nothing; the node limit bounds deep plans.
+  const seen = new Map<string, number>()
+  let nodes = 0
   const now = standing(position, me)
   type Best = { move: Move; value: number; length: number }
   const found: { best: Best | null } = { best: null }
@@ -124,10 +127,14 @@ export function planBeforeDraw(position: PublicPosition, depth: number): Move | 
       const best = found.best
       if (value > now && (!best || value > best.value || (value === best.value && length < best.length))) found.best = { move: first, value, length }
     }
-    if (length >= depth) return
+    if (length >= depth || nodes >= limit) return
     for (const move of planMoves(board)) {
       const next = movePublic(board, move)
       if (next.hidden) continue
+      const key = stateKey(next.position)
+      if ((seen.get(key) ?? Infinity) <= length + 1) continue
+      seen.set(key, length + 1)
+      nodes++
       visit(next.position, first ?? move, length + 1)
     }
   }
