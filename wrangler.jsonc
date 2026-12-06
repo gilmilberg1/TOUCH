@@ -1,0 +1,7 @@
+// Cloudflare deploy of the static site (Workers static assets). Built by `npm run build:cloudflare`,
+// which also writes _headers (no-cache pages, immutable assets) and _redirects (/ -> /TOUCH/).
+{
+  "name": "touch",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./cloudflare" }
+}
