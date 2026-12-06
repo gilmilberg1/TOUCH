@@ -1320,3 +1320,8 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
 - In light graphics the picked card's ring no longer pulses (a still ring is one less animated layer for a weak WebView).
 - The table now repaints twice after it settles (at 320 ms and 1.2 s), so stray marks left by slower flights are cleared too. The owner still sees stray dots in the Android app (not in the website) on that phone; the cause is not confirmed here and may be the phone's Android System WebView.
 - **Verification (run here):** typecheck and build pass; unit tests 233/233; e2e 74/74 (the light test now expects skewed piles). Not checked on a physical phone.
+
+## 2.0.18 — the Cloudflare site can use the online rooms
+- The site is now also served from Cloudflare (Worker `touch`, static assets) at `https://touch.gilmilberg1.workers.dev/TOUCH/`, built from `touch/v2-milestone-1` on every push. Checked here: `/` redirects to `/TOUCH/`; the page is served `no-cache` and the hashed assets `public, max-age=31536000, immutable`.
+- The rooms server accepts requests from that origin (CORS), and the client turns online play on there too. GitHub Pages keeps working unchanged; the APK still loads github.io until the move is finished.
+- **Verification (run here):** typecheck, client and rooms builds pass; unit tests 233/233. Online play from the Cloudflare address needs the Render deploy of this commit; checked after the push (see below if recorded).

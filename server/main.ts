@@ -81,7 +81,8 @@ const server = createServer(async (req,res) => {
   try {
     const url = new URL(req.url || '/', 'http://localhost')
     const origin = req.headers.origin
-    if (origin === 'https://gilmilberg1.github.io') {
+    // The game's own sites: GitHub Pages and, during the move, Cloudflare.
+    if (origin === 'https://gilmilberg1.github.io' || origin === 'https://touch.gilmilberg1.workers.dev') {
       res.setHeader('Access-Control-Allow-Origin',origin)
       res.setHeader('Access-Control-Allow-Headers','authorization,content-type')
       res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS')

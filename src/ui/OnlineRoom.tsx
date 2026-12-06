@@ -10,7 +10,7 @@ import type { Command, Screen } from './session'
 import { RoundAction, WaitingRoom, type SeatPlate } from './WaitingRoom'
 
 const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
-export const roomsEnabled = hostedRooms || location.hostname === 'gilmilberg1.github.io'
+export const roomsEnabled = hostedRooms || ['gilmilberg1.github.io', 'touch.gilmilberg1.workers.dev'].includes(location.hostname)
 export const roomsApi = hostedRooms ? '' : 'https://touch-game-eu.onrender.com' // Frankfurt; the older Oregon service stays up as a fallback
 const hex = (n:number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('')
 export const matchToken=()=>{const saved=localStorage.getItem('touch-match-token');if(saved && /^[a-f0-9]{64}$/.test(saved))return saved;const token=hex(32);localStorage.setItem('touch-match-token',token);return token}
