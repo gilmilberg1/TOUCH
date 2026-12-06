@@ -2731,7 +2731,7 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 /* Court cards under a large corner index: the picture is cut at its own frame (13.1%-86.9% across and
    9.1%-91% down the artwork) and set to the right of the index column, so the index never sits on it.
    The frame spans 31%-96% across here, centred down the card. */
-.cards-large .face-art.court .card.face {
+.cards-large .room:not(.table-photo) .face-art.court .card.face {
   inset: auto; left: 19.45%; top: 5.92%; width: 88.1%; height: 88.1%;
   clip-path: inset(8.8% 12.8% 8.7% 12.8% round 1.5% / 1%);
 }
@@ -3538,36 +3538,14 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   /* Cards as in the splash: white card stock lit from the far lamp, a hairline edge, a soft shadow on the wood,
      and piles as thick as the cards in them (data-depth: thin, medium, thick). In table units. */
   .room.table-photo .surface .card.face { box-shadow: none; }
-  /* Big corner indices, as on the splash's cards: the rank and suit drawn as text, sharp and easy to read at the
-     cards' small size (the artwork's own corner is tiny). A covered card in a fan shows a narrower one. */
-  .room.table-photo .face-art .card-index {
-    display: grid; position: absolute; z-index: 2; top: 1.5%; left: 1%; width: 20%; justify-items: center; padding: 3% 0 2%;
-    border-radius: 4px; background: #fcf6e6; color: #141819; line-height: .88; font-family: 'Instrument Sans', system-ui, sans-serif; pointer-events: none;
-  }
-  .room.table-photo .face-art .card-index.red { color: #c21f2d; }
-  .room.table-photo .face-art .card-index b { display: block; color: inherit; font-size: 27px; font-weight: 800; letter-spacing: -.1em; text-indent: -.1em; }
-  .room.table-photo .face-art .card-index i { display: block; color: inherit; font-size: 21px; font-style: normal; }
-  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index { top: 1.5%; left: 1%; width: 20%; }
-  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: 25px; font-weight: 800; }
-  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: 20px; }
-  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #c21f2d; }
-  /* Court cards: the picture, cut at its own frame, sits right of the index column (24%-95% across, centred
-     down the card) at nearly its printed size, so the big index never covers the frame or the figure. */
-  .room.table-photo .face-art.court .card.face {
-    inset: auto; left: 11.38%; top: 1.85%; width: 96.23%; height: 96.23%;
-    clip-path: inset(8.8% 12.8% 8.7% 12.8% round 1.5% / 1%);
-  }
-  /* A marked card keeps its full artwork here: shrinking it inside the ring showed the artwork's own hairline
-     outline as a second frame, which broke into dashes on the drawn card's slight turn. The ring is thinner
-     than the index's margin, so it never covers the rank. */
+  /* Faces are the deck's artwork exactly as drawn: its own corner indices, pips and court pictures, with no
+     overlay index, no repositioning and no sheen. A card covered in a fan shows its strip of the same artwork,
+     as a real card does. A marked card keeps its full artwork; the ring alone marks it. */
+  .room.table-photo .face-art .card-index,
+  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index { display: none; }
+  .room.table-photo .lane .piece:not([data-count='1']) .card.face { visibility: visible; }
   .room.table-photo .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
   .room.table-photo .surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face { scale: none; }
-  .room.table-photo .surface :is(.legal-target, .hint-source, .hint-target, .piece.selected) .card-index { translate: none; }
-  .room.table-photo .surface .face-art::after {
-    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(168deg, #ffffff38 0%, #ffffff00 34%, #00000000 62%, #2a180c1f 100%);
-    box-shadow: inset 0 0 0 1px #3a2a1a2e, inset 0 1.5px 0 #ffffff70;
-  }
   .room.table-photo .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }
   .room.table-photo [data-depth='1'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
     box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #8f8168, 2px 10px 8px #0a0503a6, 5px 18px 22px #0a050366;

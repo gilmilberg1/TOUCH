@@ -1228,3 +1228,16 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
   - A new e2e test checks, in each card's own units, that every court picture starts right of the index and ends inside the card, and that the picked card's artwork is not shrunk. It fails on 2.0.4 and passes now.
   - Before and after screenshots at 360x800, DPR 2, were checked by eye; they are not committed.
 - **Still open:** on number cards 4–10 the index box can touch the top-left pip (for example, "10" is 23% wide in a 20% box). Moving pips clear needs artwork without the artwork's own corner index, which is not done.
+
+## 2.0.6 — Mahogany table faces are the deck artwork exactly as drawn
+- **Owner's request:** the cards must look exactly like the deck artwork, and the "10" digits must not smear over the pips.
+- **Change:** on the Mahogany table a face is now only its artwork image, filling the card:
+  - no overlay index, no court repositioning or clipping, and no sheen overlay;
+  - covered cards in a fan show their strip of the same artwork, as real cards do;
+  - marked cards keep their full artwork.
+  - The 2.0.5 court layout remains only for the "large indices" option on the other tables.
+- **Verification (run here):**
+  - typecheck and build pass; unit tests 228/228; e2e 72/72.
+  - A new e2e test checks that every face on the table (including a fan, a 10, the drawn J and the kings) has a hidden index, nothing drawn over it, visible artwork, no scale, clip or transform, and an image that fills the card.
+  - A side-by-side of the source SVGs and the game's cards at 360x800, DPR 2, was checked by eye; it is not committed.
+- **Limits:** on the tilted table the cards keep the table's perspective. At phone size their corner indices are the artwork's own small ones.
