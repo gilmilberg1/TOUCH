@@ -21,3 +21,18 @@ These rules come from the repository owner and apply to every agent. Where they 
 - **Secrets:** never ask the owner to paste keys, tokens or passwords into the chat. Use the platform's secure credential flow.
 - **Design:** do not make visual changes that were not asked for.
 - **Replies:** answer the owner in Hebrew, short and practical.
+
+## Hosting move to Cloudflare Pages (in progress)
+
+- **Goal:** the owner wants the repository private, and free GitHub Pages needs a public repository, so the site moves to Cloudflare Pages (free; no purchases).
+- **Cloudflare build:**
+  - build command `npm ci && npm run build:cloudflare`, output directory `cloudflare`, production branch `touch/v2-milestone-1`;
+  - `scripts/cloudflare-dist.mjs` serves the game under the same `/TOUCH/` path, redirects `/` there, and writes `_headers`.
+- **Caching:** the page itself is `no-cache`, so every opening checks for a new version and updates reach players at once. The hashed files in `/TOUCH/assets/` are cached as immutable.
+- **One commit per update:** a new version never mixes old and new files, so a code change and its version bump go in one commit. If a service worker (PWA) is ever added, push code and the cache-version bump as two separate commits.
+- **Order of the move:**
+  1. The owner connects the Cloudflare Pages project and shares its address.
+  2. Point the APK (`android/TableActivity.java` `REMOTE_HOST`/`REMOTE_URL`) and the links in `src/ui/App.tsx`, `index.html` and `public/404.html` to it, and serve the APK download from Cloudflare.
+  3. Verify the site, the online rooms and a new APK.
+  4. Only then may the owner make the repository private, and the GitHub Pages workflow be retired.
+- **Never make the repository private before steps 1–3**, because the site, the APK download and installed apps would break.

@@ -162,3 +162,6 @@ playwright-report/
 
 build/rooms/
 touch-rooms.sqlite*
+
+# Cloudflare Pages output (npm run build:cloudflare)
+cloudflare/
