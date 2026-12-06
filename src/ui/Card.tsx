@@ -80,7 +80,7 @@ export const Face = memo(function Face({ id }: { id: ID }) {
   const [readySrc, setReadySrc] = useState(() => loadedFaces.has(src) ? src : undefined)
   const loaded = readySrc === src || loadedFaces.has(src)
   return (
-    <span className="face-art" data-face-loaded={loaded}>
+    <span className={'face-art' + (rank(id) > 10 ? ' court' : '')} data-face-loaded={loaded}>
       <span className={'card-index' + (faceSuit === 1 || faceSuit === 3 ? ' red' : '')} aria-hidden="true">
         <b>{faceRank}</b><i>{suitMarks[faceSuit]}</i>
       </span>

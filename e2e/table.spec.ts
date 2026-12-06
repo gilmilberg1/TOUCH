@@ -1539,3 +1539,33 @@ test('club preview opens mid-game and plays independently of the saved round', a
   await expect(page.locator('footer .status strong')).toHaveText('Your turn', { timeout: 20000 })
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBe('original saved round')
 })
+
+test('on the Mahogany room table a court picture sits clear of the big index, and a marked card keeps its full artwork', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+  try {
+    const page = await context.newPage()
+    const c = (rank: number, suit: number) => suit * 13 + rank - 1
+    const tableau = [[c(6, 1)], [c(13, 1)], [c(9, 3)], [c(13, 2)], [c(3, 1)], [c(5, 3)], [c(3, 0)], [c(9, 1)]]
+    await resume(page, fixture({ tableau, phase: 'drawn', players: [personal({ reserve: [c(4, 3)], stock: [c(7, 0)], drawn: c(11, 1) }), personal({ reserve: [c(12, 2)], stock: [c(7, 3)] })] }),
+      'normal', false, false, 'photo')
+    await expect(page.locator('.drawn .piece.selected')).toHaveCount(1)
+    // In the card's own (untransformed) units: the picture, cut at its frame, starts right of the index column
+    // and ends inside the card. The frame begins 13.1% into the artwork; the cut is at 12.8%.
+    const courts = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.surface .face-art.court')].map(art => {
+      const img = art.querySelector<HTMLElement>('img.card.face')!, index = art.querySelector<HTMLElement>('.card-index')!
+      return { rank: index.textContent, card: art.offsetWidth, indexEnd: index.offsetLeft + index.offsetWidth, start: img.offsetLeft + .128 * img.offsetWidth, end: img.offsetLeft + .872 * img.offsetWidth, clip: getComputedStyle(img).clipPath }
+    }))
+    expect([...new Set(courts.map(court => court.rank))].sort()).toEqual(['J♦\uFE0E', 'K♠\uFE0E', 'K♦\uFE0E', 'Q♠\uFE0E'])
+    for (const court of courts) {
+      expect(court.start, JSON.stringify(court)).toBeGreaterThan(court.indexEnd)
+      expect(court.end, JSON.stringify(court)).toBeLessThan(court.card)
+      expect(court.clip).toMatch(/^inset\(/)
+    }
+    // The picked card's artwork is not shrunk inside its ring (that showed the artwork's own outline as dashes).
+    const picked = await page.evaluate(() => {
+      const piece = document.querySelector('.drawn .piece.selected')!
+      return { scale: getComputedStyle(piece.querySelector('img.card.face')!).scale, translate: getComputedStyle(piece.querySelector('.card-index')!).translate }
+    })
+    expect(picked).toEqual({ scale: 'none', translate: 'none' })
+  } finally { await context.close() }
+})

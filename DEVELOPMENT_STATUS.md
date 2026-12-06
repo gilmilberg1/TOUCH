@@ -1211,3 +1211,20 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
   - The flat-table "whole pixels in 2D" test still passes. The Pages check passes locally.
 - **Comparison video:** recorded locally at 360x800, DPR 2, with the same fixed deal on 2.0.2 and on this version; not committed.
 - **Limits:** not yet seen on a real phone. Headless Chromium does not reproduce a phone GPU's rasterisation, so sharpness while moving on the device still needs the owner's check.
+
+## 2.0.5 — court cards clear of the big index; no dashes on marked cards
+- **Owner's report:** on a phone screenshot of the Mahogany table:
+  - the drawn (picked) card showed dashed lines inside it;
+  - on J, Q and K the big corner index sat on the picture.
+- **Dashes:**
+  - A marked card (picked, legal target, hint) shrank its artwork to 86% inside its ring. That revealed the artwork's own hairline outline as a second frame, which broke into dashes on the drawn card's 3° turn.
+  - On the Mahogany table a marked card now keeps its full artwork; the ring alone marks it. The ring is thinner than the index's margin there, so it does not cover the rank.
+- **Court cards:**
+  - All twelve court artworks share one picture frame (13.1%–86.9% across, 9.1%–91% down). The big index column ends at 21%.
+  - Court faces now get a `court` class. Their picture is cut at the frame (`clip-path`) and set right of the index column at nearly its printed size: 24%–95% across, centred down the card.
+  - The same applies with the "large indices" option on the other tables, where the picture spans 31%–96% across.
+- **Verification (run here):**
+  - typecheck and build pass; unit tests 228/228; e2e 72/72; the Pages check passes locally.
+  - A new e2e test checks, in each card's own units, that every court picture starts right of the index and ends inside the card, and that the picked card's artwork is not shrunk. It fails on 2.0.4 and passes now.
+  - Before and after screenshots at 360x800, DPR 2, were checked by eye; they are not committed.
+- **Still open:** on number cards 4–10 the index box can touch the top-left pip (for example, "10" is 23% wide in a 20% box). Moving pips clear needs artwork without the artwork's own corner index, which is not done.

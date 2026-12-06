@@ -2728,6 +2728,13 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 .cards-large .card-index.red { color: #b3262f; }
 .cards-large .card-index b { font-size: calc(var(--w) * .36); font-weight: 700; letter-spacing: -.1em; }
 .cards-large .card-index i { font-size: calc(var(--w) * .3); font-style: normal; }
+/* Court cards under a large corner index: the picture is cut at its own frame (13.1%-86.9% across and
+   9.1%-91% down the artwork) and set to the right of the index column, so the index never sits on it.
+   The frame spans 31%-96% across here, centred down the card. */
+.cards-large .face-art.court .card.face {
+  inset: auto; left: 19.45%; top: 5.92%; width: 88.1%; height: 88.1%;
+  clip-path: inset(8.8% 12.8% 8.7% 12.8% round 1.5% / 1%);
+}
 /* A card covered by the next one in a fan shows only its corner index on a plain face. The artwork's
    big pips and figures would otherwise peek out of the narrow strip as stray dots and slivers. */
 .lane .piece:not([data-count="1"]) :is(.card.face, .face-placeholder) { visibility: hidden; }
@@ -3544,6 +3551,18 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: 25px; font-weight: 800; }
   .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: 20px; }
   .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #c21f2d; }
+  /* Court cards: the picture, cut at its own frame, sits right of the index column (24%-95% across, centred
+     down the card) at nearly its printed size, so the big index never covers the frame or the figure. */
+  .room.table-photo .face-art.court .card.face {
+    inset: auto; left: 11.38%; top: 1.85%; width: 96.23%; height: 96.23%;
+    clip-path: inset(8.8% 12.8% 8.7% 12.8% round 1.5% / 1%);
+  }
+  /* A marked card keeps its full artwork here: shrinking it inside the ring showed the artwork's own hairline
+     outline as a second frame, which broke into dashes on the drawn card's slight turn. The ring is thinner
+     than the index's margin, so it never covers the rank. */
+  .room.table-photo .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
+  .room.table-photo .surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face { scale: none; }
+  .room.table-photo .surface :is(.legal-target, .hint-source, .hint-target, .piece.selected) .card-index { translate: none; }
   .room.table-photo .surface .face-art::after {
     content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(168deg, #ffffff38 0%, #ffffff00 34%, #00000000 62%, #2a180c1f 100%);
