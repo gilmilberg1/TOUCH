@@ -3,6 +3,7 @@
 ## TOUCH button artwork
 
 Five selectable button skins share transparent artwork between Table & cards and gameplay. Golden ace is the default. All five are open for this preview.
+The revised ace and coin use smooth gold faces based on the green reference sheet. Production build and skin selection browser test passed.
 
 ## Matchmaking self-pair regression
 
