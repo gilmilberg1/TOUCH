@@ -25,8 +25,9 @@ These rules come from the repository owner and apply to every agent. Where they 
 ## Hosting move to Cloudflare Pages (in progress)
 
 - **Goal:** the owner wants the repository private, and free GitHub Pages needs a public repository, so the site moves to Cloudflare Pages (free; no purchases).
+- **Cloudflare project:** Worker `touch` (static assets, Workers Builds), connected to this repository on `touch/v2-milestone-1`; address `https://touch.gilmilberg1.workers.dev/TOUCH/`.
 - **Cloudflare build:**
-  - build command `npm ci && npm run build:cloudflare`, output directory `cloudflare`, production branch `touch/v2-milestone-1`;
+  - build command `npm ci && npm run build:cloudflare`, deploy command `npx wrangler deploy` (reads `wrangler.jsonc`, assets in `cloudflare/`), production branch `touch/v2-milestone-1`;
   - `scripts/cloudflare-dist.mjs` serves the game under the same `/TOUCH/` path, redirects `/` there, and writes `_headers`.
 - **Caching:** the page itself is `no-cache`, so every opening checks for a new version and updates reach players at once. The hashed files in `/TOUCH/assets/` are cached as immutable.
 - **One commit per update:** a new version never mixes old and new files, so a code change and its version bump go in one commit. If a service worker (PWA) is ever added, push code and the cache-version bump as two separate commits.
