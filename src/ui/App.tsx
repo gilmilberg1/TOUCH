@@ -77,7 +77,7 @@ function storedPreferences(): Preferences {
   } catch { return defaultPreferences }
 }
 function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
-export function App({ initial }: { initial?: GameState }) {
+export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
   // A spectator at someone's table (a shared watch link or the lobby's list of live games).
@@ -158,7 +158,7 @@ export function App({ initial }: { initial?: GameState }) {
   const lastState = useRef<GameState | undefined>(undefined)
   const recorded = useRef(false)
   // Seeded initial states are the browser-test fixtures for two-seat interactions.
-  const mode: Mode = initial ? 'local' : 'computer'
+  const mode: Mode = initial && !preview ? 'local' : 'computer'
   const [difficulty, setDifficulty] = useState<AiDifficulty>(preferences.difficulty)
   const [speed, setSpeed] = useState(preferences.speed)
   const [orientation, setOrientation] = useState<Orientation>(preferences.orientation)
@@ -346,7 +346,7 @@ export function App({ initial }: { initial?: GameState }) {
     w.postMessage({
       kind: 'start',
       seed: from.seed ?? crypto.getRandomValues(new Uint32Array(1))[0],
-      initial: round === 0 && initial ? initial : from.state,
+      initial: (preview || round === 0) && initial ? initial : from.state,
       mode,
     } satisfies Request)
     return () => {
@@ -396,6 +396,7 @@ export function App({ initial }: { initial?: GameState }) {
     setPlaying(true)
   }
   function leaveGame() {
+    if (preview) { location.assign(location.pathname); return }
     setModal(undefined)
     setBoardOpen(false)
     setPlaying(false)
@@ -408,7 +409,7 @@ export function App({ initial }: { initial?: GameState }) {
   /** Save the round after every change and record the result once it ends (games against the computer only). */
   function keep(view: Reply['view'], state?: GameState) {
     // A practice game while searching never overwrites the saved game or counts toward progress.
-    if (practiceRef.current) return
+    if (preview || practiceRef.current) return
     if (view.end) {
       clearSaved()
       if (recorded.current) return
@@ -542,7 +543,7 @@ export function App({ initial }: { initial?: GameState }) {
   useEffect(() => { gameClock.current.run(clockRunning) }, [clockRunning])
   // Keep the saved time current when the app goes to the background, so a reload does not erase thinking time.
   useEffect(() => {
-    if (mode !== 'computer' || !playing) return
+    if (preview || mode !== 'computer' || !playing) return
     const store = () => {
       if (document.visibilityState !== 'hidden' || !lastState.current || recorded.current) return
       saveGame({ state: lastState.current, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
@@ -700,7 +701,7 @@ export function App({ initial }: { initial?: GameState }) {
   }
   return (
     <main
-      className={'room orientation-' + orientation + ' table-' + tableColor}
+      className={'room orientation-' + orientation + ' table-' + (preview ? 'photo club-preview' : tableColor)}
       onTouchStartCapture={startTap}
       onTouchMoveCapture={trackTap}
       onTouchEndCapture={endTap}

@@ -1183,3 +1183,9 @@ Android Settings > About & privacy now reads the installed package version from 
   - 2.0.1 did not reach the site: the Pages check (scripts/check-pages.mjs) still looked for the commit label. It now checks the version label. The fix is **2.0.2**.
 - **Verification:** typecheck and build pass (the built bundle carries 2.0.1); unit tests 225/225; table e2e 68/68.
 - **Pages check** passes locally for 2.0.2 (`node scripts/check-pages.mjs` against the built site).
+
+## 2.0.3 — Playable club table preview
+
+Open /TOUCH/?preview=club in a browser for a separate game against the computer. The scene uses an edited version of the waiting-room photograph, with its velvet chair, lamp and curved walnut rail. The board starts at a checkpoint reached after 18 legal actions from deal 3. The preview skips saved-round and result writes, including on backgrounding. Normal entry and installed-app navigation use their existing game.
+
+Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwright test found eight foundations and a four-card fan, moved the three of diamonds onto the two of diamonds with two taps, discarded, waited for the computer's turn and verified the saved round was preserved. Production build, strict TypeScript and the Pages smoke test passed. Physical Redmi testing remains open.

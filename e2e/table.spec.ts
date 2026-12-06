@@ -1382,3 +1382,19 @@ test('on the Mahogany room table every pile takes a touch, and a card drags from
     await expect(page.locator('.lane[data-slot="tableau-0"] [data-card]')).toHaveCount(0)
   } finally { await context.close() }
 })
+
+test('club preview opens mid-game and plays independently of the saved round', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.addInitScript(() => localStorage.setItem('touch-saved-game-v1', 'original saved round'))
+  await page.goto('/?preview=club')
+  await expect(page.locator('.club-preview .foundation-slot')).toHaveCount(8)
+  await expect(page.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(4)
+  await transfer(page, 'tableau-0', 'foundation-1')
+  await expect(pile(page, 'foundation-1')).toHaveAttribute('data-card', '15')
+  await transfer(page, 'reserve-0', 'tableau-0')
+  await page.locator('button[data-stock="0"]').click()
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await expect(page.locator('footer .status strong')).toHaveText('Partner’s turn')
+  await expect(page.locator('footer .status strong')).toHaveText('Your turn', { timeout: 20000 })
+  expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBe('original saved round')
+})
