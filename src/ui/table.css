@@ -3490,38 +3490,67 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .room.table-photo .surface::before, .room.table-photo .surface::after { display: none; }
 .room.table-photo .surface > .seat { background-color: #12080466; }
 .room.table-photo .surface .card { box-shadow: 0 1px 0 #d2c3a8, 1px 2px 0 #ac9576, 1px 4px 6px #180c0790; }
+.photo-frame { display: none; }
 .color-choice[data-color='photo'] .color-swatch { background: url('./photo-table.webp') center 70% / 300% auto, #3a1709; }
 @media (orientation: portrait) {
   /* While the table is up (not the result screen) the photo fills the screen under a see-through header and footer. */
-  .room.table-photo:has(> .surface) { --info: 84px; position: relative; height: 100svh; min-height: 0; overflow: hidden; }
+  .room.table-photo:has(> .surface) { --info: 84px; --photo-plane: 1; position: relative; height: 100svh; min-height: 0; overflow: hidden; }
   .room.table-photo:has(> .surface) > header { position: absolute; inset: 0 0 auto; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c0705f2 55%, #0c070500); }
   .room.table-photo:has(> .surface) > footer { position: absolute; inset: auto 0 0; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c070500, #0c0705e6 26%); }
   .room.table-photo .surface {
-    position: absolute; inset: 0; z-index: 0; display: block; min-height: 0; height: auto; margin: 0; padding: 0; border: 0;
+    position: absolute; inset: 0; z-index: 0; display: block; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden !important;
     background: #0c0705 url('./photo-table.webp') no-repeat var(--photo, 0 0 / 100% auto);
   }
-  /* Pile areas: each is placed on the table plane at its offset in table units. */
+  /* Pile areas are laid out in table units at their place on the table plane. Each pile box (a lane, a foundation,
+     a personal pile) then gets the photo's perspective at its centre from the board, as a flat transform. */
   .room.table-photo .surface > .seat { position: static; display: block; width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; }
   .room.table-photo .surface > .seat .personal,
-  .room.table-photo .surface > .rows { position: absolute; left: 0; top: 0; margin: 0; padding: 0; transform-origin: 0 0; --w: 104px; --h: 150px; }
-  .room.table-photo .surface > .seat:first-of-type .personal { gap: 46px; transform: var(--plane) translate(26px, -356px); }
-  .room.table-photo .surface > .seat:last-of-type .personal { --w: 112px; --h: 160px; gap: 25px; transform: var(--plane) translate(37px, 560px); }
+  .room.table-photo .surface > .rows { position: absolute; margin: 0; padding: 0; --w: 104px; --h: 150px; }
+  .room.table-photo :is(.lane, .foundation-slot, .personal-pile) { transform-origin: 0 0; }
+  .room.table-photo .surface > .seat:first-of-type .personal { gap: 46px; left: 26px; top: -356px; }
+  .room.table-photo .surface > .seat:last-of-type .personal { --w: 112px; --h: 160px; gap: 25px; left: 37px; top: 560px; }
   .room.table-photo .personal-pile > small { display: none; }
   /* The shared area: four lanes each side of the foundations' 4 x 2 frame (0,0)-(460,398). */
-  .room.table-photo .surface > .rows { display: block; width: 830px; height: 721px; transform: var(--plane) translate(-184px, -165px); }
+  .room.table-photo .surface > .rows { display: block; width: 830px; height: 721px; left: -184px; top: -165px; }
   .room.table-photo .row-labels { display: none; }
   .room.table-photo .tableau-column { position: absolute; top: 0; width: 170px; display: grid; grid-auto-rows: calc(var(--h) + 7px); row-gap: 31px; }
   .room.table-photo .tableau-column:nth-of-type(2) { left: 6px; }
   .room.table-photo .tableau-column:last-child { left: 654px; width: 175px; }
   .room.table-photo .lane { min-height: 0; }
-  .room.table-photo .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; }
-  .room.table-photo .foundations::before { content: ''; position: absolute; inset: -25px -8.5px -35px; border: 1.6px solid #c9a35acc; pointer-events: none; }
-  .room.table-photo .vacant { background: none; border: 1.6px solid #c9a35ab3; box-shadow: none; border-radius: 6px; color: #c9a35a; }
+  .room.table-photo .fan-slider { opacity: .45; }
+  .room.table-photo .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; }
+  .room.table-photo .photo-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .room.table-photo .photo-frame polygon { fill: none; stroke: #d2ad62e6; stroke-width: 1; }
+  .room.table-photo .vacant { background: #0c070514; border: 2.4px solid #d2ad62e6; box-shadow: 0 0 6px #d2ad6226; border-radius: 6px; color: #d9b56a; }
   .room.table-photo .foundation-slot .vacant { outline: 0; }
-  .room.table-photo .personal .vacant span { font-size: 46px; line-height: 1; }
-  .room.table-photo .foundation-slot .vacant span { display: grid; place-items: center; width: 40px; height: 40px; border: 1.4px solid #c9a35ab3; border-radius: 50%; font: 26px Georgia, serif; color: #c9a35a; }
-  .room.table-photo .surface .card { box-shadow: 0 2px 0 #b9a47c, 0 5px 9px #000a; }
-  .room.table-photo .stocked .card.back { box-shadow: 0 2px 0 #efe5d0, 0 4px 0 #c9b48e, 0 6px 0 #efe5d0, 0 8px 0 #c9b48e, 0 10px 0 #efe5d0, 0 12px 0 #b9a47c, 0 16px 12px #000b; }
+  .room.table-photo .personal .vacant span { font-size: 54px; line-height: 1; }
+  .room.table-photo .foundation-slot .vacant span { display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #d2ad62e6; border-radius: 50%; font: 32px Georgia, serif; color: #e0bd72; }
+  /* Cards as in the splash: white card stock lit from the far lamp, a hairline edge, a soft shadow on the wood,
+     and piles as thick as the cards in them (data-depth: thin, medium, thick). In table units. */
+  /* The deck's crimson reads dull on the dark wood: a little more colour and light, as in the splash. */
+  .room.table-photo .surface .card.face { box-shadow: none; filter: saturate(1.3) brightness(1.05); }
+  .room.table-photo .surface .face-art::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(168deg, #ffffff38 0%, #ffffff00 34%, #00000000 62%, #2a180c1f 100%);
+    box-shadow: inset 0 0 0 1px #3a2a1a2e, inset 0 1.5px 0 #ffffff70;
+  }
+  .room.table-photo .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }
+  .room.table-photo [data-depth='1'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
+    box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #8f8168, 2px 10px 8px #0a0503a6, 5px 18px 22px #0a050366;
+  }
+  .room.table-photo [data-depth='2'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
+    box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #b3a78f, 0 7.5px 0 #ede6d8, 0 9px 0 #a89b82,
+      0 10.5px 0 #e9e1d1, 0 12px 0 #8a7c63, 2px 16px 9px #0a0503b3, 6px 24px 24px #0a050366;
+  }
+  .room.table-photo [data-depth='3'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
+    box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #b3a78f, 0 7.5px 0 #ede6d8, 0 9px 0 #a89b82,
+      0 10.5px 0 #e9e1d1, 0 12px 0 #a89b82, 0 13.5px 0 #e6ddcc, 0 15px 0 #a39680, 0 16.5px 0 #e2d8c6, 0 18px 0 #86785f,
+      2px 22px 10px #0a0503b3, 7px 30px 26px #0a050366;
+  }
+  /* The top of a pile sits as high as the pile is thick. */
+  .room.table-photo [data-depth='1'] > :is(.stock, .piece, .concealed) { translate: 0 -4px; }
+  .room.table-photo [data-depth='2'] > :is(.stock, .piece, .concealed) { translate: 0 -9px; }
+  .room.table-photo [data-depth='3'] > :is(.stock, .piece, .concealed) { translate: 0 -14px; }
   /* Names and TOUCH calls: one plate per player above the footer, the player's own first. */
   .room.table-photo .surface > .seat .seat-name,
   .room.table-photo .surface > .seat .allowance { position: absolute; bottom: calc(var(--info) + 8px); z-index: 2; }

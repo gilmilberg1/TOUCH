@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PHOTO, photoLayout, project, TABLE_TO_PHOTO } from '../src/ui/photoTable'
+import { boxTransform, PHOTO, photoLayout, project, TABLE_TO_PHOTO } from '../src/ui/photoTable'
 
 const near = ([x, y]: readonly [number, number], [u, v]: readonly [number, number], tolerance: number) =>
   expect(Math.hypot(x - u, y - v)).toBeLessThan(tolerance)
@@ -26,17 +26,23 @@ describe('the photo table plane', () => {
     // The table's far edge (row 560 of the photo) stays below a 50px header.
     expect(560 * wide.scale + wide.y).toBeGreaterThanOrEqual(50 - 1e-6)
   })
-  it('writes a CSS matrix that puts a table point where the homography and the fit put it', () => {
-    const { scale, x, y, transform } = photoLayout(412, 915)
-    const m = transform.slice('matrix3d('.length, -1).split(',').map(Number)
-    const at = (px: number, py: number) => {
-      const w = m[3] * px + m[7] * py + m[15]
-      return [(m[0] * px + m[4] * py + m[12]) / w, (m[1] * px + m[5] * py + m[13]) / w] as const
-    }
+  it('fits the photo and the table plane together', () => {
+    const { scale, x, y, matrix } = photoLayout(412, 915)
     for (const point of [[0, 0], [460, 398], [-180, -350], [600, 700]] as const) {
-      const p: readonly [number, number] = point
-      const [u, v] = project(TABLE_TO_PHOTO, p)
-      near(at(p[0], p[1]), [u * scale + x, v * scale + y], 0.01)
+      const [u, v] = project(TABLE_TO_PHOTO, point)
+      near(project(matrix, point), [u * scale + x, v * scale + y], 0.01)
+    }
+  })
+  it('lays a card-sized box flat within a pixel of its exact perspective', () => {
+    const { matrix } = photoLayout(360, 800)
+    // Cards near the far edge, at the side and near the player, 104 x 150 table units.
+    for (const [x, y] of [[-170, -165], [26, -356], [500, 400], [37, 560]] as const) {
+      const css = boxTransform(matrix, x, y, 104, 150).slice('matrix('.length, -1).split(',').map(Number)
+      const [a, b, c, d, e, f] = css
+      for (const [u, v] of [[0, 0], [104, 0], [0, 150], [104, 150]] as const) {
+        // The box is laid out at (x, y) in the surface; the transform moves its corners onto the photo.
+        near([x + a * u + c * v + e, y + b * u + d * v + f], project(matrix, [x + u, y + v]), 1)
+      }
     }
   })
 })

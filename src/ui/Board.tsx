@@ -5,7 +5,10 @@ import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
 import { animateTable, flyCard, repaintTable, SETTLE_MS, type Drop, type Frame } from './animateTable'
 import type { Command, Screen } from './session'
-import { PHOTO, photoLayout } from './photoTable'
+import { boxTransform, PHOTO, photoLayout, project } from './photoTable'
+
+/** How thick a pile looks: 0 for a single card, then thin, medium and thick stacks. */
+const depth = (cards: number) => cards < 2 ? 0 : cards < 5 ? 1 : cards < 13 ? 2 : 3
 
 export const seats = ['Me', 'Partner']
 type Pick = { slot: Slot; count: number; id: number }
@@ -149,6 +152,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     position.players.every((p) => p.stockCount + p.reserveCount === 48 && p.wasteCount === 0 && p.drawn === null)
   const [openingDeal, setOpeningDeal] = useState(freshDeal)
   const dealLayer = useRef<HTMLDivElement>(null)
+  const frame = useRef<SVGPolygonElement>(null)
   const seatName=(who:Player)=>who===self && !spectator?t('Me'):names?.[who] || t('Partner')
   useLayoutEffect(() => {
     const lane = board.current?.querySelector<HTMLElement>('.lane')
@@ -161,23 +165,43 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     update()
     return () => obs.disconnect()
   }, [])
-  // The "Mahogany room" lays the piles on a photographed table top: its plane follows the surface's size, and
-  // the players' plates stay just above the footer (--info), whose height changes with its buttons and text.
+  // The "Mahogany room" lays the piles on a photographed table top. Its CSS lays the pile areas out in table units
+  // and flags itself (--photo-plane); then each pile box gets the photo's perspective at its centre, and the
+  // foundations frame is drawn in place. The players' plates stay just above the footer (--info), whose height
+  // changes with its buttons and text.
   useLayoutEffect(() => {
     const surface = board.current
     if (!surface) return
-    const footer = surface.parentElement?.querySelector<HTMLElement>(':scope > footer')
+    const room = surface.parentElement
+    const footer = room?.querySelector<HTMLElement>(':scope > footer')
     const fit = () => {
-      const { scale, x, y, transform } = photoLayout(surface.clientWidth, surface.clientHeight)
-      surface.style.setProperty('--plane', transform)
-      surface.style.setProperty('--photo', `${x}px ${y}px / ${PHOTO.width * scale}px auto`)
+      const plane = getComputedStyle(surface).getPropertyValue('--photo-plane').trim() === '1'
+      const layout = photoLayout(surface.clientWidth, surface.clientHeight)
+      surface.style.setProperty('--photo', `${layout.x}px ${layout.y}px / ${PHOTO.width * layout.scale}px auto`)
       if (footer) surface.style.setProperty('--info', footer.offsetHeight + 'px')
+      for (const box of surface.querySelectorAll<HTMLElement>('.lane, .foundation-slot, .personal-pile')) {
+        if (!plane) { box.style.removeProperty('transform'); continue }
+        let x = 0, y = 0
+        for (let n: HTMLElement | null = box; n && n !== surface; n = n.offsetParent as HTMLElement | null) {
+          x += n.offsetLeft
+          y += n.offsetTop
+        }
+        box.style.transform = boxTransform(layout.matrix, x, y, box.offsetWidth, box.offsetHeight)
+      }
+      frame.current?.setAttribute('points', [[0, 0], [460, 0], [460, 398], [0, 398]]
+        .map(([x, y]) => project(layout.matrix, [x, y]).map(n => n.toFixed(1)).join(',')).join(' '))
     }
-    const obs = new ResizeObserver(fit)
-    obs.observe(surface)
-    if (footer) obs.observe(footer)
+    const resized = new ResizeObserver(fit)
+    resized.observe(surface)
+    if (footer) resized.observe(footer)
+    // Choosing another table in the settings changes the room's class.
+    const restyled = new MutationObserver(fit)
+    if (room) restyled.observe(room, { attributes: true, attributeFilter: ['class'] })
     fit()
-    return () => obs.disconnect()
+    return () => {
+      resized.disconnect()
+      restyled.disconnect()
+    }
   }, [])
   useEffect(() => {
     function cancel(e: KeyboardEvent) {
@@ -542,7 +566,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
         </div>
         <div className="personal">
           <div className="personal-pile">
-            <div className="cell">
+            <div className="cell" data-depth={depth(p.stockCount)}>
               <button
                 data-stock={who}
                 className={'stock ' + (p.stockCount ? 'stocked' : 'vacant')}
@@ -568,7 +592,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
               id = p[kind]
             return (
               <div className={'personal-pile' + (kind === 'reserve' && who === position.active && nudge ? ` reserve-nudge nudge-${nudge % 2}` : '')} key={kind}>
-                <div className="cell">
+                <div className="cell" data-depth={depth(p[kind === 'reserve' ? 'reserveCount' : 'wasteCount'])}>
                   {id !== null ? (
                     card(slot, id)
                   ) : kind === 'reserve' && p.reserveCount > 0 ? (
@@ -625,7 +649,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const slot: Slot = { kind: 'foundation', index: i },
       id = position.foundations[i].at(-1)
     return (
-      <div className="foundation-slot" key={key(slot)} data-slot={key(slot)} style={{ '--i': i } as CSSProperties}>
+      <div className="foundation-slot" key={key(slot)} data-slot={key(slot)} data-depth={depth(position.foundations[i].length)} style={{ '--i': i } as CSSProperties}>
         {id === undefined ? vacant(slot, 'A') : position.foundations[i].length === 13 ? closed(slot, i, id) : card(slot, id)}
       </div>
     )
@@ -756,6 +780,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
               : t('{name} called TOUCH on you!').replace('{name}', seatName(alarm.challenger))}</span>
         </div>
       </div>}
+      <svg className="photo-frame" aria-hidden="true"><polygon ref={frame} /></svg>
       {player(self === 0 ? 1 : 0)}
       <section className="rows" aria-label={language==="he"?"לוח המשחק":"Shared playing area"}>
         <div className="row-labels">

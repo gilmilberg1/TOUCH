@@ -1140,3 +1140,21 @@ Android Settings > About & privacy now reads the installed package version from 
   - Not yet seen on a real phone. This brings back one CSS `matrix3d` per pile area for this table option only, and Android WebView has left stray pixels with 3D transforms before.
   - During the opening deal, the flying cards are flat and land on the piles' screen boxes.
   - Online rooms still use their fixed green table, as before.
+
+## "Mahogany room": sharp cards, real pile thickness (owner: "much more sharpness and quality, as in the splash")
+- **No 3D layer any more.** Each pile box (a lane, a foundation, a personal pile) gets a flat 2D transform: the photo's perspective at its centre (`boxTransform` in `src/ui/photoTable.ts`).
+  - The cards are drawn at their real size on screen instead of as a stretched 3D layer, so the far rows stay sharp.
+  - This also removes the Android WebView 3D risk.
+  - For a card-sized box the flat transform is within a pixel of the exact projection (unit test).
+  - The gold foundations frame is drawn exactly, as an SVG outline of its projected corners.
+- **Card look closer to the splash:**
+  - stock, reserve, waste and foundations show stacked edges as thick as the pile (thin, medium, thick; `data-depth`), and the top card sits that much higher;
+  - a soft shadow on the wood;
+  - a light sheen from the far lamp and a hairline edge on each face;
+  - livelier reds (the deck's crimson read dull on the dark wood);
+  - brighter gold slot outlines.
+- **Verification:**
+  - Compared at 2x with the splash, crop by crop: the far rows are sharp and the piles are thick.
+  - Screenshots at 360x800: Hebrew and English, a drawn card, the TOUCH proof footer.
+  - Typecheck and build pass; unit tests 225/225; table e2e 67/67.
+- **Not verified:** not yet seen on a real phone. The face colour filter adds a little paint work per card on slow phones.

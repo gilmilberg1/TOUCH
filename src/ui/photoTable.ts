@@ -49,17 +49,33 @@ export const TABLE_TO_PHOTO = homography(
 )
 
 /**
- * Fits the photo into a surface of `width` x `height` CSS pixels and returns where it goes and the CSS transform
- * that lays table units onto it (with `transform-origin: 0 0` on an element at the surface's top-left corner).
- * The photo fills the width when it can; on a short screen it slides up, so the room above the table is cut and
- * the table stays whole; on a wide screen it is centred and scaled to fit the table in the height.
+ * Fits the photo into a surface of `width` x `height` CSS pixels: where the photo goes (`scale`, `x`, `y`) and the
+ * homography from table units to the surface's pixels (`matrix`). The photo fills the width when it can; on a
+ * short screen it slides up, so the room above the table is cut and the table stays whole; on a wide screen it is
+ * centred and scaled to fit the table in the height.
  */
 export function photoLayout(width: number, height: number, header = 50) {
   const scale = Math.max(0.01, Math.min(width / PHOTO.width, (height - header) / (PHOTO.height - VISIBLE_FROM)))
   const x = (width - PHOTO.width * scale) / 2
   const y = Math.min(0, height - PHOTO.height * scale)
   const [a, b, c, d, e, f, g, h, i] = TABLE_TO_PHOTO
-  // Screen = translate(x, y) . scale . TABLE_TO_PHOTO, written as CSS matrix3d (column-major).
-  const m = [scale * a + x * g, scale * d + y * g, 0, g, scale * b + x * h, scale * e + y * h, 0, h, 0, 0, 1, 0, scale * c + x * i, scale * f + y * i, 0, i]
-  return { scale, x, y, transform: `matrix3d(${m.map(n => +n.toPrecision(9)).join(',')})` }
+  // Surface = translate(x, y) . scale . TABLE_TO_PHOTO.
+  const matrix: Matrix = [scale * a + x * g, scale * b + x * h, scale * c + x * i, scale * d + y * g, scale * e + y * h, scale * f + y * i, g, h, i]
+  return { scale, x, y, matrix }
+}
+
+/**
+ * A flat CSS transform (`transform-origin: 0 0`) that lays a box of the table, laid out in table units at
+ * (x, y) in the surface, onto the photo: the perspective at the box's centre. A 2D transform keeps the cards
+ * sharp (they are drawn at their size on screen, not as a 3D layer), and for a card-sized box it is within a
+ * pixel or so of the exact projection.
+ */
+export function boxTransform(m: Matrix, x: number, y: number, width: number, height: number) {
+  const cx = x + width / 2, cy = y + height / 2
+  const X = m[0] * cx + m[1] * cy + m[2], Y = m[3] * cx + m[4] * cy + m[5], W = m[6] * cx + m[7] * cy + m[8]
+  // The Jacobian of the projection at the centre.
+  const a = (m[0] * W - X * m[6]) / W ** 2, b = (m[3] * W - Y * m[6]) / W ** 2
+  const c = (m[1] * W - X * m[7]) / W ** 2, d = (m[4] * W - Y * m[7]) / W ** 2
+  const e = X / W - (a * width + c * height) / 2 - x, f = Y / W - (b * width + d * height) / 2 - y
+  return `matrix(${[a, b, c, d, e, f].map(n => +n.toPrecision(7)).join(',')})`
 }
