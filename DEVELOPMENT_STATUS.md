@@ -1,5 +1,10 @@
 # Development status
 
+## Owner's unlock for the hidden card backs (2.0.26)
+
+- **Change:** tap "Game version" in Settings › About & privacy seven times, and the Jade and Onyx card backs open on this device. They are stored as gifts (`touch-gifts-v1`), and their achievements stay unearned. It works in the browser and in the Android app, but each keeps its own storage.
+- **Verification:** 240 unit tests and all 75 e2e tests passed, including a new test for the unlock.
+
 ## Wider tableau fans on the Mahogany room table (2.0.25)
 
 - **Change:** on the photo table, each covered card in a tableau fan now shows 26% of the card width. Before, it was 20.5–23%. A fan may also reach up to 20 table units past its lane, toward the foundations frame, before it scrolls. Piles of up to 4 cards fit with no scrolling; longer piles scroll as before. The rank and suit over a covered card's corner are larger, to match the wider strip. Other tables are unchanged.

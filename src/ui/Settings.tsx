@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AiDifficulty } from '../ai'
-import { available, loadAchievements, unlockedBy } from './achievements'
+import { available, giveRewards, HIDDEN_BACKS, loadAchievements, loadGifts, unlockedBy } from './achievements'
 import { Back } from './Card'
 import type { Graphics } from './graphics'
 import { translate, type Language } from './language'
@@ -90,6 +90,14 @@ export function SettingsPanel(props: SettingsProps) {
   // A locked swatch explains how it is earned instead of silently refusing the tap.
   const [locked, setLocked] = useState<{ label: string; detail: string; shop?: boolean }>()
   const panel = useRef<HTMLDivElement>(null)
+  // Seven taps on the game version open the hidden card backs on this device.
+  const taps = useRef(0)
+  const [gifted, setGifted] = useState(() => HIDDEN_BACKS.every(value => loadGifts().includes(value)))
+  const tapVersion = () => {
+    if (gifted || ++taps.current < 7) return
+    giveRewards(HIDDEN_BACKS)
+    setGifted(true)
+  }
   const open = (next: Page) => { setCame(page); setPage(next) }
   // Keep keyboard focus with the navigation: on the back button inside a page, on the row it came from outside.
   useEffect(() => {
@@ -207,7 +215,8 @@ export function SettingsPanel(props: SettingsProps) {
         <a className="settings-link entry-privacy" href={props.privacyUrl}>{t('Privacy')}<span className="settings-chevron" aria-hidden="true" /></a>
         {!props.inApp && <a className="settings-link entry-download" href={props.downloadUrl} download>{t('Download for Android')}<span className="settings-chevron" aria-hidden="true" /></a>}
         {props.inApp && <p className="settings-version"><span>{t('App version')}</span><small>{props.androidVersion || t('See Android app info')}</small></p>}
-        <p className="settings-version"><span>{t('Game version')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
+        <p className="settings-version" onClick={tapVersion}><span>{t('Game version')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
+        {gifted && taps.current >= 7 && <p className="settings-gift" role="status">{t('Hidden card backs unlocked')}</p>}
       </div>}
     </div>}
     {locked && <LockNote label={locked.label} detail={locked.detail} shop={locked.shop} t={t} close={() => setLocked(undefined)} />}

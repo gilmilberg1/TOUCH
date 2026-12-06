@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { achievements, addCorrectCalls, available, met, recordAchievements, recordEarned, rewards, unlockedBy } from '../src/ui/achievements'
+import { achievements, addCorrectCalls, available, giveRewards, HIDDEN_BACKS, loadAchievements, met, recordAchievements, recordEarned, rewards, unlockedBy } from '../src/ui/achievements'
 import { touchSkins } from '../src/ui/Settings'
 
 const game = { won: false, difficulty: 'normal' as const, seconds: 900, correctCalls: 0, dailyStreak: 0 }
@@ -54,5 +54,12 @@ describe('achievements', () => {
   it('gives every preview skin an achievement, and the Expert win two rewards', () => {
     for (const [skin] of touchSkins) expect(unlockedBy(skin)).toBeDefined()
     expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal', 'ace'])
+  })
+  it('opens the hidden card backs on this device without earning their achievements', () => {
+    expect(HIDDEN_BACKS.map(value => available(value))).toEqual([false, false])
+    giveRewards(HIDDEN_BACKS)
+    expect(HIDDEN_BACKS.map(value => available(value))).toEqual([true, true])
+    expect(available('royal')).toBe(false)
+    expect(loadAchievements()).toEqual({})
   })
 })

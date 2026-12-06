@@ -5,6 +5,7 @@ import { today } from './progress'
 
 const KEY = 'touch-achievements-v1'
 const CALLS = 'touch-correct-calls-v1'
+const GIFTS = 'touch-gifts-v1'
 
 export type AchievementId = 'first-win' | 'expert-win' | 'touch-call' | 'daily-seven' | 'fast-win'
   | 'ten-wins' | 'touch-master' | 'tier-a' | 'tournament-champion'
@@ -81,8 +82,18 @@ export function recordEarned(ids: AchievementId[], date = today()): AchievementI
 export function unlockedBy(value: string) {
   return achievements.find(a => rewards(a).some(u => u.value === value))
 }
+/** Rewards opened on this device without earning their achievement (the owner's hidden unlock). */
+export function loadGifts(): string[] {
+  try { const gifts = JSON.parse(localStorage.getItem(GIFTS) || '[]'); return Array.isArray(gifts) ? gifts.filter(g => typeof g === 'string') : [] } catch { return [] }
+}
+/** Opens rewards on this device; the achievements themselves stay unearned. */
+export function giveRewards(values: string[]) {
+  try { localStorage.setItem(GIFTS, JSON.stringify([...new Set([...loadGifts(), ...values])])) } catch { /* Storage is optional. */ }
+}
+/** The card backs opened by tapping the game version seven times in About. */
+export const HIDDEN_BACKS = ['jade', 'onyx']
 /** Whether a table color, card back or TOUCH skin may be chosen. */
 export function available(value: string, earned: Earned = loadAchievements()) {
   const by = unlockedBy(value)
-  return !by || !!earned[by.id]
+  return !by || !!earned[by.id] || loadGifts().includes(value)
 }
