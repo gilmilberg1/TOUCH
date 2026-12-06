@@ -330,6 +330,8 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
   useEffect(()=>{ const timer=setTimeout(()=>setWaited(true),20_000); return ()=>clearTimeout(timer) },[data.round])
   // Reaching tier A unlocks the amethyst TOUCH button.
   useEffect(()=>{ if (rating?.tier==='A') recordEarned(['tier-a']) },[rating?.tier])
+  // A round won against a real player unlocks the Aurora card back.
+  useEffect(()=>{ if (end.kind==='win' && end.player===self) recordEarned(['online-win']) },[data.round])
   const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">
     <small>{t('ROUND')} {data.round ?? 1}</small>

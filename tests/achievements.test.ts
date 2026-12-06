@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { achievements, addCorrectCalls, available, giveRewards, HIDDEN_BACKS, loadAchievements, met, recordAchievements, recordEarned, rewards, unlockedBy } from '../src/ui/achievements'
+import { achievements, addCorrectCalls, available, pendingReveals, revealed, giveRewards, HIDDEN_BACKS, loadAchievements, met, recordAchievements, recordEarned, rewards, unlockedBy } from '../src/ui/achievements'
 import { touchSkins } from '../src/ui/Settings'
 
 const game = { won: false, difficulty: 'normal' as const, seconds: 900, correctCalls: 0, dailyStreak: 0 }
@@ -14,11 +14,13 @@ describe('achievements', () => {
   it('meets each achievement only under its own condition', () => {
     expect(met(game)).toEqual([])
     expect(met({ ...game, won: true })).toEqual(['first-win'])
-    expect(met({ ...game, won: true, difficulty: 'expert' })).toEqual(['first-win', 'expert-win'])
+    expect(met({ ...game, won: true, difficulty: 'expert' })).toEqual(['first-win', 'expert-win', 'hard-win'])
+    expect(met({ ...game, won: true, difficulty: 'hard' })).toEqual(['first-win', 'hard-win'])
     expect(met({ ...game, difficulty: 'expert' })).toEqual([])
     expect(met({ ...game, correctCalls: 1 })).toEqual(['touch-call'])
-    expect(met({ ...game, dailyStreak: 6 })).toEqual([])
-    expect(met({ ...game, dailyStreak: 7 })).toEqual(['daily-seven'])
+    expect(met({ ...game, dailyStreak: 2 })).toEqual([])
+    expect(met({ ...game, dailyStreak: 3 })).toEqual(['daily-three'])
+    expect(met({ ...game, dailyStreak: 7 })).toEqual(['daily-three', 'daily-seven'])
     expect(met({ ...game, seconds: 299 })).toEqual([])
     expect(met({ ...game, won: true, seconds: 299 })).toEqual(['first-win', 'fast-win'])
   })
@@ -54,6 +56,15 @@ describe('achievements', () => {
   it('gives every preview skin an achievement, and the Expert win two rewards', () => {
     for (const [skin] of touchSkins) expect(unlockedBy(skin)).toBeDefined()
     expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal', 'ace'])
+  })
+  it('queues a reveal for each new card back, once', () => {
+    expect(pendingReveals()).toEqual([])
+    recordEarned(['hard-win', 'ten-wins'])
+    expect(pendingReveals()).toEqual(['crimson', 'deco'])
+    recordEarned(['hard-win'])
+    revealed('crimson')
+    expect(pendingReveals()).toEqual(['deco'])
+    expect(['crimson', 'deco', 'aurora'].map(v => available(v))).toEqual([true, true, false])
   })
   it('opens the hidden card backs on this device without earning their achievements', () => {
     expect(HIDDEN_BACKS.map(value => available(value))).toEqual([false, false])

@@ -823,8 +823,9 @@ test('winning against the computer records a best time and the result can be sha
   await expect(page.getByRole('heading', { name: 'You win' })).toBeVisible()
   await expect(page.locator('.result-badge').first()).toHaveText('New personal best')
   await expect(page.locator('.result-highlights small')).toContainText('Hard: 1 wins in 1 games')
-  // A first win in about a minute earns two achievements; the quick one unlocks the onyx card back.
-  await expect(page.locator('.achievement-badge')).toHaveText(['★ New achievement! First win', '★ New achievement! Quick hands · 🎁 Onyx card back'])
+  // A first win on Hard in about a minute earns three achievements; two of them unlock card backs.
+  await expect(page.locator('.achievement-badge')).toHaveText(['★ New achievement! First win', '★ New achievement! Hard beaten · 🎁 Crimson Crown card back',
+    '★ New achievement! Quick hands · 🎁 Onyx card back'])
   await page.screenshot({ path: 'test-results/result-highlights.png' })
   await page.getByRole('button', { name: 'Share' }).click()
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
@@ -832,6 +833,16 @@ test('winning against the computer records a best time and the result can be sha
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('main.entry-lobby')).toBeVisible()
+  // The lobby reveals each new card back once, in the order they were earned.
+  const crimson = page.getByRole('dialog', { name: 'Crimson Crown' })
+  await expect(crimson).toContainText('Hard beaten')
+  await crimson.getByRole('button', { name: 'Later' }).click()
+  await page.getByRole('dialog', { name: 'Onyx' }).getByRole('button', { name: 'Use this deck' }).click()
+  await expect(page.locator('.deck-reveal')).toHaveCount(0)
+  await expect(page.locator('html')).toHaveClass(/back-onyx/)
+  await page.reload()
+  await expect(page.locator('main.entry-lobby')).toBeVisible()
+  await expect(page.locator('.deck-reveal')).toHaveCount(0)
   await context.close()
 })
 test('a won daily deal shows the time and posts it to the leaderboard', async ({ page }) => {
@@ -1032,7 +1043,7 @@ test('my progress shows the daily calendar, records and achievements, and reward
   await expect(sheet.locator('.today')).toHaveClass(/day-won/)
   await expect(sheet.locator('.progress-records tbody tr').nth(2).locator('th, td')).toHaveText(['Hard', '3', '5', '4:11', '2'])
   await expect(sheet.locator('.progress-achievements .earned')).toHaveCount(2)
-  await expect(sheet.locator('.progress-title').last()).toContainText('2 / 10')
+  await expect(sheet.locator('.progress-title').last()).toContainText('2 / 15')
   await page.screenshot({ path: 'test-results/my-progress.png' })
   await sheet.getByRole('button', { name: 'Done' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()

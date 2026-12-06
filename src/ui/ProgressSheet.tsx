@@ -1,7 +1,9 @@
 import { translate, type Language } from './language'
 import { clock } from './DailyBoard'
 import { liveStreak, loadDaily, loadStats, today } from './progress'
-import { achievements, loadAchievements, rewards } from './achievements'
+import { achievements, available, loadAchievements, rewards, unlockedBy } from './achievements'
+import { Back } from './Card'
+import { cardBacks, type CardBack } from './Settings'
 import { RatingPanel } from './Ratings'
 
 const levels = ['easy', 'normal', 'hard', 'expert'] as const
@@ -12,9 +14,11 @@ function weeks(end = new Date()) {
 }
 
 /** "My progress": the online rating (from the server), then the daily-deal calendar, records per level and achievements, stored on this device. */
-export function ProgressSheet({ language, close, online }: { language: Language; close: () => void; online?: boolean }) {
+export function ProgressSheet({ language, close, online, cardBack, equip }: { language: Language; close: () => void; online?: boolean
+  cardBack?: CardBack; equip?: (back: CardBack) => void }) {
   const t = (text: string) => translate(language, text)
   const daily = loadDaily(), stats = loadStats(), earned = loadAchievements(), now = today()
+  const owned = cardBacks.map(([value]) => value).filter(value => available(value, earned))
   return <div className="settings-backdrop" onClick={close}>
     <section className="settings-sheet progress-sheet" role="dialog" aria-modal="true" aria-labelledby="progress-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
       <div className="settings-sheet-heading">
@@ -42,6 +46,20 @@ export function ProgressSheet({ language, close, online }: { language: Language;
             <td>{r?.bestTime != null ? clock(r.bestTime) : '–'}</td><td>{r?.bestStreak ?? 0}</td></tr>
         })}</tbody>
       </table>
+      <h3 className="progress-title">{t('Card backs')}<small dir="ltr"><b>{owned.length}</b> / {cardBacks.length}</small></h3>
+      <ul className="progress-backs">
+        {cardBacks.map(([value, label]) => {
+          const mine = owned.includes(value), by = unlockedBy(value)
+          return <li key={value} className={(mine ? 'owned' : 'locked') + (cardBack === value ? ' current' : '')}>
+            <button disabled={!mine || !equip} aria-pressed={cardBack === value} onClick={() => equip?.(value)}
+              aria-label={mine ? t(label) : `${t(label)} · ${t('Locked')}: ${by ? t(by.detail) : ''}`}>
+              <Back player={0} design={value} />{!mine && <span className="progress-lock" aria-hidden="true">🔒</span>}
+              {cardBack === value && <span className="progress-in-use" aria-hidden="true">{t('In use')}</span>}
+            </button>
+            <strong>{t(label)}</strong>{!mine && by && <small>{t(by.title)}</small>}
+          </li>
+        })}
+      </ul>
       <h3 className="progress-title">{t('Achievements')}<small dir="ltr"><b>{Object.keys(earned).length}</b> / {achievements.length}</small></h3>
       <ul className="progress-achievements">
         {achievements.map(a => <li key={a.id} className={earned[a.id] ? 'earned' : 'locked'}>

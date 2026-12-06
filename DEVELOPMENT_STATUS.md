@@ -1,5 +1,44 @@
 # Development status
 
+## Scheduled events, new card backs and the deck reveal (2.0.28)
+
+- **Card backs:** there are now ten designs, drawn as SVG in `src/ui/backs.tsx`:
+  - Existing: Classic blue, Jade, Onyx, Midnight Laurel.
+  - New: Starlight, Crimson Crown, Art Deco, Aurora, Phoenix, Ivory & Emerald.
+  - Every new back is earned:
+
+    | Back | How it is earned |
+    |---|---|
+    | Crimson Crown | Beat Hard or stronger |
+    | Starlight | A three-day daily streak |
+    | Art Deco | Ten wins |
+    | Aurora | Win a round against a real player online |
+    | Phoenix | Win the Phoenix Trophy event |
+    | Ivory & Emerald | Win the Ivory Classic event |
+
+  - The opponent's cards keep a plain wine-red back.
+  - Five new achievements (15 in all).
+- **Deck reveal:** a newly earned back is revealed once, in the lobby. The card turns over from the TOUCH seal to the new back, with light rays and sparks. The player chooses "Use this deck" or "Later". The queue is stored in `touch-reveals-v1`.
+- **Card back collection:** "My progress" has a card-back collection. Owned backs can be chosen there; locked ones show how to earn them.
+- **Lobby medallion:** a round medallion under the daily medal. Its ring drains toward the next heat, with the time left in the middle and the event's glyph. It turns red in the last 10 seconds. On short landscape screens it stands beside the daily medal.
+- **Event screen:** events take turns heat by heat: Midnight Cup, Phoenix Trophy, Ivory Classic. Each has its own colors, crest and prize deck. The screen has:
+  - a stage stepper;
+  - a large countdown ring with "Reserve my seat";
+  - the prize deck;
+  - two World Cup style group tables (P, W, D, L, Pts; the top two go through);
+  - a playoff map: two semifinals, the final and the cup.
+
+  The group stage and semifinals fill in during the first eight seconds of the heat, and then the player plays the final. The draw is deterministic per heat (`src/ui/eventPlan.ts`); only the final is played on the server.
+- **Limitations:**
+  - The seven other players are bots, and only the final is a real game.
+  - Achievements and reveals are stored on this device only.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck passed. 245 unit tests passed, including new tests for the event draw.
+  - All 75 e2e tests passed. The win test now expects the Crimson Crown reward and the lobby reveal.
+  - All 9 rooms e2e tests passed. The event test now goes through the medallion, the groups, the bracket and the champion screen. The match test now expects the Aurora reveal after an online win.
+  - Screenshots were checked in English and Hebrew at 390 px, in landscape at 844×390, and at 1440 px.
+
 ## Owner's unlock for the hidden card backs (2.0.27)
 
 - **Change:** tap "Game version" in Settings › About & privacy seven times, and the Jade and Onyx card backs open on this device. They are stored as gifts (`touch-gifts-v1`), and their achievements stay unearned. It works in the browser and in the Android app, but each keeps its own storage.

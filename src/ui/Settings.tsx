@@ -20,7 +20,8 @@ export const tableColors = [
 export const photoTables: readonly string[] = ['photo', 'club']
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
 export const tableClass = (color: string) => 'table-' + color + (color === 'club' ? ' table-photo' : '')
-export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx'], ['laurel', 'Midnight Laurel']] as const
+export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx'], ['starlight', 'Starlight'], ['crimson', 'Crimson Crown'],
+  ['deco', 'Art Deco'], ['aurora', 'Aurora'], ['laurel', 'Midnight Laurel'], ['phoenix', 'Phoenix'], ['ivory', 'Ivory & Emerald']] as const
 /** TOUCH button skins: the classic one is free, the rest are earned (or, later, bought). */
 export const touchSkins = [['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather']] as const
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const
@@ -183,7 +184,7 @@ export function SettingsPanel(props: SettingsProps) {
         <div className="settings-color-field"><span>{t('Card back')}</span>
           <div className="color-options back-options" role="group" aria-label={t('Card back')}>
             {cardBacks.map(([value, label]) => choice('back', value, label, props.cardBack === value, () => props.setCardBack(value),
-              <span className="back-swatch"><Back player={0} />{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
+              <span className="back-swatch"><Back player={0} design={value} />{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
           </div>
         </div>
         <div className="settings-color-field"><span>{t('TOUCH button')}</span>
