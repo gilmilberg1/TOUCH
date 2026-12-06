@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TOUCH</title>
 <script>
-  // The APK used to be served from /TOUCH/downloads/TOUCH.apk. It now lives in
-  // GitHub Releases; send old links there and everything else to the game.
-  var apk = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
-  location.replace(/\/downloads\/?(TOUCH\.apk)?$/.test(location.pathname) ? apk : '/TOUCH/')
+  // The game and its APK download now live on Cloudflare; send old links there.
+  var apk = 'https://touch.gilmilberg1.workers.dev/TOUCH/downloads/TOUCH.apk'
+  location.replace(/\/downloads\/?(TOUCH\.apk)?$/.test(location.pathname) ? apk : 'https://touch.gilmilberg1.workers.dev/TOUCH/')
 </script>
 </head>
 <body style="background:#113b30;color:#f3ead4;font-family:sans-serif">
-<p><a style="color:#f3d899" href="https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk">Download TOUCH for Android</a> · <a style="color:#f3d899" href="/TOUCH/">Play TOUCH</a></p>
+<p><a style="color:#f3d899" href="https://touch.gilmilberg1.workers.dev/TOUCH/downloads/TOUCH.apk">Download TOUCH for Android</a> · <a style="color:#f3d899" href="https://touch.gilmilberg1.workers.dev/TOUCH/">Play TOUCH</a></p>
 </body>
 </html>

@@ -1337,3 +1337,9 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
   - Typecheck and build pass; unit tests 236/236 (three new handover tests); e2e 74/74 (the shared-result text now expects the new address).
   - A Playwright run serving the built site at both addresses checked the handover: stats, settings and language moved, the room fragment was kept, and a second handover did not overwrite the new site's data.
   - The APK is built by CI and has not been installed on a device here.
+
+## 2.0.20 — the APK downloads from the Cloudflare site
+- `npm run build:cloudflare` adds the newest release's `TOUCH.apk` at `/TOUCH/downloads/TOUCH.apk`, served `no-cache` with the APK content type. The lobby's "Download for Android", the README and the old site's 404 page link there.
+- While the repository is public the build uses the public release address. Once it is private, the Cloudflare build needs a read-only `GITHUB_TOKEN` build variable; without it the site still deploys, only without the APK.
+- The Cloudflare build runs alongside the Android workflow, so a push that changes the app shell serves its APK from the next push on.
+- **Verification (run here):** typecheck and build pass; unit tests 236/236; the related e2e tests pass; the script added the 7.5 MB APK locally.

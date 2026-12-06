@@ -63,7 +63,7 @@ The workflow declares `workflow_dispatch` for manual runs targeting the developm
 
 ### Android APK
 
-Download the [signed Android build](https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk) on an Android 8 or newer device with an up-to-date Android System WebView. Open the download to install; it updates an installed 2.0.9 or later in place. The app opens the hosted table and falls back to its bundled copy of the game, card artwork and worker when offline. The lobby's Download for Android link points to the same permanent address.
+Download the [signed Android build](https://touch.gilmilberg1.workers.dev/TOUCH/downloads/TOUCH.apk) on an Android 8 or newer device with an up-to-date Android System WebView. Open the download to install; it updates an installed 2.0.9 or later in place. The app opens the hosted table and falls back to its bundled copy of the game, card artwork and worker when offline. The lobby's Download for Android link points to the same permanent address.
 
 ### Private rooms
 

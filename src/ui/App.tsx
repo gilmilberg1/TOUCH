@@ -29,7 +29,7 @@ import '@fontsource/instrument-sans/600.css'
 import '@fontsource/instrument-sans/700.css'
 import '@fontsource/instrument-serif/400.css'
 /** Permanent link to the newest signed APK published by the Android release workflow. */
-const ANDROID_DOWNLOAD = 'https://github.com/gilmilberg1/TOUCH/releases/latest/download/TOUCH.apk'
+const ANDROID_DOWNLOAD = NEW_SITE + 'downloads/TOUCH.apk'
 const PRIVACY = NEW_SITE + 'privacy.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
