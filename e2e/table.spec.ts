@@ -876,16 +876,16 @@ test('the daily clock stays paused during the computer\'s turn', async ({ page }
   await page.screenshot({ path: 'test-results/daily-clock-paused.png' })
 })
 /** Resume a saved game against the computer from a fixture state. */
-async function resume(page: Page, state: GameState, difficulty = 'normal', daily = false, sound = false) {
+async function resume(page: Page, state: GameState, difficulty = 'normal', daily = false, sound = false, tableColor = 'emerald') {
   await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
-  await page.addInitScript(({ s, difficulty, daily, sound }) => {
+  await page.addInitScript(({ s, difficulty, daily, sound, tableColor }) => {
     if (sessionStorage.getItem('seeded')) return
     const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
     const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
     localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty, elapsed: 0, daily: daily ? date : undefined, savedAt: Date.now() }))
-    localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty, speed: 500, orientation: 'auto', tableColor: 'emerald', sound }))
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty, speed: 500, orientation: 'auto', tableColor, sound }))
     sessionStorage.setItem('seeded', '1')
-  }, { s: state, difficulty, daily, sound })
+  }, { s: state, difficulty, daily, sound, tableColor })
   await page.goto('/')
   await page.getByRole('button', { name: /Continue your game/ }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
@@ -1352,4 +1352,33 @@ test('a completed foundation lies closed: its King turns face down', async ({ pa
   await expect(closing.locator('.closed-turn')).toHaveClass(/turning/)
   await expect(closing.locator('.closed-face')).toBeHidden({ timeout: 3000 })
   await expect(closing.locator('svg.back')).toBeVisible()
+})
+
+test('on the Mahogany room table every pile takes a touch, and a card drags from a side lane onto another', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+  try {
+    const page = await context.newPage()
+    const c = (rank: number, suit: number) => suit * 13 + rank - 1
+    // No foundation move anywhere, so the computer has nothing to call; 8 of clubs may go on 9 of hearts.
+    const tableau = [[c(8, 0)], [c(5, 2)], [c(10, 1)], [c(4, 1)], [c(2, 2)], [c(9, 3)], [c(6, 2)], [c(13, 0)]]
+    await resume(page, fixture({ tableau, players: [personal({ reserve: [c(13, 1)], stock: [c(3, 0), c(3, 1)] }), personal({ reserve: [c(12, 2)], stock: [c(3, 3)] })] }),
+      'normal', false, false, 'photo')
+    // The piles lie in the photo's perspective, while their layout boxes stay elsewhere: a touch must reach the pile.
+    const misses = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.surface .lane, .surface .foundation-slot, .surface .personal-pile .cell > :is(button, .piece)')]
+      .flatMap(el => {
+        const box = (el.querySelector('.piece:last-of-type, .vacant') ?? el).getBoundingClientRect()
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        const want = el.closest<HTMLElement>('[data-slot]')?.dataset.slot ?? 'stock-' + el.dataset.stock
+        const got = hit?.closest<HTMLElement>('[data-slot]')?.dataset.slot ?? (hit?.closest<HTMLElement>('[data-stock]') ? 'stock-' + hit.closest<HTMLElement>('[data-stock]')!.dataset.stock : hit?.className)
+        return got === want ? [] : [want + ' -> ' + got]
+      }))
+    expect(misses).toEqual([])
+    const from = (await pile(page, 'tableau-0').boundingBox())!, to = (await pile(page, 'tableau-5').boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) await page.mouse.move(from.x + (to.x - from.x) * i / 10 + from.width / 2, from.y + (to.y - from.y) * i / 10 + from.height / 2)
+    await page.mouse.up()
+    await expect(page.locator('.lane[data-slot="tableau-5"] [data-card]')).toHaveCount(2)
+    await expect(page.locator('.lane[data-slot="tableau-0"] [data-card]')).toHaveCount(0)
+  } finally { await context.close() }
 })

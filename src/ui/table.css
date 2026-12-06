@@ -3507,6 +3507,9 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .surface > .seat .personal,
   .room.table-photo .surface > .rows { position: absolute; margin: 0; padding: 0; --w: 104px; --h: 150px; }
   .room.table-photo :is(.lane, .foundation-slot, .personal-pile) { transform-origin: 0 0; }
+  /* The layout containers are invisible and lie over other piles on screen: only the pile boxes take touches. */
+  .room.table-photo .surface > :is(.seat, .rows), .room.table-photo .surface > .seat .personal { pointer-events: none; }
+  .room.table-photo :is(.lane, .foundation-slot, .personal-pile, .seat-name, .allowance) { pointer-events: auto; }
   .room.table-photo .surface > .seat:first-of-type .personal { gap: 46px; left: 26px; top: -356px; }
   .room.table-photo .surface > .seat:last-of-type .personal { --w: 112px; --h: 160px; gap: 25px; left: 37px; top: 560px; }
   .room.table-photo .personal-pile > small { display: none; }
@@ -3527,8 +3530,20 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .foundation-slot .vacant span { display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #d2ad62e6; border-radius: 50%; font: 32px Georgia, serif; color: #e0bd72; }
   /* Cards as in the splash: white card stock lit from the far lamp, a hairline edge, a soft shadow on the wood,
      and piles as thick as the cards in them (data-depth: thin, medium, thick). In table units. */
-  /* The deck's crimson reads dull on the dark wood: a little more colour and light, as in the splash. */
-  .room.table-photo .surface .card.face { box-shadow: none; filter: saturate(1.3) brightness(1.05); }
+  .room.table-photo .surface .card.face { box-shadow: none; }
+  /* Big corner indices, as on the splash's cards: the rank and suit drawn as text, sharp and easy to read at the
+     cards' small size (the artwork's own corner is tiny). A covered card in a fan shows a narrower one. */
+  .room.table-photo .face-art .card-index {
+    display: grid; position: absolute; z-index: 2; top: 1.5%; left: 1%; width: 20%; justify-items: center; padding: 3% 0 2%;
+    border-radius: 4px; background: #fcf6e6; color: #141819; line-height: .88; font-family: 'Instrument Sans', system-ui, sans-serif; pointer-events: none;
+  }
+  .room.table-photo .face-art .card-index.red { color: #c21f2d; }
+  .room.table-photo .face-art .card-index b { display: block; color: inherit; font-size: 27px; font-weight: 800; letter-spacing: -.1em; text-indent: -.1em; }
+  .room.table-photo .face-art .card-index i { display: block; color: inherit; font-size: 21px; font-style: normal; }
+  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index { top: 1.5%; left: 1%; width: 20%; }
+  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: 25px; font-weight: 800; }
+  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: 20px; }
+  .room.table-photo .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #c21f2d; }
   .room.table-photo .surface .face-art::after {
     content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(168deg, #ffffff38 0%, #ffffff00 34%, #00000000 62%, #2a180c1f 100%);

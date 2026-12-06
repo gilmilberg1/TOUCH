@@ -1158,3 +1158,19 @@ Android Settings > About & privacy now reads the installed package version from 
   - Screenshots at 360x800: Hebrew and English, a drawn card, the TOUCH proof footer.
   - Typecheck and build pass; unit tests 225/225; table e2e 67/67.
 - **Not verified:** not yet seen on a real phone. The face colour filter adds a little paint work per card on slow phones.
+
+## "Mahogany room": cards would not drag or answer a tap in the side lanes (owner's report), and readable indices
+- **Bug, introduced by the flat-transform commit:**
+  - The pile areas' layout boxes are invisible but stay in place, while their piles are drawn elsewhere in perspective.
+  - The foundations' box lay over the left lanes on screen, and the rows' box lay over the opponent's piles. A touch there reached the empty box: no drag, no tap.
+  - **Fix:** the layout containers ignore touches; only the pile boxes take them.
+  - **New table e2e** (photo table at 360x800): every pile's centre reaches that pile (22 targets), and 8♣ drags from a left lane onto 9♥ in a right lane. Without the fix it fails on exactly those piles.
+  - Swept the same check at 360x800, 393x852 and 412x915: no misses.
+- **Readable cards:**
+  - Every face shows a big bold corner index drawn as text (rank and suit, red or black), the way the splash's cards read. The artwork's own corner is tiny at this size.
+  - Covered cards in a fan show the same index, narrower.
+  - The index ignores the gold colour of the pile counters.
+- **Sharpness:**
+  - A layer check at phone resolution (2.625x) shows only 5 composited layers for the whole screen, so no card is drawn as a stretched bitmap.
+  - Removed the colour filter on faces (one less paint pass per card).
+- **Verification:** typecheck and build pass; unit tests 225/225; table e2e 68/68 (with the new photo-table test). Not yet seen on a real phone.
