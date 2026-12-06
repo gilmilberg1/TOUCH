@@ -1298,3 +1298,8 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
   - Champion crown: first place in an official tournament. There are no system tournaments yet, so it is marked "coming soon" and cannot be earned.
 - **Settings → Table & cards:** a new "TOUCH button" group under "Card back" with live previews. A locked skin opens the lock note with its condition and a disabled "Buy – coming soon" button; no payment exists. The choice is saved in `touch-preferences-v1` and falls back to classic if its achievement is missing.
 - **Verification (run here):** typecheck and build pass; unit tests 232/232 (three new skin/achievement tests); e2e 73/73 (new skins test; the progress count is now 2 / 9). Emulated screenshots of all six skins on the 3D table (360x800) and the landscape round button were checked by eye; the 3D pill uses slightly smaller words when a skin's emblem is shown so "Call TOUCH" fits. Not checked on a physical phone.
+
+## 2.0.14 — the picked card stands out
+- On the owner's soft 720p phone a thin 2px ring around the picked card was hard to see, and on photo tables (cards drawn at under half size) it was below one screen pixel.
+- The picked card now gets a thick bright gold ring with a dark inner line, a warm gold wash over the whole card and a slow pulse (no pulse with reduced motion). All of it is drawn inside the card, as the other table marks are. On photo tables the ring is thicker in table units so it reads at the same size on screen.
+- **Verification (run here):** typecheck and build pass; unit tests 232/232; e2e 73/73. Emulated 360x800 screenshot of the Mahogany table with a drawn card picked, checked by eye; the corner index stays readable. Not checked on a physical phone.

@@ -2679,7 +2679,15 @@ footer:not(.proof) .status strong {
   pointer-events: none;
 }
 /* The picked card. */
-.surface .piece.selected::after { box-shadow: inset 0 0 0 2px var(--brass-hi, #f2c779); }
+/* The picked card must read at a glance even on a soft, low-resolution screen: a thick bright ring,
+   a warm wash over the whole card and a slow pulse, all drawn inside the card. */
+.surface .piece.selected::after {
+  background: #ffd84a2e;
+  box-shadow: inset 0 0 0 3px #ffd84a, inset 0 0 0 4px #5a3a0a, inset 0 0 16px 4px #ffd84ab3;
+  animation: picked-pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes picked-pulse { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .surface .piece.selected::after { animation: none; } }
 /* A ring must never cover a card's corner index: on narrow phone cards a 2px ring hid the top of a "Q"
    so that it read as a "J". A marked card's artwork steps inside its ring, and a covered card's index
    strip moves clear of it. */
@@ -3639,3 +3647,8 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 }
 :root[class*='touch-skin-'] button.gold.touch:disabled { opacity: .58; }
 :root[class*='touch-skin-'] button.gold.touch:focus-visible { outline: 2px solid #fff1ab; outline-offset: 2px; }
+
+/* Photo tables draw cards at less than half size, so the picked card's ring is thicker in table units. */
+.room.table-photo .surface .piece.selected::after {
+  box-shadow: inset 0 0 0 5px #ffd84a, inset 0 0 0 6.5px #5a3a0a, inset 0 0 34px 10px #ffd84ab3;
+}
