@@ -1,5 +1,10 @@
 # Development status
 
+## Wider tableau fans on the Mahogany room table (2.0.25)
+
+- **Change:** on the photo table, each covered card in a tableau fan now shows 26% of the card width. Before, it was 20.5–23%. A fan may also reach up to 20 table units past its lane, toward the foundations frame, before it scrolls. Piles of up to 4 cards fit with no scrolling; longer piles scroll as before. The rank and suit over a covered card's corner are larger, to match the wider strip. Other tables are unchanged.
+- **Verification:** compared screenshots at a 360 px width; every card of a 4-card pile is readable. Typecheck, 239 unit tests and all 74 e2e tests passed. Not checked on the owner's phone.
+
 ## Readable covered cards on the Mahogany room table (2.0.24)
 
 - **Change:** on the photo table, a card covered by the next one in a tableau fan now shows a crisp rank and suit over its corner, on card-white stock and sized to the visible strip. Before, it showed only a thin strip of the artwork's own tiny corner index, which was hard to read on phones. Top cards and every other face still show the deck artwork exactly as drawn.

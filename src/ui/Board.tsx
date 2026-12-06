@@ -28,6 +28,7 @@ function TableauLane({ language,
   laneWidth,
   cardWidth,
   length,
+  spare = 0,
   children,
 }: {
   language:Language
@@ -36,15 +37,17 @@ function TableauLane({ language,
   laneWidth: number
   cardWidth: number
   length: number
+  /** Room a fan may take past its lane toward the middle of the table before it scrolls (the 3D tables). */
+  spare?: number
   children: React.ReactNode
 }) {
   const scroll = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
-  const overflow = Math.max(0, Math.ceil(width + 2 - laneWidth))
+  const overflow = Math.max(0, Math.ceil(width + 2 - laneWidth - spare))
   // On the 3D tables the top card stays where a lone card sits and the fan grows toward the middle of the table
   // (rightward in the left lanes 0-3, leftward in the right lanes 4-7), never toward the screen's edge.
   const alone = (laneWidth - cardWidth) / 2
-  const fanAt = width >= laneWidth ? 0 : 'index' in slot && slot.index < 4 ? Math.min(alone, laneWidth - width) : Math.max(0, alone - (width - cardWidth))
+  const fanAt = overflow ? 0 : 'index' in slot && slot.index < 4 ? Math.min(alone, laneWidth - width + spare) : Math.max(-spare, alone - (width - cardWidth))
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth
     if (slider.current) slider.current.value = String(overflow)
@@ -173,7 +176,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   const [shake, setShake] = useState<number>()
   const shakeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(shakeTimer.current), [])
-  const [size, setSize] = useState({ lane: 200, card: 65 })
+  const [size, setSize] = useState({ lane: 200, card: 65, plane: false })
   const position = view.position
   const freshDeal =
     position.tableau.every((pile) => pile.length === 1) &&
@@ -188,7 +191,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const lane = board.current?.querySelector<HTMLElement>('.lane')
     const foundation = board.current?.querySelector<HTMLElement>('.foundation-slot')
     if (!lane || !foundation) return
-    const update = () => setSize({ lane: lane.clientWidth, card: foundation.clientWidth })
+    const update = () => setSize({ lane: lane.clientWidth, card: foundation.clientWidth,
+      plane: !!board.current && getComputedStyle(board.current).getPropertyValue('--photo-plane').trim() === '1' })
     const obs = new ResizeObserver(update)
     obs.observe(lane)
     obs.observe(foundation)
@@ -691,13 +695,16 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   function lane(i: number) {
     const pile = position.tableau[i],
       slot: Slot = { kind: 'tableau', index: i }
-    const step = Math.min(
+    // The 3D table draws cards small in perspective, so its fans open wider (a covered card shows about a quarter
+    // of its width) and may reach into the gap before the foundations frame.
+    const spare = size.plane ? 20 : 0
+    const step = size.plane ? size.card * 0.26 : Math.min(
       size.card * 0.23,
       Math.max(size.card * 0.205, (size.lane - size.card - 5) / Math.max(1, pile.length - 1)),
     )
     const width = size.card + step * Math.max(0, pile.length - 1)
     return (
-      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} cardWidth={size.card} length={pile.length}>
+      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} cardWidth={size.card} length={pile.length} spare={spare}>
         {pile.length
           ? pile.map((id, n) =>
               card(slot, id, pile.length - n, {
