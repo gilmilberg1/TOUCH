@@ -1282,3 +1282,14 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
 - **Verification (run here):**
   - typecheck and build pass; unit tests 229/229; e2e 72/72. The arc test now expects -2°, 0° and 2°.
   - Emulated 360x800 screenshots (club table) were checked by eye, before and after drawing a card. Taps on every top card and its corners hit the right pile (0 misses).
+
+## 2.0.10 — TOUCH button skins
+- **Skins:** the "Call TOUCH" button has five earned skins besides the unchanged classic one: Leather (stitched, gold spade outline), Gold coin, Golden ace (ace-of-spades card), Amethyst (faceted crystal, gold spade) and Champion crown (gunmetal, crown with laurels). They are drawn in CSS and inline SVG (no images), on the 3D pill, the landscape round button and the flat button.
+- **Unlocks (local achievements):**
+  - Leather: ten wins against the computer (`ten-wins`).
+  - Gold coin: 25 correct TOUCH calls in total (`touch-master`, new lifetime counter `touch-correct-calls-v1`).
+  - Golden ace: the existing Expert win (also still unlocks the royal table).
+  - Amethyst: online rating tier A, recorded when a round result or "My progress" shows tier A (`tier-a`).
+  - Champion crown: first place in an official tournament. There are no system tournaments yet, so it is marked "coming soon" and cannot be earned.
+- **Settings → Table & cards:** a new "TOUCH button" group under "Card back" with live previews. A locked skin opens the lock note with its condition and a disabled "Buy – coming soon" button; no payment exists. The choice is saved in `touch-preferences-v1` and falls back to classic if its achievement is missing.
+- **Verification (run here):** typecheck and build pass; unit tests 232/232 (three new skin/achievement tests); e2e 73/73 (new skins test; the progress count is now 2 / 9). Emulated screenshots of all six skins on the 3D table (360x800) and the landscape round button were checked by eye; the 3D pill uses slightly smaller words when a skin's emblem is shown so "Call TOUCH" fits. Not checked on a physical phone.

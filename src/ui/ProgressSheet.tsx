@@ -1,7 +1,7 @@
 import { translate, type Language } from './language'
 import { clock } from './DailyBoard'
 import { liveStreak, loadDaily, loadStats, today } from './progress'
-import { achievements, loadAchievements } from './achievements'
+import { achievements, loadAchievements, rewards } from './achievements'
 import { RatingPanel } from './Ratings'
 
 const levels = ['easy', 'normal', 'hard', 'expert'] as const
@@ -47,7 +47,7 @@ export function ProgressSheet({ language, close, online }: { language: Language;
         {achievements.map(a => <li key={a.id} className={earned[a.id] ? 'earned' : 'locked'}>
           <span className="achievement-seal" aria-hidden="true">{earned[a.id] ? '★' : '🔒'}</span>
           <div><strong>{t(a.title)}</strong><small>{t(a.detail)}</small>
-            {a.unlock && <small className="achievement-reward">{earned[a.id] ? '✓ ' : '🎁 '}{t('Reward')}: {t(a.unlock.label)}</small>}</div>
+            {rewards(a).map(u => <small key={u.value} className="achievement-reward">{earned[a.id] ? '✓ ' : '🎁 '}{t('Reward')}: {t(u.label)}</small>)}</div>
         </li>)}
       </ul>
       <button className="settings-done" onClick={close}>{t('Done')}</button>

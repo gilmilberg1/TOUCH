@@ -6,12 +6,12 @@ import { LiveGames, WatchRoom } from './WatchRoom'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
-import { SettingsPanel, cardBacks, tableClass, type CardBack, type Orientation, type TableColor } from './Settings'
+import { SettingsPanel, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
 import { ProgressSheet } from './ProgressSheet'
-import { achievements, available, loadAchievements, recordAchievements, type AchievementId } from './achievements'
+import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
@@ -21,7 +21,7 @@ import { cardAt, routeCards } from './proofStory'
 import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
 import { cue, cueFor, setSoundEnabled } from './sound'
-import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, type Highlights } from './progress'
+import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, totals, type Highlights } from './progress'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/600.css'
 import '@fontsource/instrument-sans/700.css'
@@ -68,8 +68,8 @@ const MAX_SEARCH_BUDGET = 100_000
 function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic' }
+type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack; touchSkin: TouchSkin }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic', touchSkin:'classic' }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -175,6 +175,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     const root = document.documentElement
     for (const [value] of cardBacks) root.classList.toggle('back-' + value, value === cardBack)
   }, [cardBack])
+  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'classic')
+  useEffect(() => {
+    const root = document.documentElement
+    for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin && value !== 'classic')
+  }, [touchSkin])
   const [progressOpen, setProgressOpen] = useState(false)
   // The lobby animates in only the first time it appears after the app opens, not on returning from a game.
   const firstEntry = useRef(true)
@@ -195,8 +200,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [stalled, setStalled] = useState(false)
   settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin})) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -418,7 +423,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       const outcome = view.end.kind === 'win' ? (view.end.player === 0 ? 'win' : 'loss') : 'draw'
       if (view.end.kind === 'unresolved') return
       const correctCalls = view.history.filter(entry => entry.kind === 'touch' && entry.actor === 0 && entry.outcome === 'correct').length
-      const facts = { won: outcome === 'win', difficulty: settings.current.difficulty, seconds, correctCalls, dailyStreak: 0 }
+      const facts: Facts = { won: outcome === 'win', difficulty: settings.current.difficulty, seconds, correctCalls, dailyStreak: 0, totalCalls: addCorrectCalls(correctCalls) }
       if (daily) {
         const before = loadDaily().results[daily]
         const after = recordDaily(daily, outcome === 'win', seconds)
@@ -427,6 +432,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
         facts.dailyStreak = after.streak
       } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
+      facts.totalWins = totals().wins
       setNewAchievements(recordAchievements(facts))
     } else if (state) {
       lastState.current = state
@@ -554,7 +560,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   /** The settings pages, shared by the lobby sheet and the table's settings dialog. */
   const settingsPanel = (showComputer: boolean) => <SettingsPanel language={language} setLanguage={setLanguage} showComputer={showComputer}
     difficulty={difficulty} setDifficulty={setDifficulty} speed={speed} setSpeed={setSpeed}
-    tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack}
+    tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack} touchSkin={touchSkin} setTouchSkin={setTouchSkin}
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
@@ -749,7 +755,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                 {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
                 {newAchievements.map(id => {
                   const a = achievements.find(item => item.id === id)!
-                  return <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(a.title)}{a.unlock && <> · 🎁 {t(a.unlock.label)}</>}</span>
+                  return <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(a.title)}{rewards(a).map(u => <span key={u.value}> · 🎁 {t(u.label)}</span>)}</span>
                 })}
                 {!daily && highlights.record.played > 0 && <small>{t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}: {highlights.record.wins} {t('wins in')} {highlights.record.played} {t('games')}</small>}
               </div>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { translate, type Language } from './language'
+import { recordEarned } from './achievements'
 import { matchToken, roomsApi } from './OnlineRoom'
 
 export type Tier = 'A' | 'B' | 'C' | 'D'
@@ -27,7 +28,7 @@ export function RatingPanel({ language }: { language: Language }) {
   useEffect(() => {
     let stopped = false
     Promise.all([get<{ player: Mine | null }>('/api/rating', true), get<{ players: Standing[]; total: number }>('/api/leaderboard')])
-      .then(([me, top]) => { if (!stopped) { setMine(me.player); setBoard(top) } })
+      .then(([me, top]) => { if (me.player?.tier === 'A') recordEarned(['tier-a']); if (!stopped) { setMine(me.player); setBoard(top) } })
       .catch(() => { if (!stopped) setFailed(true) })
     return () => { stopped = true }
   }, [])

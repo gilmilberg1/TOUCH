@@ -20,8 +20,11 @@ export const photoTables: readonly string[] = ['photo', 'club']
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
 export const tableClass = (color: string) => 'table-' + color + (color === 'club' ? ' table-photo' : '')
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx']] as const
+/** TOUCH button skins: the classic one is free, the rest are earned (or, later, bought). */
+export const touchSkins = [['classic', 'Classic gold'], ['leather', 'Leather'], ['coin', 'Gold coin'], ['ace', 'Golden ace'], ['crystal', 'Amethyst'], ['crown', 'Champion crown']] as const
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const
 export type CardBack = (typeof cardBacks)[number][0]
+export type TouchSkin = (typeof touchSkins)[number][0]
 export type TableColor = (typeof tableColors)[number][0]
 export type Orientation = 'auto' | 'portrait' | 'landscape'
 
@@ -52,6 +55,8 @@ export type SettingsProps = {
   setTableColor: (color: TableColor) => void
   cardBack: CardBack
   setCardBack: (back: CardBack) => void
+  touchSkin: TouchSkin
+  setTouchSkin: (skin: TouchSkin) => void
   highlightLastMove: boolean
   setHighlightLastMove: (enabled: boolean) => void
   largeIndices: boolean
@@ -78,7 +83,7 @@ export function SettingsPanel(props: SettingsProps) {
   const [page, setPage] = useState<Page>('main')
   const [came, setCame] = useState<Page>('main')
   // A locked swatch explains how it is earned instead of silently refusing the tap.
-  const [locked, setLocked] = useState<{ label: string; detail: string }>()
+  const [locked, setLocked] = useState<{ label: string; detail: string; shop?: boolean }>()
   const panel = useRef<HTMLDivElement>(null)
   const open = (next: Page) => { setCame(page); setPage(next) }
   // Keep keyboard focus with the navigation: on the back button inside a page, on the row it came from outside.
@@ -101,12 +106,12 @@ export function SettingsPanel(props: SettingsProps) {
       <span className="settings-chevron" aria-hidden="true" />
     </button>
 
-  const choice = (kind: 'color' | 'back', value: string, label: string, pressed: boolean, pick: () => void, swatch: ReactNode) => {
+  const choice = (kind: 'color' | 'back' | 'skin', value: string, label: string, pressed: boolean, pick: () => void, swatch: ReactNode) => {
     const free = available(value, earned), by = unlockedBy(value)
-    return <button key={value} className={`color-choice${kind === 'back' ? ' back-choice' : ''}${free ? '' : ' locked'}`}
-      data-color={kind === 'color' ? value : undefined} data-back={kind === 'back' ? value : undefined}
+    return <button key={value} className={`color-choice${kind === 'color' ? '' : ' ' + kind + '-choice'}${free ? '' : ' locked'}`}
+      data-color={kind === 'color' ? value : undefined} data-back={kind === 'back' ? value : undefined} data-skin={kind === 'skin' ? value : undefined}
       aria-label={t(label) + (free || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={pressed}
-      onClick={() => free || !by ? pick() : setLocked({ label: t(label), detail: t(by.detail) })}>
+      onClick={() => free || !by ? pick() : setLocked({ label: t(label), detail: t(by.detail), shop: kind === 'skin' })}>
       {swatch}<span>{t(label)}</span></button>
   }
 
@@ -168,6 +173,12 @@ export function SettingsPanel(props: SettingsProps) {
               <span className="back-swatch"><Back player={0} />{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
           </div>
         </div>
+        <div className="settings-color-field"><span>{t('TOUCH button')}</span>
+          <div className="color-options skin-options" role="group" aria-label={t('TOUCH button')}>
+            {touchSkins.map(([value, label]) => choice('skin', value, label, props.touchSkin === value, () => props.setTouchSkin(value),
+              <span className={'touch-swatch skin-' + value}>TOUCH{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
+          </div>
+        </div>
         <div className="preference-field"><span>{t('Card marks')}</span>
           <div className="preference-segments" role="group" aria-label={t('Card marks')}>
             {([[false, 'Normal'], [true, 'Large']] as const).map(([value, label]) =>
@@ -187,12 +198,12 @@ export function SettingsPanel(props: SettingsProps) {
         <p className="settings-version"><span>{t('Game version')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
       </div>}
     </div>}
-    {locked && <LockNote label={locked.label} detail={locked.detail} t={t} close={() => setLocked(undefined)} />}
+    {locked && <LockNote label={locked.label} detail={locked.detail} shop={locked.shop} t={t} close={() => setLocked(undefined)} />}
   </div>
 }
 
 /** A small modal card over the settings: what a locked swatch is and how to earn it. */
-function LockNote({ label, detail, t, close }: { label: string; detail: string; t: (text: string) => string; close: () => void }) {
+function LockNote({ label, detail, shop, t, close }: { label: string; detail: string; shop?: boolean; t: (text: string) => string; close: () => void }) {
   const note = useRef<HTMLDialogElement>(null)
   useEffect(() => { const dialog = note.current; if (dialog && !dialog.open) dialog.showModal() }, [])
   // Escape (cancel) and the button close only this card; a tap outside it closes it too.
@@ -202,6 +213,8 @@ function LockNote({ label, detail, t, close }: { label: string; detail: string; 
     <small>{t('Locked')}</small>
     <h4 id="lock-note-title">{label}</h4>
     <p>{detail}</p>
+    {/* Skins will also be for sale; there is no payment yet, so the option is shown disabled. */}
+    {shop && <button className="lock-note-buy" disabled>{t('Buy – coming soon')}</button>}
     <button autoFocus onClick={() => note.current?.close()}>{t('Got it')}</button>
   </dialog>
 }

@@ -2633,18 +2633,18 @@ footer:not(.proof) .status strong {
     min-height: 0;
     padding: 0 8px;
     border-radius: 50%;
-    border: 3px solid #3a1709;
-    color: #2a1a0e;
-    background: radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 75%, #6e4a1c);
-    box-shadow: 0 0 0 2px #d9bd7d, 0 8px 22px #000b, inset 0 2px 3px #fff9, inset 0 -4px 8px #5a3a1288;
+    border: 3px solid var(--touch-edge, #3a1709);
+    color: var(--touch-ink, #2a1a0e);
+    background: var(--touch-face, radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 75%, #6e4a1c));
+    box-shadow: var(--touch-glow, 0 0 0 2px #d9bd7d, 0 8px 22px #000b, inset 0 2px 3px #fff9, inset 0 -4px 8px #5a3a1288);
     font: 800 0.8rem/1.05 var(--sans, sans-serif);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     white-space: normal;
   }
   .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch:disabled {
-    color: #2a1a0e !important;
-    background: radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 75%, #6e4a1c) !important;
+    color: var(--touch-ink, #2a1a0e) !important;
+    background: var(--touch-face, radial-gradient(circle at 34% 28%, #fff4cc, #e3bd6f 42%, #a77a33 75%, #6e4a1c)) !important;
     opacity: 1;
     filter: saturate(0.25) brightness(0.72);
     box-shadow: 0 0 0 2px #8a7a5a, 0 6px 16px #0009 !important;
@@ -3260,6 +3260,8 @@ dialog.lock-note::backdrop { background: #0d080566; backdrop-filter: blur(2px); 
 .lock-note small { color: #8a6428; font-size: .66rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
 dialog.lock-note h4 { margin: 2px 0 6px; color: var(--ink, #2a1a0e); font: 400 1.5rem/1.1 var(--serif, Georgia, serif); }
 dialog.lock-note p { margin: 0 0 16px; color: var(--ink-soft, #5c4631); font-size: .92rem; line-height: 1.4; }
+dialog.lock-note button + button { margin-top: 8px; }
+dialog.lock-note button.lock-note-buy:disabled { color: #8a7a62; background: #f1e9da; box-shadow: inset 0 0 0 1px #c9b796; opacity: 1; cursor: not-allowed; }
 dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; color: #2a1a0e; font-weight: 750;
   background: linear-gradient(180deg, #f8e2a6, #d6ad62); box-shadow: inset 0 1px #fff7d6, 0 0 0 1px #8a6428, 0 2px 4px #6b4a2040; }
 
@@ -3588,8 +3590,8 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls { display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center; gap: 10px; width: 100%; margin: 0; }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch { grid-column: 2; grid-row: 1; min-height: 58px; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em; }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch:enabled {
-    color: #23160a; background: linear-gradient(#f6dd97, #d6ae5f 55%, #b8893d); border: 1px solid #f9e6ad;
-    box-shadow: 0 0 0 1px #0007, 0 6px 16px #0009, inset 0 1px 0 #fff6d6;
+    color: var(--touch-ink, #23160a); background: var(--touch-face, linear-gradient(#f6dd97, #d6ae5f 55%, #b8893d)); border: 1px solid var(--touch-edge, #f9e6ad);
+    box-shadow: var(--touch-glow, 0 0 0 1px #0007, 0 6px 16px #0009, inset 0 1px 0 #fff6d6);
   }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .hint-button { grid-column: 1; grid-row: 1; justify-self: start; }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls > :not(.touch, .hint-button) { grid-column: 3; justify-self: end; }
@@ -3618,3 +3620,68 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 
 @keyframes plate-turn { from { box-shadow: 0 0 0 1px #e2c27f55, 0 0 8px #e2c27f30; } to { box-shadow: 0 0 0 1px #e2c27faa, 0 0 18px #e2c27f80; } }
 @media (prefers-reduced-motion: reduce) { .room.table-photo .surface > .seat.active-seat .seat-name { animation: none; } }
+
+/* TOUCH button skins. Each sets the button's face, edge, ink and glow and an emblem before the words;
+   the classic skin sets nothing, so the default button keeps its own look. Drawn in CSS and SVG to stay sharp. */
+:root.touch-skin-leather, .touch-swatch.skin-leather {
+  --touch-face: radial-gradient(circle at 35% 25%, #9a6a40, #6b4224 55%, #3e2411);
+  --touch-ink: #f3dca8; --touch-edge: #2a170b;
+  --touch-glow: 0 0 0 2px #c79d55, 0 6px 16px #0009, inset 0 1px 2px #ffffff33, inset 0 -3px 6px #00000066;
+  --touch-emblem: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2.5C9.2 6.3 4.5 9 4.5 13.2a3.9 3.9 0 0 0 6.6 2.8L10 21h4l-1.1-5a3.9 3.9 0 0 0 6.6-2.8C19.5 9 14.8 6.3 12 2.5Z' fill='none' stroke='%23e6c47a' stroke-width='1.5' stroke-linejoin='round'/></svg>"); --touch-stitch: 1.5px dashed #d8b56d;
+}
+:root.touch-skin-coin, .touch-swatch.skin-coin {
+  --touch-face: radial-gradient(circle at 35% 28%, #fff3c0, #f2ca5e 36%, #c8932c 68%, #7c5414);
+  --touch-ink: #4a2f08; --touch-edge: #7c5414;
+  --touch-glow: 0 0 0 2px #e8c464, 0 6px 16px #0009, inset 0 0 0 3px #b98a2e, inset 0 0 0 4px #fff1b0, inset 0 -3px 6px #6b450f88;
+  --touch-emblem: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='%23e9bf55' stroke='%237c5414' stroke-width='1'/><circle cx='12' cy='12' r='9' fill='none' stroke='%23fff0b0' stroke-width='.8' stroke-dasharray='1 1.2'/><path d='M12 2.5C9.2 6.3 4.5 9 4.5 13.2a3.9 3.9 0 0 0 6.6 2.8L10 21h4l-1.1-5a3.9 3.9 0 0 0 6.6-2.8C19.5 9 14.8 6.3 12 2.5Z' transform='translate(4.2 4) scale(.65)' fill='%235c3b0b'/></svg>");
+}
+:root.touch-skin-ace, .touch-swatch.skin-ace {
+  --touch-face: linear-gradient(135deg, #fff5cc, #f1cd6b 28%, #c99a3b 52%, #f8de8e 74%, #a97a2a);
+  --touch-ink: #2b1a05; --touch-edge: #8a6420;
+  --touch-glow: 0 0 0 2px #fbe7a6, 0 6px 18px #000a, 0 0 14px #f1cd6b66, inset 0 1px 0 #fffbe6;
+  --touch-emblem: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='5' y='2' width='14' height='20' rx='2' fill='%23fffaf0' stroke='%238a6420' stroke-width='1.2'/><text x='7' y='8.6' font-family='Georgia,serif' font-weight='700' font-size='6.4' fill='%231a1a1a'>A</text><path d='M12 2.5C9.2 6.3 4.5 9 4.5 13.2a3.9 3.9 0 0 0 6.6 2.8L10 21h4l-1.1-5a3.9 3.9 0 0 0 6.6-2.8C19.5 9 14.8 6.3 12 2.5Z' transform='translate(7.4 8) scale(.42)' fill='%231a1a1a'/></svg>");
+}
+:root.touch-skin-crystal, .touch-swatch.skin-crystal {
+  --touch-face: conic-gradient(from 30deg at 50% 50%, #ffffff30 0 14%, #00000022 0 31%, #ffffff1e 0 52%, #0000002e 0 70%, #ffffff26 0 86%, #00000018 0),
+    linear-gradient(135deg, #e2c4ff, #9a64e0 32%, #4d1f92 64%, #b98af2);
+  --touch-ink: #fff8e6; --touch-edge: #d9b45e;
+  --touch-glow: 0 0 0 2px #f0dcff, 0 6px 18px #000a, 0 0 16px #a36cf066, inset 0 1px 0 #ffffffaa;
+  --touch-emblem: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23fff1b8'/><stop offset='.55' stop-color='%23e0b452'/><stop offset='1' stop-color='%239a6d1f'/></linearGradient></defs><path d='M12 2.5C9.2 6.3 4.5 9 4.5 13.2a3.9 3.9 0 0 0 6.6 2.8L10 21h4l-1.1-5a3.9 3.9 0 0 0 6.6-2.8C19.5 9 14.8 6.3 12 2.5Z' fill='url(%23g)' stroke='%236e4b12' stroke-width='.7'/></svg>"); --touch-shade: 0 1px 2px #2a0a5a;
+}
+:root.touch-skin-crown, .touch-swatch.skin-crown {
+  --touch-face: radial-gradient(circle at 50% 28%, #545a63, #262a30 68%, #121417);
+  --touch-ink: #eef1f5; --touch-edge: #c9ced6;
+  --touch-glow: 0 0 0 2px #8d939c, 0 0 0 3px #e6c66e, 0 6px 18px #000b, inset 0 1px 0 #ffffff44;
+  --touch-emblem: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='%23dfe5ec' stroke-width='1' stroke-linecap='round'><path d='M5 6.5C2.4 10 2.8 15.5 7.5 19.5'/><path d='M19 6.5c2.6 3.5 2.2 9-2.5 13'/></g><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(3.6 9) rotate(-60)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(3.3 12.5) rotate(-80)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(4.4 15.8) rotate(-110)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(6.2 18.3) rotate(-130)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(20.4 9) rotate(60)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(20.7 12.5) rotate(80)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(19.6 15.8) rotate(110)'/><ellipse rx='1.7' ry='.8' fill='%23dfe5ec' transform='translate(17.8 18.3) rotate(130)'/><path d='M6.5 16.5h11l1.2-8-3.6 2.8L12 6l-3.1 5.3-3.6-2.8z' fill='%23f2d27a' stroke='%237a5a1c' stroke-width='.8' stroke-linejoin='round'/><circle cx='12' cy='5.4' r='1' fill='%23f2d27a'/><path d='M6.5 18h11' stroke='%23f2d27a' stroke-width='1.4'/></svg>"); --touch-shade: 0 1px 2px #000;
+}
+/* Skinned buttons outside the 3D table and the landscape phone layout take the same face. */
+:root[class*='touch-skin-'] button.gold.touch { color: var(--touch-ink); background: var(--touch-face); border-color: var(--touch-edge); box-shadow: var(--touch-glow); }
+:root[class*='touch-skin-'] button.touch { position: relative; text-shadow: var(--touch-shade, none); }
+:root[class*='touch-skin-'] button.touch::before, .touch-swatch:not(.skin-classic)::before {
+  content: ''; display: inline-block; width: 1.35em; height: 1.35em; margin-inline-end: .35em; vertical-align: -.32em;
+  background: var(--touch-emblem) center / contain no-repeat;
+}
+:root.touch-skin-leather button.touch::after, .touch-swatch.skin-leather::after {
+  content: ''; position: absolute; inset: 3px; border: var(--touch-stitch); border-radius: inherit; pointer-events: none;
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+  /* The round landscape button: the emblem sits above the words. */
+  :root[class*='touch-skin-'] .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch::before {
+    display: block; width: 24px; height: 24px; margin: 0 auto 3px;
+  }
+  :root.touch-skin-leather .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch::after { inset: 4px; }
+}
+/* Settings previews: a small pill of each skin. */
+.touch-swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 74px; height: 28px; padding: 0 9px;
+  border: 1px solid var(--touch-edge, #f9e6ad); border-radius: 14px; color: var(--touch-ink, #23160a); text-shadow: var(--touch-shade, none);
+  background: var(--touch-face, linear-gradient(#f6dd97, #d6ae5f 55%, #b8893d)); box-shadow: var(--touch-glow, 0 0 0 1px #0007, 0 3px 8px #0006, inset 0 1px 0 #fff6d6);
+  font: 800 .66rem/1 var(--sans, sans-serif); letter-spacing: .06em; }
+.touch-swatch.skin-classic { --touch-face: initial; --touch-ink: initial; --touch-edge: initial; --touch-glow: initial; --touch-shade: initial; }
+.touch-swatch::after { inset: 2px; }
+.touch-swatch i { position: absolute; inset-inline-end: -6px; top: -8px; }
+.color-choice.locked .touch-swatch { filter: grayscale(.7); }
+@media (orientation: portrait) {
+  /* On the 3D table's pill the emblem shares the line with the words, so the words step down a little to fit. */
+  :root[class*='touch-skin-'] .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch { padding: 0 10px; font-size: 1rem; letter-spacing: .01em; }
+  :root[class*='touch-skin-'] .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch::before { width: 1.5em; height: 1.5em; margin-inline-end: .3em; vertical-align: -.42em; }
+}

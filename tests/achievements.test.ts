@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { available, met, recordAchievements } from '../src/ui/achievements'
+import { achievements, addCorrectCalls, available, met, recordAchievements, recordEarned, rewards, unlockedBy } from '../src/ui/achievements'
+import { touchSkins } from '../src/ui/Settings'
 
 const game = { won: false, difficulty: 'normal' as const, seconds: 900, correctCalls: 0, dailyStreak: 0 }
 describe('achievements', () => {
@@ -28,5 +29,30 @@ describe('achievements', () => {
     expect(recordAchievements({ ...game, won: true, correctCalls: 1 }, '2026-12-04')).toEqual([])
     expect(available('jade')).toBe(true)
     expect(available('onyx')).toBe(false)
+  })
+  it('unlocks TOUCH skins from wins, lifetime calls, tier A and an Expert win', () => {
+    expect(met({ ...game, won: true, totalWins: 9 })).toEqual(['first-win'])
+    expect(met({ ...game, totalWins: 10 })).toEqual(['ten-wins'])
+    expect(met({ ...game, totalCalls: 24 })).toEqual([])
+    expect(met({ ...game, totalCalls: 25 })).toEqual(['touch-master'])
+    expect(addCorrectCalls(20)).toBe(20)
+    expect(addCorrectCalls(0)).toBe(20)
+    expect(addCorrectCalls(5)).toBe(25)
+    for (const skin of ['leather', 'coin', 'ace', 'crystal', 'crown']) expect(available(skin)).toBe(false)
+    expect(available('classic')).toBe(true)
+    recordAchievements({ ...game, won: true, difficulty: 'expert', totalWins: 10, totalCalls: 25 })
+    expect(['leather', 'coin', 'ace', 'royal'].map(v => available(v))).toEqual([true, true, true, true])
+    expect(recordEarned(['tier-a'])).toEqual(['tier-a'])
+    expect(recordEarned(['tier-a'])).toEqual([])
+    expect(available('crystal')).toBe(true)
+  })
+  it('keeps the champion crown locked until official tournaments exist', () => {
+    expect(recordEarned(['tournament-champion'])).toEqual([])
+    expect(available('crown')).toBe(false)
+    expect(unlockedBy('crown')?.soon).toBe(true)
+  })
+  it('gives every skin but the classic one an achievement, and the Expert win two rewards', () => {
+    for (const [skin] of touchSkins) expect(!!unlockedBy(skin)).toBe(skin !== 'classic')
+    expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal', 'ace'])
   })
 })

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canMove, movePublic, type Move, type Player } from '../engine'
+import { recordEarned } from './achievements'
 import { Board } from './Board'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
@@ -309,6 +310,8 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
   // The rating is recorded a moment after the round; if that never comes, the line goes away.
   const [waited,setWaited]=useState(false)
   useEffect(()=>{ const timer=setTimeout(()=>setWaited(true),20_000); return ()=>clearTimeout(timer) },[data.round])
+  // Reaching tier A unlocks the amethyst TOUCH button.
+  useEffect(()=>{ if (rating?.tier==='A') recordEarned(['tier-a']) },[rating?.tier])
   const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">
     <small>{t('ROUND')} {data.round ?? 1}</small>
