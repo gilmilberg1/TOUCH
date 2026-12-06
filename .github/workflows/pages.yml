@@ -3,6 +3,8 @@ name: Deploy TOUCH to GitHub Pages
 on:
   push:
     branches: [touch/v2-milestone-1]
+    # Documentation-only pushes change nothing players see.
+    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
 
 permissions: {}

@@ -14,8 +14,9 @@ These rules come from the repository owner and apply to every agent. Where they 
 - **Branch:** work and push only on `touch/v2-milestone-1`. Never merge into `main`.
 - **Push:** pushing is authorized. When a piece of development is finished and verified, push without asking.
 - **Before every push:** `git fetch origin touch/v2-milestone-1` and merge it, because other agents push to the same branch. Never force-push over their work.
-- **Version:** bump the version on every push with `npm version <x.y.z> --no-git-tag-version` (the next 2.0.x). About shows this version instead of a commit. Tell the owner the new version after every push.
-- **After pushing:** check that the Pages and Android APK workflows succeeded, and report it.
+- **Version:** bump the version on every push that changes what players get (code, styles, assets, workflows) with `npm version <x.y.z> --no-git-tag-version` (the next 2.0.x, after fetching, so two agents do not take the same number). About shows this version instead of a commit. Tell the owner the new version after every such push.
+- **Documentation-only pushes** (`*.md`, `docs/**`): push without a version bump. Pages and the APK workflow skip them, since agents read these files straight from the branch.
+- **After pushing code:** check that the Pages and Android APK workflows succeeded, and report it.
 - **Purchases:** never buy anything or start a paid plan on the owner's accounts unless the owner asks explicitly and confirms more than once that they really want it.
 - **Secrets:** never ask the owner to paste keys, tokens or passwords into the chat. Use the platform's secure credential flow.
 - **Design:** do not make visual changes that were not asked for.
