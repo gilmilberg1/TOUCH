@@ -1047,33 +1047,27 @@ test('my progress shows the daily calendar, records and achievements, and reward
   await page.getByRole('button', { name: 'Jade', exact: true }).click()
   await expect(page.locator('html')).toHaveClass(/back-jade/)
 })
-test('TOUCH button skins: earned ones apply to the button, locked ones explain and offer a disabled purchase', async ({ page }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('seeded')) return
-    localStorage.setItem('touch-achievements-v1', JSON.stringify({ 'ten-wins': '2026-12-01' }))
-    sessionStorage.setItem('seeded', '1')
-  })
+test('TOUCH button skins are selectable on a fresh profile and persist in play', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings' }).click()
   await settingsPage(page, 'Table & cards')
   const skins = page.getByRole('group', { name: 'TOUCH button' })
-  await expect(skins.locator('.touch-swatch')).toHaveCount(6)
-  await expect(skins.locator('.color-choice.locked')).toHaveCount(4)
-  await expect(page.getByRole('button', { name: 'Classic gold' })).toHaveAttribute('aria-pressed', 'true')
-  await skins.getByRole('button', { name: /^Champion crown · Locked/ }).click()
-  const note = page.getByRole('dialog', { name: 'Champion crown' })
-  await expect(note).toContainText('official TOUCH tournament')
-  await expect(note.getByRole('button', { name: 'Buy – coming soon' })).toBeDisabled()
-  await expect(page.locator('html')).not.toHaveClass(/touch-skin-crown/)
-  await note.getByRole('button', { name: 'Got it' }).click()
-  await page.getByRole('button', { name: 'Leather', exact: true }).click()
-  await expect(page.locator('html')).toHaveClass(/touch-skin-leather/)
-  // The emblem is drawn before the words, and the face comes from the skin.
-  const face = await skins.locator('.skin-leather').evaluate(el => [getComputedStyle(el, '::before').backgroundImage.slice(0, 23), getComputedStyle(el).backgroundImage.slice(0, 15)])
-  expect(face).toEqual(['url("data:image/svg+xml', 'radial-gradient'])
-  await page.screenshot({ path: 'test-results/touch-skins.png' })
-  await page.reload()
-  await expect(page.locator('html')).toHaveClass(/touch-skin-leather/)
+  await expect(skins.locator('.touch-swatch')).toHaveCount(5)
+  await expect(skins.getByRole('button', { name: 'Golden ace' })).toHaveAttribute('aria-pressed', 'true')
+  for (const option of await skins.getByRole('button').all()) {
+    await option.click()
+    await expect(option).toHaveAttribute('aria-pressed', 'true')
+    const art = await option.locator('.touch-swatch').evaluate(async el => {
+      const image = new Image()
+      image.src = getComputedStyle(el).backgroundImage.slice(5, -2)
+      await image.decode()
+      return image.naturalWidth
+    })
+    expect(art).toBeGreaterThan(100)
+  }
+  const leather = await skins.locator('.skin-leather').evaluate(el => getComputedStyle(el).backgroundImage)
+  await open(page, fixture({}))
+  await expect(page.locator('button.gold.touch')).toHaveCSS('background-image', leather)
 })
 test('a quick upward flick discards the drawn card', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, baseURL: 'http://127.0.0.1:4183' })

@@ -1,5 +1,9 @@
 # Development status
 
+## TOUCH button artwork
+
+Five selectable button skins share transparent artwork between Table & cards and gameplay. Golden ace is the default. All five are open for this preview.
+
 ## Matchmaking self-pair regression
 
 Cancelling Quick Match and immediately reopening it previously created a second token while the first token remained queued for four seconds, allowing both searches from one device to pair. Quick Match now keeps one device token across cancellations. The server also refuses to pair a new token with a queued search carrying the same player identity, covering clients upgrading from the earlier behavior. Seven room tests include this regression.

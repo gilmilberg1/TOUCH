@@ -51,8 +51,8 @@ describe('achievements', () => {
     expect(available('crown')).toBe(false)
     expect(unlockedBy('crown')?.soon).toBe(true)
   })
-  it('gives every skin but the classic one an achievement, and the Expert win two rewards', () => {
-    for (const [skin] of touchSkins) expect(!!unlockedBy(skin)).toBe(skin !== 'classic')
+  it('gives every preview skin an achievement, and the Expert win two rewards', () => {
+    for (const [skin] of touchSkins) expect(unlockedBy(skin)).toBeDefined()
     expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal', 'ace'])
   })
 })

@@ -69,7 +69,7 @@ function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
 type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack; touchSkin: TouchSkin }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic', touchSkin:'classic' }
+const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic', touchSkin:'ace' }
 function storedPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
@@ -175,10 +175,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     const root = document.documentElement
     for (const [value] of cardBacks) root.classList.toggle('back-' + value, value === cardBack)
   }, [cardBack])
-  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'classic')
+  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) ? preferences.touchSkin : 'ace')
   useEffect(() => {
     const root = document.documentElement
-    for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin && value !== 'classic')
+    for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin)
   }, [touchSkin])
   const [progressOpen, setProgressOpen] = useState(false)
   // The lobby animates in only the first time it appears after the app opens, not on returning from a game.

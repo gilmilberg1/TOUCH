@@ -21,7 +21,7 @@ export const photoTables: readonly string[] = ['photo', 'club']
 export const tableClass = (color: string) => 'table-' + color + (color === 'club' ? ' table-photo' : '')
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx']] as const
 /** TOUCH button skins: the classic one is free, the rest are earned (or, later, bought). */
-export const touchSkins = [['classic', 'Classic gold'], ['leather', 'Leather'], ['coin', 'Gold coin'], ['ace', 'Golden ace'], ['crystal', 'Amethyst'], ['crown', 'Champion crown']] as const
+export const touchSkins = [['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather']] as const
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const
 export type CardBack = (typeof cardBacks)[number][0]
 export type TouchSkin = (typeof touchSkins)[number][0]
@@ -107,11 +107,11 @@ export function SettingsPanel(props: SettingsProps) {
     </button>
 
   const choice = (kind: 'color' | 'back' | 'skin', value: string, label: string, pressed: boolean, pick: () => void, swatch: ReactNode) => {
-    const free = available(value, earned), by = unlockedBy(value)
+    const free = kind === 'skin' || available(value, earned), by = unlockedBy(value)
     return <button key={value} className={`color-choice${kind === 'color' ? '' : ' ' + kind + '-choice'}${free ? '' : ' locked'}`}
       data-color={kind === 'color' ? value : undefined} data-back={kind === 'back' ? value : undefined} data-skin={kind === 'skin' ? value : undefined}
       aria-label={t(label) + (free || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={pressed}
-      onClick={() => free || !by ? pick() : setLocked({ label: t(label), detail: t(by.detail), shop: kind === 'skin' })}>
+      onClick={() => free || !by ? pick() : setLocked({ label: t(label), detail: t(by.detail) })}>
       {swatch}<span>{t(label)}</span></button>
   }
 
@@ -176,7 +176,7 @@ export function SettingsPanel(props: SettingsProps) {
         <div className="settings-color-field"><span>{t('TOUCH button')}</span>
           <div className="color-options skin-options" role="group" aria-label={t('TOUCH button')}>
             {touchSkins.map(([value, label]) => choice('skin', value, label, props.touchSkin === value, () => props.setTouchSkin(value),
-              <span className={'touch-swatch skin-' + value}>TOUCH{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
+              <span className={'touch-swatch skin-' + value} aria-hidden="true" />))}
           </div>
         </div>
         <div className="preference-field"><span>{t('Card marks')}</span>
