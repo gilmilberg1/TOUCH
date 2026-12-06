@@ -13,7 +13,12 @@ export const tableColors = [
   ['royal', 'Royal purple'],
   ['midnight', 'Midnight'],
   ['photo', 'Mahogany room'],
+  ['club', 'Club room'],
 ] as const
+/** Tables drawn as a photograph in perspective; the rest are flat felt or wood. */
+export const photoTables: readonly string[] = ['photo', 'club']
+/** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
+export const tableClass = (color: string) => 'table-' + color + (color === 'club' ? ' table-photo' : '')
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx']] as const
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const
 export type CardBack = (typeof cardBacks)[number][0]
@@ -150,12 +155,13 @@ export function SettingsPanel(props: SettingsProps) {
         </div>
       </div>}
       {page === 'look' && <div className="preference-group settings-page-body">
-        <div className="settings-color-field"><span>{t('Table color')}</span>
-          <div className="color-options" role="group" aria-label={t('Table color')}>
-            {tableColors.map(([value, label]) => choice('color', value, label, props.tableColor === value, () => props.setTableColor(value),
-              <span className="color-swatch">{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
-          </div>
-        </div>
+        {([['2D', false], ['3D', true]] as const).map(([title, photo]) =>
+          <div className="settings-color-field" key={title}><span>{t('Table') + ' ' + title}</span>
+            <div className="color-options" role="group" aria-label={t('Table') + ' ' + title}>
+              {tableColors.filter(([value]) => photoTables.includes(value) === photo).map(([value, label]) => choice('color', value, label, props.tableColor === value, () => props.setTableColor(value),
+                <span className="color-swatch">{!available(value, earned) && <i aria-hidden="true">🔒</i>}</span>))}
+            </div>
+          </div>)}
         <div className="settings-color-field"><span>{t('Card back')}</span>
           <div className="color-options back-options" role="group" aria-label={t('Card back')}>
             {cardBacks.map(([value, label]) => choice('back', value, label, props.cardBack === value, () => props.setCardBack(value),

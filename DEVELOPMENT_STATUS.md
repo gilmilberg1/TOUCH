@@ -1241,3 +1241,15 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
   - A new e2e test checks that every face on the table (including a fan, a 10, the drawn J and the kings) has a hidden index, nothing drawn over it, visible artwork, no scale, clip or transform, and an image that fills the card.
   - A side-by-side of the source SVGs and the game's cards at 360x800, DPR 2, was checked by eye; it is not committed.
 - **Limits:** on the tilted table the cards keep the table's perspective. At phone size their corner indices are the artwork's own small ones.
+
+## 2.0.7 — 2D and 3D tables in Settings; the club table is a regular choice
+- **Settings → Table & cards:** the table choice is split into two headed groups:
+  - **Table 2D:** the seven flat tables;
+  - **Table 3D:** the Mahogany room and the new Club room.
+- **Club room:** the table from the `?preview=club` link, now selectable for any game.
+  - It uses the photo-table layout with the club photograph. The room gets `table-club table-photo` through `tableClass()`, also in the tutorial and the intro round.
+  - The preview link itself is unchanged.
+- **Verification (run here):**
+  - typecheck and build pass; unit tests 228/228; e2e 72/72.
+  - The table-color e2e now checks both groups and that each 3D table uses the photo layout with its own picture.
+  - Screenshots of Settings and of a club-room game at 360x800 were checked by eye.

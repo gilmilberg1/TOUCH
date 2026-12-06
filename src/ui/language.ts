@@ -251,6 +251,7 @@ const hebrew: Record<string,string> = {
   "Before move": "לפני מהלך",
   "Online rating": "דירוג אונליין",
   "Mahogany room": "חדר מהגוני",
+  "Club room": "חדר המועדון",
   "Draws": "תיקו",
   "Losses": "הפסדים",
   "Place": "מקום",

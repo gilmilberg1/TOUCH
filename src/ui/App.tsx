@@ -6,7 +6,7 @@ import { LiveGames, WatchRoom } from './WatchRoom'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
-import { SettingsPanel, cardBacks, type CardBack, type Orientation, type TableColor } from './Settings'
+import { SettingsPanel, cardBacks, tableClass, type CardBack, type Orientation, type TableColor } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { Stopwatch } from './stopwatch'
@@ -701,7 +701,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   return (
     <main
-      className={'room orientation-' + orientation + ' table-' + (preview ? 'photo club-preview' : tableColor)}
+      className={'room orientation-' + orientation + ' ' + (preview ? 'table-photo club-preview' : tableClass(tableColor))}
       onTouchStartCapture={startTap}
       onTouchMoveCapture={trackTap}
       onTouchEndCapture={endTap}

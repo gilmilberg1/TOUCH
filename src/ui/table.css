@@ -3593,4 +3593,5 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 }
 
 /* The invitation-link preview uses the waiting-room photograph edited to clear the playing surface. */
-.room.table-photo.club-preview .surface { background-image: url('./club-table.webp'); }
+.room.table-photo:is(.club-preview, .table-club) .surface { background-image: url('./club-table.webp'); }
+.color-choice[data-color='club'] .color-swatch { background: url('./club-table.webp') center 70% / 300% auto, #2a120a; }

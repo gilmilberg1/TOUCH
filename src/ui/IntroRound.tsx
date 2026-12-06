@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Board } from './Board'
+import { tableClass } from './Settings'
 import { Symbols } from './Card'
 import { introMiss, introState } from './intro'
 import { translate, type Language } from './language'
@@ -122,7 +123,7 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
 
   const proving = !!view.proof
   const index = Math.max(0, order.indexOf(stage === 'watch' ? 'move' : stage))
-  return <main ref={root} className={`room orientation-auto table-${tableColor} tutorial-stage intro-round`} dir={language === 'he' ? 'rtl' : 'ltr'}>
+  return <main ref={root} className={`room orientation-auto ${tableClass(tableColor)} tutorial-stage intro-round`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
     <Board language={language} view={view} send={send} busy={stage === 'watch' || stage === 'done'} guide={stage === 'move'} />
     <footer>

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Board } from './Board'
+import { tableClass } from './Settings'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
 import { lessons } from './lessons'
@@ -70,7 +71,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   const last = step === lessons.length - 1
   const touchLesson = !!lesson.setup
   const proving = !!view.proof
-  return <main ref={root} className={`room orientation-auto table-${tableColor} tutorial-stage`} dir={language === 'he' ? 'rtl' : 'ltr'}>
+  return <main ref={root} className={`room orientation-auto ${tableClass(tableColor)} tutorial-stage`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
     <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide />
     <footer>

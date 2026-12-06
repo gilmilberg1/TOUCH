@@ -162,7 +162,7 @@ test('table color changes without restarting and remains selected for a new roun
     emerald: 'Emerald',
   } as const
   for (const color of ['navy', 'burgundy', 'slate', 'emerald'] as const) {
-    await page.getByRole('group', { name: 'Table color' }).getByRole('button', { name: colorNames[color] }).click()
+    await page.getByRole('group', { name: 'Table 2D' }).getByRole('button', { name: colorNames[color] }).click()
     await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
     colors.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
     await page.getByRole('button', { name: 'Done' }).click()
@@ -171,7 +171,18 @@ test('table color changes without restarting and remains selected for a new roun
     await settingsPage(page, 'Table & cards')
   }
   expect(colors.size).toBe(4)
-  await page.getByRole('group', { name: 'Table color' }).getByRole('button', { name: 'Navy blue' }).click()
+  // The 3D group holds the two photo tables: both use the photo layout, each with its own picture.
+  await expect(page.getByRole('group', { name: 'Table 2D' }).getByRole('button')).toHaveCount(7)
+  await expect(page.getByRole('group', { name: 'Table 3D' }).getByRole('button')).toHaveText([/Mahogany room/, /Club room/])
+  const photos = new Set<string>()
+  for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club']] as const) {
+    await page.getByRole('group', { name: 'Table 3D' }).getByRole('button', { name }).click()
+    await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
+    await expect(page.locator('.room')).toHaveClass(/table-photo/)
+    photos.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
+  }
+  expect(photos.size).toBe(2)
+  await page.getByRole('group', { name: 'Table 2D' }).getByRole('button', { name: 'Navy blue' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
   expect(await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))).toEqual(cards)
   await tableMenu(page, 'Restart')
