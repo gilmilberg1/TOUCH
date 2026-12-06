@@ -70,6 +70,16 @@ export const Back = memo(function Back({ player }: { player: Player }) {
       <ellipse cx="50" cy="70" rx="19" ry="25" fill={ink} style={player ? undefined : { fill: `var(--my-back, ${ink})` }} stroke="#d9b56a" strokeWidth="1.1" />
       <ellipse cx="50" cy="70" rx="15.5" ry="21.5" fill="none" stroke="#d9b56a" strokeWidth=".4" />
       <text x="50" y="79" textAnchor="middle" fill="#e8c983" fontFamily="'Instrument Serif', Georgia, serif" fontSize="27">T</text>
+      {!player && <g className="laurel-art">
+        <rect x="4" y="4" width="92" height="132" rx="4" fill="#152239"/>
+        <path d="M50 9L89 35V105L50 131 11 105V35Z M50 15L84 38V102L50 125 16 102V38Z" fill="none" stroke="#dcb972"/>
+        <circle cx="50" cy="69" r="22" fill="#203651" stroke="#dcb972"/>
+        <path d="M35 63l8 6 7-14 7 14 8-6-4 16H39z" fill="#f2d18a"/>
+        {[false,true].map(mirror=><g key={String(mirror)} transform={mirror?'translate(100 0) scale(-1 1)':undefined} fill="#dfc080">
+          <path d="M44 102Q20 90 23 63" stroke="#dfc080" fill="none"/>
+          {[0,1,2,3].map(i=><ellipse key={i} cx={23+i*i*1.2} cy={71+i*7} rx="2.6" ry="5" transform={`rotate(-36 ${23+i*i*1.2} ${71+i*7})`}/>)}</g>)}
+        <path d="m50 25 3 5-3 5-3-5z m0 82 3 5-3 5-3-5z" fill="#f2d18a"/>
+      </g>}
     </svg>
   )
 })
