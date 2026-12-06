@@ -1253,3 +1253,18 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
   - typecheck and build pass; unit tests 228/228; e2e 72/72.
   - The table-color e2e now checks both groups and that each 3D table uses the photo layout with its own picture.
   - Screenshots of Settings and of a club-room game at 360x800 were checked by eye.
+
+## 2.0.8 — skew A/B on the photo table; tableau fans in a light arc
+- **A/B of pile skew:**
+  - `boxTransform()` takes a `skew` flag. Without skew it zeroes b and c, keeps a and d, and recomputes e and f so each pile's centre stays put. Piles still shrink with distance, but their edges stay parallel to the screen.
+  - For comparison on a device, `?skew=0` lays the photo table without skew; the default is unchanged (with skew).
+- **Comparison here (emulated, not on a real Redmi 13C):**
+  - Setup: Chromium at 360x800, DPR 2, touch, Android Chrome user agent; the same board in A (skew) and B (no skew).
+  - Covered: a number card, a court card and a deck back, before and after selection.
+  - No dashed frame appears in either mode here (2.0.6 removed the shrink that caused it). B gives straight, crisp card edges; in A the skewed edges are slightly stepped.
+  - Taps at each top card's centre and at points 20% in from its corners hit the right pile in both modes (0 misses).
+  - Whether the dashes disappear on the device still needs the owner's check on the phone. B is not the default yet.
+- **Arc:** on the 3D tables a tableau fan lies in a light arc. Each card turns about a point well below it, up to ±6° at the ends of a long fan. The fan's scroll box gets room above and below so the turned corners are not cut.
+- **Verification (run here):**
+  - typecheck and build pass; unit tests 229/229 (new: no-skew transform keeps scale and centre); e2e 72/72.
+  - The photo-face e2e test now also checks the arc on a three-card fan.

@@ -3528,6 +3528,14 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-photo .tableau-column:last-child { left: 654px; width: 175px; }
   .room.table-photo .lane { min-height: 0; }
   .room.table-photo .fan-slider { opacity: .45; }
+  /* Tableau fans lie in a light arc, like cards held in a hand: each card turns about a point well below it
+     (up to 6 degrees at the ends) and the middle of the fan rises a little. */
+  /* Room above and below the fan for the turned corners, without changing the lane's size. */
+  .room.table-photo .lane .fan-scroll { padding-block: 16px; margin-block: -16px; height: calc(var(--h) + 36px); box-sizing: border-box; }
+  .room.table-photo .lane .fan .piece {
+    transform-origin: 50% 260%;
+    rotate: calc(var(--arc, 0) * var(--spread, 0) * 1deg);
+  }
   .room.table-photo .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; }
   .room.table-photo .photo-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .room.table-photo .photo-frame polygon { fill: none; stroke: #d2ad62e6; stroke-width: 1; }

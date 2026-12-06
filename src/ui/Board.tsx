@@ -180,6 +180,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const fit = () => {
       const plane = getComputedStyle(surface).getPropertyValue('--photo-plane').trim() === '1'
       const layout = photoLayout(surface.clientWidth, surface.clientHeight)
+      // A/B check: `?skew=0` lays the piles with scale only, no skew.
+      const skew = new URLSearchParams(location.search).get('skew') !== '0'
       surface.style.setProperty('--photo', `${layout.x}px ${layout.y}px / ${PHOTO.width * layout.scale}px auto`)
       if (footer) surface.style.setProperty('--info', footer.offsetHeight + 'px')
       for (const box of surface.querySelectorAll<HTMLElement>('.lane, .foundation-slot, .personal-pile')) {
@@ -189,7 +191,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
           x += n.offsetLeft
           y += n.offsetTop
         }
-        box.style.transform = boxTransform(layout.matrix, x, y, box.offsetWidth, box.offsetHeight)
+        box.style.transform = boxTransform(layout.matrix, x, y, box.offsetWidth, box.offsetHeight, skew)
       }
       frame.current?.setAttribute('points', [[0, 0], [460, 0], [460, 398], [0, 398]]
         .map(([x, y]) => project(layout.matrix, [x, y]).map(n => n.toFixed(1)).join(',')).join(' '))
@@ -674,7 +676,10 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
                   pile.length < 2
                     ? 0
                     : Math.sin((Math.PI * n) / (pile.length - 1)) * Math.min(4, pile.length * 0.45),
-              }),
+                // A light arc, like cards held in a hand (the 3D tables use it): -0.5..0.5 along the fan.
+                '--arc': pile.length < 2 ? 0 : n / (pile.length - 1) - 0.5,
+                '--spread': Math.min(12, 3.5 * (pile.length - 1)),
+              } as CSSProperties),
             )
           : vacant(slot, '◇')}
       </TableauLane>

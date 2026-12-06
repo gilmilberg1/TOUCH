@@ -41,3 +41,19 @@ describe('card placements on the photo table', () => {
     close(corners(shifted(p, 5, -7)), corners(p).map(([x, y]) => [x + 5, y - 7]))
   })
 })
+
+describe('boxTransform without skew', () => {
+  it('keeps each axis scale and the box centre, with no skew', () => {
+    const m = photoLayout(360, 800).matrix
+    const parse = (t: string) => t.slice(7, -1).split(',').map(Number)
+    for (const [x, y, w, h] of [[-170, -165, 170, 157], [300, 420, 112, 160], [40, 700, 104, 150]]) {
+      const [a, b, c, d, e, f] = parse(boxTransform(m, x, y, w, h))
+      const [a2, b2, c2, d2, e2, f2] = parse(boxTransform(m, x, y, w, h, false))
+      expect([a2, d2]).toEqual([a, d])
+      expect([b2, c2]).toEqual([0, 0])
+      // The centre lands where the skewed box's centre does.
+      const centre = (p: number, q: number, r: number, s: number, t: number, u: number) => [p * w / 2 + r * h / 2 + t + x, q * w / 2 + s * h / 2 + u + y]
+      close([centre(a2, b2, c2, d2, e2, f2)], [centre(a, b, c, d, e, f)], 1e-3)
+    }
+  })
+})

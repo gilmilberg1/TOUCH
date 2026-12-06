@@ -70,12 +70,14 @@ export function photoLayout(width: number, height: number, header = 50) {
  * sharp (they are drawn at their size on screen, not as a 3D layer), and for a card-sized box it is within a
  * pixel or so of the exact projection.
  */
-export function boxTransform(m: Matrix, x: number, y: number, width: number, height: number) {
+export function boxTransform(m: Matrix, x: number, y: number, width: number, height: number, skew = true) {
   const cx = x + width / 2, cy = y + height / 2
   const X = m[0] * cx + m[1] * cy + m[2], Y = m[3] * cx + m[4] * cy + m[5], W = m[6] * cx + m[7] * cy + m[8]
   // The Jacobian of the projection at the centre.
-  const a = (m[0] * W - X * m[6]) / W ** 2, b = (m[3] * W - Y * m[6]) / W ** 2
-  const c = (m[1] * W - X * m[7]) / W ** 2, d = (m[4] * W - Y * m[7]) / W ** 2
+  const a = (m[0] * W - X * m[6]) / W ** 2, d = (m[4] * W - Y * m[7]) / W ** 2
+  // Without skew the box keeps only its scale along each axis (it still shrinks with distance), centred on the
+  // same point; its edges stay parallel to the screen's.
+  const b = skew ? (m[3] * W - Y * m[6]) / W ** 2 : 0, c = skew ? (m[1] * W - X * m[7]) / W ** 2 : 0
   const e = X / W - (a * width + c * height) / 2 - x, f = Y / W - (b * width + d * height) / 2 - y
   return `matrix(${[a, b, c, d, e, f].map(n => +n.toPrecision(7)).join(',')})`
 }
