@@ -3664,3 +3664,6 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 :root.lite :is(.settings-backdrop, .invite-panel, .room dialog, dialog.lock-note)::backdrop,
 :root.lite :is(.settings-backdrop, .invite-panel) { backdrop-filter: none !important; }
 :root.lite .waiting-backdrop { filter: brightness(.35); }
+/* Light graphics: the picked card's ring holds still. A pulsing layer is one more thing a weak
+   WebView may leave behind as stray marks once the card has moved. */
+:root.lite .surface .piece.selected::after { animation: none; }

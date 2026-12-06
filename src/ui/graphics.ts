@@ -1,7 +1,6 @@
 /**
  * Graphics quality. "Light" keeps the game and its moves the same but draws less: simpler shadows,
- * no blur behind panels, no opening deal or win wave, and on photo tables piles laid with scale only
- * (no skew), which stays sharper on soft, low-resolution screens.
+ * no blur behind panels, and no opening deal or win wave. Photo tables keep their perspective.
  */
 export type Graphics = 'auto' | 'full' | 'light'
 

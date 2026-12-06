@@ -1069,7 +1069,7 @@ test('TOUCH button skins are selectable on a fresh profile and persist in play',
   await open(page, fixture({}))
   await expect(page.locator('button.gold.touch')).toHaveCSS('background-image', leather)
 })
-test('light graphics: chosen in settings, automatic on a 720p phone, and on the photo table piles lie without skew', async ({ browser }) => {
+test('light graphics: chosen in settings, automatic on a 720p phone, and the photo table keeps its perspective', async ({ browser }) => {
   const prefs = (graphics?: string) => JSON.stringify({ language: 'en', difficulty: 'normal', speed: 500, orientation: 'auto', tableColor: 'photo', sound: false, ...(graphics ? { graphics } : {}) })
   // A Redmi 13C-class screen: 360 CSS pixels at ratio 2 is 720 physical pixels, so "Auto" turns light on.
   const phone = await browser.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, baseURL: 'http://127.0.0.1:4183' })
@@ -1081,8 +1081,9 @@ test('light graphics: chosen in settings, automatic on a 720p phone, and on the 
   // No opening deal in light graphics: the table is ready at once, and photo-table piles have no skew.
   await expect(p.locator('.opening-card')).toHaveCount(0)
   const skews = () => p.locator('.room.table-photo .surface :is(.lane, .foundation-slot, .personal-pile)').evaluateAll(els => els.map(el => new DOMMatrix(getComputedStyle(el).transform)).filter(m => !m.isIdentity).map(m => Math.abs(m.b) + Math.abs(m.c)))
+  // Light graphics keep the table's perspective: the piles stay skewed like the table.
   await expect.poll(async () => (await skews()).length).toBeGreaterThan(0)
-  expect(Math.max(...await skews())).toBeLessThan(1e-6)
+  expect(Math.max(...await skews())).toBeGreaterThan(0.01)
   const shadow = await p.locator('.surface .face-art').first().evaluate(el => getComputedStyle(el).boxShadow)
   expect(shadow.split('px').length).toBeLessThan(6)
   await phone.close()

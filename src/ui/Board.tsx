@@ -187,10 +187,9 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const fit = () => {
       const plane = getComputedStyle(surface).getPropertyValue('--photo-plane').trim() === '1'
       const layout = photoLayout(surface.clientWidth, surface.clientHeight)
-      // A/B check: `?skew=0` lays the piles with scale only, no skew.
-      // Light graphics lay the piles with scale only as well: no skew stays sharper on soft screens.
-      const asked = new URLSearchParams(location.search).get('skew')
-      const skew = asked === '1' || (asked !== '0' && !isLight())
+      // A/B check: `?skew=0` lays the piles with scale only, no skew. Light graphics keep the skew:
+      // upright cards on a table in perspective looked staggered along the lanes.
+      const skew = new URLSearchParams(location.search).get('skew') !== '0'
       surface.style.setProperty('--photo', `${layout.x}px ${layout.y}px / ${PHOTO.width * layout.scale}px auto`)
       if (footer) surface.style.setProperty('--info', footer.offsetHeight + 'px')
       for (const box of surface.querySelectorAll<HTMLElement>('.lane, .foundation-slot, .personal-pile')) {
@@ -803,8 +802,9 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   // Once the table settles after any change (a move, a flight, a mark), repaint all of it once.
   const veil = useRef<HTMLElement>(null)
   useEffect(() => {
-    const timer = setTimeout(() => repaintTable(veil.current), SETTLE_MS)
-    return () => clearTimeout(timer)
+    // A second pass after slower flights have landed catches marks left by them on weaker WebViews.
+    const timers = [SETTLE_MS, 1200].map(ms => setTimeout(() => repaintTable(veil.current), ms))
+    return () => timers.forEach(clearTimeout)
   }, [view, selection, moving, hint, targets, shake, openingDeal, celebrate, alarm])
   return (
     <div
