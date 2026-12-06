@@ -112,8 +112,26 @@ type Props = {
   celebrate?: boolean
   /** A quiet note after each seat's name: the computer's level, or an online player's rating. */
   notes?: [string|undefined, string|undefined]
+  /** An online turn clock on a seat's plate: seconds left of `total`, and turns that seat let run out in a row. */
+  turnClock?: { who: Player; seconds: number; total: number; missed: number }
 }
-export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate, notes }: Props) {
+
+/** A small round clock whose ring drains as the time to start the turn runs out, with the seconds left inside. */
+function TurnRing({ seconds, total, missed, label, seat }: { seconds: number; total: number; missed: number; label: string; seat: Player }) {
+  const left = Math.max(0, Math.min(1, seconds / total))
+  const urgent = seconds <= 10
+  return (
+    <span className={'turn-ring seal seat-' + seat + (urgent ? ' urgent' : '')} role="timer" aria-label={label}>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle className="turn-ring-track" cx="18" cy="18" r="15.9" />
+        <circle className="turn-ring-fill" cx="18" cy="18" r="15.9" pathLength="100" strokeDasharray={`${left * 100} 100`} />
+      </svg>
+      <b dir="ltr">{seconds}</b>
+      {missed > 0 && <i className="turn-ring-missed" aria-hidden="true">{missed}/3</i>}
+    </span>
+  )
+}
+export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate, notes, turnClock }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
@@ -603,9 +621,11 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     return (
       <section className={'seat ' + (active ? 'active-seat' : '') + (who === self && arrived ? ' turn-arrives' : '')} aria-label={seatName(who)}>
         <div className="seat-name">
-          <span className={'seal seat-' + who} aria-hidden="true">
+          {turnClock?.who === who ? <TurnRing seconds={turnClock.seconds} total={turnClock.total} missed={turnClock.missed} seat={who}
+            label={t('Time to start the turn') + ': ' + turnClock.seconds + (turnClock.missed ? ' · ' + t('Missed {n}/3').replace('{n}', String(turnClock.missed)) : '')} />
+            : <span className={'seal seat-' + who} aria-hidden="true">
             {who ? '♢' : '♤'}
-          </span>
+          </span>}
           <div>
             <strong>{seatName(who)}</strong>
             <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}{notes?.[who] && <span className="seat-note">{notes[who]}</span>}</small>

@@ -962,15 +962,15 @@ test('large card marks can be switched on and stay on after a reload', async ({ 
   await expect(p.locator('[data-slot="reserve-0"] .card-index')).toBeVisible()
 })
 test('the computer\'s last placement is marked and the turn coming back glows', async ({ page: p }) => {
-  // The computer can only put its jack of hearts on the queen of clubs, then draws a card that fits nowhere.
-  const tableau = [[63], [38], [64], [90], [4], [5], [17], [18]]
+  // The computer can only put its jack of hearts on the queen of clubs (nothing loads onto the player), then draws a card that fits nowhere.
+  const tableau = [[63], [38], [64], [90], [4], [5], [30], [31]]
   // Record vibrations: the turn buzz must be the last one, not cancelled by the computer's placement cue.
   await p.addInitScript(() => {
     const calls: unknown[] = []
     Object.defineProperty(window, 'vibrations', { value: calls })
     Object.defineProperty(navigator, 'vibrate', { value: (pattern: unknown) => { calls.push(pattern); return true } })
   })
-  await resume(p, fixture({ active: 1, tableau, players: [personal({ reserve: [11], stock: [42, 43] }), personal({ reserve: [49], stock: [28, 27] })] }), 'normal', false, true)
+  await resume(p, fixture({ active: 1, tableau, players: [personal({ reserve: [45], stock: [42, 43] }), personal({ reserve: [49], stock: [28, 27] })] }), 'normal', false, true)
   await expect(p.locator('footer .status strong')).toHaveText('Your turn', { timeout: 15000 })
   await expect(p.locator('.seat.turn-arrives')).toHaveCount(1)
   await expect.poll(() => p.evaluate(() => JSON.stringify((window as unknown as { vibrations: unknown[] }).vibrations.at(-1)))).toBe('[35,70,35]')

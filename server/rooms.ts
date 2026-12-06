@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { createGame, type GameState, type Player } from '../src/engine'
+import { awaitingTurn, createGame, skipTurn, type GameState, type Player } from '../src/engine'
 import { Session, type Screen } from '../src/ui/session'
 import { isCommand } from './command'
 import { MatchError, Matchmaking, readProfile, type Profile } from './matchmaking'
@@ -9,6 +9,14 @@ import type { RatingChange, Tier } from './ratings'
 export type Seat = { rating: number; tier: Tier | null }
 
 type Pair<T> = [T, T]
+/**
+ * The turn clock of an online table: when the current turn started (`turn` names it), and how many turns
+ * in a row each player let run out. It runs only until the active player's first action of the turn.
+ */
+type Clock = { turn: string; at: number; missed: Pair<number> }
+type Snapshot = { state: GameState; interruption?: GameState; clock?: Clock }
+/** Turns in a row a player may let run out; the next one loses the round. */
+export const MISSED_TURNS = 3
 /** Rounds won by each seat at this table, and drawn rounds. */
 export type Score = { wins: Pair<number>; draws: number }
 /** A room answer. A long poll whose revision did not change carries only `revision`. */
@@ -21,6 +29,8 @@ export type RoomReply = {
   rated?: boolean
   /** Both players' ratings after the current round, once recorded (host first). */
   rating?: [RatingChange, RatingChange]
+  /** While the active player has not acted yet: the time left to start the turn, and turns each player let run out in a row. */
+  turnClock?: { remaining: number; missed: Pair<number> }
   /** Both players' current ratings at a rated table (host first), once read. */
   standings?: [Seat, Seat]
 }
@@ -47,6 +57,52 @@ export class Rooms {
   onRatedOpen?: (id:string, seats:[string,string])=>void
   /** Both players' current ratings at rated tables (host first), kept in memory for a day. */
   private seats = new Map<string,{at:number;value:[Seat,Seat]}>()
+  /** How long a player has to start a turn at an online table. */
+  turnMs = Number(process.env.TOUCH_TURN_MS) || 60_000
+  /** Each table's turn deadline (Infinity while no clock runs) and missed turns, kept in step with its snapshot. */
+  private clocks = new Map<string,{deadline:number;missed:Pair<number>}>()
+  /** Restarts or keeps the turn clock for a new snapshot; `acted` is the player whose command produced it. */
+  private stamp(id:string, snap:Snapshot, previous:Clock|undefined, now:number, acted?:Player): Snapshot {
+    const missed:Pair<number>=previous ? [...previous.missed] as Pair<number> : [0,0]
+    if (acted!==undefined) missed[acted]=0
+    if (snap.interruption || !awaitingTurn(snap.state)) {
+      this.clocks.set(id,{deadline:Infinity,missed})
+      return {...snap,clock:{turn:'',at:now,missed}}
+    }
+    const turn=snap.state.turnStart+':'+snap.state.position.active
+    const at=previous?.turn===turn ? previous.at : now
+    this.clocks.set(id,{deadline:at+this.turnMs,missed})
+    return {...snap,clock:{turn,at,missed}}
+  }
+  private dealt(id:string, now:number) { return JSON.stringify(this.stamp(id,{state:this.deal()},undefined,now)) }
+  /** The active player let the turn run out: the turn passes, or after too many in a row the opponent wins. */
+  private expire(id:string, now:number) {
+    this.flush(id)
+    this.presence.delete(id)
+    const row=this.db.prepare('SELECT * FROM rooms WHERE id=? AND expires>?').get(id,now) as Row|undefined
+    if (!row?.snapshot || !row.guest || row.winner!==null) { this.clocks.delete(id); return }
+    const snap=JSON.parse(row.snapshot) as Snapshot
+    const clock=this.stamp(id,snap,snap.clock,now).clock!
+    if (!clock.turn || now<clock.at+this.turnMs) return
+    const state=snap.state
+    const player=state.position.active
+    const missed:Pair<number>=[...clock.missed] as Pair<number>
+    missed[player]++
+    const next:GameState=missed[player]>=MISSED_TURNS ? {...state,end:{kind:'win',player:player?0:1}} : skipTurn(state)
+    const saved=this.stamp(id,{state:next},{...clock,missed},now)
+    const score:Score=row.score ? JSON.parse(row.score) : {wins:[0,0],draws:0}
+    const end=next.end
+    if (end) {
+      if (end.kind==='win') score.wins[end.player]++
+      else score.draws++
+    }
+    row.snapshot=JSON.stringify(saved)
+    row.message=missed[player]>=MISSED_TURNS ? 'Three turns ran out in a row: technical win' : 'Time ran out: the turn passed'
+    row.revision++
+    this.db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=?,score=? WHERE id=?').run(row.revision,row.snapshot,row.message,JSON.stringify(score),id)
+    this.onRevision?.(id)
+    if (end) this.roundEnd(id,row,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
+  }
   private matchmaking: Matchmaking
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
   private presence = new Map<string, Pick<Row,'host'|'guest'|'revision'|'hostSeen'|'guestSeen'> & {dirty:boolean}>()
@@ -79,6 +135,8 @@ export class Rooms {
   }
   sweep() {
     this.matchmaking.prune()
+    const now=Date.now()
+    for (const [id,clock] of this.clocks) if (clock.deadline<=now) this.expire(id,now)
     if (Date.now()-this.lastFlush>=5_000) {
       this.db.exec('BEGIN')
       try {
@@ -91,6 +149,8 @@ export class Rooms {
       if (Math.max(p.hostSeen,p.guestSeen)<=Date.now()-GRACE) this.presence.delete(id)
     }
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
+    const live=this.db.prepare('SELECT 1 AS n FROM rooms WHERE id=?')
+    for (const [id,clock] of this.clocks) if (!Number.isFinite(clock.deadline) && !live.get(id)) this.clocks.delete(id)
   }
   match(token: string, input:Record<string,unknown>={}) {
     try { return this.matchmaking.handle(token,input) } catch (error) {
@@ -105,7 +165,7 @@ export class Rooms {
     if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
     const id=randomBytes(16).toString('hex')
     this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public,tournament) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,?,?)")
-      .run(id,seats[0],seats[1],JSON.stringify({state:this.deal()}),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
+      .run(id,seats[0],seats[1],this.dealt(id,now),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
     for (const [room,entry] of this.seats) if (now-entry.at>86_400_000) this.seats.delete(room)
     if (!tournament) this.onRatedOpen?.(id,seats)
     return id
@@ -202,7 +262,7 @@ export class Rooms {
     if (operation === 'join' && !row.guest && row.host !== digest) {
       row.guest = digest
       row.revision++
-      row.snapshot = JSON.stringify({state:this.deal()})
+      row.snapshot = this.dealt(id,now)
       row.guestSeen=now
       row.guestProfile=profile ? JSON.stringify(profile) : null
       db.prepare('UPDATE rooms SET guest=?,revision=?,snapshot=?,guestSeen=?,guestProfile=? WHERE id=?').run(digest,row.revision,row.snapshot,now,row.guestProfile,id)
@@ -229,6 +289,7 @@ export class Rooms {
       if (!saved.state.end) {
         row.winner=away?0:1
         row.snapshot=JSON.stringify({state:{...saved.state,proof:undefined,end:{kind:'win',player:row.winner}}})
+        this.clocks.delete(id)
         row.message='Partner disconnected'
         score.wins[row.winner]++
         departed[away]=true
@@ -257,7 +318,7 @@ export class Rooms {
       if (!rematch[self]) {
         rematch[self]=true
         if (rematch[other]) {
-          row.snapshot=JSON.stringify({state:this.deal()})
+          row.snapshot=this.dealt(id,now)
           row.round=round+1
           row.message=''
           row.winner=null
@@ -278,7 +339,9 @@ export class Rooms {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
       return {self,revision:row.revision,view:null,...table,players:[parse(row.hostProfile),parse(row.guestProfile)]}
     }
-    const {state,interruption} = JSON.parse(row.snapshot) as {state:GameState;interruption?:GameState}
+    const {state,interruption,clock} = JSON.parse(row.snapshot) as Snapshot
+    // After a server restart the table's clock is read back from its snapshot.
+    if (!this.clocks.has(id) && row.guest && row.winner===null) this.stamp(id,{state,interruption},clock,now)
     const session = new Session(state,'local',interruption)
     let reply = session.view(row.message)
     if (operation === 'command') {
@@ -300,14 +363,16 @@ export class Rooms {
           if (end.kind==='win') score.wins[end.player]++
           else score.draws++
         }
-        row.snapshot=JSON.stringify(next)
+        row.snapshot=JSON.stringify(this.stamp(id,next,clock,now,self))
         row.message=reply.message
         publish()
         if (end && !state.end) this.roundEnd(id,row,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
       }
     }
+    const timer=this.clocks.get(id)
+    const turnClock=timer && Number.isFinite(timer.deadline) && row.winner===null ? {turnClock:{remaining:Math.max(0,timer.deadline-now),missed:timer.missed}} : {}
     return { self, revision:row.revision, view:{...reply.view,history:[]}, message:reply.message,
-      players:[parse(row.hostProfile),parse(row.guestProfile)], ...table }
+      players:[parse(row.hostProfile),parse(row.guestProfile)], ...table, ...turnClock }
   }
 }
 const parse=(value:string|null):Profile|null=>value ? JSON.parse(value) as Profile : null

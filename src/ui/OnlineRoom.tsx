@@ -22,7 +22,13 @@ type Update = {revision:number;self:Player;view:Screen|null;message?:string;play
   /** A "Find a player" table: rounds change ratings; `rating` holds both after this round, once recorded. */
   rated?:boolean;rating?:[RatingChange,RatingChange]
   /** Both players' current ratings at a rated table (host first), once the server has read them. */
-  standings?:[{rating:number;tier:RatingChange['tier']},{rating:number;tier:RatingChange['tier']}]}
+  standings?:[{rating:number;tier:RatingChange['tier']},{rating:number;tier:RatingChange['tier']}]
+  /** While the active player has not acted yet this turn: milliseconds left to start, and turns each player let run out in a row. */
+  turnClock?:{remaining:number;missed:[number,number]}
+  /** When this update arrived (local clock), so the turn countdown can run between updates. */
+  received?:number}
+/** The time to start a turn at an online table (the server holds the real clock). */
+const TURN_SECONDS = 60
 /** How long the arrival holds the two names at the table before the deal. */
 const ARRIVAL_MS = 1300
 /**
@@ -66,6 +72,10 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
   const [connected,setConnected] = useState(false)
   const [busy,setBusy] = useState(false)
   const [guess,setGuess] = useState<Screen|null>(null)
+  // The turn countdown on the active seat's plate ticks each second while a turn clock runs.
+  const [now,setNow]=useState(Date.now())
+  const ticking=!!data?.turnClock
+  useEffect(()=>{ if (!ticking) return; const timer=setInterval(()=>setNow(Date.now()),1000); return ()=>clearInterval(timer) },[ticking])
   // The arrival plays when the table fills while this screen is open (or right after a quick match).
   const waited=useRef(!!arriving)
   const [arrival,setArrival]=useState<'idle'|'playing'|'done'>('idle')
@@ -74,7 +84,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
   function update(next:Update) {
     if ('view' in next && next.revision >= revision.current) {
       revision.current = next.revision
-      setData(next)
+      setData({...next,received:Date.now()})
     }
   }
   async function api(op:string, payload?:object, lifecycle?:AbortSignal) {
@@ -271,12 +281,16 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
   const names=players?.map(p=>p ? `${p.name}#${p.tag}` : undefined) as [string|undefined,string|undefined]|undefined
   const end=view.end
   const standing=(who:Player)=>{ const s=data?.standings?.[who]; return s ? (s.tier ? t('Tier '+s.tier)+' · ' : '')+s.rating : undefined }
+  const clock=!proof && !end && data?.turnClock && data.received ? data.turnClock : undefined
   const notes=data?.rated && data.standings ? [standing(0),standing(1)] as [string|undefined,string|undefined] : undefined
+  const active=view.position.active
+  const turnClock=clock ? {who:active,total:TURN_SECONDS,missed:clock.missed[active],
+    seconds:Math.max(0,Math.ceil((data!.received!+clock.remaining-now)/1000))} : undefined
   return <main className="room orientation-auto table-emerald">
     <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav>
       <button className="watch-invite" aria-label={t('Invite to watch')} onClick={()=>void inviteWatchers()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
-    <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} notes={notes} busy={blocked || actor!==self || !!end} send={send}/>
+    <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} notes={notes} turnClock={turnClock} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}
       toTournament={data?.tournament && tournament ? ()=>depart(()=>tournament(data.tournament!)) : undefined}/>

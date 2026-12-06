@@ -166,6 +166,25 @@ export function applyAction(state: GameState, actor: Player, action: Action, opt
   return accept(action.kind === 'pass' ? transfer(next) : next)
 }
 
+/** Whether the active player has not acted yet in this turn (the turn clock of online tables runs only then). */
+export function awaitingTurn(state: GameState): boolean {
+  return !state.proof && !state.end && state.position.phase === 'preDraw' && state.history.length === state.turnStart
+}
+
+/**
+ * The active player ran out of time before acting: the turn passes to the opponent without a move.
+ * A pending discard window closes first, as it would on any action. A skipped turn is not a repetition
+ * boundary, so two idle players reach the missed-turn limit instead of a repetition draw.
+ */
+export function skipTurn(state: GameState): GameState {
+  if (!awaitingTurn(state)) return state
+  if (state.discardWindow) {
+    state = boundary({ ...state, discardWindow: undefined })
+    if (state.end) return state
+  }
+  return { ...state, position: { ...state.position, active: other(state.position.active), phase: 'preDraw' }, turnStart: state.history.length }
+}
+
 const endsRoute = (entry: LiveEntry) =>
   entry.action.kind === 'draw' || entry.action.kind === 'discard' || entry.action.kind === 'pass'
     || entry.moves.some(move => move.to.kind === 'foundation' || move.from.kind === 'drawn')

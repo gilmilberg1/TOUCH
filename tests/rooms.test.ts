@@ -50,12 +50,48 @@ describe('private rooms', () => {
   it('assigns two stable seats and never serves the concealed position',()=>{
     const {rooms,start}=setup()
     expect(start.self).toBe(1)
-    expect(rooms.request(id,guest,'join',{},-1)).toEqual(start)
+    const {turnClock:_, ...again}=rooms.request(id,guest,'join',{},-1)
+    expect(again).toEqual({...start,turnClock:undefined})
     expect(rooms.request(id,host,'create',{},-1).self).toBe(0)
     expect(()=>rooms.request(id,'3'.repeat(64),'join',{},-1)).toThrow('Seat unavailable')
     expect(()=>rooms.request(id,'3'.repeat(64),'state',{},-1)).toThrow('Seat unavailable')
     expect(JSON.stringify(start)).not.toMatch(/"stock":|"before":|"seed":|"snapshot":/)
     expect(rooms.request(id,host,'state',{},1)).toEqual({revision:1})
+  })
+  it('passes the turn after a minute without an action, and three missed turns in a row lose the round',()=>{
+    vi.useFakeTimers()
+    try {
+      const {rooms,start}=setup()
+      const first=start.view!.position.active
+      const seat=(p:number)=>p===0?host:guest
+      const wait=(ms:number)=>{ vi.advanceTimersByTime(ms); rooms.request(id,host,'state',{},-1); rooms.request(id,guest,'state',{},-1); rooms.sweep() }
+      expect(start.turnClock).toEqual({remaining:60_000,missed:[0,0]})
+      wait(59_000)
+      expect(rooms.request(id,host,'state',{},-1).view!.position.active).toBe(first)
+      wait(1_000)
+      let now=rooms.request(id,host,'state',{},-1)
+      expect(now.view!.position.active).toBe(1-first)
+      expect(now.message).toBe('Time ran out: the turn passed')
+      expect(now.turnClock).toEqual({remaining:60_000,missed:first===0?[1,0]:[0,1]})
+      // Both keep letting their turns run out: the first player's third miss in a row loses the round.
+      for (const missed of [[1,1],[2,1],[2,2]]) {
+        wait(60_000)
+        expect(rooms.request(id,host,'state',{},-1).turnClock?.missed).toEqual(first===0?missed:[missed[1],missed[0]])
+      }
+      wait(60_000)
+      now=rooms.request(id,host,'state',{},-1)
+      expect(now.view!.end).toEqual({kind:'win',player:1-first})
+      expect(now.message).toBe('Three turns ran out in a row: technical win')
+      expect(now.score?.wins[1-first]).toBe(1)
+      expect(now.turnClock).toBeUndefined()
+    } finally {vi.useRealTimers()}
+  })
+  it('stops the turn clock once the active player acts',()=>{
+    const {rooms,start}=setup()
+    const actor=start.view!.position.active===0?host:guest
+    const move=listMoves(start.view!.position)[0]
+    const acted=rooms.request(id,actor,'command',{revision:1,command:{kind:'play',action:move?{kind:'move',move}:{kind:'draw'}}},-1)
+    expect(acted.turnClock).toBeUndefined()
   })
   it('serializes competing actions and restores a proof after server restart',()=>{
     const {db,rooms,start}=setup()

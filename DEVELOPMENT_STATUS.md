@@ -1,5 +1,15 @@
 # Development status
 
+## Online turn clock (2.0.23)
+
+- **Rule:** at online tables (friend rooms, "Find a player", tournament matches), a player has one minute to start each turn. When time runs out, the turn passes to the opponent. After three turns in a row run out, the opponent wins the round (technical win). The rule is written in RULES.md.
+- **Server:** the server holds the clock. It is stored in the table snapshot, so it survives a server restart, and the 1-second sweep enforces it. A skipped turn is not a repetition boundary, so two idle players cannot end the round in a draw. A technical win counts toward the score, ratings and tournaments like any other win. Set `TOUCH_TURN_MS` to shorten the clock for tests.
+- **Client:** while the clock runs, the active player's seal (the round badge by the name) becomes a small round clock. Its gold ring drains over the minute, turns red in the last 10 seconds, and shows the seconds left in the middle. Below it is the count of turns that player let run out in a row, for example "1/3".
+- **Test fix:** the e2e test "the computer's last placement is marked" failed sometimes since 2.0.21. Its fixture let the stronger Normal computer load the player's reserve or open a lane, which made a longer turn. The fixture now allows only the intended placement. The old AI passed 8 of 8 runs of this test. With the new AI and the fixed fixture it passed 6 of 6.
+- **Verification:**
+  - Typecheck passed. Unit tests passed, including new tests for the timeout, the technical win and the clock stopping on an action.
+  - Checked by hand: a local rooms server with a 20-second clock and two browsers. The turn passed, the countdown and missed count showed on the plate, and in an earlier run the technical win screen appeared.
+
 ## Deeper Expert planning (2.0.22)
 
 Expert plans up to 5 moves ahead before drawing (was 3). Positions already reached by a route that is no longer than the current one are skipped, and a limit of 40,000 positions per turn bounds the search. Hard vs Expert results (200 games, wins): depth 3 79–121, depth 4 79–120, depth 5 73–126 (max decision 304 ms), depth 7 73–126 (max decision 2.2 s). The gain stops at depth 5, so 5 was kept. The daily deal already plays against Expert. Verification: typecheck, 237 unit tests, build, and all 74 e2e tests passed.
