@@ -3590,7 +3590,6 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   /* Whose turn it is shows on the plates: the active one glows gently. The footer then keeps only messages and the
      buttons; the usual turn line stays for screen readers. */
   .room.table-photo .surface > .seat.active-seat .seat-name { animation: plate-turn 1.8s ease-in-out infinite alternate; }
-  .room.table-photo:has(> .surface) > footer .status.quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls { display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center; gap: 10px; width: 100%; margin: 0; }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch { grid-column: 2; grid-row: 1; min-height: 58px; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em; }
   .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch:enabled {
@@ -3667,3 +3666,16 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 /* Light graphics: the picked card's ring holds still. A pulsing layer is one more thing a weak
    WebView may leave behind as stray marks once the card has moved. */
 :root.lite .surface .piece.selected::after { animation: none; }
+
+/* The seat plates identify the active player. Keep turn updates in the live region
+   throughout play, including while the computer is thinking or posting a move. */
+.room > footer .status.turn-announcement {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  pointer-events: none;
+}
+.room > footer .turn-announcement + .controls { margin-inline-start: auto; }

@@ -276,7 +276,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}
       toTournament={data?.tournament && tournament ? ()=>depart(()=>tournament(data.tournament!)) : undefined}/>
-    : <footer dir={dir} className={proof?'proof':''}><div className="status" role="status">
+    : <footer dir={dir} className={proof?'proof':''}><div className={proof ? "status" : "status turn-announcement"} role="status">
       <strong>{proof?t('TOUCH proof')+' · '+(actor===self?t('Me'):opponent?`${opponent.name}#${opponent.tag}`:t('Partner')):actor===self?t('Your turn'):`${opponent?.name || t('Partner')}${opponent ? '#'+opponent.tag : ''} · ${t('Partner’s turn')}`}</strong>
       <small>{t(!connected?'Reconnecting…':notice || (proof && actor===self ? 'Demonstrate your route, then submit.' : data?.message) || '')}</small></div>
       <div className="controls">{proof ? actor===self && <>

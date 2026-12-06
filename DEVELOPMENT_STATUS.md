@@ -1,5 +1,9 @@
 # Development status
 
+## Gameplay turn announcements
+
+Seat plates identify the active player throughout regular play. Turn updates stay accessible without flashing below the seats. Build and turn-transfer browser regression passed.
+
 ## TOUCH button artwork
 
 Five selectable button skins share transparent artwork between Table & cards and gameplay. Golden ace is the default. All five are open for this preview.
