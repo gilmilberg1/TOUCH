@@ -34,8 +34,9 @@ describe('the photo table plane', () => {
       return [(m[0] * px + m[4] * py + m[12]) / w, (m[1] * px + m[5] * py + m[13]) / w] as const
     }
     for (const point of [[0, 0], [460, 398], [-180, -350], [600, 700]] as const) {
-      const [u, v] = project(TABLE_TO_PHOTO, point)
-      near(at(...point), [u * scale + x, v * scale + y], 0.01)
+      const p: readonly [number, number] = point
+      const [u, v] = project(TABLE_TO_PHOTO, p)
+      near(at(p[0], p[1]), [u * scale + x, v * scale + y], 0.01)
     }
   })
 })
