@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo, type ReactNode } from 'react'
+import { TouchCalls } from './TouchCalls'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
@@ -944,6 +945,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                         disabled={busy || view.wrongCalls[view.challenger] >= 3 || (mode === 'computer' && view.challenger !== 0)}
                         onClick={() => send({ kind: 'call' })}
                       >
+                        <TouchCalls left={3 - view.wrongCalls[view.challenger]} />
                         {t("Call TOUCH")}
                       </button>
                     </>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { TouchCalls } from './TouchCalls'
 import { Board } from './Board'
 import { tableClass } from './Settings'
 import { Symbols } from './Card'
@@ -81,7 +82,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
           <button onClick={() => send({ kind: 'play', action: { kind: 'discard' } })}>{t('Discard')}</button>}
         {proving
           ? <button className="gold" disabled={done} onClick={() => send({ kind: 'finish' })}>{t('Submit proof')}</button>
-          : <button className="gold touch" disabled={!touchLesson || done} onClick={() => send({ kind: 'call' })}>{t('Call TOUCH')}</button>}
+          : <button className="gold touch" disabled={!touchLesson || done} onClick={() => send({ kind: 'call' })}><TouchCalls left={3 - view.wrongCalls[0]} />{t('Call TOUCH')}</button>}
       </div>
     </footer>
     <section className={`tutorial-card ${placement}`} role="dialog" aria-modal="false" aria-labelledby="tutorial-title">

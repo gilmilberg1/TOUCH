@@ -1,5 +1,15 @@
 # Development status
 
+## In-game status: aces over TOUCH, card backs on the plates (2.0.45)
+
+- **TOUCH calls:** the dots are gone from the seat plates. The calls left now show as three small aces just above the TOUCH button: lit for each call left, dim for each one spent. This applies vs the computer, online, in the intro round and in the tutorial (`src/ui/TouchCalls.tsx`). Each seat keeps its count in a label for screen readers.
+- **Seal:** the round seal on each plate shows that player's card back. It is the same art as the player's stock pile, and the opponent shows the opponent back.
+- **Photo tables in portrait:** the two plates are dark pills with a gold rim, joined in the middle by a small gold diamond.
+
+Verification:
+- `tsc` clean, unit tests 284/284, main e2e 75/75 (with a new check for the aces and backs), rooms e2e 13/13.
+- I checked screenshots by eye on a phone (390, Hebrew, Home table; English, felt) and on desktop (1440).
+
 ## Champion coin prices (2.0.44)
 
 The owner approved the prices. These items are now sold only for Champion coins, one per official event won:

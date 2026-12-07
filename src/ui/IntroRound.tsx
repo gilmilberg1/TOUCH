@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { TouchCalls } from './TouchCalls'
 import { Board } from './Board'
 import { tableClass } from './Settings'
 import { Symbols } from './Card'
@@ -134,7 +135,7 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
           ? <>
             <button disabled={stage !== 'prove'} onClick={() => send({ kind: 'call', baseline: view.proof!.baseline })}>{t('Reset proof')}</button>
             <button className="gold submit" disabled={stage !== 'prove'} onClick={() => send({ kind: 'finish' })}>{t('Submit proof')}</button></>
-          : <button className="gold touch" disabled={stage !== 'call'} onClick={() => send({ kind: 'call' })}>{t('Call TOUCH')}</button>}
+          : <button className="gold touch" disabled={stage !== 'call'} onClick={() => send({ kind: 'call' })}><TouchCalls left={3 - view.wrongCalls[0]} />{t('Call TOUCH')}</button>}
       </div>
     </footer>
     <section className={`tutorial-card ${placement}${stage === 'done' ? ' done' : ''}`} role="dialog" aria-modal="false" aria-labelledby="intro-title">

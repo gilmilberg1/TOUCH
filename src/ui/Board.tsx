@@ -628,7 +628,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
           {turnClock?.who === who ? <TurnRing seconds={turnClock.seconds} total={turnClock.total} missed={turnClock.missed} seat={who}
             label={t('Time to start the turn') + ': ' + turnClock.seconds + (turnClock.missed ? ' · ' + t('Missed {n}/3').replace('{n}', String(turnClock.missed)) : '')} />
             : <span className={'seal seat-' + who} aria-hidden="true">
-            {who ? '♢' : '♤'}
+            <Back player={who} />
           </span>}
           <div>
             <strong>{seatName(who)}</strong>
@@ -681,14 +681,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
             )
           })}
         </div>
-        <div className="allowance" aria-label={language==='he' ? `${t(seats[Number(who !== self)])} · נותרו ${3-view.wrongCalls[who]} קריאות` : seats[Number(who !== self)] + ' · ' + (3 - view.wrongCalls[who]) + ' calls left'}>
-          <span>{t("TOUCH calls")}</span>
-          <span className="dots">
-            {[0, 1, 2].map((i) => (
-              <i key={i} className={i < 3 - view.wrongCalls[who] ? 'on' : ''} />
-            ))}
-          </span>
-        </div>
+        {/* The calls left show as aces over the TOUCH button; each seat keeps its count for screen readers. */}
+        <span className="calls-left" aria-label={language==='he' ? `${t(seats[Number(who !== self)])} · נותרו ${3-view.wrongCalls[who]} קריאות` : seats[Number(who !== self)] + ' · ' + (3 - view.wrongCalls[who]) + ' calls left'} />
       </section>
     )
   }

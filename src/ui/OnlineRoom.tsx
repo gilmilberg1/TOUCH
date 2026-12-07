@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { TouchCalls } from './TouchCalls'
 import { canMove, movePublic, type Move, type Player } from '../engine'
 import { recordEarned } from './achievements'
 import { Coin } from './Skins'
@@ -313,7 +314,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
         {actor===self && view.phase!=='drawn' && !view.position.players[self].stockCount && !view.position.players[self].wasteCount &&
           <button disabled={blocked} onClick={()=>send({kind:'play',action:{kind:'pass'}})}>{t('Pass turn')}</button>}
         <button className="gold touch" disabled={blocked || self!==view.challenger || view.wrongCalls[self]>=3 || !view.decisions.length}
-          onClick={()=>send({kind:'call'})}>{t('Call TOUCH')}</button></>}</div></footer>}
+          onClick={()=>send({kind:'call'})}><TouchCalls left={3-view.wrongCalls[self]} />{t('Call TOUCH')}</button></>}</div></footer>}
   </main>
 }
 
