@@ -1717,3 +1717,7 @@ Ten additional vector card backs are available in settings. These are stylized i
 ## 2.0.35 — Wallet artwork
 
 The lobby wallet uses a green leather card case. Prices, rewards and the wallet balance use the stamped T coin, with additional engraving at 32px and above. The production build and all 274 unit tests passed. Local Chromium checks at 360 × 800 verified the four-digit balance, accessible button name and shop opening in Hebrew and English. The reward artwork was rendered separately using the reward badge markup.
+
+## 2.0.36 — Lobby wallet silhouette
+
+Removed the circular surround from the lobby wallet button. Verified the production build and the wallet button at 360 × 800 in Hebrew and English, including a four-digit balance and opening the shop.

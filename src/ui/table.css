@@ -4057,8 +4057,8 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 /* Wallet artwork scales with the surrounding price or balance. */
 .coin-mark { display: inline-block; flex: none; width: 1em; height: 1em; margin-inline-end: .28em; vertical-align: -.12em;
   background: url('./art/touch-coin.svg') center / contain no-repeat; }
-.entry-topbar .entry-coins { display: grid; place-content: center; justify-items: center; gap: 2px; color: #f3d58a; border: 1.5px solid #d9b86a;
-  background: radial-gradient(circle at 50% 32%, #1f4a35, #0e2a1d 70%); box-shadow: 0 4px 12px #0008; }
+.entry-topbar .entry-coins { display: grid; place-content: center; justify-items: center; gap: 2px; color: #f3d58a; border: 0; border-radius: 4px;
+  background: transparent; box-shadow: none; }
 .entry-coins .wallet-mark { width: 26px; height: 20px; background: url('./art/card-wallet.svg') center / contain no-repeat; }
 .entry-coins small { color: #efe3c6; font: 650 .62rem/1 'Instrument Sans', sans-serif; font-variant-numeric: tabular-nums; }
 .color-choice.locked .touch-swatch { display: grid; place-items: center; filter: grayscale(.7); }
