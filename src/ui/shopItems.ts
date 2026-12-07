@@ -27,11 +27,11 @@ export const shopItems: readonly ShopItem[] = [
   item('back', 'emeraldroyal', 500), item('back', 'amethystwave', 500), item('back', 'obsidian', 600), item('back', 'platinumdeco', 600),
   item('back', 'pearl', 700), item('back', 'hologram', 800),
   // TOUCH button skins: leather, coin and amethyst can also still be earned by their achievement.
-  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1200),
+  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1, false, 'champion'),
   // Tables: emerald and navy stay free.
   item('table', 'burgundy', 400), item('table', 'slate', 400), item('table', 'wood', 600), item('table', 'club', 900), item('table', 'photo', 1000),
-  // Shop exclusives, only for coins: the long goals.
-  item('back', 'sunburst', 2500, true), item('back', 'celestial', 3000, true), item('table', 'velvet', 4000, true),
+  // Shop exclusives, only for Champion coins (one per official event won): the long goals.
+  item('back', 'sunburst', 2, true, 'champion'), item('back', 'celestial', 2, true, 'champion'), item('table', 'velvet', 3, true, 'champion'),
 ]
 
 export const shopItem = (id: string) => shopItems.find(i => i.id === id)

@@ -1,5 +1,20 @@
 # Development status
 
+## Champion coin prices (2.0.44)
+
+The owner approved the prices. These items are now sold only for Champion coins, one per official event won:
+- Black velvet (3D table): 3;
+- Royal sunburst (card back): 2;
+- Celestial (card back): 2;
+- Champion crown (TOUCH button): 1.
+
+Nothing is sold for Ace coins yet.
+
+Verification, run here:
+- `npm test`: 284 passed.
+- The e2e tests for skins and Customize table: 3 passed.
+- The rooms e2e test for the wallet: 1 passed.
+
 ## New app icon and three free 3D tables (2.0.43)
 
 The owner sent new art.
