@@ -1436,3 +1436,7 @@ Verified a production screenshot at 390 × 844. At 360 × 800 the focused Playwr
 The lobby and `#event=midnight` open a scheduled rehearsal heat each minute, with one human seat and three labelled bots. The Frankfurt service checks the cutoff, runs the abbreviated final using the game engine, and stores its result in SQLite. Registered players can resume on the same device. Win the final to reveal and equip Midnight Laurel. Simulated semifinals advance the registered player. Unfinished heats award the final to the bot after one hour. The event is separate from ranked matches and private tournaments.
 
 Verified the registration deadline, second-seat rejection, bot and human wins, replay protection and all 104 cards. The browser test registers, reloads, plays a real final move against the local fixture server, and equips the reward after winning.
+
+## Collectible card backs
+
+Ten additional vector card backs are available in settings. These are stylized interpretations of the reference images.

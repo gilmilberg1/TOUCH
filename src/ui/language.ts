@@ -1,5 +1,8 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Blue silk":"משי כחול", "Molten gold":"זהב מותך", "Green leather":"עור ירוק",
+  "Prismatic light":"זוהר צבעוני", "Mother of pearl":"אם הפנינה", "Royal emerald":"אזמרגד מלכותי",
+  "Platinum deco":"ארט דקו פלטינה", "Teal stone":"טורקיז ואבן", "Amethyst wave":"גלי אמטיסט", "Brass arcs":"קשתות פליז",
   "Midnight Cup":"גביע חצות",
   "Midnight Laurel":"זר חצות",
   "Ivory":"שנהב",
