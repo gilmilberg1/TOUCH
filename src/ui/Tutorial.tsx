@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
 import { Board } from './Board'
-import { tableClass } from './Settings'
+import { useTableClass } from './Settings'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
 import { lessons } from './lessons'
@@ -20,6 +20,7 @@ function begin(step: number): { session: Session; reply: Reply } {
 export function Tutorial({ language, picker, tableColor = 'emerald', close, play }: {
   language: Language; picker: ReactNode; tableColor?: string; close: () => void; play?: () => void
 }) {
+  const roomTable = useTableClass(tableColor)
   const [step, setStep] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [placement, setPlacement] = useState<'top' | 'bottom'>('bottom')
@@ -72,7 +73,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   const last = step === lessons.length - 1
   const touchLesson = !!lesson.setup
   const proving = !!view.proof
-  return <main ref={root} className={`room orientation-auto ${tableClass(tableColor)} tutorial-stage`} dir={language === 'he' ? 'rtl' : 'ltr'}>
+  return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
     <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide />
     <footer>

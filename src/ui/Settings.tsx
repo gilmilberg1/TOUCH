@@ -8,6 +8,26 @@ export { cardBacks, photoTables, tableColors, touchSkins, type CardBack, type Ta
 import { photoTables } from './cosmetics'
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
 export const tableClass = (color: string) => 'table-' + color + (color !== 'photo' && photoTables.includes(color) ? ' table-photo' : '')
+/** Photo tables with a landscape photograph too, whose piles also lie on the table in landscape. */
+export const wideTables: readonly string[] = ['photo']
+const watch = (query: string) => typeof matchMedia === 'function' && matchMedia(query).matches
+/**
+ * The room's classes for a table, with `table-plane` while the piles lie on the photographed table: on any photo
+ * table held upright, and on a table with a landscape photograph (`table-wide`) on a screen at least 501px tall.
+ */
+export function useTableClass(color: string, base = tableClass(color)) {
+  const [shape, setShape] = useState(() => ({ portrait: watch('(orientation: portrait)'), tall: watch('(min-height: 501px)') }))
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const queries = [matchMedia('(orientation: portrait)'), matchMedia('(min-height: 501px)')]
+    const update = () => setShape({ portrait: queries[0].matches, tall: queries[1].matches })
+    queries.forEach(q => q.addEventListener('change', update))
+    return () => queries.forEach(q => q.removeEventListener('change', update))
+  }, [])
+  const wide = wideTables.includes(color)
+  const plane = photoTables.includes(color) && (shape.portrait || (wide && shape.tall))
+  return base + (wide ? ' table-wide' : '') + (plane ? ' table-plane' : '')
+}
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const
 export type Orientation = 'auto' | 'portrait' | 'landscape'
 

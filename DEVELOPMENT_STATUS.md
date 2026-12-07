@@ -1,5 +1,24 @@
 # Development status
 
+## Gold lamps, plates as in the reference, Mahogany room in landscape 3D (2.0.46)
+
+- **TOUCH calls:** three small gold spade lamps above the TOUCH button. A lamp glows while its call is available and goes dark after a wrong call.
+- **Plates on the photo tables:**
+  - Built from the owner's reference: walnut plates in a gold bezel on a bronze bar, fully joined.
+  - On the seam sits a gold diamond with a smaller diamond set inside it, so it reads as 3D.
+  - The seal shows the player's card back on a colored disc in a gold ring.
+  - I compared the result side by side with the reference image.
+- **Mahogany room in landscape:**
+  - Its landscape photograph (`photo-table-wide.webp`) with its own perspective (`TABLE_TO_WIDE` in `photoTable.ts`, a ground plane that vanishes where the table's sides meet).
+  - The opponent's piles sit above the foundations and the player's below, and the joined plates sit at the top over the empty chair.
+  - It needs a screen at least 501px tall; phones in landscape keep the flat layout, as do the other photo tables in landscape.
+  - The 3D class (`table-plane`) is now set by `useTableClass` and no longer by an orientation media query.
+
+Verification:
+- tsc clean; unit tests 285/285 (new: the landscape layout at 4 screen sizes).
+- Main e2e 76/76 (new: Mahogany in landscape is 3D, Club stays flat); rooms e2e 13/13.
+- Screenshots checked by eye: 1440x900, 1180x820 in Hebrew, 412x915 and 844x390.
+
 ## In-game status: aces over TOUCH, card backs on the plates (2.0.45)
 
 - **TOUCH calls:** the dots are gone from the seat plates. The calls left now show as three small aces just above the TOUCH button: lit for each call left, dim for each one spent. This applies vs the computer, online, in the intro round and in the tutorial (`src/ui/TouchCalls.tsx`). Each seat keeps its count in a label for screen readers.

@@ -49,19 +49,48 @@ export const TABLE_TO_PHOTO = homography(
 )
 
 /**
- * Fits the photo into a surface of `width` x `height` CSS pixels: where the photo goes (`scale`, `x`, `y`) and the
- * homography from table units to the surface's pixels (`matrix`). The photo fills the width when it can; on a
- * short screen it slides up, so the room above the table is cut and the table stays whole; on a wide screen it is
- * centred and scaled to fit the table in the height.
+ * The Mahogany room's landscape photograph: the same table seen across its long side. Its table units are laid
+ * out for a wide screen: the opponent's piles above the foundations' frame and the player's below it, between the
+ * lane columns. The plane was built as a ground plane seen from the player's side: it vanishes where the table's
+ * side edges meet in the photo (836, -1061), the player's piles (y 562 units) lie at row 815, 1.6 px a unit across,
+ * and a near card is drawn at 0.8 of its depth.
  */
-export function photoLayout(width: number, height: number, header = 50) {
-  const scale = Math.max(0.01, Math.min(width / PHOTO.width, (height - header) / (PHOTO.height - VISIBLE_FROM)))
-  const x = (width - PHOTO.width * scale) / 2
-  const y = Math.min(0, height - PHOTO.height * scale)
-  const [a, b, c, d, e, f, g, h, i] = TABLE_TO_PHOTO
-  // Surface = translate(x, y) . scale . TABLE_TO_PHOTO.
+export const WIDE_PHOTO = { width: 1672, height: 941 }
+export const TABLE_TO_WIDE = homography(
+  [[0, 0], [460, 0], [0, 398], [460, 398]],
+  [[570, 295], [1102, 295], [505, 626.2], [1167, 626.2]],
+)
+/** Rows of the wide photo the piles span, from the far piles to the near ones' front edge. */
+const WIDE_ROWS = { far: 190, near: 835 }
+
+/**
+ * Fits the photo into a surface of `width` x `height` CSS pixels: where the photo goes (`scale`, `x`, `y`) and the
+ * homography from table units to the surface's pixels (`matrix`). Upright, the photo fills the width when it can;
+ * on a short screen it slides up, so the room above the table is cut and the table stays whole; on a wide screen
+ * it is centred and scaled to fit the table in the height. With `wide`, the landscape photo covers the surface,
+ * scaled down only when the piles would not fit between the header and the footer (`footer`), and as low as it
+ * can go with the near piles still above the footer.
+ */
+export function photoLayout(width: number, height: number, header = 50, wide = false, footer = 90) {
+  let scale: number, x: number, y: number, base: Matrix, photoWidth: number
+  if (wide) {
+    scale = Math.max(0.01, Math.min(Math.max(width / WIDE_PHOTO.width, height / WIDE_PHOTO.height),
+      (height - header - footer) / (WIDE_ROWS.near - WIDE_ROWS.far)))
+    x = (width - WIDE_PHOTO.width * scale) / 2
+    y = Math.max(height - WIDE_PHOTO.height * scale, Math.min(0, height - footer - WIDE_ROWS.near * scale))
+    base = TABLE_TO_WIDE
+    photoWidth = WIDE_PHOTO.width * scale
+  } else {
+    scale = Math.max(0.01, Math.min(width / PHOTO.width, (height - header) / (PHOTO.height - VISIBLE_FROM)))
+    x = (width - PHOTO.width * scale) / 2
+    y = Math.min(0, height - PHOTO.height * scale)
+    base = TABLE_TO_PHOTO
+    photoWidth = PHOTO.width * scale
+  }
+  const [a, b, c, d, e, f, g, h, i] = base
+  // Surface = translate(x, y) . scale . base.
   const matrix: Matrix = [scale * a + x * g, scale * b + x * h, scale * c + x * i, scale * d + y * g, scale * e + y * h, scale * f + y * i, g, h, i]
-  return { scale, x, y, matrix }
+  return { scale, x, y, matrix, photoWidth }
 }
 
 /**

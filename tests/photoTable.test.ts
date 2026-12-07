@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boxTransform, PHOTO, photoLayout, project, TABLE_TO_PHOTO } from '../src/ui/photoTable'
+import { boxTransform, PHOTO, photoLayout, project, TABLE_TO_PHOTO, WIDE_PHOTO } from '../src/ui/photoTable'
 
 const near = ([x, y]: readonly [number, number], [u, v]: readonly [number, number], tolerance: number) =>
   expect(Math.hypot(x - u, y - v)).toBeLessThan(tolerance)
@@ -25,6 +25,19 @@ describe('the photo table plane', () => {
     expect(wide.y).toBeLessThan(0)
     // The table's far edge (row 560 of the photo) stays below a 50px header.
     expect(560 * wide.scale + wide.y).toBeGreaterThanOrEqual(50 - 1e-6)
+  })
+  it('lays the landscape photo under a wide screen with every pile between the header and the footer', () => {
+    for (const [w, h] of [[1440, 900], [1180, 820], [1920, 1080], [2560, 1080]] as const) {
+      const wide = photoLayout(w, h, 50, true, 90)
+      // The photo covers the screen's height, and the near piles' front edge stays above the footer.
+      expect(wide.y + WIDE_PHOTO.height * wide.scale).toBeGreaterThanOrEqual(h - 1e-6)
+      const far = project(wide.matrix, [230, -160]), near = project(wide.matrix, [230, 574])
+      expect(far[1]).toBeGreaterThanOrEqual(50 - 1e-6)
+      expect(near[1]).toBeLessThanOrEqual(h - 90 + 1e-6)
+      // The lanes at the near corners stay on screen.
+      expect(project(wide.matrix, [-178, 556])[0]).toBeGreaterThan(0)
+      expect(project(wide.matrix, [645, 556])[0]).toBeLessThan(w)
+    }
   })
   it('fits the photo and the table plane together', () => {
     const { scale, x, y, matrix } = photoLayout(412, 915)

@@ -11,7 +11,7 @@ import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
 import { isLight, lightOn, type Graphics } from './graphics'
 import { NEW_SITE } from './move'
-import { ComputerOptions, SettingsPanel, TablePreferenceRows, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
+import { ComputerOptions, SettingsPanel, TablePreferenceRows, cardBacks, tableClass, useTableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { reportComputerGame, useHello, useServerConfig, type LobbyBanner } from './serverConfig'
@@ -225,6 +225,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [speed, setSpeed] = useState(preferences.speed)
   const [orientation, setOrientation] = useState<Orientation>(preferences.orientation)
   const [tableColor, setTableColor] = useState<TableColor>(available(preferences.tableColor) ? preferences.tableColor : 'emerald')
+  const roomTable = useTableClass(preview ? 'club' : tableColor, preview ? 'table-photo club-preview' : undefined)
   const [sound, setSound] = useState(preferences.sound !== false)
   setSoundEnabled(sound)
   // Large rank and suit marks in each card's corner, in every mode (set on the document so the tutorial and online tables follow).
@@ -760,7 +761,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   return (
     <main
-      className={'room orientation-' + orientation + ' ' + (preview ? 'table-photo club-preview' : tableClass(tableColor))}
+      className={'room orientation-' + orientation + ' ' + roomTable}
       onTouchStartCapture={startTap}
       onTouchMoveCapture={trackTap}
       onTouchEndCapture={endTap}

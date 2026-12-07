@@ -6,7 +6,7 @@ import { Back, Face, nameOf } from './Card'
 import { cue } from './sound'
 import { animateTable, carrySizes, cssMatrix, flyCard, onPlane, placementOf, repaintTable, resized, scaledAbout, SETTLE_MS, shifted, type Drop, type Frame, type Placement } from './animateTable'
 import type { Command, Screen } from './session'
-import { boxTransform, PHOTO, photoLayout, project } from './photoTable'
+import { boxTransform, photoLayout, project } from './photoTable'
 
 /** How thick a pile looks: 0 for a single card, then thin, medium and thick stacks. */
 const depth = (cards: number) => cards < 2 ? 0 : cards < 5 ? 1 : cards < 13 ? 2 : 3
@@ -210,11 +210,13 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const footer = room?.querySelector<HTMLElement>(':scope > footer')
     const fit = () => {
       const plane = getComputedStyle(surface).getPropertyValue('--photo-plane').trim() === '1'
-      const layout = photoLayout(surface.clientWidth, surface.clientHeight)
+      // The Mahogany room has a landscape photograph too; its CSS flags when that one is up (--photo-wide).
+      const wide = getComputedStyle(surface).getPropertyValue('--photo-wide').trim() === '1'
+      const layout = photoLayout(surface.clientWidth, surface.clientHeight, 50, wide, footer ? footer.offsetHeight + 6 : 90)
       // A/B check: `?skew=0` lays the piles with scale only, no skew. Light graphics keep the skew:
       // upright cards on a table in perspective looked staggered along the lanes.
       const skew = new URLSearchParams(location.search).get('skew') !== '0'
-      surface.style.setProperty('--photo', `${layout.x}px ${layout.y}px / ${PHOTO.width * layout.scale}px auto`)
+      surface.style.setProperty('--photo', `${layout.x}px ${layout.y}px / ${layout.photoWidth}px auto`)
       if (footer) surface.style.setProperty('--info', footer.offsetHeight + 'px')
       for (const box of surface.querySelectorAll<HTMLElement>('.lane, .foundation-slot, .personal-pile')) {
         if (!plane) { box.style.removeProperty('transform'); continue }

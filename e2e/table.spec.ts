@@ -1752,3 +1752,25 @@ test('on the Mahogany room table every face is the deck artwork exactly as drawn
       .toEqual(['-2deg', '0deg', '2deg'])
   } finally { await context.close() }
 })
+test('the Mahogany room lies in 3D in landscape on its landscape photograph, and other photo tables stay flat there', async ({ browser }) => {
+  const prefs = (tableColor: string) => JSON.stringify({ language: 'en', difficulty: 'normal', speed: 500, orientation: 'auto', tableColor, sound: false })
+  for (const [tableColor, plane] of [['photo', true], ['club', false]] as const) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, baseURL: 'http://127.0.0.1:4183' })
+    await page.addInitScript(v => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('touch-preferences-v1', v); sessionStorage.setItem('seeded', '1') } }, prefs(tableColor))
+    await page.goto('/')
+    await playNow(page)
+    const room = page.locator('.room')
+    if (plane) await expect(room).toHaveClass(/\btable-plane\b/)
+    else await expect(room).not.toHaveClass(/\btable-plane\b/)
+    const surface = page.locator('.surface')
+    const skewed = () => page.locator('.surface :is(.lane, .personal-pile)').evaluateAll(els => els.filter(el => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.abs(m.b) + Math.abs(m.c) > 0.01 }).length)
+    if (plane) {
+      await expect(surface).toHaveCSS('background-image', /photo-table-wide/)
+      await expect.poll(skewed).toBeGreaterThan(4)
+      // The joined plates sit at the top, over the far side of the table.
+      const plate = await page.locator('.seat-name').first().boundingBox()
+      expect(plate!.y).toBeLessThan(150)
+    } else expect(await skewed()).toBe(0)
+    await page.close()
+  }
+})

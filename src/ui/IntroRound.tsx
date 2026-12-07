@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
 import { Board } from './Board'
-import { tableClass } from './Settings'
+import { useTableClass } from './Settings'
 import { Symbols } from './Card'
 import { introMiss, introState } from './intro'
 import { translate, type Language } from './language'
@@ -56,6 +56,7 @@ export function introSeen(complete = false) {
 export function IntroRound({ language, picker, tableColor = 'emerald', close, play, lessons }: {
   language: Language; picker: ReactNode; tableColor?: string; close: () => void; play: () => void; lessons: () => void
 }) {
+  const roomTable = useTableClass(tableColor)
   const t = (text: string) => translate(language, text)
   const [game] = useState(() => new Session(introState(), 'local'))
   const [reply, setReply] = useState<Reply>(() => game.view())
@@ -124,7 +125,7 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
 
   const proving = !!view.proof
   const index = Math.max(0, order.indexOf(stage === 'watch' ? 'move' : stage))
-  return <main ref={root} className={`room orientation-auto ${tableClass(tableColor)} tutorial-stage intro-round`} dir={language === 'he' ? 'rtl' : 'ltr'}>
+  return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage intro-round`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
     <Board language={language} view={view} send={send} busy={stage === 'watch' || stage === 'done'} guide={stage === 'move'} />
     <footer>

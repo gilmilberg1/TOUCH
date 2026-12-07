@@ -3470,62 +3470,63 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .room.table-photo .surface .card { box-shadow: 0 1px 0 #d2c3a8, 1px 2px 0 #ac9576, 1px 4px 6px #180c0790; }
 .photo-frame { display: none; }
 :is(.color-choice, .shop-preview)[data-color='photo'] .color-swatch { background: url('./photo-table.webp') center 70% / 300% auto, #3a1709; }
-@media (orientation: portrait) {
+/* While the piles lie on the photographed table (`table-plane`: any photo table upright, the Mahogany room also
+   in landscape on a screen at least 501px tall; set with the room's classes by useTableClass). */
   /* While the table is up (not the result screen) the photo fills the screen under a see-through header and footer. */
-  .room.table-photo:has(> .surface) { --info: 84px; --photo-plane: 1; position: relative; height: 100svh; min-height: 0; overflow: hidden; }
-  .room.table-photo:has(> .surface) > header { position: absolute; inset: 0 0 auto; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c0705f2 55%, #0c070500); }
-  .room.table-photo:has(> .surface) > footer { position: absolute; inset: auto 0 0; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c070500, #0c0705e6 26%); }
-  .room.table-photo .surface {
+  .room.table-plane:has(> .surface) { --info: 84px; --photo-plane: 1; position: relative; height: 100svh; min-height: 0; overflow: hidden; }
+  .room.table-plane:has(> .surface) > header { position: absolute; inset: 0 0 auto; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c0705f2 55%, #0c070500); }
+  .room.table-plane:has(> .surface) > footer { position: absolute; inset: auto 0 0; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c070500, #0c0705e6 26%); }
+  .room.table-plane .surface {
     position: absolute; inset: 0; z-index: 0; display: block; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden !important;
     background: #0c0705 url('./photo-table.webp') no-repeat var(--photo, 0 0 / 100% auto);
   }
   /* Pile areas are laid out in table units at their place on the table plane. Each pile box (a lane, a foundation,
      a personal pile) then gets the photo's perspective at its centre from the board, as a flat transform. */
-  .room.table-photo .surface > .seat { position: static; display: block; width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; }
-  .room.table-photo .surface > .seat .personal,
-  .room.table-photo .surface > .rows { position: absolute; margin: 0; padding: 0; --w: 104px; --h: 150px; }
-  .room.table-photo :is(.lane, .foundation-slot, .personal-pile) { transform-origin: 0 0; }
+  .room.table-plane .surface > .seat { position: static; display: block; width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; transform: none; }
+  .room.table-plane .surface > .seat .personal,
+  .room.table-plane .surface > .rows { position: absolute; margin: 0; padding: 0; --w: 104px; --h: 150px; }
+  .room.table-plane :is(.lane, .foundation-slot, .personal-pile) { transform-origin: 0 0; }
   /* The layout containers are invisible and lie over other piles on screen: only the pile boxes take touches. */
-  .room.table-photo .surface > :is(.seat, .rows), .room.table-photo .surface > .seat .personal { pointer-events: none; }
-  .room.table-photo :is(.lane, .foundation-slot, .personal-pile, .seat-name) { pointer-events: auto; }
-  .room.table-photo .surface > .seat:first-of-type .personal { gap: 46px; left: 26px; top: -356px; }
-  .room.table-photo .surface > .seat:last-of-type .personal { --w: 112px; --h: 160px; gap: 25px; left: 37px; top: 560px; }
-  .room.table-photo .personal-pile > small { display: none; }
+  .room.table-plane .surface > :is(.seat, .rows), .room.table-plane .surface > .seat .personal { pointer-events: none; }
+  .room.table-plane :is(.lane, .foundation-slot, .personal-pile, .seat-name) { pointer-events: auto; }
+  .room.table-plane .surface > .seat:first-of-type .personal { gap: 46px; left: 26px; top: -356px; }
+  .room.table-plane .surface > .seat:last-of-type .personal { --w: 112px; --h: 160px; gap: 25px; left: 37px; top: 560px; }
+  .room.table-plane .personal-pile > small { display: none; }
   /* The shared area: four lanes each side of the foundations' 4 x 2 frame (0,0)-(460,398). */
-  .room.table-photo .surface > .rows { display: block; width: 830px; height: 721px; left: -184px; top: -165px; }
-  .room.table-photo .row-labels { display: none; }
-  .room.table-photo .tableau-column { position: absolute; top: 0; width: 170px; display: grid; grid-auto-rows: calc(var(--h) + 7px); row-gap: 31px; }
-  .room.table-photo .tableau-column:nth-of-type(2) { left: 6px; }
-  .room.table-photo .tableau-column:last-child { left: 654px; width: 175px; }
-  .room.table-photo .lane { min-height: 0; }
-  .room.table-photo .fan-slider { opacity: .45; }
+  .room.table-plane .surface > .rows { display: block; width: 830px; height: 721px; left: -184px; top: -165px; }
+  .room.table-plane .row-labels { display: none; }
+  .room.table-plane .tableau-column { position: absolute; top: 0; width: 170px; display: grid; grid-auto-rows: calc(var(--h) + 7px); row-gap: 31px; }
+  .room.table-plane .tableau-column:nth-of-type(2) { left: 6px; }
+  .room.table-plane .tableau-column:last-child { left: 654px; width: 175px; }
+  .room.table-plane .lane { min-height: 0; }
+  .room.table-plane .fan-slider { opacity: .45; }
   /* Tableau fans lie in a light arc, like cards held in a hand: each card turns about a point well below it
      (up to 6 degrees at the ends) and the middle of the fan rises a little. */
   /* Tableau fans lie in a light arc, like cards held in a hand: each card turns slightly about its own centre
      (2 degrees at the ends) and the middle of the fan rises a little, so no card moves sideways. A fan that fits
      its lane is not clipped; a longer one keeps its scroll box and slider. */
-  .room.table-photo .lane .fan .piece { rotate: calc(var(--arc, 0) * 4deg); translate: 0 calc(var(--rise, 0) * -1px); }
-  .room.table-photo .lane:not([data-overflow]) .fan-scroll { overflow: visible; }
-  .room.table-photo .lane .fan { margin-inline: var(--fan-at, 0) 0; }
-  .room.table-photo .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; }
-  .room.table-photo .photo-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .room.table-photo .photo-frame polygon { fill: none; stroke: #d2ad62e6; stroke-width: 1; }
-  .room.table-photo .vacant { background: #0c070514; border: 2.4px solid #d2ad62e6; box-shadow: 0 0 6px #d2ad6226; border-radius: 6px; color: #d9b56a; }
-  .room.table-photo .foundation-slot .vacant { outline: 0; }
-  .room.table-photo .personal .vacant span { font-size: 54px; line-height: 1; }
-  .room.table-photo .foundation-slot .vacant span { display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #d2ad62e6; border-radius: 50%; font: 32px Georgia, serif; color: #e0bd72; }
+  .room.table-plane .lane .fan .piece { rotate: calc(var(--arc, 0) * 4deg); translate: 0 calc(var(--rise, 0) * -1px); }
+  .room.table-plane .lane:not([data-overflow]) .fan-scroll { overflow: visible; }
+  .room.table-plane .lane .fan { margin-inline: var(--fan-at, 0) 0; }
+  .room.table-plane .foundations { position: absolute; left: 192.5px; top: 190px; gap: 38px 9px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; }
+  .room.table-plane .photo-frame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .room.table-plane .photo-frame polygon { fill: none; stroke: #d2ad62e6; stroke-width: 1; }
+  .room.table-plane .vacant { background: #0c070514; border: 2.4px solid #d2ad62e6; box-shadow: 0 0 6px #d2ad6226; border-radius: 6px; color: #d9b56a; }
+  .room.table-plane .foundation-slot .vacant { outline: 0; }
+  .room.table-plane .personal .vacant span { font-size: 54px; line-height: 1; }
+  .room.table-plane .foundation-slot .vacant span { display: grid; place-items: center; width: 50px; height: 50px; border: 2px solid #d2ad62e6; border-radius: 50%; font: 32px Georgia, serif; color: #e0bd72; }
   /* Cards as in the splash: white card stock lit from the far lamp, a hairline edge, a soft shadow on the wood,
      and piles as thick as the cards in them (data-depth: thin, medium, thick). In table units. */
-  .room.table-photo .surface .card.face { box-shadow: none; }
+  .room.table-plane .surface .card.face { box-shadow: none; }
   /* Faces are the deck's artwork exactly as drawn: its own corner indices, pips and court pictures, with no
      overlay index, no repositioning and no sheen. A card covered in a fan shows its strip of the same artwork,
      as a real card does. A marked card keeps its full artwork; the ring alone marks it. */
-  .room.table-photo .face-art .card-index,
-  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index { display: none; }
-  .room.table-photo .lane .piece:not([data-count='1']) .card.face { visibility: visible; }
+  .room.table-plane .face-art .card-index,
+  .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index { display: none; }
+  .room.table-plane .lane .piece:not([data-count='1']) .card.face { visibility: visible; }
   /* The artwork's own corner index is too small to read in a fan's strip on a phone, so a covered card gets a
      crisp rank and suit on card-white stock over that corner, sized to the strip the fan leaves visible. */
-  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index {
+  .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index {
     display: grid;
     position: absolute;
     z-index: 2;
@@ -3541,64 +3542,84 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
     font-family: 'Instrument Sans', system-ui, sans-serif;
     pointer-events: none;
   }
-  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #b3262f; }
-  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: calc(var(--w) * 0.24); font-weight: 700; letter-spacing: -0.09em; }
-  .room.table-photo .surface .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: calc(var(--w) * 0.22); font-style: normal; }
-  .room.table-photo .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
-  .room.table-photo .surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face { scale: none; }
-  .room.table-photo .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }
-  .room.table-photo [data-depth='1'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
+  .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #b3262f; }
+  .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: calc(var(--w) * 0.24); font-weight: 700; letter-spacing: -0.09em; }
+  .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: calc(var(--w) * 0.22); font-style: normal; }
+  .room.table-plane .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
+  .room.table-plane .surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face { scale: none; }
+  .room.table-plane .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }
+  .room.table-plane [data-depth='1'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
     box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #8f8168, 2px 10px 8px #0a0503a6, 5px 18px 22px #0a050366;
   }
-  .room.table-photo [data-depth='2'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
+  .room.table-plane [data-depth='2'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
     box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #b3a78f, 0 7.5px 0 #ede6d8, 0 9px 0 #a89b82,
       0 10.5px 0 #e9e1d1, 0 12px 0 #8a7c63, 2px 16px 9px #0a0503b3, 6px 24px 24px #0a050366;
   }
-  .room.table-photo [data-depth='3'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
+  .room.table-plane [data-depth='3'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
     box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #b3a78f, 0 7.5px 0 #ede6d8, 0 9px 0 #a89b82,
       0 10.5px 0 #e9e1d1, 0 12px 0 #a89b82, 0 13.5px 0 #e6ddcc, 0 15px 0 #a39680, 0 16.5px 0 #e2d8c6, 0 18px 0 #86785f,
       2px 22px 10px #0a0503b3, 7px 30px 26px #0a050366;
   }
   /* The top of a pile sits as high as the pile is thick. */
-  .room.table-photo [data-depth='1'] > :is(.stock, .piece, .concealed) { translate: 0 -4px; }
-  .room.table-photo [data-depth='2'] > :is(.stock, .piece, .concealed) { translate: 0 -9px; }
-  .room.table-photo [data-depth='3'] > :is(.stock, .piece, .concealed) { translate: 0 -14px; }
+  .room.table-plane [data-depth='1'] > :is(.stock, .piece, .concealed) { translate: 0 -4px; }
+  .room.table-plane [data-depth='2'] > :is(.stock, .piece, .concealed) { translate: 0 -9px; }
+  .room.table-plane [data-depth='3'] > :is(.stock, .piece, .concealed) { translate: 0 -14px; }
   /* Names and TOUCH calls: one plate per player above the footer, the player's own first. */
-  .room.table-photo .surface > .seat .seat-name { position: absolute; bottom: calc(var(--info) + 8px); z-index: 2; }
-  .room.table-photo .surface > .seat .seat-name {
-    display: flex; align-items: center; width: calc(50% - 12px); height: 52px; box-sizing: border-box; padding: 0 14px 0 6px; gap: 8px; opacity: 1;
-    /* Two dark pills with a gold rim, joined in the middle by a small gold diamond. */
-    --plate-rim: inset 0 1px 0 #ffffff1f, inset 0 0 0 3px #00000070, inset 0 0 0 4px #e2c27f26, 0 6px 14px #000000a6;
-    background: linear-gradient(#24160d, #0b0604) padding-box; border: 1.5px solid #c9a35b99; border-radius: 999px; box-shadow: var(--plate-rim);
+  .room.table-plane .surface > .seat .seat-name { position: absolute; bottom: calc(var(--info) + 8px); z-index: 2; }
+  .room.table-plane .surface > .seat .seat-name {
+    display: flex; align-items: center; width: calc(50% - 10px); height: 56px; box-sizing: border-box; padding: 0 14px 0 7px; gap: 9px; opacity: 1;
+    /* Two plates of polished walnut in a gold bezel, set on a bronze bar and joined in the middle by a gold kite. */
+    --plate-rim: 0 0 0 2px #2a170a, 0 0 0 3px #a27a3a99, inset 0 1px 0 #ffffff30, inset 0 0 0 2px #0000004d, inset 0 -8px 14px #00000059, 0 7px 14px #000000b3;
+    background: linear-gradient(#6b4528, #43291a 45%, #2b190d) padding-box, linear-gradient(#f8e3a2, #c39445 45%, #8d6426 60%, #efcf80) border-box;
+    border: 2px solid transparent; border-radius: 28px; box-shadow: var(--plate-rim);
   }
-  .room.table-photo .surface > .seat:first-of-type .seat-name::after {
-    content: ''; position: absolute; top: 50%; inset-inline-start: -9.5px; width: 15px; height: 15px; translate: 0 -50%; rotate: 45deg; z-index: 3;
-    background: linear-gradient(135deg, #fff0bd, #d9b264 50%, #8a6428); border: 1px solid #3a2410; box-shadow: 0 0 8px #e2c27f80;
+  /* The bronze bar the plates sit on, across the table's edge. */
+  .room.table-plane .surface::after {
+    content: ''; display: block; position: absolute; inset: auto 0 calc(var(--info) + 15px); height: 42px; border: 0; border-radius: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(#e9c77a, #8e6529 3%, #4a2d14 9%, #2a180b 50%, #4a2d14 91%, #8e6529 97%, #e9c77a); box-shadow: 0 -2px 8px #0009, 0 4px 10px #000c;
   }
-  :root:lang(he) .room.table-photo .surface > .seat .seat-name { padding: 0 6px 0 14px; }
-  .room.table-photo .surface > .seat:first-of-type .seat-name { right: 10px; }
-  .room.table-photo .surface > .seat:last-of-type .seat-name { left: 10px; }
-  .room.table-photo .surface > .seat.active-seat .seat-name { border-color: #e2c27fcc; box-shadow: var(--plate-rim), 0 0 0 1px #e2c27f55, 0 0 14px #e2c27f40; }
+  /* The joint: a gold diamond with a second, smaller diamond set in it, lit from the top left so it reads as a
+     faceted stud, centred on the seam where the two plates meet. */
+  .room.table-plane .surface > .seat:first-of-type .seat-name::after,
+  .room.table-plane .surface > .seat:first-of-type .seat-name::before {
+    content: ''; position: absolute; top: 50%; translate: 0 -50%; z-index: 3; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+  .room.table-plane .surface > .seat:first-of-type .seat-name::after {
+    inset-inline-start: -10.5px; width: 17px; height: 26px;
+    background: linear-gradient(135deg, #fff4cc 0%, #f0cf7f 30%, #b8873a 50%, #7a5420 72%, #c99a4c 100%);
+    filter: drop-shadow(0 0 1px #2a170a) drop-shadow(0 1px 3px #000c);
+  }
+  .room.table-plane .surface > .seat:first-of-type .seat-name::before {
+    inset-inline-start: -6.5px; width: 9px; height: 14px; z-index: 4;
+    background: linear-gradient(135deg, #8a5f24 0%, #c69744 35%, #f6dc95 62%, #fff3c8 100%);
+  }
+  :root:lang(he) .room.table-plane .surface > .seat .seat-name { padding: 0 7px 0 14px; }
+  /* The first plate lies over the second, so the joint's diamond shows whole on the seam. */
+  .room.table-plane .surface > .seat:first-of-type .seat-name { right: 10px; z-index: 3; }
+  .room.table-plane .surface > .seat:last-of-type .seat-name { left: 10px; }
+  .room.table-plane .surface > .seat.active-seat .seat-name { border-color: #e2c27fcc; box-shadow: var(--plate-rim), 0 0 0 1px #e2c27f55, 0 0 14px #e2c27f40; }
   /* Whose turn it is shows on the plates: the active one glows gently. The footer then keeps only messages and the
      buttons; the usual turn line stays for screen readers. */
-  .room.table-photo .surface > .seat.active-seat .seat-name { animation: plate-turn 1.8s ease-in-out infinite alternate; }
-  .room.table-photo:has(> .surface) > footer:not(.proof) .controls { display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center; gap: 10px; width: 100%; margin: 0; }
-  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch { grid-column: 2; grid-row: 1; min-height: 58px; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em; }
-  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch:enabled {
+  .room.table-plane .surface > .seat.active-seat .seat-name { animation: plate-turn 1.8s ease-in-out infinite alternate; }
+  .room.table-plane:has(> .surface) > footer:not(.proof) .controls { display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center; gap: 10px; width: 100%; margin: 0; }
+  .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .touch { grid-column: 2; grid-row: 1; min-height: 58px; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em; }
+  .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .touch:enabled {
     color: var(--touch-ink, #23160a); background: var(--touch-face, linear-gradient(#f6dd97, #d6ae5f 55%, #b8893d)); border: 1px solid var(--touch-edge, #f9e6ad);
     box-shadow: var(--touch-glow, 0 0 0 1px #0007, 0 6px 16px #0009, inset 0 1px 0 #fff6d6);
   }
-  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .hint-button { grid-column: 1; grid-row: 1; justify-self: start; }
-  .room.table-photo:has(> .surface) > footer:not(.proof) .controls > :not(.touch, .hint-button) { grid-column: 3; justify-self: end; }
-  .room.table-photo .seat-name .seal { width: 38px; height: 38px; margin: 0; font-size: 1.2rem; flex: none; background: radial-gradient(#2d1d12, #120a06); }
-  .room.table-photo .seat-name > div { min-width: 0; line-height: 1.15; }
-  .room.table-photo .seat-name strong { font-size: 1rem; }
-  .room.table-photo .seat-name small { font-size: .62rem; margin: 0; white-space: nowrap; }
+  .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .hint-button { grid-column: 1; grid-row: 1; justify-self: start; }
+  .room.table-plane:has(> .surface) > footer:not(.proof) .controls > :not(.touch, .hint-button) { grid-column: 3; justify-self: end; }
+  .room.table-plane .seat-name .seal { width: 42px; height: 42px; margin: 0; font-size: 1.2rem; flex: none; box-sizing: border-box;
+    border: 2.5px solid #d9b264; box-shadow: 0 0 0 1px #3a2410, 0 2px 4px #000a, inset 0 0 0 1.5px #00000066, inset 0 2px 6px #0008; }
+  .room.table-plane .seat-name .seal.seat-0 { background: radial-gradient(circle at 40% 35%, #2c6b74, #10343a 70%); }
+  .room.table-plane .seat-name .seal.seat-1 { background: radial-gradient(circle at 40% 35%, #6e3768, #2c1029 70%); }
+  .room.table-plane .seat-name > div { min-width: 0; line-height: 1.15; }
+  .room.table-plane .seat-name strong { font-size: 1rem; }
+  .room.table-plane .seat-name small { font-size: .62rem; margin: 0; white-space: nowrap; }
   /* Hebrew reads from the right: the player's own plate comes first there, each plate right to left. */
-  :root:lang(he) .room.table-photo .surface > .seat .seat-name { direction: rtl; text-align: right; }
-  :root:lang(he) .room.table-photo .surface > .seat:first-of-type .seat-name { right: auto; left: 10px; }
-  :root:lang(he) .room.table-photo .surface > .seat:last-of-type .seat-name { left: auto; right: 10px; }
-}
+  :root:lang(he) .room.table-plane .surface > .seat .seat-name { direction: rtl; text-align: right; }
+  :root:lang(he) .room.table-plane .surface > .seat:first-of-type .seat-name { right: auto; left: 10px; }
+  :root:lang(he) .room.table-plane .surface > .seat:last-of-type .seat-name { left: auto; right: 10px; }
 
 /* The invitation-link preview uses the waiting-room photograph edited to clear the playing surface. */
 .room.table-photo:is(.club-preview, .table-club) .surface { background-image: url('./club-table.webp'); }
@@ -3613,6 +3634,26 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 :is(.color-choice, .shop-preview)[data-color='home'] .color-swatch { background: url('./home-table.webp') center 70% / 300% auto, #6b5a48; }
 :is(.color-choice, .shop-preview)[data-color='vacation'] .color-swatch { background: url('./vacation-table.webp') center 70% / 300% auto, #12505e; }
 :is(.color-choice, .shop-preview)[data-color='marble'] .color-swatch { background: url('./marble-table.webp') center 70% / 300% auto, #0b0908; }
+
+/* The Mahogany room in landscape: its landscape photograph, the piles laid out for a wide table (the opponent's
+   above the foundations' frame and the player's below it, between the lane columns), and the joined plates at
+   the top over the empty chair, on a short bronze bar. */
+@media (orientation: landscape) {
+  .room.table-plane.table-wide:has(> .surface) { --photo-wide: 1; }
+  .room.table-plane.table-wide .surface { --photo-wide: 1; background-image: url('./photo-table-wide.webp'); }
+  .room.table-plane.table-wide .surface > .seat:first-of-type .personal { left: 28px; top: -160px; }
+  .room.table-plane.table-wide .surface > .seat:last-of-type .personal { left: 37px; top: 414px; }
+  .room.table-plane.table-wide .seat-name strong { font-size: 1.3rem; }
+  .room.table-plane.table-wide .seat-name small { font-size: .74rem; }
+  .room.table-plane.table-wide .surface > .seat .seat-name { bottom: auto; top: calc(var(--safe-top, 0px) + 62px); width: min(330px, calc(50% - 10px)); }
+  .room.table-plane.table-wide .surface > .seat:first-of-type .seat-name { right: auto; left: 50%; }
+  .room.table-plane.table-wide .surface > .seat:last-of-type .seat-name { left: auto; right: 50%; }
+  :root:lang(he) .room.table-plane.table-wide .surface > .seat:first-of-type .seat-name { left: auto; right: 50%; }
+  :root:lang(he) .room.table-plane.table-wide .surface > .seat:last-of-type .seat-name { right: auto; left: 50%; }
+  .room.table-plane.table-wide .surface::after {
+    inset: calc(var(--safe-top, 0px) + 69px) auto auto 50%; height: 42px; width: min(740px, 100%); translate: -50% 0; border-radius: 14px;
+  }
+}
 
 @keyframes plate-turn { from { box-shadow: var(--plate-rim), 0 0 0 1px #e2c27f55, 0 0 8px #e2c27f30; } to { box-shadow: var(--plate-rim), 0 0 0 1px #e2c27faa, 0 0 18px #e2c27f80; } }
 @media (prefers-reduced-motion: reduce) { .room.table-photo .surface > .seat.active-seat .seat-name { animation: none; } }
@@ -4372,16 +4413,12 @@ nav.lobby-nav button[aria-current='page'] svg { stroke-width: 1.7; }
 /* TOUCH calls left: three small aces just above the TOUCH button, lit while the call is still available. */
 button.touch { position: relative; overflow: visible; }
 .touch-calls { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; display: flex; gap: 5px; pointer-events: none; }
-.touch-calls svg { width: 13px; height: 18px; overflow: visible; }
-.touch-calls rect { fill: #1c130c; stroke: #c9a35b59; stroke-width: 1.2; }
-.touch-calls path { fill: #6b553380; }
-.touch-calls .index { fill: none; stroke: #6b553380; stroke-width: 1.3; stroke-linejoin: round; }
-/* On the photo table in portrait a skinned button draws its art inside a taller box, so the aces sit lower to stay close to it. */
+.touch-calls svg { width: 15px; height: 17px; overflow: visible; }
+/* A lamp that is out: dark metal with a faint gold edge. */
+.touch-calls path { fill: #2a1c0f; stroke: #8a6a3a99; stroke-width: 1; }
+/* A lit lamp: polished gold with a warm glow. */
+.touch-calls .on path { fill: #f3cf74; stroke: #fff0c2; stroke-width: .8; }
+.touch-calls .on { filter: drop-shadow(0 0 2px #ffd978) drop-shadow(0 0 6px #e8b44bcc); }
+/* A skinned button draws its art inside a taller box (more so on the photo table in portrait), draws its art inside a taller box, so the lamps sit lower to stay close to it. */
 :root[class*='touch-skin-'] .touch-calls { bottom: calc(100% - 3px); }
-@media (orientation: portrait) {
-  :root[class*='touch-skin-'] .room.table-photo:has(> .surface) > footer:not(.proof) .controls > .touch .touch-calls { bottom: calc(100% - 8px); }
-}
-.touch-calls .on { filter: drop-shadow(0 0 3px #f3d58acc) drop-shadow(0 1px 1px #000a); }
-.touch-calls .on rect { fill: #fff8e6; stroke: #e2c27f; }
-.touch-calls .on path { fill: #1b120a; }
-.touch-calls .on .index { fill: none; stroke: #1b120a; }
+:root[class*='touch-skin-'] .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .touch .touch-calls { bottom: calc(100% - 8px); }
