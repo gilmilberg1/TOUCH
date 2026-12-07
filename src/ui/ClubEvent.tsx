@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import type { ClubEventView } from '../../server/club-event'
-import { Board } from './Board'
+import type { EventView } from '../../server/events'
+import type { Match, TournamentView } from '../../server/tournaments'
 import { Back, Symbols } from './Card'
 import { RevealCard } from './DeckReveal'
 import { Emblem, EventGlyph, Trophy } from './EventArt'
-import { matchToken, roomsApi } from './OnlineRoom'
+import { matchToken, roomsApi, storedProfile } from './OnlineRoom'
+import { makeProfile, saveProfile } from './QuickMatch'
 import { recordEarned, revealed } from './achievements'
 import type { BackDesign } from './backs'
-import { HEAT_MS, REVEAL, countdown, drawFor, nextHeat, themeFor, type Draw, type Entrant, type Group, type Match } from './eventPlan'
+import { countdown, themeOf } from './eventPlan'
 import { translate, type Language } from './language'
-import type { Command } from './session'
 
-const LAST = 'touch-midnight-heat'
 type Say = (en: string, he: string) => string
+const headers = () => ({ Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' })
+const GROUP_NAMES = ['A', 'B', 'C', 'D']
 
 /** A ring that drains as `left` runs out of `total`, with the time in the middle. */
 function CountdownRing({ left, total, label }: { left: number; total: number; label: string }) {
@@ -23,37 +24,54 @@ function CountdownRing({ left, total, label }: { left: number; total: number; la
       <circle className="event-ring-ticks" cx="60" cy="60" r="45" pathLength="60" />
       <circle className="event-ring-fill" cx="60" cy="60" r="54" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - fraction * 100} />
     </svg>
-    <b dir="ltr" aria-hidden="true">{countdown(left)}</b><small aria-hidden="true">{label}</small>
+    <b dir="ltr" aria-hidden="true" className={countdown(left).length > 5 ? 'long' : ''}>{countdown(left)}</b><small aria-hidden="true">{label}</small>
   </div>
 }
+/** The ring's full span: the last hour counts down a full turn; further ahead it drains over a day. */
+const ringSpan = (left: number) => left <= 3_600_000 ? 3_600_000 : 86_400_000
 
-/** The lobby medallion of the next scheduled event: its glyph, a draining ring and the time left to register. */
-export function EventMedallion({ language, open }: { language: Language; open: () => void }) {
+/** The lobby medallion of the next scheduled event, shown only when the owner has scheduled one. */
+export function EventMedallion({ language, open }: { language: Language; open: (id: string) => void }) {
   const t = (text: string) => translate(language, text)
+  const [event, setEvent] = useState<EventView | null>(null)
   const [now, setNow] = useState(Date.now)
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(timer) }, [])
-  const starts = nextHeat(now), theme = themeFor(starts), left = starts - now
-  return <button className={'event-medal theme-' + theme.id + (left <= 10_000 ? ' closing' : '')} onClick={open}
-    aria-label={`${t('Event')} · ${t(theme.name)} · ${t('Registration closes in')} ${countdown(left)}`}>
+  const offset = useRef(0)
+  useEffect(() => {
+    let live = true
+    const load = () => fetch(roomsApi + '/api/events/next', { headers: headers(), cache: 'no-store', signal: AbortSignal.timeout(15000) })
+      .then(res => res.ok ? res.json() as Promise<{ event: EventView | null }> : null)
+      .then(reply => { if (live && reply) { if (reply.event) offset.current = reply.event.now - Date.now(); setEvent(reply.event) } }, () => undefined)
+    void load()
+    const poll = setInterval(load, 30_000), tick = setInterval(() => setNow(Date.now() + offset.current), 500)
+    return () => { live = false; clearInterval(poll); clearInterval(tick) }
+  }, [])
+  if (!event || event.status === 'cancelled') return null
+  const theme = themeOf(event.theme), left = event.starts - now
+  const scheduled = event.status === 'scheduled' && left > 0
+  const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : event.status === 'done' ? t('Results') : t('Live')
+  return <button className={'event-medal theme-' + theme.id + (scheduled && left <= 10_000 ? ' closing' : '') + (scheduled ? '' : ' live')}
+    onClick={() => open(event.id)} aria-label={`${t('Event')} · ${t(theme.name)} · ${state}`}>
     <span className="event-medal-face" aria-hidden="true">
       <svg className="event-medal-ring" viewBox="0 0 64 64">
         <circle className="track" cx="32" cy="32" r="31" />
-        <circle className="fill" cx="32" cy="32" r="31" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - 100 * left / HEAT_MS} />
+        <circle className="fill" cx="32" cy="32" r="31" pathLength="100" strokeDasharray="100" strokeDashoffset={scheduled ? 100 - 100 * Math.min(1, left / ringSpan(left)) : 0} />
       </svg>
       <EventGlyph theme={theme.id} />
-      <b dir="ltr">{countdown(left)}</b>
+      <b dir="ltr" className={scheduled && countdown(left).length > 5 ? 'long' : ''}>{scheduled ? countdown(left) : event.status === 'done' ? '🏆' : t('LIVE')}</b>
     </span>
     <small aria-hidden="true">{t(theme.short)}</small>
   </button>
 }
 
 const hue = (name: string) => [...name].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 360
-const crest = (e: Entrant) => <span className={'event-crest' + (e.me ? ' me' : '')} style={{ '--hue': hue(e.name) } as CSSProperties} aria-hidden="true">{e.me ? '♠' : e.name[0]}</span>
+type Seat = { name: string; me: boolean; bot: boolean }
+const crest = (e: Seat) => <span className={'event-crest' + (e.me ? ' me' : '')} style={{ '--hue': hue(e.name) } as CSSProperties} aria-hidden="true">{e.me ? '♠' : e.name[0]}</span>
 
-/** A World Cup style group table: the top two go through. */
-function GroupTable({ group, say, played }: { group: Group; say: Say; played: boolean }) {
-  return <figure className={'event-group' + (played ? ' played' : '')}>
-    <figcaption><b>{say('Group', 'בית')} {group.name}</b><small>{played ? say('Final standings', 'דירוג סופי') : say('The draw', 'ההגרלה')}</small></figcaption>
+/** A World Cup style group table: the top two go through. Before the draw the seats are empty. */
+function GroupTable({ name, rows, say, drawn }: { name: string; say: Say; drawn: boolean
+  rows: (Seat & { played: number; won: number; drawn: number; lost: number; points: number })[] }) {
+  return <figure className={'event-group' + (drawn ? ' played' : ' undrawn')}>
+    <figcaption><b>{say('Group', 'בית')} {name}</b><small>{drawn ? say('Standings', 'טבלה') : say('Drawn at closing', 'ההגרלה בסגירה')}</small></figcaption>
     <table>
       <thead><tr>
         <th scope="col" className="pos"><span className="screen-reader">{say('Place', 'מקום')}</span></th>
@@ -64,166 +82,180 @@ function GroupTable({ group, say, played }: { group: Group; say: Say; played: bo
         <th scope="col" title={say('Lost', 'הפסדים')}>{say('L', "ה'")}</th>
         <th scope="col" className="pts" title={say('Points', 'נקודות')}>{say('Pts', "נק'")}</th>
       </tr></thead>
-      <tbody key={String(played)}>{group.rows.map((row, i) =>
-        <tr key={row.name} className={(i < 2 ? 'through' : 'out') + (row.me ? ' me' : '')} style={{ '--i': i } as CSSProperties}>
+      <tbody>{drawn ? rows.map((row, i) =>
+        <tr key={row.name + i} className={(i < 2 ? 'through' : 'out') + (row.me ? ' me' : '')} style={{ '--i': i } as CSSProperties}>
           <td className="pos">{i + 1}</td>
           <th scope="row" className="team"><span>{crest(row)}<bdi>{row.name}</bdi>{row.bot && <small>{say('BOT', 'בוט')}</small>}</span></th>
           <td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td className="pts">{row.points}</td>
-        </tr>)}</tbody>
+        </tr>) : [0, 1, 2, 3].map(i => <tr key={i} className="empty"><td className="pos">{i + 1}</td>
+          <th scope="row" className="team"><span><i className="event-crest blank" aria-hidden="true" /><bdi>{say('Seat', 'מקום')} {name}{i + 1}</bdi></span></th>
+          <td>–</td><td>–</td><td>–</td><td>–</td><td className="pts">–</td></tr>)}</tbody>
     </table>
-    <p className="event-group-key"><i aria-hidden="true" />{say('Top two reach the semifinals', 'שני הראשונים עולים לחצי הגמר')}</p>
+    <p className="event-group-key"><i aria-hidden="true" />{say('Top two reach the playoff', 'שני הראשונים עולים לפלייאוף')}</p>
   </figure>
 }
 
-/** The playoff map: two semifinals feeding the final, and the cup at the end. */
-function Bracket({ draw, say, live }: { draw: Draw; say: Say; live: 'semis' | 'final' | undefined }) {
-  const [sf1, sf2] = draw.semis
-  const slot = (entrant: Entrant | undefined, placeholder: string, state?: 'won' | 'lost') =>
-    <li className={(state ?? 'open') + (entrant?.me ? ' me' : '') + (entrant ? '' : ' tbd')}>
-      {entrant ? <>{crest(entrant)}<bdi>{entrant.name}</bdi><span className="seed">{entrant.seed}</span></> : <bdi>{placeholder}</bdi>}
-      {state === 'won' && <b className="tick" title={say('Winner', 'מנצח')}>✓</b>}
-    </li>
-  const match = (m: Match, label: string, className: string, playing: boolean, names?: [string, string]) =>
-    <div className={'bracket-match ' + className + (playing ? ' playing' : '')}>
-      <small>{label}{playing && <i className="live-dot">{say('LIVE', 'חי')}</i>}</small>
-      <ol>
-        {slot(names ? undefined : m.home, names?.[0] ?? '', m.winner ? m.winner === 'home' ? 'won' : 'lost' : undefined)}
-        {slot(names ? undefined : m.away, names?.[1] ?? '', m.winner ? m.winner === 'away' ? 'won' : 'lost' : undefined)}
-      </ol>
+/** The playoff map, from the tournament's knockout matches (placeholders before the groups end). */
+function Bracket({ size, tournament, say }: { size: 8 | 16; tournament?: TournamentView; say: Say }) {
+  const sixteen = size === 16
+  const knockout = tournament?.matches.filter(m => m.stage === 'knockout') ?? []
+  const byId = (id: string) => knockout.find(m => m.id === id)
+  const seat = (i: number | null | undefined): Seat | undefined => i === null || i === undefined || !tournament ? undefined
+    : { name: tournament.entrants[i].name, me: tournament.you === i, bot: !!tournament.bots?.includes(i) }
+  const places: Record<string, [string, string]> = sixteen
+    ? { 'k0-0': ['A1', 'B2'], 'k0-1': ['B1', 'A2'], 'k0-2': ['C1', 'D2'], 'k0-3': ['D1', 'C2'],
+      'k1-0': [say('Winner QF1', 'מנצח רבע 1'), say('Winner QF3', 'מנצח רבע 3')], 'k1-1': [say('Winner QF2', 'מנצח רבע 2'), say('Winner QF4', 'מנצח רבע 4')],
+      'k2-0': [say('Winner SF1', 'מנצח חצי 1'), say('Winner SF2', 'מנצח חצי 2')] }
+    : { 'k0-0': ['A1', 'B2'], 'k0-1': ['B1', 'A2'], 'k1-0': [say('Winner SF1', 'מנצח חצי 1'), say('Winner SF2', 'מנצח חצי 2')] }
+  const label: Record<string, string> = sixteen
+    ? { 'k0-0': say('Quarterfinal 1', 'רבע גמר 1'), 'k0-1': say('Quarterfinal 2', 'רבע גמר 2'), 'k0-2': say('Quarterfinal 3', 'רבע גמר 3'),
+      'k0-3': say('Quarterfinal 4', 'רבע גמר 4'), 'k1-0': say('Semifinal 1', 'חצי גמר 1'), 'k1-1': say('Semifinal 2', 'חצי גמר 2'), 'k2-0': say('Final', 'גמר') }
+    : { 'k0-0': say('Semifinal 1', 'חצי גמר 1'), 'k0-1': say('Semifinal 2', 'חצי גמר 2'), 'k1-0': say('Final', 'גמר') }
+  const finalId = sixteen ? 'k2-0' : 'k1-0'
+  const match = (id: string, className = '') => {
+    const m: Match | undefined = byId(id)
+    const playing = !!m && !m.result && (!!m.room || m.due !== undefined)
+    const slot = (index: 0 | 1) => {
+      const who = seat(m?.seats[index]), winner = m?.result?.winner
+      const state = winner === undefined || winner === null || !m ? 'open' : winner === m.seats[index] ? 'won' : 'lost'
+      return <li className={state + (who?.me ? ' me' : '') + (who ? '' : ' tbd')}>
+        {who ? <>{crest(who)}<bdi>{who.name}</bdi>{who.bot && <span className="seed">{say('BOT', 'בוט')}</span>}</> : <bdi>{places[id][index]}</bdi>}
+        {state === 'won' && <b className="tick" title={say('Winner', 'מנצח')}>✓</b>}
+      </li>
+    }
+    return <div className={'bracket-match ' + className + (playing ? ' playing' : '')}>
+      <small>{label[id]}{playing && <i className="live-dot">{say('LIVE', 'חי')}</i>}</small>
+      <ol>{slot(0)}{slot(1)}</ol>
     </div>
-  const semisDone = !!sf1.winner
-  return <figure className="event-bracket" aria-label={say('Playoff bracket', 'מפת הפלייאוף')}>
-    <div className="bracket-semis">
-      {match(sf1, say('Semifinal 1', 'חצי גמר 1'), 'semi', live === 'semis')}
-      {match(sf2, say('Semifinal 2', 'חצי גמר 2'), 'semi', live === 'semis')}
-    </div>
+  }
+  const lit = (...ids: string[]) => ids.every(id => byId(id)?.result) ? 'lit' : ''
+  const final = byId(finalId)
+  const champion = tournament?.champion !== undefined ? seat(tournament.champion) : undefined
+  return <figure className={'event-bracket' + (sixteen ? ' sixteen' : '')} aria-label={say('Playoff bracket', 'מפת הפלייאוף')}>
+    {sixteen && <>
+      <div className="bracket-semis">{match('k0-0', 'semi')}{match('k0-1', 'semi')}</div>
+      <svg className="bracket-lines stem" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+        <path className={lit('k0-0')} d="M25 0V16" /><path className={lit('k0-1')} d="M75 0V16" /></svg>
+      <div className="bracket-semis">{match('k0-2', 'semi')}{match('k0-3', 'semi')}</div>
+      <svg className="bracket-lines stem" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+        <path className={lit('k0-2', 'k0-0')} d="M25 0V16" /><path className={lit('k0-3', 'k0-1')} d="M75 0V16" /></svg>
+    </>}
+    <div className="bracket-semis">{match(sixteen ? 'k1-0' : 'k0-0', 'semi')}{match(sixteen ? 'k1-1' : 'k0-1', 'semi')}</div>
     <svg className="bracket-lines" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
-      <path className={semisDone ? 'lit' : ''} d="M25 0V13H50V28" />
-      <path className={semisDone ? 'lit' : ''} d="M75 0V13H50" />
+      <path className={lit(sixteen ? 'k1-0' : 'k0-0')} d="M25 0V13H50V28" />
+      <path className={lit(sixteen ? 'k1-1' : 'k0-1')} d="M75 0V13H50" />
     </svg>
-    {match(draw.final, say('Final', 'גמר'), 'final', live === 'final',
-      semisDone ? undefined : [say('Winner SF1', 'מנצח חצי 1'), say('Winner SF2', 'מנצח חצי 2')])}
+    {match(finalId, 'final')}
     <svg className="bracket-lines stem" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
-      <path className={draw.champion ? 'lit' : ''} d="M50 0V16" />
+      <path className={final?.result ? 'lit' : ''} d="M50 0V16" />
     </svg>
-    <div className={'bracket-champion' + (draw.champion ? ' crowned' : '')}>
+    <div className={'bracket-champion' + (champion ? ' crowned' : '')}>
       <Trophy />
       <small>{say('Champion', 'אלוף')}</small>
-      <b>{draw.champion ? <bdi>{draw.champion.name}</bdi> : '?'}</b>
+      <b>{champion ? <bdi>{champion.name}</bdi> : '?'}</b>
     </div>
   </figure>
 }
 
 /**
- * A scheduled public event. Registration closes when the heat starts; the group stage and semifinals are
- * simulated in the first seconds; the player plays the final against the server's bot for the event's deck.
+ * A public event the owner scheduled. Players register until the start; then the server draws balanced groups,
+ * fills the empty seats with bots and runs the groups and the playoff. Each player's match opens in a room.
  */
-export function ClubEvent({ language, table, close, equip }: { language: Language; table: string; close: () => void; equip: (back: BackDesign) => void }) {
+export function ClubEvent({ language, id, close, equip, play }: { language: Language; id: string; close: () => void
+  equip: (back: BackDesign) => void; play: (room: string) => void }) {
   const he = language === 'he'
   const say: Say = (en, heb) => he ? heb : en
   const t = (value: string) => translate(language, value)
-  const [data, setData] = useState<ClubEventView>()
+  const [data, setData] = useState<EventView>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [wearing, setWearing] = useState(false)
-  const lock = useRef(false)
-  const mounted = useRef(true)
-  const heat = useRef(Number(location.hash.match(/&heat=(\d+)/)?.[1] || localStorage.getItem(LAST)) || undefined)
+  const [profile, setProfile] = useState(storedProfile)
+  const [name, setName] = useState('')
   const [clock, setClock] = useState(Date.now())
   const offset = useRef(0)
+  const mounted = useRef(true)
 
-  async function request(op?: 'join' | 'play' | 'bot', command?: Command) {
-    if (lock.current) return
-    lock.current = true
-    setBusy(true)
+  async function request(op?: 'join') {
+    if (op) setBusy(true)
     try {
-      const path = roomsApi + '/api/club-event' + (heat.current ? '/' + heat.current : '')
-      const headers = { Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' }
-      const get = () => fetch(path, { headers, cache: 'no-store', signal: AbortSignal.timeout(20000) })
-      let res = op ? await fetch(path + '/' + op, { method: 'POST', headers, signal: AbortSignal.timeout(20000),
-        body: JSON.stringify({ revision: data?.revision, command }) }) : await get()
-      if (res.status === 409) res = await get()
-      if (!res.ok) throw new Error()
-      const next: ClubEventView = await res.json()
+      let body: string | undefined
+      if (op) {
+        const me = profile ?? makeProfile(name)
+        if (!me) throw new Error()
+        saveProfile(me); setProfile(me)
+        body = JSON.stringify({ profile: me })
+      }
+      const res = await fetch(roomsApi + '/api/events/' + id + (op ? '/' + op : ''), { method: op ? 'POST' : 'GET', headers: headers(), body,
+        cache: 'no-store', signal: AbortSignal.timeout(20000) })
+      if (!res.ok) {
+        const reason = (await res.json().catch(() => ({})) as { error?: string }).error
+        throw new Error(reason || 'unreachable')
+      }
+      const next: EventView = await res.json()
       if (!mounted.current) return
       offset.current = next.now - Date.now()
       setClock(next.now)
-      heat.current = next.starts
-      history.replaceState(null, '', '#event=club&heat=' + next.starts)
-      if (next.joined) localStorage.setItem(LAST, String(next.starts))
-      if (next.winner === 'player') recordEarned([themeFor(next.starts).achievement])
       setError('')
       setData(next)
-    } catch {
-      if (mounted.current) setError(say('Could not reach the event. Try again.', 'החיבור לאירוע נכשל. אפשר לנסות שוב.'))
-    } finally { lock.current = false; if (mounted.current) setBusy(false) }
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message : ''
+      if (mounted.current) setError(reason === 'Registration closed' ? say('Registration has closed.', 'ההרשמה נסגרה.')
+        : reason === 'The event is full' ? say('The event is full.', 'האירוע מלא.')
+        : say('Could not reach the event. Try again.', 'החיבור לאירוע נכשל. אפשר לנסות שוב.'))
+    } finally { if (op && mounted.current) setBusy(false) }
   }
   useEffect(() => {
     mounted.current = true
     void request()
-    return () => { mounted.current = false }
-  }, [])
+    const tick = setInterval(() => setClock(Date.now() + offset.current), 250)
+    return () => { mounted.current = false; clearInterval(tick) }
+  }, [id])
+  // Poll faster around the draw and while the event is in play.
+  const closing = data?.status === 'scheduled' && clock >= data.starts - 2000
   useEffect(() => {
-    if (!data || (data.phase !== 'registration' && data.phase !== 'semis')) return
-    const timer = setInterval(() => setClock(Date.now() + offset.current), 250)
+    if (!data || data.status === 'done' || data.status === 'cancelled') return
+    const timer = setInterval(() => void request(), closing ? 1500 : data.status === 'running' ? 3000 : 10000)
     return () => clearInterval(timer)
-  }, [data?.phase])
+  }, [data?.status, closing, id])
+
+  const theme = themeOf(data?.theme ?? 'midnight')
+  const tournament = data?.tournament
+  const you = tournament?.you
+  const won = data?.status === 'done' && tournament?.champion !== undefined && tournament.champion === you
   useEffect(() => {
-    if (!data || busy || error) return
-    const deadline = data.phase === 'semis' ? data.starts + REVEAL.board : data.starts
-    if ((data.phase === 'registration' || data.phase === 'semis') && clock >= deadline) void request()
-    if (data.phase !== 'final') return
-    const bot = data.board?.position.active === 1 && !data.board.proof
-    const timer = setTimeout(() => void request(bot ? 'bot' : undefined), bot ? 1300 : 20000)
-    return () => clearTimeout(timer)
-  }, [data, busy, error, clock])
-  const theme = themeFor(data?.starts ?? nextHeat(Date.now()))
-  const won = data?.winner === 'player'
-  // The champion's screen is the reveal of the deck, so the lobby does not show it again.
-  useEffect(() => { if (won) revealed(theme.back) }, [won, theme.back])
-  const board = data?.board
-  const retry = error && <p className="event-error" role="alert">{error} <button onClick={() => void request()}>{say('Retry', 'נסה שוב')}</button></p>
+    if (!won) return
+    recordEarned([theme.achievement])
+    // The champion's screen is the reveal of the deck, so the lobby does not show it again.
+    revealed(theme.back)
+  }, [won, theme.achievement, theme.back])
+
   const home = <button className="event-home" onClick={close}>{say('Lobby', 'לובי')}</button>
-  if (data?.phase === 'final' && board) {
-    const send = (command: Command) => void request('play', command)
-    return <main className={'room orientation-auto ' + table}><Symbols/>
-      <header><div className="brand">♠ TOUCH</div><strong>{t(theme.name)} · {say('Final', 'גמר')}</strong>{home}</header>
-      <Board language={language} view={board} send={send} names={[t('Me'), data.opponent + ' · ' + t('Bot')]}
-        busy={busy || (!board.proof && board.position.active !== 0)} />
-      <footer className={board.proof ? 'proof' : ''} dir={he ? 'rtl' : 'ltr'}>
-        {retry || (data.message && <small role="status">{t(data.message)}</small>)}
-        <div className="controls">
-          {board.proof ? <>
-            <select aria-label={t('Disputed move')} value={board.proof.baseline} disabled={busy}
-              onChange={e=>send({kind:'call',baseline:Number(e.target.value)})}>{board.decisions.map(d=><option key={d.index} value={d.index}>{d.index+1}</option>)}</select>
-            <button disabled={busy} onClick={()=>send({kind:'call',baseline:board.proof!.baseline})}>{t('Reset proof')}</button>
-            <button disabled={busy} onClick={()=>send({kind:'finish'})}>{t('Submit proof')}</button></> : <>
-            {board.position.active === 0 && board.phase === 'drawn' && <button disabled={busy} onClick={()=>send({kind:'play',action:{kind:'discard'}})}>{t('Discard')}</button>}
-            {board.position.active === 0 && board.phase === 'preDraw' && !board.position.players[0].stockCount && !board.position.players[0].wasteCount &&
-              <button disabled={busy} onClick={()=>send({kind:'play',action:{kind:'pass'}})}>{t('Pass turn')}</button>}
-            <button className="gold touch" disabled={busy || board.challenger !== 0 || !board.decisions.length || board.wrongCalls[0]>=3} onClick={()=>send({kind:'call'})}>{t('Call TOUCH')}</button></>}
-        </div>
-      </footer></main>
-  }
-  const nextEvent = () => { localStorage.removeItem(LAST); heat.current = undefined; setWearing(false); void request() }
-  const elapsed = data ? clock - data.starts : -1
-  const phase = data?.phase
-  const playing = phase === 'semis' || phase === 'final' || phase === 'finished'
-  const stage = !data || phase === 'registration' || phase === 'closed' ? 0 : phase === 'finished' ? 4
-    : elapsed < REVEAL.groups ? 1 : elapsed < REVEAL.semis ? 2 : 3
-  const draw = drawFor(data?.starts ?? nextHeat(Date.now()), data?.opponent ?? '—',
-    data?.joined ? t('Me') : phase === 'closed' ? say('Guest', 'אורח') : say('Your seat', 'המקום שלך'),
-    playing ? (phase === 'semis' ? elapsed : REVEAL.board) : -1, data?.winner)
-  const steps: [string, string][] = [['Registration', 'הרשמה'], ['Groups', 'בתים'], ['Semifinals', 'חצי גמר'], ['Final', 'גמר'], ['Champion', 'אלוף']]
-  const title = stage === 1 ? say('Group stage', 'שלב הבתים') : stage === 2 ? say('Semifinals', 'חצי הגמר') : say('You reached the final', 'עלית לגמר')
-  const pack = <div className={'event-pack' + (won ? ' opened' : '')} aria-hidden="true">
-    <Back player={0} design={theme.back} /><Back player={0} design={theme.back} /><Back player={0} design={theme.back} /><i className="event-pack-sheen" /></div>
+  const retry = error && <p className="event-error" role="alert">{error} <button onClick={() => void request()}>{say('Retry', 'נסה שוב')}</button></p>
+  const status = data?.status
+  const knockout = tournament?.matches.filter(m => m.stage === 'knockout') ?? []
+  const finalMatch = knockout.at(-1)
+  const finalOn = !!finalMatch && finalMatch.seats.every(s => s !== null) && knockout.length === (data?.size === 16 ? 7 : 3)
+  const stage = !data || status === 'scheduled' || status === 'cancelled' ? 0 : status === 'done' ? 4 : finalOn ? 3 : knockout.length ? 2 : 1
+  const steps: [string, string][] = [['Registration', 'הרשמה'], ['Groups', 'בתים'], ['Playoff', 'פלייאוף'], ['Final', 'גמר'], ['Champion', 'אלוף']]
+  const yourMatch = tournament?.matches.find(m => m.room && m.room === tournament.yourRoom)
+  const opponent = yourMatch && you !== undefined ? tournament!.entrants[yourMatch.seats[0] === you ? yourMatch.seats[1]! : yourMatch.seats[0]!]?.name : undefined
+  // Still in: the groups are on, or the player holds a playoff seat and has lost no playoff match.
+  const alive = you !== undefined && tournament?.status === 'running' && (!knockout.length
+    || (knockout.some(m => m.seats.includes(you)) && !knockout.some(m => m.result && m.seats.includes(you) && m.result.winner !== you)))
+  const pack = <div className="event-pack" aria-hidden="true">
+    <Back player={0} design={theme.back} /><Back player={0} design={theme.back} /><Back player={0} design={theme.back} /></div>
+  const groups = Array.from({ length: (data?.size ?? 8) / 4 }, (_, g) => {
+    const rows = tournament?.standings?.[g]?.map(r => ({ ...r, name: tournament.entrants[r.entrant].name, me: r.entrant === you, bot: !!tournament.bots?.includes(r.entrant) })) ?? []
+    return { name: GROUP_NAMES[g], rows }
+  })
+
   return <main className={'club-event theme-' + theme.id} dir={he ? 'rtl' : 'ltr'} data-theme={theme.id}><Symbols/>
     <i className="event-glow" aria-hidden="true" />
     <header><span className="event-brand">♠ TOUCH</span>{home}</header>
     <section className="event-hero">
       <Emblem theme={theme.id} />
-      <small className="event-kicker">{say('SCHEDULED EVENT · 8 PLAYERS', 'אירוע מתוזמן · 8 שחקנים')}</small>
+      <small className="event-kicker">{say(`SCHEDULED EVENT · ${data?.size ?? 8} PLAYERS`, `אירוע מתוזמן · ${data?.size ?? 8} שחקנים`)}</small>
       <h1>{t(theme.name)}</h1>
       <p className="event-tagline">{t(theme.tagline)}</p>
       <ol className="event-steps" aria-label={say('Event stages', 'שלבי האירוע')}>
@@ -234,48 +266,59 @@ export function ClubEvent({ language, table, close, equip }: { language: Languag
 
     <section className="event-panel">
       {!data && !error && <p className="event-loading">{say('Opening event…', 'פותח אירוע…')}</p>}
-      {phase === 'registration' && <div className="event-register">
-        <CountdownRing left={data!.starts - clock} total={HEAT_MS} label={say('Registration closes', 'ההרשמה נסגרת')} />
+      {status === 'scheduled' && <div className="event-register">
+        <CountdownRing left={data!.starts - clock} total={ringSpan(data!.starts - clock)} label={say('Registration closes', 'ההרשמה נסגרת')} />
         <div className="event-register-side">
-          <h2>{data!.joined ? <><i className="event-check" aria-hidden="true">✓</i>{say('Your seat is reserved', 'המקום שלך שמור')}</> : say('Registration', 'הרשמה')}</h2>
-          <p>{data!.joined ? say('Stay here. The group stage starts at ', 'הישארו כאן. שלב הבתים מתחיל ב־') : say('One seat for a player. Starts at ', 'מקום אחד לשחקן. מתחיל ב־')}
-            <b dir="ltr">{new Date(data!.starts).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })}</b></p>
-          {!data!.joined && <button className="gold event-cta" disabled={busy || data!.full || clock >= data!.starts} onClick={() => void request('join')}>
-            {data!.full ? say('Heat full', 'המקצה מלא') : say('Reserve my seat', 'הרשמה לאירוע')}</button>}
+          {clock >= data!.starts ? <><h2>{say('Drawing the groups', 'מגרילים את הבתים')}</h2>
+            <p>{say('Players are spread by rating; bots fill the empty seats.', 'השחקנים מפוזרים לפי דירוג, ובוטים משלימים את המקומות הפנויים.')}</p></>
+          : <><h2>{data!.joined ? <><i className="event-check" aria-hidden="true">✓</i>{say('Your seat is reserved', 'המקום שלך שמור')}</> : say('Registration', 'הרשמה')}</h2>
+            <p>{data!.joined ? say('Your group is drawn when registration closes, at ', 'הבית שלך יוגרל כשההרשמה תיסגר, ב־') : say('Registration closes when the event starts, at ', 'ההרשמה נסגרת כשהאירוע מתחיל, ב־')}
+              <b dir="ltr">{new Date(data!.starts).toLocaleString(language, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</b></p>
+            <p className="event-count">{say(`${data!.registered} of ${data!.size} registered`, `${data!.registered} מתוך ${data!.size} נרשמו`)}</p>
+            {!data!.joined && !profile && <label className="event-name">{t('Player name')}
+              <input maxLength={20} value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" /></label>}
+            {!data!.joined && <button className="gold event-cta" disabled={busy || data!.registered >= data!.size || (!profile && !name.trim())} onClick={() => void request('join')}>
+              {data!.registered >= data!.size ? say('Event full', 'האירוע מלא') : say('Reserve my seat', 'הרשמה לאירוע')}</button>}</>}
         </div>
       </div>}
-      {phase === 'semis' && <div className="event-live"><h2>{title}</h2>
-        <p>{stage === 1 ? say('Twelve group games are being played…', 'שנים־עשר משחקי בתים מתנהלים…')
-          : stage === 2 ? say('Group winners meet the runners-up.', 'מנצחי הבתים פוגשים את המקומות השניים.')
-          : <>{say('Your final against ', 'הגמר שלך מול ')}<b>{data!.opponent}</b>{say(' starts now.', ' מתחיל עכשיו.')}</>}</p></div>}
-      {phase === 'closed' && <div className="event-live"><h2>{say('Registration has closed', 'ההרשמה נסגרה')}</h2>
-        <p>{say('This heat started without you. A new event opens every minute.', 'המקצה הזה התחיל בלעדיך. אירוע חדש נפתח בכל דקה.')}</p></div>}
-      {phase === 'finished' && (won ? <div className="event-champion">
+      {status === 'running' && <div className="event-live">
+        {you === undefined ? <><h2>{say('The event is under way', 'האירוע בעיצומו')}</h2>
+          <p>{say('Registration has closed. Follow the groups and the playoff live.', 'ההרשמה נסגרה. אפשר לעקוב אחרי הבתים והפלייאוף בשידור חי.')}</p></>
+        : tournament?.yourRoom ? <><h2>{say('Your match is ready', 'המשחק שלך מוכן')}</h2>
+          <p>{say('Against ', 'מול ')}<b><bdi>{opponent}</bdi></b>{say('. A minute per turn; three missed turns lose.', '. דקה לכל תור; שלושה תורות שהוחמצו מפסידים.')}</p>
+          <button className="gold event-cta" onClick={() => play(tournament.yourRoom!)}>{t('Play your match')}</button></>
+        : alive ? <><h2>{say('Waiting for your next match', 'ממתינים למשחק הבא שלך')}</h2>
+          <p>{say('It opens here as soon as your opponent is free.', 'הוא ייפתח כאן ברגע שהיריב שלך יתפנה.')}</p></>
+        : <><h2>{say('Your event is over', 'האירוע שלך הסתיים')}</h2>
+          <p>{say('Follow the rest of the playoff below.', 'אפשר לעקוב אחרי המשך הפלייאוף למטה.')}</p></>}
+      </div>}
+      {status === 'done' && (won ? <div className="event-champion">
         <RevealCard design={theme.back} />
         <h2>{say(`You won the ${theme.name}`, `זכית ב${t(theme.name)}`)}</h2>
         <p>{say(`${theme.deck} deck unlocked`, `חפיסת ${t(theme.deck)} נפתחה עבורך`)}</p>
         <button className="gold event-cta" disabled={wearing} onClick={() => { equip(theme.back); setWearing(true) }}>{wearing ? say('Equipped', 'החפיסה נבחרה') : say('Use this deck', 'בחר בחפיסה')}</button>
-      </div> : <div className="event-live"><Trophy className="lost" /><h2>{data!.opponent + say(' (bot) wins', ' (בוט) ניצח')}</h2>
-        <p>{say('So close. A new event opens every minute.', 'כמעט. אירוע חדש נפתח בכל דקה.')}</p></div>)}
-      {(phase === 'closed' || phase === 'finished') && <button className="event-next" disabled={busy} onClick={nextEvent}>{say('Next event', 'לאירוע הבא')}</button>}
+      </div> : <div className="event-live"><Trophy className="lost" />
+        <h2>{tournament?.champion !== undefined ? <><bdi>{tournament.entrants[tournament.champion].name}</bdi>{say(' is the champion', ' הוא האלוף')}</> : say('The event has ended', 'האירוע הסתיים')}</h2>
+        <p>{say('Watch the lobby for the next event.', 'האירוע הבא יופיע בלובי.')}</p></div>)}
+      {status === 'cancelled' && <div className="event-live"><h2>{say('This event was cancelled', 'האירוע בוטל')}</h2></div>}
       {retry}
-      {phase !== 'finished' && <div className="event-prize">
+      {status !== 'done' && <div className="event-prize">
         {pack}
         <div><small>{say("CHAMPION'S PRIZE", 'הפרס לאלוף')}</small><b>{t(theme.deck)}</b><span>{say('A card back of your own', 'גב קלפים משלך')}</span></div>
       </div>}
-      {phase !== 'finished' && <ul className="event-format" aria-label={say('Format', 'מבנה')}>
-        <li>{say('8 players', '8 שחקנים')}</li><li>{say('2 groups of 4', '2 בתים של 4')}</li>
-        <li>{say('Top 2 advance', '2 עולים מכל בית')}</li><li>{say('Short final · tens down', 'גמר מקוצר · העשיריות כבר על היסוד')}</li>
+      {status !== 'done' && <ul className="event-format" aria-label={say('Format', 'מבנה')}>
+        <li>{say(`${data?.size ?? 8} players`, `${data?.size ?? 8} שחקנים`)}</li><li>{say(`${(data?.size ?? 8) / 4} groups of 4`, `${(data?.size ?? 8) / 4} בתים של 4`)}</li>
+        <li>{say('Top 2 advance', '2 עולים מכל בית')}</li><li>{say('Groups balanced by rating', 'בתים מאוזנים לפי דירוג')}</li>
       </ul>}
     </section>
 
     <section className="event-tables" aria-label={say('Groups and playoff', 'בתים ופלייאוף')}>
       <h3>{say('The groups', 'הבתים')}</h3>
-      <div className="event-groups">
-        {draw.groups.map(group => <GroupTable key={group.name} group={group} say={say} played={playing && (phase !== 'semis' || elapsed >= REVEAL.groups)} />)}
+      <div className={'event-groups' + ((data?.size ?? 8) === 16 ? ' four' : '')}>
+        {groups.map(group => <GroupTable key={group.name} name={group.name} rows={group.rows} say={say} drawn={!!tournament} />)}
       </div>
       <h3>{say('Playoff', 'פלייאוף')}</h3>
-      <Bracket draw={draw} say={say} live={phase === 'semis' ? stage === 2 ? 'semis' : stage === 3 ? 'final' : undefined : undefined} />
+      <Bracket size={data?.size ?? 8} tournament={tournament} say={say} />
     </section>
   </main>
 }

@@ -126,3 +126,34 @@ describe('private tournaments', () => {
     } finally { vi.useRealTimers() }
   })
 })
+
+describe('server events', () => {
+  const bot = (i: number) => ({ digest: 'bot:e:' + i, profile: { name: 'Bot' + i, tag: String(2000 + i) }, rating: 1300 })
+  it('runs sixteen bots through four groups, quarterfinals, semifinals and a final', () => {
+    const { cups, opened } = setup()
+    const groups = [0, 1, 2, 3].map(g => [g, g + 4, g + 8, g + 12])
+    let now = 1_000_000
+    const id = cups.createEvent('e'.repeat(24), Array.from({ length: 16 }, (_, i) => bot(i)), groups, now)
+    for (let i = 0; i < 40; i++) { now += 61_000; cups.tick(id, now, () => 0.5) }
+    const state = cups.viewOf(id)
+    expect(opened).toHaveLength(0)
+    expect(state.status).toBe('done')
+    const knockout = state.matches.filter(m => m.stage === 'knockout')
+    expect(knockout.map(m => m.id)).toEqual(['k0-0', 'k0-1', 'k0-2', 'k0-3', 'k1-0', 'k1-1', 'k2-0'])
+    // Quarterfinals cross the groups: A1–B2, B1–A2, C1–D2, D1–C2.
+    const table = state.standings!.map(g => g.map(r => r.entrant))
+    expect(knockout[0].seats).toEqual([table[0][0], table[1][1]])
+    expect(knockout[3].seats).toEqual([table[3][0], table[2][1]])
+    expect(state.champion).toBeDefined()
+    expect(state.bots).toHaveLength(16)
+  })
+  it('opens a room only for a match with a real player in it', () => {
+    const { cups, opened } = setup()
+    const human = { digest: 'a'.repeat(64), profile: profile(0), rating: 1400 }
+    const id = cups.createEvent('e'.repeat(24), [human, ...Array.from({ length: 7 }, (_, i) => bot(i + 1))], [[0, 2, 4, 6], [1, 3, 5, 7]], 0)
+    expect(opened).toHaveLength(1)
+    expect(opened[0].seats).toContain(human.digest)
+    expect(cups.viewOf(id).matches.filter(m => m.due !== undefined)).toHaveLength(3)
+    expect(() => cups.join(id, tokens[1], { profile: profile(1) })).toThrow('started')
+  })
+})

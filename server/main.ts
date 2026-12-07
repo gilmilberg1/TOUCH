@@ -5,8 +5,8 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { ClubEvents } from './club-event'
 import { Daily } from './daily'
+import { ScheduledEvents } from './events'
 import { RoomError, Rooms, type Seat } from './rooms'
 import { Ratings, START } from './ratings'
 import { localStore, tursoStore } from './store'
@@ -17,7 +17,6 @@ const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 const fixture = process.env.TOUCH_DEAL
 const testDeal = fixture ? () => JSON.parse(readFileSync(fixture, 'utf8')) : undefined
 const rooms = new Rooms(db, testDeal)
-const clubEvents = new ClubEvents(db, Date.now, testDeal)
 const daily = new Daily(db)
 const updates = new EventEmitter()
 // Both players and any spectators wait on a room; spectators are capped per room below.
@@ -31,6 +30,10 @@ tournaments.onChange = id => { updates.emit('T' + id) }
 const ratings = new Ratings(process.env.TURSO_URL && process.env.TURSO_TOKEN
   ? tursoStore(process.env.TURSO_URL, process.env.TURSO_TOKEN) : localStore(db))
 console.log('Ratings are stored ' + (ratings.kind === 'turso' ? 'in Turso' : 'in the local database'))
+// Public events the owner schedules (TOUCH_ADMIN_KEY); seeding reads each player's rating.
+const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating)
+let sweeping = false
+setInterval(()=>{ if (sweeping) return; sweeping = true; events.sweep().finally(()=>{ sweeping = false }) },1000).unref()
 rooms.onRoundEnd = (room, info, end) => {
   if (info.tournament) tournaments.finished(info.tournament, room, end)
   else if (info.rated) ratings.record(info.seats, info.profiles, end)
@@ -65,7 +68,7 @@ function changeOf(id:string, res:ServerResponse) {
   })
 }
 setInterval(()=>rooms.sweep(),1000).unref()
-setInterval(()=>{ tournaments.sweep(); clubEvents.sweep() },60_000).unref()
+setInterval(()=>{ tournaments.sweep() },60_000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
 async function bodyOf(req:IncomingMessage) {
@@ -113,12 +116,22 @@ const server = createServer(async (req,res) => {
       res.end(JSON.stringify(board))
       return
     }
-    const event = /^\/api\/club-event(?:\/(\d+)(?:\/(join|play|bot))?)?$/.exec(url.pathname)
+    const admin = /^\/api\/admin\/events(?:\/([a-f0-9]{24})\/cancel)?$/.exec(url.pathname)
+    if (admin) {
+      const key = req.headers.authorization?.replace(/^Bearer /, '') || ''
+      const result = admin[1] ? (req.method === 'POST' ? events.cancel(key, admin[1]) : null)
+        : req.method === 'GET' ? events.list(key) : req.method === 'POST' ? events.schedule(key, await bodyOf(req)) : null
+      if (!result) throw new RoomError(405, 'Invalid event request')
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(result))
+      return
+    }
+    const event = /^\/api\/events\/(next|[a-f0-9]{24})(?:\/(join))?$/.exec(url.pathname)
     if (event) {
-      const [, starts, op] = event
-      if (req.method !== (op ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid event request')
+      const [, id, op] = event
+      if (req.method !== (op ? 'POST' : 'GET') || (id === 'next' && op)) throw new RoomError(405, 'Invalid event request')
       const token = req.headers.authorization?.replace(/^Bearer /, '') || ''
-      const result = clubEvents.handle(token, starts ? Number(starts) : undefined, op, op ? await bodyOf(req) : {})
+      const result = id === 'next' ? events.next(token) : op ? events.join(id, token, await bodyOf(req)) : events.get(id, token)
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(result))
       return

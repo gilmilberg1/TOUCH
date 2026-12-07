@@ -4,6 +4,7 @@ import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { LiveGames, WatchRoom } from './WatchRoom'
 import { ClubEvent, EventMedallion } from './ClubEvent'
+import { EventAdmin } from './EventAdmin'
 import { DeckReveal } from './DeckReveal'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
@@ -82,6 +83,14 @@ function storedPreferences(): Preferences {
   } catch { return defaultPreferences }
 }
 function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
+/** The event a match table was opened from, so leaving the table returns to that event's page. */
+function eventReturn() {
+  try {
+    const [event, room] = (localStorage.getItem('touch-event-return') ?? '').split(':')
+    return /^[0-9a-f]{24}$/.test(event) && location.hash === '#room=' + room ? event : null
+  } catch { return null }
+}
+function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
@@ -90,7 +99,9 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [liveOpen, setLiveOpen] = useState(false)
   // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
   const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
-  const [eventOpen, setEventOpen] = useState(() => /^#event=(?:club|midnight)(?:&heat=\d+)?$/.test(location.hash))
+  // A scheduled event's page (the lobby medallion), and the hidden owner screen for scheduling events.
+  const [eventId, setEventId] = useState(() => roomsEnabled ? location.hash.match(/^#event=([0-9a-f]{24})$/)?.[1] ?? null : null)
+  const [admin, setAdmin] = useState(() => roomsEnabled && location.hash === '#admin')
   const [cupSheet, setCupSheet] = useState(false)
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
@@ -574,13 +585,29 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
     inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
-  if (eventOpen) return <ClubEvent language={language} table={tableClass(tableColor)} equip={back=>setCardBack(back)}
-    close={()=>{history.replaceState(null, '', location.pathname + location.search); setEventOpen(false)}}/>
+  const home = () => history.replaceState(null, '', location.pathname + location.search)
+  if (admin) return <EventAdmin language={language} close={() => { home(); setAdmin(false) }} />
+  if (eventId) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
+    close={() => go(() => { home(); rememberEvent(null); setEventId(null) }, 'back')}
+    play={room => go(() => {
+      try { localStorage.setItem('touch-seat-' + room, JSON.stringify({ token, operation: 'state' })) } catch { /* the room asks again */ }
+      rememberEvent(eventId, room)
+      history.replaceState(null, '', '#room=' + room)
+      setEventId(null)
+      setArriving(true)
+      setOnline(true)
+    }, 'push')} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
+  // Read while the table's address is still in place: leaving the table clears it.
+  const backToEvent = online ? eventReturn() : null
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}
-    tournament={id => go(() => { history.replaceState(null, '', '#tournament=' + id); setCup(id); setOnline(false); setLastRoom(storedRoom()) }, 'back')}
-    exit={() => go(() => { if (cup) history.replaceState(null, '', '#tournament=' + cup); setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
+    tournament={id => go(() => { const event = backToEvent
+      if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else { history.replaceState(null, '', '#tournament=' + id); setCup(id) }
+      setOnline(false); setLastRoom(storedRoom()) }, 'back')}
+    exit={() => go(() => { const event = backToEvent
+      if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else if (cup) history.replaceState(null, '', '#tournament=' + cup)
+      setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
     findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
   if (cup) return <TournamentRoom id={cup} language={language} picker={languagePicker}
     exit={() => go(() => { history.replaceState(null, '', location.pathname + location.search); setCup(null) }, 'back')}
@@ -621,7 +648,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
           <small aria-hidden="true">{t('Daily')}</small>
         </button>
-        {roomsEnabled && <EventMedallion language={language} open={()=>go(()=>{history.replaceState(null, '', '#event=club');setEventOpen(true)}, 'push')} />}
+        {roomsEnabled && <EventMedallion language={language} open={id=>go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')} />}
         {progressOpen && <ProgressSheet language={language} online={roomsEnabled} cardBack={cardBack} equip={setCardBack} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}

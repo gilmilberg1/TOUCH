@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the
  * field at 4..96 x 4..136. Shared gradients and patterns live in <BackDefs/> (rendered once by Symbols).
  */
-export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'starlight' | 'crimson' | 'aurora' | 'phoenix' | 'ivory'
+export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory'
 /** The opponent's backs: the classic design in red. */
 export type BackArtDesign = BackDesign | 'opponent'
 
@@ -30,9 +30,7 @@ const stars = (seed: number, count: number, top = 6, bottom = 134) => {
   const next = seeded(seed)
   return Array.from({ length: count }, () => ({ x: 7 + next() * 86, y: top + next() * (bottom - top), r: 0.25 + next() * 0.75, o: 0.35 + next() * 0.65 }))
 }
-const skyStars = stars(7, 46)
 const auroraStars = stars(19, 22, 6, 70)
-const embers = stars(31, 18, 10, 130)
 
 function classic(ink: string) {
   return <>
@@ -70,30 +68,6 @@ function deco() {
     <path d="M50 52 L62 70 L50 88 L38 70Z" fill="url(#back-gold)" />
     <path d="M50 58 L58 70 L50 82 L42 70Z" fill="#111014" />
     <circle cx="50" cy="70" r="2.2" fill="url(#back-gold)" />
-  </>
-}
-
-/** A night sky: a crescent moon in a zodiac ring, a constellation and a field of stars. */
-function starlight() {
-  const constellation = [[20, 24], [31, 30], [38, 22], [47, 27], [58, 18], [70, 25], [80, 20]]
-  const ticks = Array.from({ length: 24 }, (_, i) => {
-    const a = (i * Math.PI) / 12, long = i % 2 === 0
-    return <line key={i} x1={50 + Math.cos(a) * 24} y1={72 + Math.sin(a) * 24} x2={50 + Math.cos(a) * (long ? 27.5 : 26)} y2={72 + Math.sin(a) * (long ? 27.5 : 26)} />
-  })
-  return <>
-    {field('url(#back-sky)')}
-    <g fill="#fff6dc">{skyStars.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} opacity={s.o} />)}</g>
-    <polyline points={constellation.map(p => p.join(',')).join(' ')} fill="none" stroke="#efd99c" strokeWidth=".35" opacity=".55" />
-    <g fill="#ffeab0">{constellation.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 0.9 : 1.3} />)}</g>
-    <circle cx="50" cy="72" r="29.5" fill="none" stroke="url(#back-gold)" strokeWidth=".5" />
-    <circle cx="50" cy="72" r="24" fill="#121845" stroke="url(#back-gold)" strokeWidth=".9" />
-    <g stroke="url(#back-gold)" strokeWidth=".55">{ticks}</g>
-    <circle cx="47" cy="73" r="14.5" fill="url(#back-gold)" />
-    <circle cx="54.5" cy="67.5" r="12.6" fill="#121845" />
-    <path d="M62 78 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2Z" fill="#fff3cf" />
-    <circle cx="58" cy="60" r=".9" fill="#fff3cf" />
-    <rect x="8" y="8" width="84" height="124" rx="2.5" fill="none" stroke="url(#back-gold)" strokeWidth=".8" />
-    <path d="M50 112 l2 4 -2 4 -2 -4Z M50 124 l1.2 2.4 -1.2 2.4 -1.2 -2.4Z" fill="url(#back-gold)" />
   </>
 }
 
@@ -139,31 +113,61 @@ function aurora() {
   </>
 }
 
-/** A gold phoenix rising from embers. */
-function phoenix() {
-  const wing = (mirror: boolean) => <g transform={mirror ? 'translate(100 0) scale(-1 1)' : undefined} fill="url(#back-flame)">
-    {[0, 1, 2, 3, 4, 5].map(i => {
-      const deg = -176 + i * 13, a = deg * (Math.PI / 180), len = 36 - i * 3
-      const cx = 46.5 + Math.cos(a) * len * 0.52, cy = 64 + Math.sin(a) * len * 0.52
-      return <ellipse key={i} cx={cx} cy={cy} rx="2.9" ry={len / 2} transform={`rotate(${deg + 90} ${cx} ${cy})`} opacity={0.7 + i * 0.05} />
-    })}
-  </g>
+/** Points of a star with `n` tips around (cx, cy), alternating the outer and inner radius. */
+const star = (cx: number, cy: number, outer: number, inner: number, n = 8, turn = 0) =>
+  Array.from({ length: n * 2 }, (_, i) => {
+    const a = turn + (i * Math.PI) / n, r = i % 2 ? inner : outer
+    return `${(cx + Math.cos(a) * r).toFixed(2)},${(cy + Math.sin(a) * r).toFixed(2)}`
+  }).join(' ')
+/** A closed engraving curve: a circle of radius `r` rippled `waves` times by `depth`, turned by `phase`. */
+const ripple = (cx: number, cy: number, r: number, depth: number, waves: number, phase: number, squash = 1) => {
+  const steps = 180
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = (i / steps) * Math.PI * 2, rr = r + depth * Math.sin(waves * t + phase)
+    return `${i ? 'L' : 'M'}${(cx + Math.cos(t) * rr).toFixed(2)} ${(cy + Math.sin(t) * rr * squash).toFixed(2)}`
+  }).join('') + 'Z'
+}
+const rosette = Array.from({ length: 14 }, (_, j) => ripple(50, 70, 24, 5.5, 9, (j * Math.PI) / 7, 1.18))
+const rosetteRing = Array.from({ length: 6 }, (_, j) => ripple(50, 70, 33, 2.2, 18, (j * Math.PI) / 9, 1.18))
+const rosetteCore = Array.from({ length: 8 }, (_, j) => ripple(50, 70, 9.5, 2.4, 6, (j * Math.PI) / 4, 1))
+const smallRosette = Array.from({ length: 6 }, (_, j) => ripple(0, 0, 4.2, 1.3, 6, (j * Math.PI) / 3))
+const waves = Array.from({ length: 22 }, (_, k) => {
+  const y = 8 + k * 6
+  return Array.from({ length: 47 }, (_, i) => `${i ? 'L' : 'M'}${(4 + i * 2).toFixed(1)} ${(y + Math.sin(i * 0.55 + k * 0.9) * 1.4).toFixed(2)}`).join('')
+})
+
+/** Guilloche: banknote engraving on emerald, a silver rosette in a gold frame. */
+function guilloche() {
   return <>
-    {field('url(#back-ember)')}
-    <g fill="#ff9b4a">{embers.map((e, i) => <circle key={i} cx={e.x} cy={e.y} r={e.r * 0.9} opacity={e.o * 0.7} />)}</g>
-    <circle cx="50" cy="66" r="31" fill="none" stroke="url(#back-gold)" strokeWidth=".6" opacity=".8" />
-    <circle cx="50" cy="66" r="27" fill="#2a0a06" fillOpacity=".5" />
-    {wing(false)}{wing(true)}
-    <g fill="url(#back-flame)">
-      {[-12, 0, 12].map(d => <ellipse key={d} cx={50 + d * 0.35} cy="92" rx="2.6" ry="14" transform={`rotate(${d} 50 80)`} />)}
-      <ellipse cx="50" cy="70" rx="4.2" ry="10" />
-      <circle cx="50" cy="56.5" r="3.4" />
-      <path d="M50 53 Q47 47 44 46 Q48 49 49 53Z M51 53 Q53 47 57 45 Q53 49 52 53Z" />
-    </g>
-    <circle cx="51.2" cy="56" r=".7" fill="#2a0a06" />
-    <rect x="8" y="8" width="84" height="124" rx="2.5" fill="none" stroke="url(#back-gold)" strokeWidth="1" />
-    <rect x="10.5" y="10.5" width="79" height="119" rx="1.5" fill="none" stroke="url(#back-gold)" strokeWidth=".35" />
-    {corners.map(([x, y]) => <path key={x * 1000 + y} d={`M${x} ${y - 3} ${x + 3} ${y} ${x} ${y + 3} ${x - 3} ${y}Z`} fill="url(#back-gold)" />)}
+    {field('url(#back-guilloche-field)')}
+    <g clipPath="url(#back-field)" fill="none" stroke="#bfe6d3" strokeWidth=".22" opacity=".28">{waves.map((d, i) => <path key={i} d={d} />)}</g>
+    <ellipse cx="50" cy="70" rx="37" ry="44" fill="#0b3b2b" opacity=".55" />
+    <g fill="none" stroke="#e4efe9" strokeWidth=".26" opacity=".85">{rosetteRing.map((d, i) => <path key={i} d={d} />)}</g>
+    <g fill="none" stroke="#dbe9e2" strokeWidth=".3" opacity=".9">{rosette.map((d, i) => <path key={i} d={d} />)}</g>
+    <g fill="none" stroke="url(#back-gold)" strokeWidth=".35">{rosetteCore.map((d, i) => <path key={i} d={d} />)}</g>
+    <circle cx="50" cy="70" r="3.4" fill="url(#back-gold)" />
+    <circle cx="50" cy="70" r="1.4" fill="#0b3b2b" />
+    <rect x="8" y="8" width="84" height="124" rx="2.5" fill="none" stroke="url(#back-gold)" strokeWidth="1.1" />
+    <rect x="10.6" y="10.6" width="78.8" height="118.8" rx="1.6" fill="none" stroke="url(#back-gold)" strokeWidth=".35" />
+    {corners.map(([x, y]) => <g key={x * 1000 + y} transform={`translate(${x} ${y})`} fill="none" stroke="url(#back-gold)" strokeWidth=".3">
+      {smallRosette.map((d, i) => <path key={i} d={d} />)}<circle r=".9" fill="url(#back-gold)" stroke="none" /></g>)}
+  </>
+}
+
+/** Zellige: a cut-tile mosaic of eight-point stars in blue, white and gold around a large star. */
+function zellige() {
+  return <>
+    {field('#0d2452')}
+    <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#back-zellige)" />
+    <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#back-sheen)" />
+    <rect x="8" y="8" width="84" height="124" rx="2.5" fill="none" stroke="url(#back-gold)" strokeWidth="1.1" />
+    <circle cx="50" cy="70" r="27" fill="#0d2452" stroke="url(#back-gold)" strokeWidth="1" />
+    <polygon points={star(50, 70, 24, 17.5)} fill="#f3eee2" stroke="url(#back-gold)" strokeWidth=".9" />
+    <polygon points={star(50, 70, 18.5, 13.5, 8, Math.PI / 8)} fill="#1c4f9c" stroke="#0d2452" strokeWidth=".6" />
+    <polygon points={star(50, 70, 13, 9.5)} fill="#f3eee2" />
+    <polygon points={star(50, 70, 9.5, 6.4, 8, Math.PI / 8)} fill="url(#back-gold)" />
+    <circle cx="50" cy="70" r="3.2" fill="#0d2452" />
+    {[[50, 22], [50, 118]].map(([x, y]) => <polygon key={y} points={star(x, y, 5.2, 3.4)} fill="url(#back-gold)" />)}
   </>
 }
 
@@ -215,7 +219,7 @@ function laurel() {
 
 const arts: Record<BackArtDesign, () => ReactNode> = {
   classic: () => classic('#16314a'), jade: () => classic('#1d5446'), onyx: () => classic('#26262b'), opponent: () => classic('#5e1f2a'),
-  laurel, deco, starlight, crimson, aurora, phoenix, ivory,
+  laurel, deco, guilloche, crimson, aurora, zellige, ivory,
 }
 export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design]()}</>
 
@@ -226,20 +230,14 @@ export function BackDefs() {
     <linearGradient id="back-gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stopColor="#f7e2a6" /><stop offset=".45" stopColor="#d3a855" /><stop offset=".7" stopColor="#f1d38c" /><stop offset="1" stopColor="#b08337" />
     </linearGradient>
-    <linearGradient id="back-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#0a0f36" /><stop offset=".6" stopColor="#1a1450" /><stop offset="1" stopColor="#2b1146" />
-    </linearGradient>
+    <radialGradient id="back-guilloche-field" cx="50%" cy="50%" r="70%">
+      <stop offset="0" stopColor="#1f7d5c" /><stop offset=".6" stopColor="#11523c" /><stop offset="1" stopColor="#0a3125" />
+    </radialGradient>
     <linearGradient id="back-aurora-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stopColor="#040a1c" /><stop offset=".55" stopColor="#0a2034" /><stop offset="1" stopColor="#0d3440" />
     </linearGradient>
     <linearGradient id="back-aurora-band" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stopColor="#36e3a0" /><stop offset=".55" stopColor="#5fd6d0" /><stop offset="1" stopColor="#9a72ff" />
-    </linearGradient>
-    <radialGradient id="back-ember" cx="50%" cy="55%" r="70%">
-      <stop offset="0" stopColor="#5a1508" /><stop offset=".6" stopColor="#2a0905" /><stop offset="1" stopColor="#130403" />
-    </radialGradient>
-    <linearGradient id="back-flame" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#ffe7a1" /><stop offset=".45" stopColor="#f3a43c" /><stop offset="1" stopColor="#d2401b" />
     </linearGradient>
     <linearGradient id="back-ivory" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stopColor="#fbf8f1" /><stop offset=".5" stopColor="#efe8dc" /><stop offset="1" stopColor="#f7f2e9" />
@@ -247,6 +245,13 @@ export function BackDefs() {
     <linearGradient id="back-emerald" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stopColor="#36b98c" /><stop offset=".5" stopColor="#0f6b4f" /><stop offset="1" stopColor="#063d2d" />
     </linearGradient>
+    <pattern id="back-zellige" width="16" height="16" patternUnits="userSpaceOnUse" x="2" y="6">
+      <polygon points={star(8, 8, 6.2, 4.4)} fill="#e9e3d3" />
+      <polygon points={star(8, 8, 4.4, 3, 8, Math.PI / 8)} fill="#2a63b8" />
+      <circle cx="8" cy="8" r="1.4" fill="#d9b56a" />
+      {[[0, 0], [16, 0], [0, 16], [16, 16]].map(([x, y]) => <path key={x * 100 + y} d={`M${x} ${y - 2.2} L${x + 2.2} ${y} L${x} ${y + 2.2} L${x - 2.2} ${y}Z`} fill="#d9b56a" />)}
+      <path d="M8 0 V1.6 M8 14.4 V16 M0 8 H1.6 M14.4 8 H16" stroke="#e9e3d3" strokeWidth=".7" />
+    </pattern>
     <pattern id="back-damask" width="12" height="12" patternUnits="userSpaceOnUse">
       <g fill="#7d1c2e" opacity=".75">
         <circle cx="6" cy="3.6" r="1.3" /><circle cx="6" cy="8.4" r="1.3" /><circle cx="3.6" cy="6" r="1.3" /><circle cx="8.4" cy="6" r="1.3" />

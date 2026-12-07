@@ -1,10 +1,12 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { awaitingTurn, createGame, skipTurn, type GameState, type Player } from '../src/engine'
+import { chooseAction } from '../src/ai'
+import { awaitingTurn, createGame, publicPosition, skipTurn, type GameState, type Player } from '../src/engine'
 import { Session, type Screen } from '../src/ui/session'
 import { isCommand } from './command'
 import { MatchError, Matchmaking, readProfile, type Profile } from './matchmaking'
 import type { RatingChange, Tier } from './ratings'
+import { isBot } from './tournaments'
 /** A seated player's rating as the table shows it (tier null while still provisional). */
 export type Seat = { rating: number; tier: Tier | null }
 
@@ -25,6 +27,8 @@ export type RoomReply = {
   round?: number; score?: Score; rematch?: Pair<boolean>; departed?: Pair<boolean>
   /** The private tournament this table's match belongs to (one round, no rematch). */
   tournament?: string
+  /** A seat at this table is a bot filling an event. */
+  bot?: boolean
   /** A table found through "Find a player": its rounds change both players' ratings. */
   rated?: boolean
   /** Both players' ratings after the current round, once recorded (host first). */
@@ -35,6 +39,7 @@ export type RoomReply = {
   standings?: [Seat, Seat]
 }
 type Row = {
+  id?: string
   host: string; guest: string | null; revision: number; snapshot: string | null; message: string; hostSeen: number; guestSeen: number
   winner: Player | null; hostProfile: string | null; guestProfile: string | null
   round: number | null; score: string | null; rematch: string | null; departed: string | null
@@ -102,6 +107,55 @@ export class Rooms {
     this.db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=?,score=? WHERE id=?').run(row.revision,row.snapshot,row.message,JSON.stringify(score),id)
     this.onRevision?.(id)
     if (end) this.roundEnd(id,row,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
+    else this.wakeBot(id,row,true)
+  }
+  /** How long a bot waits before its first action of a turn, and between actions. */
+  botPause = { turn: [1500, 3000] as [number, number], step: 650 }
+  private bots = new Map<string, ReturnType<typeof setTimeout>>()
+  private lastBotCheck = 0
+  /** Plans the bot's next action at a table where a bot holds a seat. */
+  private wakeBot(id: string, row: Pick<Row, 'host' | 'guest' | 'snapshot' | 'winner'>, fresh: boolean) {
+    const seat: Player | undefined = isBot(row.host) ? 0 : row.guest && isBot(row.guest) ? 1 : undefined
+    if (seat === undefined || !row.snapshot || row.winner !== null || this.bots.has(id)) return
+    const { state } = JSON.parse(row.snapshot) as Snapshot
+    if (state.end || state.proof || state.position.active !== seat) return
+    const [low, high] = this.botPause.turn
+    const wait = fresh ? low + randomInt(Math.max(1, high - low)) : this.botPause.step
+    const timer = setTimeout(() => { this.bots.delete(id); this.botAct(id, seat) }, wait)
+    timer.unref?.()
+    this.bots.set(id, timer)
+  }
+  /** One action by the bot in `seat`, chosen from the public cards like a player would see them, at Hard level. */
+  private botAct(id: string, seat: Player) {
+    this.flush(id)
+    this.presence.delete(id)
+    const now = Date.now()
+    const row = this.db.prepare('SELECT * FROM rooms WHERE id=? AND expires>?').get(id, now) as Row | undefined
+    if (!row?.snapshot || row.winner !== null) return
+    const snap = JSON.parse(row.snapshot) as Snapshot
+    const state = snap.state
+    if (state.end || state.proof || state.position.active !== seat) return
+    const session = new Session(state, 'local', snap.interruption)
+    const choice = chooseAction(publicPosition(state.position), 'hard', { budget: 20_000, seed: row.revision })
+    const reply = session.execute({ kind: 'play', action: choice.action }, 20_000)
+    const next = session.checkpoint()
+    if (next.state === state) return
+    const score: Score = row.score ? JSON.parse(row.score) : { wins: [0, 0], draws: 0 }
+    const end = next.state.end
+    if (end) {
+      if (end.kind === 'win') score.wins[end.player]++
+      else score.draws++
+    }
+    const turnEnded = next.state.position.active !== seat
+    row.snapshot = JSON.stringify(this.stamp(id, next, snap.clock, now, seat))
+    row.message = reply.message
+    row.revision++
+    // The bot is always at the table: its acting keeps the room alive.
+    this.db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=?,score=?,expires=max(expires,?) WHERE id=?')
+      .run(row.revision, row.snapshot, row.message, JSON.stringify(score), now + GRACE, id)
+    this.onRevision?.(id)
+    if (end) this.roundEnd(id, row, end.kind === 'win' ? { kind: 'win', player: end.player } : { kind: 'draw' })
+    else this.wakeBot(id, row, turnEnded)
   }
   private matchmaking: Matchmaking
   // Single-process room ownership. Cache only seat credentials (hashed), revision and presence.
@@ -148,6 +202,22 @@ export class Rooms {
     for (const [id,p] of this.presence) {
       if (Math.max(p.hostSeen,p.guestSeen)<=Date.now()-GRACE) this.presence.delete(id)
     }
+    // A tournament match nobody came back to still needs a result: the player seen last wins, or either one if neither came.
+    const lost=this.db.prepare('SELECT * FROM rooms WHERE expires<=? AND tournament IS NOT NULL AND winner IS NULL AND guest IS NOT NULL').all(Date.now()) as Row[]
+    for (const row of lost) {
+      const saved=row.snapshot ? (JSON.parse(row.snapshot) as Snapshot).state : undefined
+      if (saved?.end) continue
+      const winner:Player=Math.abs(row.hostSeen-row.guestSeen)>5_000 ? (row.hostSeen>row.guestSeen ? 0 : 1) : randomInt(2) as Player
+      this.db.prepare('UPDATE rooms SET winner=? WHERE id=?').run(winner,row.id!)
+      this.clocks.delete(row.id!)
+      this.roundEnd(row.id!,row,{kind:'win',player:winner})
+    }
+    // Bots pick up their tables again after a restart.
+    if (now-this.lastBotCheck>=5_000) {
+      this.lastBotCheck=now
+      const seated=this.db.prepare("SELECT id,host,guest,snapshot,winner FROM rooms WHERE winner IS NULL AND expires>? AND (host LIKE 'bot:%' OR guest LIKE 'bot:%')").all(now) as (Pick<Row,'host'|'guest'|'snapshot'|'winner'>&{id:string})[]
+      for (const row of seated) this.wakeBot(row.id,row,true)
+    }
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(Date.now())
     const live=this.db.prepare('SELECT 1 AS n FROM rooms WHERE id=?')
     for (const [id,clock] of this.clocks) if (!Number.isFinite(clock.deadline) && !live.get(id)) this.clocks.delete(id)
@@ -168,6 +238,8 @@ export class Rooms {
       .run(id,seats[0],seats[1],this.dealt(id,now),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
     for (const [room,entry] of this.seats) if (now-entry.at>86_400_000) this.seats.delete(room)
     if (!tournament) this.onRatedOpen?.(id,seats)
+    const row=this.db.prepare('SELECT host,guest,snapshot,winner FROM rooms WHERE id=?').get(id) as Pick<Row,'host'|'guest'|'snapshot'|'winner'>
+    this.wakeBot(id,row,true)
     return id
   }
   /** Shows both players their new ratings once a rated round is recorded, if the table is still on that round. */
@@ -259,6 +331,9 @@ export class Rooms {
       row = {host:digest,guest:null,revision:0,snapshot:null,message:'',hostSeen:now,guestSeen:now,winner:null,hostProfile,guestProfile:null,round:1,score:null,rematch:null,departed:null}
     }
     if (!row) throw new RoomError(404,'Room expired')
+    // A bot never leaves the table.
+    if (isBot(row.host)) row.hostSeen=now
+    if (row.guest && isBot(row.guest)) row.guestSeen=now
     if (operation === 'join' && !row.guest && row.host !== digest) {
       row.guest = digest
       row.revision++
@@ -327,13 +402,13 @@ export class Rooms {
         publish()
       }
     }
-    if (row.guest && row.winner===null && !['command','rematch','leave'].includes(operation)) {
+    if (row.guest && row.winner===null && !isBot(row.host) && !isBot(row.guest) && !['command','rematch','leave'].includes(operation)) {
       const {host,guest,revision,hostSeen,guestSeen}=row
       this.presence.set(id,{host,guest,revision,hostSeen,guestSeen,dirty:false})
     }
     if (operation === 'state' && since === row.revision) return { revision: row.revision }
     const recorded=row.rating ? JSON.parse(row.rating) as {round:number;change:[RatingChange,RatingChange]} : null
-    const table={round:row.round ?? 1,score,rematch,departed,...(row.tournament ? {tournament:row.tournament} : {}),
+    const table={round:row.round ?? 1,score,rematch,departed,...(row.tournament ? {tournament:row.tournament} : {}),...(isBot(row.host) || (row.guest && isBot(row.guest)) ? {bot:true} : {}),
       ...(row.public===1 && !row.tournament ? {rated:true,...(this.seats.has(id) ? {standings:this.seats.get(id)!.value} : {})} : {}),...(recorded && recorded.round===(row.round ?? 1) ? {rating:recorded.change} : {})}
     if (!row.snapshot) {
       if (operation === 'command') throw new RoomError(409,'Waiting for partner')
@@ -367,6 +442,7 @@ export class Rooms {
         row.message=reply.message
         publish()
         if (end && !state.end) this.roundEnd(id,row,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
+        else this.wakeBot(id,row,true)
       }
     }
     const timer=this.clocks.get(id)

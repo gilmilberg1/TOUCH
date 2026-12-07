@@ -9,6 +9,11 @@ const laurel = (from: number, to: number, steps: number) => Array.from({ length:
   const [x, y] = at(outer ? 43 : 39, deg)
   return { x, y, rotate: deg + 90 + (to > from ? -32 : 32) * (outer ? 1 : -1) }
 })
+/** An eight-point star around (cx, cy), as polygon points. */
+const star = (cx: number, cy: number, outer: number, inner: number, turn = 0) => Array.from({ length: 16 }, (_, i) => {
+  const a = turn + (i * Math.PI) / 8, r = i % 2 ? inner : outer
+  return `${cx + Math.cos(a) * r},${cy + Math.sin(a) * r}`
+}).join(' ')
 const leftLaurel = laurel(178, 104, 9), rightLaurel = laurel(2, 76, 9)
 
 /** The crest of a scheduled event: a gold rim around the event's own emblem. */
@@ -22,10 +27,11 @@ export function Emblem({ theme, className }: { theme: EventTheme['id']; classNam
       </linearGradient>
       <radialGradient id={id + 'f'} cx=".5" cy=".42" r=".62">
         {theme === 'midnight' && <><stop offset="0" stopColor="#2c3c86" /><stop offset="1" stopColor="#0b1033" /></>}
-        {theme === 'phoenix' && <><stop offset="0" stopColor="#d4501f" /><stop offset=".55" stopColor="#8a1f12" /><stop offset="1" stopColor="#3a0a07" /></>}
+        {theme === 'sapphire' && <><stop offset="0" stopColor="#2f63c4" /><stop offset=".6" stopColor="#123373" /><stop offset="1" stopColor="#081a40" /></>}
         {theme === 'ivory' && <><stop offset="0" stopColor="#fffaf0" /><stop offset="1" stopColor="#e2d6ba" /></>}
       </radialGradient>
       <linearGradient id={id + 'e'} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5fd39a" /><stop offset=".5" stopColor="#168a57" /><stop offset="1" stopColor="#063b25" /></linearGradient>
+      <linearGradient id={id + 's'} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9cc4ff" /><stop offset=".45" stopColor="#2a62d6" /><stop offset="1" stopColor="#0a2266" /></linearGradient>
       <mask id={id + 'm'}><circle cx="56" cy="60" r="23" fill="#fff" /><circle cx="67" cy="51" r="20" fill="#000" /></mask>
     </defs>
     <circle cx="60" cy="60" r="58" fill={gold} />
@@ -39,16 +45,17 @@ export function Emblem({ theme, className }: { theme: EventTheme['id']; classNam
       {[...leftLaurel, ...rightLaurel].map((leaf, i) =>
         <ellipse key={i} cx={leaf.x} cy={leaf.y} rx="5.2" ry="2.2" fill={gold} transform={`rotate(${leaf.rotate} ${leaf.x} ${leaf.y})`} />)}
     </>}
-    {theme === 'phoenix' && <>
-      {[-1, 1].map(side => Array.from({ length: 6 }, (_, i) => {
-        const deg = -150 + i * 15, len = 34 - i * 3
-        return <path key={side * 10 + i} d={`M0 0Q${len * .5} ${-4.6} ${len} 0Q${len * .5} 4.6 0 0Z`} fill={gold} opacity={1 - i * .06}
-          transform={`translate(60 56) scale(${side} 1) rotate(${deg})`} />
-      }))}
-      <path d="M60 37C66 44 66 58 60 74C54 58 54 44 60 37Z" fill="#fff0c4" />
-      <circle cx="60" cy="36" r="4.3" fill="#fff0c4" />
-      <path d="M57.5 33.5L60 27.5L62.5 33.5Z" fill="#ffcf6b" />
-      {[-9, 0, 9].map(dx => <path key={dx} d={`M60 72C${60 + dx * .4} 82 ${60 + dx * 1.6} 88 ${60 + dx} 98C${60 + dx * 1.7} 92 ${60 + dx * .9} 82 60 72Z`} fill={gold} />)}
+    {theme === 'sapphire' && <>
+      {/* A tile mosaic: a ring of small stars around a large gold star holding a cut sapphire. */}
+      {Array.from({ length: 8 }, (_, i) => { const [x, y] = at(37, i * 45 + 22.5)
+        return <polygon key={i} points={star(x, y, 6.5, 3.2, Math.PI / 8)} fill="#e9f1ff" fillOpacity=".85" stroke={gold} strokeWidth=".8" /> })}
+      <polygon points={star(60, 60, 30, 21)} fill="none" stroke={gold} strokeWidth="2.6" strokeLinejoin="round" />
+      <polygon points={star(60, 60, 30, 21, Math.PI / 8)} fill="none" stroke="#f3d58a" strokeOpacity=".55" strokeWidth="1" strokeLinejoin="round" />
+      <polygon points={Array.from({ length: 8 }, (_, i) => at(15, i * 45 + 22.5).join(',')).join(' ')} fill={`url(#${id}s)`} stroke="#e9f1ff" strokeOpacity=".8" strokeWidth=".9" />
+      <polygon points={Array.from({ length: 8 }, (_, i) => at(7.5, i * 45 + 22.5).join(',')).join(' ')} fill="#5f8fe8" fillOpacity=".6" stroke="#cfe0ff" strokeOpacity=".6" strokeWidth=".6" />
+      {Array.from({ length: 8 }, (_, i) => { const [x1, y1] = at(7.5, i * 45 + 22.5), [x2, y2] = at(15, i * 45 + 22.5)
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#cfe0ff" strokeOpacity=".5" strokeWidth=".6" /> })}
+      <path d="M52 52L58 49L55 57Z" fill="#fff" fillOpacity=".6" />
     </>}
     {theme === 'ivory' && <>
       <path d="M14 44C34 52 50 38 70 46S100 40 108 52M16 78C38 70 54 86 76 76S98 82 106 72" fill="none" stroke="#c9b893" strokeWidth=".9" />
@@ -67,7 +74,7 @@ export function Emblem({ theme, className }: { theme: EventTheme['id']; classNam
 export function EventGlyph({ theme }: { theme: EventTheme['id'] }) {
   return <svg className="event-glyph" viewBox="0 0 24 24" aria-hidden="true">
     {theme === 'midnight' && <path d="M15.5 3.5A9 9 0 1 0 20.5 16 7.5 7.5 0 0 1 15.5 3.5Z" />}
-    {theme === 'phoenix' && <path d="M12 2C9 7 13 8 10 12 8.5 10.5 8.5 9 9 7 5.5 9.5 5 14 7.5 17.5 9.5 20.5 14.5 21 17 18 20 14.5 18 9.5 15.5 7.5 16.5 10 15.5 12 14 12.5 15 9 14 5 12 2Z" />}
+    {theme === 'sapphire' && <path d="M12 1.5L14.2 6.7L19.4 4.6L17.3 9.8L22.5 12L17.3 14.2L19.4 19.4L14.2 17.3L12 22.5L9.8 17.3L4.6 19.4L6.7 14.2L1.5 12L6.7 9.8L4.6 4.6L9.8 6.7Z M12 8.2L9.3 9.3L8.2 12L9.3 14.7L12 15.8L14.7 14.7L15.8 12L14.7 9.3Z" fillRule="evenodd" />}
     {theme === 'ivory' && <path d="M8 3H16L21 8V16L16 21H8L3 16V8Z M9.5 7.5L7.5 9.5V14.5L9.5 16.5H14.5L16.5 14.5V9.5L14.5 7.5Z" fillRule="evenodd" />}
   </svg>
 }

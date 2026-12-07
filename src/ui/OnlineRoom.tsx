@@ -19,6 +19,8 @@ export type Profile = {name:string;tag:string}
 type Score = {wins:[number,number];draws:number}
 type Update = {revision:number;self:Player;view:Screen|null;message?:string;players?:[Profile|null,Profile|null]
   round?:number;score?:Score;rematch?:[boolean,boolean];departed?:[boolean,boolean];tournament?:string
+  /** The other seat is a computer player filling an event. */
+  bot?:boolean
   /** A "Find a player" table: rounds change ratings; `rating` holds both after this round, once recorded. */
   rated?:boolean;rating?:[RatingChange,RatingChange]
   /** Both players' current ratings at a rated table (host first), once the server has read them. */
@@ -331,7 +333,7 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
   // Reaching tier A unlocks the amethyst TOUCH button.
   useEffect(()=>{ if (rating?.tier==='A') recordEarned(['tier-a']) },[rating?.tier])
   // A round won against a real player unlocks the Aurora card back.
-  useEffect(()=>{ if (end.kind==='win' && end.player===self) recordEarned(['online-win']) },[data.round])
+  useEffect(()=>{ if (end.kind==='win' && end.player===self && !data.bot) recordEarned(['online-win']) },[data.round])
   const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">
     <small>{t('ROUND')} {data.round ?? 1}</small>

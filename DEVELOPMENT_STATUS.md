@@ -1,5 +1,58 @@
 # Development status
 
+## Events by appointment, bots in empty seats, two new card backs (2.0.29)
+
+- **Card backs:**
+  - Starlight and Phoenix were removed.
+  - Two neutral SVG designs, with no mythological imagery, replace them:
+    - **Guilloche:** an engraved banknote rosette, silver on emerald, in a gold frame. It is earned with a three-day daily streak.
+    - **Zellige:** a deep-blue tile mosaic of eight-point stars. It is earned by winning the Sapphire Cup.
+  - The Phoenix Trophy event became the Sapphire Cup, with a mosaic emblem.
+  - A player who had Phoenix or Starlight selected falls back to Classic.
+- **No automatic events:**
+  - The per-minute heats and `/api/club-event` are gone (`server/club-event.ts` was removed).
+  - The lobby medallion appears only while an event is scheduled, running, or ended in the last six hours.
+- **Hidden owner screen (`#admin`, `src/ui/EventAdmin.tsx`):**
+  - It asks once for the key set on the server as `TOUCH_ADMIN_KEY` and keeps the key on that device only.
+  - The owner picks the event (Midnight / Sapphire / Ivory), the start time and the size (8 or 16), and can cancel a scheduled event.
+  - Without the key the server refuses every request: 403 for a wrong key, 503 if the key is not set.
+- **Registration and draw (`server/events.ts`):**
+  - Players register until the start; a registered player is not shown a group.
+  - At the start the server reads each player's rating (1200 if they have none) and fills the empty seats with Hard bots. Bots get real-looking names, a 4-digit tag and a rating of 1300.
+  - The draw then deals the players into groups of four in snake order by rating. Real players are spread over all the groups before bots fill in, so the groups' strength stays even.
+  - An event nobody joined is cancelled.
+- **Playing:**
+  - The event runs on the tournament engine. Each group plays round by round; the top two advance.
+  - The playoff:
+    - 8 players: semifinals A1–B2 and B1–A2, then the final.
+    - 16 players: quarterfinals A1–B2, B1–A2, C1–D2, D1–C2, then semifinals and the final.
+  - A match with a real player opens a room with the usual turn clock.
+  - A bot at a table plays its turn on the server with the Hard AI, after a short human-like pause.
+  - A bot-against-bot match is decided by the server about half a minute later, by rating with a chance of an upset (and of a draw in the groups).
+  - Leaving an event match returns to the event page.
+  - A win against a bot does not count for the Aurora (online win) achievement.
+- **Event screen:**
+  - Built on server data.
+  - Before the draw, the groups show empty seats ("Seat A1").
+  - After the draw it shows real standings, with bots marked "BOT", and the 8 or 16 bracket with live markers.
+  - "Play your match" takes the player to their table.
+- **Limitations:**
+  - Bot-against-bot results are simulated by rating, not played.
+  - A bot never calls TOUCH on a human's illegal move.
+  - Achievements stay on the device.
+  - Not checked on the owner's phone.
+  - The owner must set `TOUCH_ADMIN_KEY` in Render before the admin screen works.
+- **Verification:**
+  - Typecheck passed.
+  - 252 unit tests passed. New tests cover:
+    - the balanced draw and bot names;
+    - the admin key, scheduling, cancelling, closing and the draw;
+    - bots filling seats and bot matches resolving;
+    - the 16-player bracket;
+    - a bot acting only on its own turn.
+  - All 75 e2e tests and all 9 rooms e2e tests passed. The event test was rewritten: the admin screen (wrong key refused, schedule, cancel), two players registering, the draw into different groups with six bots, and a win against a bot that returns to the event page.
+  - Screenshots were checked at 390 px in English and Hebrew: the admin screen, registration with empty seats, and the drawn groups with the 16 bracket.
+
 ## Scheduled events, new card backs and the deck reveal (2.0.28)
 
 - **Card backs:** there are now ten designs, drawn as SVG in `src/ui/backs.tsx`:

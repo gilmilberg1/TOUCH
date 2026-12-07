@@ -23,16 +23,25 @@ export type Match = {
   bye?: boolean
   /** Drawn knockout rounds replayed in a new room. */
   replays?: number
+  /** A match between two bots is decided by the server at this time, without a room. */
+  due?: number
 }
-type Entrant = { digest: string; profile: Profile }
+/** A bot's seat digest starts with this; it never sends requests of its own. */
+export const BOT = 'bot:'
+export const isBot = (digest: string) => digest.startsWith(BOT)
+type Entrant = { digest: string; profile: Profile; rating?: number }
 type State = {
-  id: string; size: 4 | 8; format: Format; status: 'lobby' | 'running' | 'done'
+  id: string; size: 4 | 8 | 16; format: Format; status: 'lobby' | 'running' | 'done'
   entrants: Entrant[]; matches: Match[]; groups?: number[][]; champion?: number; revision: number
+  /** A scheduled public event: drawn by the server, nobody joins or starts it by hand. */
+  event?: string
 }
 export type Standing = { entrant: number; played: number; won: number; drawn: number; lost: number; points: number }
 /** What every client sees: names only, never another player's credential. */
 export type TournamentView = Omit<State, 'entrants'> & {
   entrants: Profile[]; you?: number; host: number; standings?: Standing[][]; yourRoom?: string
+  /** Entrants played by the server (a scheduled event's filled seats). */
+  bots?: number[]
 }
 
 const LIFETIME = 12 * 60 * 60_000
@@ -107,10 +116,45 @@ export class Tournaments {
     return this.view(state, digest)
   }
   /** Joining twice is harmless; a full or started tournament takes no one new. */
+  /**
+   * A scheduled event's tournament, already drawn: `groups` lists entrant indexes, and it starts at once.
+   * Bots are entrants whose digest starts with BOT.
+   */
+  createEvent(event: string, entrants: Entrant[], groups: number[][], now = Date.now()) {
+    const id = randomBytes(16).toString('hex')
+    const state: State = { id, size: entrants.length as 8 | 16, format: 'groups', status: 'running', entrants, matches: [], groups, revision: 0, event }
+    // Each group plays round by round (1–4 and 2–3, then 1–3 and 2–4, then 1–2 and 3–4), so nobody waits a whole group.
+    const rounds = [[0, 3], [1, 2], [0, 2], [1, 3], [0, 1], [2, 3]]
+    for (const pair of rounds) groups.forEach((group, g) => {
+      const [a, b] = pair.map(i => group[i])
+      if (a !== undefined && b !== undefined) state.matches.push({ id: 'g' + g + '-' + state.matches.length, stage: 'group', group: g, round: 0, seats: [a, b] })
+    })
+    this.db.prepare('INSERT INTO tournaments(id,state,expires) VALUES (?,?,?)').run(id, JSON.stringify(state), Date.now() + LIFETIME)
+    this.advance(state, now)
+    this.save(state)
+    return id
+  }
+  /** Decides the bot-against-bot matches that are due, by rating with a chance of an upset (and of a draw in a group). */
+  tick(id: string, now = Date.now(), random = Math.random) {
+    let state: State
+    try { state = this.load(id) } catch { return }
+    if (state.status !== 'running') return
+    const due = state.matches.filter(m => m.due !== undefined && m.due <= now && !m.result)
+    if (!due.length) return
+    for (const match of due) {
+      const [a, b] = match.seats as [number, number]
+      const expected = 1 / (1 + 10 ** (((state.entrants[b].rating ?? 1300) - (state.entrants[a].rating ?? 1300)) / 400))
+      const roll = random()
+      match.result = { winner: match.stage === 'group' && roll < 0.12 ? null : random() < expected ? a : b }
+      match.due = undefined
+    }
+    this.advance(state, now)
+    this.save(state)
+  }
   join(id: string, token: string, body: Record<string, unknown>) {
     const digest = digestOf(token), state = this.load(id)
     if (!state.entrants.some(e => e.digest === digest)) {
-      if (state.status !== 'lobby') throw new RoomError(409, 'The tournament has started')
+      if (state.status !== 'lobby' || state.event) throw new RoomError(409, 'The tournament has started')
       if (state.entrants.length >= state.size) throw new RoomError(409, 'The tournament is full')
       state.entrants.push({ digest, profile: this.profile(body.profile, digest) })
       this.save(state)
@@ -161,7 +205,7 @@ export class Tournaments {
     }
   }
   /** Fills seats from finished matches, builds the playoff after the groups, opens rooms for free players, and crowns the champion. */
-  private advance(state: State) {
+  private advance(state: State, now = Date.now()) {
     for (let changed = true; changed;) {
       changed = false
       for (const match of state.matches) {
@@ -176,7 +220,14 @@ export class Tournaments {
     if (groupsDone && !state.matches.some(m => m.stage === 'knockout')) {
       const table = standings(state)
       if (table.length === 1) state.matches.push({ id: 'k0-0', stage: 'knockout', round: 0, seats: [table[0][0].entrant, table[0][1].entrant] })
-      else {
+      else if (table.length === 4) {
+        // Four groups: quarterfinals A1–B2, B1–A2, C1–D2, D1–C2; group winners of A and B meet only in the final.
+        const q = (id: string, x: number, y: number): Match => ({ id, stage: 'knockout', round: 0, seats: [table[x][0].entrant, table[y][1].entrant] })
+        state.matches.push(q('k0-0', 0, 1), q('k0-1', 1, 0), q('k0-2', 2, 3), q('k0-3', 3, 2),
+          { id: 'k1-0', stage: 'knockout', round: 1, seats: [null, null], feeds: ['k0-0', 'k0-2'] },
+          { id: 'k1-1', stage: 'knockout', round: 1, seats: [null, null], feeds: ['k0-1', 'k0-3'] },
+          { id: 'k2-0', stage: 'knockout', round: 2, seats: [null, null], feeds: ['k1-0', 'k1-1'] })
+      } else {
         state.matches.push({ id: 'k0-0', stage: 'knockout', round: 0, seats: [table[0][0].entrant, table[1][1]?.entrant ?? null] },
           { id: 'k0-1', stage: 'knockout', round: 0, seats: [table[1][0].entrant, table[0][1]?.entrant ?? null] },
           { id: 'k1-0', stage: 'knockout', round: 1, seats: [null, null], feeds: ['k0-0', 'k0-1'] })
@@ -185,10 +236,16 @@ export class Tournaments {
     const final = state.matches.filter(m => m.stage === 'knockout').at(-1)
     if (final?.result && final.result.winner !== null) { state.champion = final.result.winner; state.status = 'done'; return }
     // One match at a time per player, in order: a group plays its rounds, a bracket its rounds.
-    const busy = new Set(state.matches.filter(m => m.room && !m.result).flatMap(m => m.seats))
+    const busy = new Set(state.matches.filter(m => (m.room || m.due !== undefined) && !m.result).flatMap(m => m.seats))
     for (const match of state.matches) {
       const [a, b] = match.seats
-      if (match.result || match.room || a === null || b === null || busy.has(a) || busy.has(b)) continue
+      if (match.result || match.room || match.due !== undefined || a === null || b === null || busy.has(a) || busy.has(b)) continue
+      if (isBot(state.entrants[a].digest) && isBot(state.entrants[b].digest)) {
+        // Two bots play out of sight; the result arrives after about the length of a short game.
+        match.due = now + 25_000 + randomInt(35_000)
+        busy.add(a).add(b)
+        continue
+      }
       match.room = this.open([state.entrants[a].digest, state.entrants[b].digest], [state.entrants[a].profile, state.entrants[b].profile], state.id)
       busy.add(a).add(b)
     }
@@ -207,6 +264,8 @@ export class Tournaments {
     this.advance(state)
     this.save(state)
   }
+  /** The tournament as a given player sees it, for a scheduled event's page. */
+  viewOf(id: string, digest?: string) { return this.view(this.load(id), digest) }
   get(id: string, token: string | undefined, since: number): TournamentView | { revision: number } {
     const state = this.load(id)
     if (since === state.revision) return { revision: state.revision }
@@ -215,7 +274,8 @@ export class Tournaments {
   private view(state: State, digest?: string): TournamentView {
     const you = state.entrants.findIndex(e => e.digest === digest)
     const yourRoom = you < 0 ? undefined : state.matches.find(m => m.room && !m.result && m.seats.includes(you))?.room
+    const bots = state.entrants.flatMap((e, i) => isBot(e.digest) ? [i] : [])
     return { ...state, entrants: state.entrants.map(e => e.profile), host: 0, you: you < 0 ? undefined : you, yourRoom,
-      standings: state.groups ? standings(state) : undefined }
+      standings: state.groups ? standings(state) : undefined, ...(bots.length ? { bots } : {}) }
   }
 }

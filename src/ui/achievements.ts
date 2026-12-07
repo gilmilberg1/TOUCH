@@ -10,9 +10,9 @@ const REVEALS = 'touch-reveals-v1'
 
 export type AchievementId = 'first-win' | 'expert-win' | 'touch-call' | 'daily-seven' | 'fast-win'
   | 'ten-wins' | 'touch-master' | 'tier-a' | 'midnight-cup' | 'tournament-champion'
-  | 'hard-win' | 'daily-three' | 'online-win' | 'phoenix-trophy' | 'ivory-classic'
+  | 'hard-win' | 'daily-three' | 'online-win' | 'sapphire-cup' | 'ivory-classic'
 export type Unlock = ({ kind: 'table'; value: 'royal' | 'midnight' }
-  | { kind: 'back'; value: 'jade' | 'onyx' | 'laurel' | 'deco' | 'starlight' | 'crimson' | 'aurora' | 'phoenix' | 'ivory' }
+  | { kind: 'back'; value: 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' }
   | { kind: 'skin'; value: 'leather' | 'coin' | 'ace' | 'crystal' | 'crown' }) & { label: string }
 /** `soon` marks an achievement no game can award yet; it is shown but stays locked. */
 export type Achievement = { id: AchievementId; title: string; detail: string; unlock?: Unlock; skin?: Unlock; soon?: boolean }
@@ -25,16 +25,16 @@ export const achievements: readonly Achievement[] = [
   { id: 'daily-seven', title: 'Seven-day streak', detail: 'Win the daily deal seven days in a row.', unlock: { kind: 'table', value: 'midnight', label: 'Midnight table' } },
   { id: 'fast-win', title: 'Quick hands', detail: 'Win a game in under five minutes.', unlock: { kind: 'back', value: 'onyx', label: 'Onyx card back' } },
   { id: 'hard-win', title: 'Hard beaten', detail: 'Win against the Hard computer or stronger.', unlock: { kind: 'back', value: 'crimson', label: 'Crimson Crown card back' } },
-  { id: 'daily-three', title: 'Three-day streak', detail: 'Win the daily deal three days in a row.', unlock: { kind: 'back', value: 'starlight', label: 'Starlight card back' } },
+  { id: 'daily-three', title: 'Three-day streak', detail: 'Win the daily deal three days in a row.', unlock: { kind: 'back', value: 'guilloche', label: 'Guilloche card back' } },
   { id: 'ten-wins', title: 'Ten wins', detail: 'Win ten games against the computer.', unlock: { kind: 'back', value: 'deco', label: 'Art Deco card back' },
     skin: { kind: 'skin', value: 'leather', label: 'Leather TOUCH button' } },
   { id: 'online-win', title: 'Across the table', detail: 'Win a round against a real player online.', unlock: { kind: 'back', value: 'aurora', label: 'Aurora card back' } },
   { id: 'touch-master', title: 'TOUCH master', detail: 'Make 25 correct TOUCH calls.', unlock: { kind: 'skin', value: 'coin', label: 'Gold coin TOUCH button' } },
   { id: 'tier-a', title: 'Tier A', detail: 'Reach online rating tier A (1500+).', unlock: { kind: 'skin', value: 'crystal', label: 'Amethyst TOUCH button' } },
-  { id: 'midnight-cup', title: 'Midnight Cup', detail: 'Win the Midnight Cup exhibition final.',
+  { id: 'midnight-cup', title: 'Midnight Cup', detail: 'Win the Midnight Cup event.',
     unlock: { kind: 'back', value: 'laurel', label: 'Midnight Laurel' } },
-  { id: 'phoenix-trophy', title: 'Phoenix Trophy', detail: 'Win the Phoenix Trophy event final.', unlock: { kind: 'back', value: 'phoenix', label: 'Phoenix card back' } },
-  { id: 'ivory-classic', title: 'Ivory Classic', detail: 'Win the Ivory Classic event final.', unlock: { kind: 'back', value: 'ivory', label: 'Ivory & Emerald card back' } },
+  { id: 'sapphire-cup', title: 'Sapphire Cup', detail: 'Win the Sapphire Cup event.', unlock: { kind: 'back', value: 'zellige', label: 'Zellige card back' } },
+  { id: 'ivory-classic', title: 'Ivory Classic', detail: 'Win the Ivory Classic event.', unlock: { kind: 'back', value: 'ivory', label: 'Ivory & Emerald card back' } },
   { id: 'tournament-champion', title: 'Champion', detail: 'Win first place in an official TOUCH tournament (coming soon).', soon: true,
     unlock: { kind: 'skin', value: 'crown', label: 'Crown TOUCH button' } },
 ]

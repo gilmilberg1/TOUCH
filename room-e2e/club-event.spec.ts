@@ -1,41 +1,65 @@
-import { test, expect } from '@playwright/test'
-test('enter a scheduled event, follow the groups and bracket, win the final and equip its deck',async ({page})=>{
-  test.setTimeout(100000)
-  const site='http://127.0.0.1:4186/TOUCH/'
-  // Start with enough time for the first browser navigation before registration closes.
-  const initial = await (await page.request.get(new URL('/api/club-event', site).href, {headers:{Authorization:'Bearer '+'f'.repeat(64)}})).json()
-  if (initial.starts - initial.now < 5000) await new Promise(resolve=>setTimeout(resolve,initial.starts-initial.now+100))
-  await page.goto(site)
-  // The lobby medallion counts down to the next heat.
-  await expect(page.getByRole('button',{name:/^Event · .+ · Registration closes in \d:\d\d$/})).toBeVisible()
-  await page.getByRole('button',{name:/^Event · /}).click()
-  const register=page.getByRole('button',{name:'Reserve my seat'})
-  if (await page.getByRole('heading',{name:'Registration has closed'}).isVisible())
-    await page.getByRole('button',{name:'Next event'}).click()
-  await expect(page.getByRole('timer')).toBeVisible()
-  await expect(page.locator('.event-group')).toHaveCount(2)
-  await expect(page.locator('.event-group').first().locator('tbody tr').first()).toContainText('Your seat')
-  await register.click()
-  await expect(page.getByRole('heading',{name:'Your seat is reserved'})).toBeVisible()
-  const theme = await page.locator('.club-event').getAttribute('data-theme')
-  const names = {midnight:['Midnight Cup','laurel'],phoenix:['Phoenix Trophy','phoenix'],ivory:['Ivory Classic','ivory']}[theme!]!
-  await expect(page.getByRole('heading',{name:names[0],level:1})).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('heading',{name:'Semifinals'})).toBeVisible({timeout:65000})
-  // The group stage has been played: the player tops group A and both group winners advance.
-  await expect(page.locator('.event-group').first().locator('tbody tr').first()).toContainText('Me')
-  await expect(page.locator('.event-group').first().locator('tbody tr').first().locator('.pts')).not.toHaveText('0')
-  const reserve=page.locator('[data-source="reserve-0"]')
-  await expect(reserve).toBeVisible({timeout:12000})
-  await expect(page.getByText(names[0] + ' · Final')).toBeVisible()
-  await reserve.click()
-  await page.locator('[data-slot="foundation-0"]').last().click()
-  await expect(page.getByRole('heading',{name:'You won the ' + names[0]})).toBeVisible()
-  await expect(page.locator('.bracket-champion.crowned')).toContainText('Me')
-  await page.getByRole('button',{name:'Use this deck'}).click()
-  await page.getByRole('button',{name:'Lobby'}).click()
-  // The event already showed its deck, so the lobby does not reveal it again.
-  await expect(page.getByRole('dialog',{name:/./})).toHaveCount(0)
-  await page.reload()
-  await expect(page.locator('html')).toHaveClass(new RegExp('back-' + names[1]))
+import { test, expect, type Page } from '@playwright/test'
+// Tables on port 4186 are dealt one move from the first seat's win; its owner key is set in playwright.rooms.config.ts.
+const site = 'http://127.0.0.1:4186/TOUCH/'
+const KEY = 'e2e-owner-key'
+
+test('the owner schedules an event; two players register, are drawn into different groups with bots, and play', async ({ browser }) => {
+  test.setTimeout(90000)
+  const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })))
+  for (const context of contexts) await context.addInitScript(() => localStorage.setItem('touch-tutorial-complete', '1'))
+  try {
+    const [owner, gil, dana] = await Promise.all(contexts.map(c => c.newPage()))
+    // The hidden owner screen: refused without the key, then schedules from the form and cancels.
+    await owner.goto(site + '#admin')
+    await owner.getByLabel('Admin key').fill('wrong')
+    await owner.getByRole('button', { name: 'Enter' }).click()
+    await expect(owner.getByRole('status')).toHaveText('Wrong admin key.')
+    await owner.getByLabel('Admin key').fill(KEY)
+    await owner.getByRole('button', { name: 'Enter' }).click()
+    await owner.getByLabel('Event').selectOption('ivory')
+    await owner.getByRole('radio', { name: '16' }).check()
+    await owner.getByRole('button', { name: 'Schedule' }).click()
+    await expect(owner.getByRole('status')).toHaveText('Event scheduled.')
+    const listed = owner.locator('.admin-list li')
+    await expect(listed).toHaveCount(1)
+    await expect(listed).toContainText('Ivory Classic · 16')
+    owner.once('dialog', dialog => void dialog.accept())
+    await listed.getByRole('button', { name: 'Cancel' }).click()
+    await expect(owner.locator('.admin-list li')).toHaveCount(0)
+    // An event of eight that starts in a few seconds (the form takes whole minutes, the API any time).
+    const now = Date.now()
+    const scheduled = await owner.request.post(new URL('/api/admin/events', site).href, {
+      headers: { Authorization: 'Bearer ' + KEY }, data: { theme: 'sapphire', size: 8, starts: now + 12_000 } })
+    expect(scheduled.ok()).toBe(true)
+
+    for (const [page, name] of [[gil, 'Gil'], [dana, 'Dana']] as [Page, string][]) {
+      await page.goto(site)
+      await page.getByRole('button', { name: /^Event · Sapphire Cup · Registration closes in 0:\d\d$/ }).click()
+      await page.waitForURL(/#event=[a-f0-9]{24}$/)
+      // Before closing nobody sees a group: the seats are empty until the draw.
+      await expect(page.locator('.event-group')).toHaveCount(2)
+      await expect(page.locator('.event-group').first()).toContainText('Seat A1')
+      await page.getByLabel('Player name').fill(name)
+      await page.getByRole('button', { name: 'Reserve my seat' }).click()
+      await expect(page.getByRole('heading', { name: 'Your seat is reserved' })).toBeVisible()
+    }
+    await expect(dana.getByText('2 of 8 registered')).toBeVisible()
+    // At the start the groups are drawn: one player in each, six bots fill the rest.
+    for (const page of [gil, dana]) await expect(page.getByRole('heading', { name: 'Your match is ready' })).toBeVisible({ timeout: 25000 })
+    const groups = gil.locator('.event-group')
+    await expect(groups.nth(0).locator('tbody tr')).toHaveCount(4)
+    await expect(gil.locator('.event-group tbody small', { hasText: 'BOT' })).toHaveCount(6)
+    const gilGroup = await groups.nth(0).textContent().then(text => text!.includes('Gil') ? 0 : 1)
+    await expect(groups.nth(1 - gilGroup)).toContainText('Dana')
+    await expect(groups.nth(1 - gilGroup)).not.toContainText('Gil')
+    // Gil plays a bot and wins with the one move the test deal leaves; the table returns to the event.
+    await gil.getByRole('button', { name: 'Play your match' }).click()
+    await gil.waitForURL(/#room=[a-f0-9]{32}$/)
+    await expect(gil.locator('[data-source="reserve-0"]')).toBeVisible()
+    await gil.locator('[data-source="reserve-0"]').click()
+    await gil.locator('[data-slot="foundation-0"]').last().click()
+    await gil.getByRole('button', { name: 'Back to the tournament' }).click()
+    await gil.waitForURL(/#event=[a-f0-9]{24}$/)
+    await expect(gil.locator('.event-group tr.me .pts')).toHaveText('3')
+  } finally { await Promise.all(contexts.map(c => c.close())) }
 })

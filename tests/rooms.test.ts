@@ -345,3 +345,28 @@ describe('another round at the same table',()=>{
     expect(()=>rooms.info('0'.repeat(32))).toThrow('Room expired')
   })
 })
+
+describe('bots at a table', () => {
+  it('plays only on its own turn and keeps playing until the turn passes back', async () => {
+    const { createHash } = await import('node:crypto')
+    const token = '7'.repeat(64), digest = createHash('sha256').update(token).digest('hex')
+    for (const order of ['bot-first', 'human-first'] as const) {
+      const rooms = new Rooms(new DatabaseSync(':memory:'), () => createGame(3))
+      rooms.botPause = { turn: [5, 10], step: 1 }
+      const seats: [string, string] = order === 'bot-first' ? ['bot:e:0', digest] : [digest, 'bot:e:0']
+      const human = order === 'bot-first' ? 1 : 0
+      const id = rooms.open(seats, [{ name: 'Maya', tag: '1111' }, { name: 'Gil', tag: '2222' }], 'f'.repeat(32))
+      const look = () => rooms.request(id, token, 'state', {}, -1)
+      const first = look()
+      expect(first.bot).toBe(true)
+      // Wait until it is the human's turn (or the round ended): the bot never moves on the human's turn.
+      for (let i = 0; i < 400 && first.view && look().view!.position.active !== human && !look().view!.end; i++) await new Promise(r => setTimeout(r, 5))
+      const mine = look()
+      if (mine.view?.end) continue
+      expect(mine.view!.position.active).toBe(human)
+      if (first.view!.position.active !== human) expect(mine.revision).toBeGreaterThan(first.revision)
+      await new Promise(r => setTimeout(r, 60))
+      expect(look().revision).toBe(mine.revision)
+    }
+  })
+})
