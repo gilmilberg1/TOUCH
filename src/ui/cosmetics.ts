@@ -18,9 +18,12 @@ export const tableColors = [
   ['photo', 'Mahogany room'],
   ['club', 'Club room'],
   ['velvet', 'Black velvet'],
+  ['home', 'Home sweet home'],
+  ['vacation', 'Vacation'],
+  ['marble', 'Gold vein'],
 ] as const
 /** Tables drawn as a photograph in perspective; the rest are flat felt or wood. */
-export const photoTables: readonly string[] = ['photo', 'club', 'velvet']
+export const photoTables: readonly string[] = ['photo', 'club', 'velvet', 'home', 'vacation', 'marble']
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx'], ['guilloche', 'Guilloche'], ['crimson', 'Crimson Crown'],
   ['deco', 'Art Deco'], ['aurora', 'Aurora'], ['laurel', 'Midnight Laurel'], ['zellige', 'Zellige'], ['ivory', 'Ivory & Emerald'],
   ['silk', 'Blue silk'], ['obsidian', 'Molten gold'], ['heritage', 'Green leather'], ['hologram', 'Prismatic light'], ['pearl', 'Mother of pearl'],

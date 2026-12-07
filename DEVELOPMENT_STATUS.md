@@ -1,5 +1,28 @@
 # Development status
 
+## New app icon and three free 3D tables (2.0.43)
+
+The owner sent new art.
+- **App icon:**
+  - The ace of spades with its gold ring is cut from the owner's picture, without the glow around it.
+  - The card is masked by its four corners. The ring is kept along a fitted ellipse.
+  - It sits on the game's deep emerald.
+  - It replaces the web icons (192, 512, Apple touch), the Android launcher icon (now a PNG), the store icon, and the page favicon (transparent, 64 px).
+- **Three new 3D tables, free for everyone:**
+  - *Home sweet home* (בית חם): a living room, warm wood and a taupe top;
+  - *Vacation* (חופשה): a terrace over the sea, with a teal felt;
+  - *Gold vein* (עורק הזהב): black marble with gold veins.
+- Each photo is scaled and placed so its table top lies where the club room's does. The existing perspective is unchanged and fits them. Gold vein came already framed like the club room.
+
+Verification, run here:
+- `npm test`: 284 passed.
+- Main e2e: 75 passed. The 3D tab test now covers all six photo tables, each with its own picture.
+- Screenshots of a game on each new table at 390×844 were checked by eye: `docs/screenshots/navigation/table-*-390.webp` and `app-icon.webp`.
+
+Limitations:
+- The two new 1086×1448 photos were enlarged about 1.44×, so they are slightly softer than the club room.
+- The Android icon was not built into an APK here.
+
 ## Event poster, TOUCH buttons without a background, three coins (2.0.42)
 
 The owner reviewed the local 2.0.41 and asked for three changes.

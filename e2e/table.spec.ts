@@ -184,17 +184,17 @@ test('table color changes without restarting and remains selected for a new roun
     await page.screenshot({ path: info.outputPath(color + '.png'), animations: 'disabled' })
   }
   expect(colors.size).toBe(4)
-  // The 3D tab holds the three photo tables: all use the photo layout, each with its own picture.
+  // The 3D tab holds the six photo tables (three of them free): all use the photo layout, each with its own picture.
   await skins.getByRole('tab', { name: /3D tables/ }).click()
-  await expect(skins.locator('.skins-item strong')).toHaveText(['Mahogany room', 'Club room', 'Black velvet'])
+  await expect(skins.locator('.skins-item strong')).toHaveText(['Mahogany room', 'Club room', 'Black velvet', 'Home sweet home', 'Vacation', 'Gold vein'])
   const photos = new Set<string>()
-  for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club'], ['Black velvet', 'velvet']] as const) {
+  for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club'], ['Black velvet', 'velvet'], ['Home sweet home', 'home'], ['Vacation', 'vacation'], ['Gold vein', 'marble']] as const) {
     await skins.getByRole('button', { name: new RegExp('^' + name + ' ·') }).click()
     await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
     await expect(page.locator('.room')).toHaveClass(/table-photo/)
     photos.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
   }
-  expect(photos.size).toBe(3)
+  expect(photos.size).toBe(6)
   await skins.getByRole('tab', { name: /2D tables/ }).click()
   await skins.getByRole('button', { name: /^Navy blue ·/ }).click()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
