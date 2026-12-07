@@ -1,5 +1,55 @@
 # Development status
 
+## A harder coin economy, shop exclusives and the wallet in the admin (2.0.35)
+
+- **Coins are now slow, on the owner's request:** saving for an item takes many games and many days, so players come back.
+  - **Welcome:** 50 coins (was 100).
+  - **Against the computer:** only a win against the Expert pays, 1 coin, up to 20 a day, from 45 seconds long. Easy, Normal, Hard and losses pay nothing.
+  - **Rated games** are the main income: 5 for a win and 1 otherwise, up to 20 paid games a day (Israel day).
+  - **Daily deal:** 5 for a win, 1 for playing it.
+  - **Events:** 5 for each player, 100 for the champion.
+  - **A friend's table and a private tournament pay nothing,** including their champion.
+  - **Achievements:** 5–50 each (was 50–250).
+- **Prices:**
+  - card backs 300–800;
+  - TOUCH buttons 600–1200;
+  - tables 400–1000.
+- **Three shop exclusives,** sold only for coins:
+  - Royal sunburst back, 2,500;
+  - Celestial back, 3,000;
+  - Black velvet table, 4,000.
+
+  They have new art in `backs.tsx` and `table.css`, and their own section in the shop.
+- **The shop's "How to earn coins"** lists the new values, the daily limit on rated games, and that friend games and private tournaments pay nothing. An online round shows coins only when it is rated.
+- **Owner's admin:**
+  - **The player card** shows the coin wallet:
+    - balance, earned in total, spent in the shop, and when it opened;
+    - the items owned (bought, or kept from before the shop);
+    - the last 20 entries.
+  - **"Give or take coins…":**
+    - takes an amount and a required reason;
+    - a deduction never takes the balance below zero;
+    - every change is a ledger entry (source `grant`) and a line in the activity feed.
+  - **Statistics** add:
+    - coins earned and spent in the period, items bought, wallets, and the coins players hold now;
+    - coins earned each day (the readout also shows spent and items);
+    - where coins came from, and the best-selling items.
+- **Limitations:**
+  - Wallets opened while 2.0.34 was live kept the old welcome of 100 and the old achievement values. Few or no players opened one in that window. The owner can correct a balance from the admin.
+  - Coin statistics count the ledger by Israel day.
+  - Item names in the admin are short ids (for example "Sunburst · back"), not the game's translated names.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck passed. 276 unit tests passed (`npm test`), including the new balance, the rated daily limit, owner grants and coin statistics.
+  - Rooms e2e: 13 of 13 passed. The wallet test now runs on the server with an owner key: 50 welcome coins, "250 more coins needed", an achievement adds 25, the owner gives 300 through the admin API, buying the silk back leaves 75, wood shows "Buy · 600", and the owner's player card shows the balance, the item and the entries.
+  - Main e2e: 73 of 75 passed in the full run. The table-color test expected 7 tables; with the velvet table there are 8, so the test was updated. The proof test timed out waiting for "Reset proof" under load. Both then passed when run again on their own.
+  - Screenshots at 390 px in Hebrew and English were checked by eye:
+    - the exclusive section;
+    - the sunburst reveal after buying;
+    - celestial and velvet with the coins still missing;
+    - the earn list;
+    - the admin wallet card, the give/take form and the coin statistics.
+
 ## A coin wallet and a shop (2.0.34)
 
 - **Coins are earned only by playing.** There is no purchase with money: no Google Play billing and no payment code. The ledger reserves a source value for future coin packs, with no code behind it.

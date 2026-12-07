@@ -4,7 +4,7 @@ import { RevealCard } from './DeckReveal'
 import type { BackDesign } from './backs'
 import { translate, type Language } from './language'
 import { cardBacks, tableColors, touchSkins } from './Settings'
-import { EARN, shopItem, type ShopItem, type ShopKind } from './shopItems'
+import { ACHIEVEMENT_COINS, EARN, shopItem, type ShopItem, type ShopKind } from './shopItems'
 import { buy, catalogue, refreshWallet, useWallet } from './wallet'
 import { loadAchievements } from './achievements'
 
@@ -101,14 +101,15 @@ export function Shop({ language, close, focus, using, equip }: {
       <details className="shop-earn">
         <summary>{t('How to earn coins')}</summary>
         <ul>
-          <li><span>{t('Win against the computer')}</span><b>{EARN.computer.easy}–{EARN.computer.expert}</b></li>
-          <li><span>{t('Play the daily deal')}</span><b>{EARN.daily}</b></li>
           <li><span>{t('Win a rated game')}</span><b>{EARN.ratedWin}</b></li>
+          <li><span>{t('Play a rated game')}</span><b>{EARN.ratedOther}</b></li>
+          <li><span>{t('Win the daily deal')}</span><b>{EARN.dailyWin}</b></li>
           <li><span>{t('Play in an event')}</span><b>{EARN.eventSeat}</b></li>
           <li><span>{t('Win an event')}</span><b>{EARN.eventChampion}</b></li>
-          <li><span>{t('Earn an achievement')}</span><b>50–250</b></li>
+          <li><span>{t('Beat the Expert computer')}</span><b>{EARN.computer.expert}</b></li>
+          <li><span>{t('Earn an achievement')}</span><b dir="ltr">{Math.min(...Object.values(ACHIEVEMENT_COINS))}–{Math.max(...Object.values(ACHIEVEMENT_COINS))}</b></li>
         </ul>
-        <small>{t('Games against the computer pay up to {n} a day, from 45 seconds long.').replace('{n}', String(EARN.computerCap))}</small>
+        <small>{t('Rated games pay up to {n} a day. Games with a friend and private tournaments pay nothing.').replace('{n}', String(EARN.ratedCap))}</small>
       </details>
       {SECTIONS.map(([kind, title]) => <div key={kind}>
         <h3 className="progress-title">{t(title)}</h3>

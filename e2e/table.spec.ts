@@ -177,7 +177,7 @@ test('table color changes without restarting and remains selected for a new roun
   }
   expect(colors.size).toBe(4)
   // The 3D group holds the two photo tables: both use the photo layout, each with its own picture.
-  await expect(page.getByRole('group', { name: 'Table 2D' }).getByRole('button')).toHaveCount(7)
+  await expect(page.getByRole('group', { name: 'Table 2D' }).getByRole('button')).toHaveCount(8)
   await expect(page.getByRole('group', { name: 'Table 3D' }).getByRole('button')).toHaveText([/Mahogany room/, /Club room/])
   const photos = new Set<string>()
   for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club']] as const) {

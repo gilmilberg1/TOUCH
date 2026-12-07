@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the
  * field at 4..96 x 4..136. Shared gradients and patterns live in <BackDefs/> (rendered once by Symbols).
  */
-export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs'
+export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial'
 /** The opponent's backs: the classic design in red. */
 export type BackArtDesign = BackDesign | 'opponent'
 
@@ -253,9 +253,52 @@ function collectible(kind: string) {
   </>
 }
 
+/** Royal Sunburst (shop exclusive): gold rays from a crowned medallion on deep garnet. */
+function sunburst() {
+  const rays = Array.from({ length: 48 }, (_, i) => {
+    const a = (i * Math.PI) / 24
+    return <path key={i} d={`M50 70 L${50 + Math.cos(a - 0.03) * 120} ${70 + Math.sin(a - 0.03) * 120} L${50 + Math.cos(a + 0.03) * 120} ${70 + Math.sin(a + 0.03) * 120}Z`} opacity={i % 2 ? 0.18 : 0.42} />
+  })
+  return <>
+    {field('#3b0d16')}
+    <g clipPath="url(#back-field)" fill="url(#back-gold)">{rays}</g>
+    <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#back-sheen)" opacity=".6" />
+    <rect x="7.5" y="7.5" width="85" height="125" rx="3" fill="none" stroke="url(#back-gold)" strokeWidth="1.4" />
+    <rect x="10.5" y="10.5" width="79" height="119" rx="2" fill="none" stroke="#f1d38c" strokeWidth=".4" />
+    <circle cx="50" cy="70" r="20" fill="#3b0d16" stroke="url(#back-gold)" strokeWidth="1.6" />
+    <circle cx="50" cy="70" r="16.5" fill="none" stroke="#f1d38c" strokeWidth=".45" />
+    <path d="M38 76 L36 63 L43 68 L50 58 L57 68 L64 63 L62 76Z" fill="url(#back-gold)" stroke="#7a4a14" strokeWidth=".5" />
+    <rect x="38" y="77" width="24" height="3.2" rx="1" fill="url(#back-gold)" />
+    {[36, 50, 64].map(x => <circle key={x} cx={x} cy={x === 50 ? 57 : 62} r="1.6" fill="#fff1c4" />)}
+    {corners.map(([x, y]) => <circle key={x * 1000 + y} cx={x} cy={y} r="2.4" fill="url(#back-gold)" />)}
+  </>
+}
+
+/** Celestial (shop exclusive): a crescent moon, constellations and a starfield on deep indigo. */
+const celestialStars = stars(83, 70)
+function celestial() {
+  const lines = [[20, 30, 33, 22, 44, 34, 38, 46], [62, 100, 74, 92, 84, 104, 78, 116]]
+  return <>
+    {field('#0b1030')}
+    <g clipPath="url(#back-field)">
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-sheen)" opacity=".35" />
+      {celestialStars.map((st, i) => <circle key={i} cx={st.x} cy={st.y} r={st.r} fill="#e9e6ff" opacity={st.o} />)}
+      {lines.map((l, i) => <g key={i}>
+        <polyline points={l.join(' ')} fill="none" stroke="#c9b7ff" strokeWidth=".35" opacity=".7" />
+        {Array.from({ length: l.length / 2 }, (_, j) => <circle key={j} cx={l[j * 2]} cy={l[j * 2 + 1]} r="1.2" fill="#fff6d6" />)}
+      </g>)}
+      <circle cx="50" cy="70" r="30" fill="none" stroke="#c9b7ff" strokeWidth=".3" strokeDasharray="1 2" />
+    </g>
+    <path d="M58 52 A20 20 0 1 0 58 88 A16 16 0 1 1 58 52Z" fill="url(#back-gold)" />
+    <path d="M66 62 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6Z" fill="#fff1c4" />
+    <rect x="7" y="7" width="86" height="126" rx="3" fill="none" stroke="#d9b56a" strokeWidth="1" />
+    <rect x="9.5" y="9.5" width="81" height="121" rx="2" fill="none" stroke="#c9b7ff" strokeWidth=".35" opacity=".8" />
+  </>
+}
+
 const arts: Record<BackArtDesign, () => ReactNode> = {
   classic: () => classic('#16314a'), jade: () => classic('#1d5446'), onyx: () => classic('#26262b'), opponent: () => classic('#5e1f2a'),
-  laurel, deco, guilloche, crimson, aurora, zellige, ivory,
+  laurel, deco, guilloche, crimson, aurora, zellige, ivory, sunburst, celestial,
   ...Object.fromEntries(['silk','obsidian','heritage','hologram','pearl','emeraldroyal','platinumdeco','tealstone','amethystwave','brassarcs'].map(name => [name, () => collectible(name)])) as Record<'silk'|'obsidian'|'heritage'|'hologram'|'pearl'|'emeraldroyal'|'platinumdeco'|'tealstone'|'amethystwave'|'brassarcs', () => ReactNode>,
 }
 export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design]()}</>

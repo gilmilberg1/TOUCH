@@ -1,6 +1,8 @@
 /**
  * The coin wallet's catalogue, shared by the game and the server: what play earns and what the shop sells.
- * Coins are earned by playing only; nothing here is bought with money.
+ * Coins are earned by playing only; nothing here is bought with money. They are meant to be slow: an item
+ * takes weeks of rated games, daily deals and events, so players come back. Games with a friend and private
+ * tournaments pay nothing.
  */
 
 export type ShopKind = 'back' | 'table' | 'skin'
@@ -12,13 +14,15 @@ const item = (kind: ShopKind, value: string, price: number, exclusive?: boolean)
 
 export const shopItems: readonly ShopItem[] = [
   // The collectible card backs, priced by how rich their art is.
-  item('back', 'silk', 150), item('back', 'brassarcs', 150), item('back', 'heritage', 200), item('back', 'tealstone', 200),
-  item('back', 'emeraldroyal', 250), item('back', 'amethystwave', 250), item('back', 'obsidian', 300), item('back', 'platinumdeco', 300),
-  item('back', 'pearl', 350), item('back', 'hologram', 400),
+  item('back', 'silk', 300), item('back', 'brassarcs', 300), item('back', 'heritage', 400), item('back', 'tealstone', 400),
+  item('back', 'emeraldroyal', 500), item('back', 'amethystwave', 500), item('back', 'obsidian', 600), item('back', 'platinumdeco', 600),
+  item('back', 'pearl', 700), item('back', 'hologram', 800),
   // TOUCH button skins: leather, coin and amethyst can also still be earned by their achievement.
-  item('skin', 'leather', 300), item('skin', 'coin', 400), item('skin', 'crystal', 500), item('skin', 'crown', 600),
+  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1200),
   // Tables: emerald and navy stay free.
-  item('table', 'burgundy', 200), item('table', 'slate', 200), item('table', 'wood', 300), item('table', 'club', 450), item('table', 'photo', 500),
+  item('table', 'burgundy', 400), item('table', 'slate', 400), item('table', 'wood', 600), item('table', 'club', 900), item('table', 'photo', 1000),
+  // Shop exclusives, only for coins: the long goals.
+  item('back', 'sunburst', 2500, true), item('back', 'celestial', 3000, true), item('table', 'velvet', 4000, true),
 ]
 
 export const shopItem = (id: string) => shopItems.find(i => i.id === id)
@@ -28,29 +32,31 @@ export const forSale = (value: string) => shopItems.find(i => i.value === value)
 export type Level = 'easy' | 'normal' | 'hard' | 'expert'
 /** What each kind of play earns, and the daily limits that keep coins worth saving for. */
 export const EARN = {
-  welcome: 100,
-  computer: { easy: 5, normal: 10, hard: 20, expert: 35 } as Record<Level, number>,
-  computerLoss: 2,
+  welcome: 50,
+  /** Only a win against the Expert computer pays, and only a coin: the computer is practice, not income. */
+  computer: { easy: 0, normal: 0, hard: 0, expert: 1 } as Record<Level, number>,
+  computerLoss: 0,
   /** Games against the computer paid per day, and the shortest game that is paid. */
-  computerCap: 30,
+  computerCap: 20,
   computerMinMs: 45_000,
-  daily: 25,
-  ratedWin: 30,
-  ratedOther: 5,
-  friendWin: 10,
-  friendCap: 10,
-  eventSeat: 20,
-  eventChampion: 300,
-  cupChampion: 60,
-  cupCap: 2,
+  /** The daily deal: a little for playing it, more for winning it. */
+  dailyWin: 5,
+  dailyPlayed: 1,
+  /** Rated games against real players are the main income, limited per day. */
+  ratedWin: 5,
+  ratedOther: 1,
+  ratedCap: 20,
+  /** Scheduled events: something for every seat, a real prize for the champion. */
+  eventSeat: 5,
+  eventChampion: 100,
 } as const
 
 /** Coins for each achievement, paid once per device. */
 export const ACHIEVEMENT_COINS: Record<string, number> = {
-  'first-win': 50, 'touch-call': 50, 'fast-win': 100, 'daily-three': 100, 'online-win': 100,
-  'hard-win': 150, 'ten-wins': 150, 'daily-seven': 200, 'touch-master': 200,
-  'midnight-cup': 200, 'sapphire-cup': 200, 'ivory-classic': 200,
-  'expert-win': 250, 'tier-a': 250, 'tournament-champion': 250,
+  'first-win': 5, 'touch-call': 5, 'fast-win': 10, 'daily-three': 10, 'online-win': 10,
+  'hard-win': 15, 'ten-wins': 15, 'daily-seven': 30, 'touch-master': 30,
+  'midnight-cup': 50, 'sapphire-cup': 50, 'ivory-classic': 50,
+  'expert-win': 25, 'tier-a': 50, 'tournament-champion': 50,
 }
 
 /** The wallet as the server reports it to its owner. */

@@ -10,7 +10,7 @@ const entry = (row: Row): LedgerEntry => ({ reason: String(row.reason), ref: Str
 
 /** Why coins moved. `source` is `play` or `grant` today; `iap` is reserved for coin packs, which do not exist. */
 export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'cup' | 'buy' | 'grant'
-const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap, friend: EARN.friendCap, cup: EARN.cupCap }
+const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap, rated: EARN.ratedCap }
 
 /**
  * Each device's coins and what it bought, by device identity (the digest of its token), in the durable store.
@@ -115,6 +115,50 @@ export class Wallet {
       if (ms < EARN.computerMinMs) return 0
       return this.add(digest, 'computer', id, result === 'win' ? EARN.computer[level as Level] : EARN.computerLoss)
     })
+  }
+  /**
+   * The owner adds or takes coins (negative delta), with a note; returns the new balance. A deduction never
+   * takes the balance below zero, and the ledger records what actually moved.
+   */
+  grant(digest: string, delta: number, note: string) {
+    return this.serial(async () => {
+      await this.ready()
+      if (!DIGEST.test(digest)) throw new RoomError(400, 'Invalid player')
+      const { coins } = await this.open(digest)
+      const moved = Math.max(-coins, delta)
+      if (!moved) return { coins, moved: 0 }
+      const at = this.now()
+      await this.store.transaction([
+        { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,note) VALUES (?,?,?,?,?,?,?,?)', args: [digest, 'grant', 'grant:' + at + ':' + Math.random().toString(36).slice(2, 8), moved, 'grant', zoneDay(at), at, note] },
+        { sql: 'UPDATE wallets SET coins=coins+?,earned=earned+?,spent=spent+?,updated=? WHERE digest=?', args: [moved, Math.max(0, moved), Math.max(0, -moved), at, digest] },
+      ])
+      return { coins: coins + moved, moved }
+    })
+  }
+  /** What the owner sees on a player card: the balance and totals, what is owned and how, and the latest entries. */
+  async card(digest: string) {
+    await this.ready()
+    const [row] = await this.store.query('SELECT coins, earned, spent, created FROM wallets WHERE digest=?', [digest])
+    if (!row) return null
+    const owned = await this.store.query('SELECT item, how, at FROM owned WHERE digest=? ORDER BY at DESC', [digest])
+    const recent = await this.store.query('SELECT reason,ref,delta,at,note FROM ledger WHERE digest=? ORDER BY at DESC, rowid DESC LIMIT 20', [digest])
+    return { coins: num(row.coins), earned: num(row.earned), spent: num(row.spent), created: num(row.created),
+      owned: owned.map(r => ({ item: String(r.item), how: String(r.how), at: num(r.at) })),
+      recent: recent.map(r => ({ ...entry(r), ...(r.note ? { note: String(r.note) } : {}) })) }
+  }
+  /** Coins earned and spent per day, where they came from, and the best-selling items, since a day (Israel time). */
+  async stats(since: string) {
+    await this.ready()
+    const days = await this.store.query("SELECT day, SUM(CASE WHEN delta>0 THEN delta ELSE 0 END) AS earned, SUM(CASE WHEN reason='buy' THEN -delta ELSE 0 END) AS spent, SUM(CASE WHEN reason='buy' THEN 1 ELSE 0 END) AS sold FROM ledger WHERE day>=? GROUP BY day ORDER BY day", [since])
+    const sources = await this.store.query('SELECT reason, SUM(delta) AS coins, COUNT(*) AS n FROM ledger WHERE day>=? AND reason<>? GROUP BY reason ORDER BY coins DESC', [since, 'buy'])
+    const items = await this.store.query("SELECT ref AS item, COUNT(*) AS n FROM ledger WHERE day>=? AND reason='buy' GROUP BY ref ORDER BY n DESC, ref LIMIT 10", [since])
+    const [totals] = await this.store.query('SELECT COUNT(*) AS wallets, COALESCE(SUM(coins),0) AS coins FROM wallets')
+    return {
+      days: days.map(r => ({ day: String(r.day), earned: num(r.earned), spent: num(r.spent), sold: num(r.sold) })),
+      sources: sources.map(r => ({ reason: String(r.reason), coins: num(r.coins), count: num(r.n) })),
+      items: items.map(r => ({ item: String(r.item), count: num(r.n) })),
+      wallets: num(totals?.wallets), balance: num(totals?.coins),
+    }
   }
   /** Buys a shop item: the price comes off the balance in the same transaction that records the item. */
   buy(digest: string, id: unknown) {

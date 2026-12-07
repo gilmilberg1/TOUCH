@@ -25,6 +25,9 @@ export type PlayerCard = {
   rating: (Rating & { rank: number }) | null
   block: Block | null; forcedName: string | null
   events: { id: string; theme: string; title?: string; starts: number; status: string; champion: boolean }[]
+  /** Null until the device first opened its wallet. */
+  wallet: { coins: number; earned: number; spent: number; created: number; owned: { item: string; how: string; at: number }[]
+    recent: { reason: string; ref: string; delta: number; at: number; note?: string }[] } | null
 }
 export type Players = { top: (Rating & { digest: string })[]; blocked: (Block & { digest: string })[] }
 export type GameRow = { day: string; kind: string; level: string; result: string; n: number; ms: number; calls: number }
@@ -38,4 +41,6 @@ export type Stats = {
   audience: Record<'platforms' | 'languages' | 'versions', { key: string; n: number }[]>
   ratings: { total: number; tiers: Record<'A' | 'B' | 'C' | 'D' | 'new', number>; buckets: { from: number; n: number }[] } | null
   events: { id: string; theme: string; title?: string; starts: number; size: number; status: string; cancelled?: string; registered: number; humans?: number }[]
+  coins: { days: { day: string; earned: number; spent: number; sold: number }[]; sources: { reason: string; coins: number; count: number }[]
+    items: { item: string; count: number }[]; wallets: number; balance: number } | null
 }

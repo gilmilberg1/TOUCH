@@ -39,6 +39,8 @@ export function describe(a: Activity, say: Say): { icon: string; text: string } 
     case 'blocked': return { icon: '⦸', text: say(`You blocked ${who}${d.reason ? ': ' + d.reason : ''}`, `חסמת את ${who}${d.reason ? ': ' + d.reason : ''}`) }
     case 'unblocked': return { icon: '○', text: say(`You unblocked ${who}`, `הסרת את החסימה של ${who}`) }
     case 'renamed': return { icon: '✎', text: d.to ? say(`You renamed ${d.from}#${d.tag} to ${d.to}`, `שינית את השם של ${d.from}#${d.tag} ל־${d.to}`) : say(`${d.from}#${d.tag} uses their own name again`, `${d.from}#${d.tag} חזר לשם שלו`) }
+    case 'coins': { const n = Number(d.delta); return { icon: '🪙', text: n >= 0 ? say(`You gave ${who} ${n} coins: ${d.reason}`, `נתת ל־${who} ${n} מטבעות: ${d.reason}`)
+      : say(`You took ${-n} coins from ${who}: ${d.reason}`, `לקחת ${-n} מטבעות מ־${who}: ${d.reason}`) } }
     case 'rating-reset': return { icon: '↺', text: say(`You reset ${who}'s rating`, `איפסת את הדירוג של ${who}`) }
     case 'settings': {
       const words = (d.changed as string[]).map(c => settingWord(c, say)).join(' · ')
@@ -59,4 +61,19 @@ export function ErrorLine({ error, retry, kit }: { error: string; retry: () => v
   if (!error) return null
   return <p className="adm-error" role="alert">{error === 'Server unavailable' ? kit.say('The server is not answering. It may be waking up (up to a minute).', 'השרת לא עונה. ייתכן שהוא מתעורר (עד דקה).') : error}
     <button className="adm-btn small" onClick={retry}>{kit.say('Retry', 'נסה שוב')}</button></p>
+}
+
+/** Why coins moved, as the owner reads it. */
+export function coinReason(reason: string, say: Say) {
+  const names: Record<string, [string, string]> = { welcome: ['Welcome gift', 'מתנת פתיחה'], computer: ['Expert computer win', 'ניצחון מול מומחה'], achievement: ['Achievement', 'הישג'],
+    daily: ['Daily challenge', 'אתגר יומי'], rated: ['Rated game', 'משחק מדורג'], event: ['Event seat', 'השתתפות באירוע'], 'event-champion': ['Event champion', 'אלוף אירוע'],
+    buy: ['Bought', 'רכישה'], grant: ['By you', 'על ידך'], friend: ['Friend table (old)', 'שולחן חבר (ישן)'], cup: ['Private cup (old)', 'טורניר פרטי (ישן)'] }
+  const [en, he] = names[reason] ?? [reason, reason]
+  return say(en, he)
+}
+/** A shop item id (kind:value) as a short readable name. */
+export function coinItem(id: string, say: Say) {
+  const [kind, value = ''] = id.split(':')
+  const word = kind === 'back' ? say('back', 'גב') : kind === 'table' ? say('table', 'שולחן') : say('TOUCH', 'TOUCH')
+  return `${value.charAt(0).toUpperCase() + value.slice(1)} · ${word}`
 }

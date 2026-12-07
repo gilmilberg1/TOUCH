@@ -50,27 +50,24 @@ const moderation = new Moderation(durable)
 profileHooks.rename = digest => moderation.nameOf(digest)
 profileHooks.seen = (digest, profile) => telemetry.named(digest, profile)
 const guard = (token: string, area: Area) => { if (/^[a-f0-9]{64}$/.test(token)) moderation.check(createHash('sha256').update(token).digest('hex'), area) }
-const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings })
 // Coins earned by playing, kept by device identity next to the ratings.
 const wallet = new Wallet(store)
+const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet })
 const digestOf = (token: string) => createHash('sha256').update(token).digest('hex')
 rooms.onGameEnd = game => {
   telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
     result: game.draw ? 'draw' : 'done' })
-  // Tournament and event tables pay when the tournament ends; a rated round pays both players, a friend table its winner.
-  if (game.tournament || game.bot) return
+  // Only rated rounds pay here (both players); events pay when they end. Friend tables and private cups pay nothing.
+  if (game.tournament || game.bot || !game.rated) return
   const ref = game.room + ':' + game.round
-  game.seats.forEach((digest, seat) => {
-    if (game.rated) void wallet.credit(digest, 'rated', ref, game.winner === seat ? EARN.ratedWin : EARN.ratedOther)
-    else if (game.winner === seat) void wallet.credit(digest, 'friend', ref, EARN.friendWin)
-  })
+  game.seats.forEach((digest, seat) => { void wallet.credit(digest, 'rated', ref, game.winner === seat ? EARN.ratedWin : EARN.ratedOther) })
 }
 tournaments.onDone = state => {
+  // Scheduled events only: a private tournament someone opened pays nothing.
+  if (!state.event) return
   const champion = state.entrants[state.champion!]?.digest
-  if (state.event) {
-    for (const entrant of state.entrants) if (!isBot(entrant.digest)) void wallet.credit(entrant.digest, 'event', state.event, EARN.eventSeat)
-    if (champion) void wallet.credit(champion, 'event-champion', state.event, EARN.eventChampion)
-  } else if (champion) void wallet.credit(champion, 'cup', state.id, EARN.cupChampion)
+  for (const entrant of state.entrants) if (!isBot(entrant.digest)) void wallet.credit(entrant.digest, 'event', state.event, EARN.eventSeat)
+  if (champion) void wallet.credit(champion, 'event-champion', state.event, EARN.eventChampion)
 }
 setInterval(()=>{ void durable.flush() },1000).unref()
 setInterval(()=>{ void telemetry.flush() },60_000).unref()
@@ -190,8 +187,9 @@ const server = createServer(async (req,res) => {
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid daily request')
       if (req.method === 'POST') { settings.gate('daily'); guard(token, 'daily') }
-      const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
-      if (req.method === 'POST') { telemetry.game({ kind: 'daily', result: 'done' }); void wallet.credit(digestOf(token), 'daily', day[1], EARN.daily) }
+      const body = req.method === 'POST' ? await bodyOf(req) : {}
+      const board = req.method === 'POST' ? daily.submit(day[1],token,body) : daily.board(day[1],token)
+      if (req.method === 'POST') { telemetry.game({ kind: 'daily', result: 'done' }); void wallet.credit(digestOf(token), 'daily', day[1], board.you?.won ? EARN.dailyWin : EARN.dailyPlayed) }
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(board))
       return

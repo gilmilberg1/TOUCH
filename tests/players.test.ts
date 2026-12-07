@@ -11,6 +11,7 @@ import { Settings } from '../server/settings'
 import { localStore } from '../server/store'
 import { Telemetry } from '../server/telemetry'
 import { Tournaments } from '../server/tournaments'
+import { Wallet } from '../server/wallet'
 import { createGame } from '../src/engine'
 
 const KEY = 'owner-secret-key'
@@ -28,16 +29,17 @@ function setup() {
   const telemetry = new Telemetry(store, () => now)
   const ratings = new Ratings(store)
   const moderation = new Moderation(undefined, () => now)
+  const wallet = new Wallet(store, () => now)
   profileHooks.rename = d => moderation.nameOf(d)
   profileHooks.seen = (d, p) => telemetry.named(d, p)
-  const admin = new Admin({ events, settings: new Settings(undefined, () => now), telemetry, rooms, tournaments, version: '9', started: now, moderation, ratings }, KEY, () => now)
+  const admin = new Admin({ events, settings: new Settings(undefined, () => now), telemetry, rooms, tournaments, version: '9', started: now, moderation, ratings, wallet }, KEY, () => now)
   const call = (method: string, path: string, body: Record<string, unknown> = {}) => admin.handle(method, '/api/admin/' + path, KEY, '1.1.1.1', async () => body) as Promise<any>
   const rate = async (i: number, name: string, tag: string, rating: number, games: number) => {
     await ratings.top(1)
     await store.query('INSERT INTO ratings VALUES (?,?,?,?,?,?,?,?,?)', [digest(i), name, tag, rating, games, games, 0, 0, now])
   }
   const settle = () => new Promise(resolve => setTimeout(resolve, 20))
-  return { db, store, events, telemetry, ratings, moderation, admin, call, rate, settle, advance: (ms: number) => { now += ms }, now: () => now }
+  return { db, store, wallet, events, telemetry, ratings, moderation, admin, call, rate, settle, advance: (ms: number) => { now += ms }, now: () => now }
 }
 afterEach(() => { profileHooks.rename = undefined; profileHooks.seen = undefined })
 
@@ -132,5 +134,24 @@ describe('statistics', () => {
     expect(stats.audience.languages).toEqual(expect.arrayContaining([{ key: 'he', n: 2 }, { key: 'en', n: 1 }]))
     expect(stats.ratings).toMatchObject({ total: 2, tiers: { A: 1, new: 1 } })
     await expect(call('GET', 'stats/12')).rejects.toThrow('Choose 7, 30 or 90 days')
+  })
+
+  it('shows the wallet on the player card, gives and takes coins with a reason in the log, and counts coins', async () => {
+    const { call, wallet } = setup()
+    expect((await call('GET', 'players/' + digest(1))).wallet).toBeNull()
+    await wallet.view(digest(1))
+    expect(await call('POST', 'players/' + digest(1) + '/coins', { delta: 400, reason: 'Tournament prize' })).toEqual({ coins: 450, moved: 400 })
+    await wallet.buy(digest(1), 'back:silk')
+    await expect(call('POST', 'players/' + digest(1) + '/coins', { delta: 5, reason: ' ' })).rejects.toThrow('Write a reason')
+    await expect(call('POST', 'players/' + digest(1) + '/coins', { delta: 1.5, reason: 'x' })).rejects.toThrow('Enter a whole number of coins')
+    await call('POST', 'players/' + digest(1) + '/coins', { delta: -100, reason: 'Refund' })
+    const card = await call('GET', 'players/' + digest(1))
+    expect(card.wallet).toMatchObject({ coins: 50, earned: 450, spent: 400, owned: [{ item: 'back:silk', how: 'bought' }] })
+    expect(card.wallet.recent[0]).toMatchObject({ reason: 'grant', delta: -100, note: 'Refund' })
+    const feed = (await call('GET', 'feed')).feed
+    expect(feed[0]).toMatchObject({ kind: 'coins', detail: { delta: -100, reason: 'Refund', coins: 50 } })
+    const stats = await call('GET', 'stats/7')
+    expect(stats.coins).toMatchObject({ wallets: 1, balance: 50, items: [{ item: 'back:silk', count: 1 }] })
+    expect(stats.coins.sources).toEqual(expect.arrayContaining([{ reason: 'grant', coins: 300, count: 2 }, { reason: 'welcome', coins: 50, count: 1 }]))
   })
 })

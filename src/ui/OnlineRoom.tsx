@@ -337,9 +337,9 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
   useEffect(()=>{ if (rating?.tier==='A') recordEarned(['tier-a']) },[rating?.tier])
   // A round won against a real player unlocks the Aurora card back.
   useEffect(()=>{ if (end.kind==='win' && end.player===self && !data.bot) recordEarned(['online-win']) },[data.round])
-  // The server pays coins for a rated round (both players) and for a win at a friend's table; the lobby shows the new balance.
+  // The server pays coins for a rated round only (both players, up to a daily limit); the lobby shows the new balance.
   const won=end.kind==='win' && end.player===self
-  const coins=data.tournament || data.bot ? 0 : data.rated ? (won ? EARN.ratedWin : EARN.ratedOther) : won ? EARN.friendWin : 0
+  const coins=data.tournament || data.bot || !data.rated ? 0 : won ? EARN.ratedWin : EARN.ratedOther
   useEffect(()=>{ const timer=setTimeout(()=>{ void refreshWallet() },2500); return ()=>clearTimeout(timer) },[data.round])
   const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">

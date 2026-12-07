@@ -2824,6 +2824,8 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 /* Reward table colors and card backs. */
 .table-royal { --felt-light: #574775; --felt-dark: #33284a; }
 .table-midnight { --felt-light: #2c3a4c; --felt-dark: #121a26; }
+.table-velvet { --felt-light: #2b2726; --felt-dark: #0d0b0b; }
+:is(.color-choice, .shop-preview)[data-color='velvet'] .color-swatch { background: radial-gradient(circle at 35% 30%, #3a3431, #0d0b0b 70%); box-shadow: inset 0 0 0 2px #c9a35b; }
 :is(.color-choice, .shop-preview)[data-color='royal'] .color-swatch { background: linear-gradient(145deg, #7a64a3, #33284a); }
 :is(.color-choice, .shop-preview)[data-color='midnight'] .color-swatch { background: linear-gradient(145deg, #3d5068, #0e141d); }
 .back-jade { --my-back: #1d5446; }

@@ -15,6 +15,7 @@ export const tableColors = [
   ['wood', 'Wood'],
   ['royal', 'Royal purple'],
   ['midnight', 'Midnight'],
+  ['velvet', 'Black velvet'],
   ['photo', 'Mahogany room'],
   ['club', 'Club room'],
 ] as const
@@ -25,7 +26,8 @@ export const tableClass = (color: string) => 'table-' + color + (color === 'club
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx'], ['guilloche', 'Guilloche'], ['crimson', 'Crimson Crown'],
   ['deco', 'Art Deco'], ['aurora', 'Aurora'], ['laurel', 'Midnight Laurel'], ['zellige', 'Zellige'], ['ivory', 'Ivory & Emerald'],
   ['silk', 'Blue silk'], ['obsidian', 'Molten gold'], ['heritage', 'Green leather'], ['hologram', 'Prismatic light'], ['pearl', 'Mother of pearl'],
-  ['emeraldroyal', 'Royal emerald'], ['platinumdeco', 'Platinum deco'], ['tealstone', 'Teal stone'], ['amethystwave', 'Amethyst wave'], ['brassarcs', 'Brass arcs']] as const
+  ['emeraldroyal', 'Royal emerald'], ['platinumdeco', 'Platinum deco'], ['tealstone', 'Teal stone'], ['amethystwave', 'Amethyst wave'], ['brassarcs', 'Brass arcs'],
+  ['sunburst', 'Royal sunburst'], ['celestial', 'Celestial']] as const
 /** TOUCH button skins: the classic one is free, the rest are earned (or, later, bought). */
 export const touchSkins = [['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather']] as const
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BarList, Heatmap, Legend, SERIES, StackedBars, Tile } from './charts'
-import { ErrorLine, eventName } from './common'
+import { coinItem, coinReason, ErrorLine, eventName } from './common'
 import { Segmented, useKit, usePoll } from './kit'
 import { dayLabel, when } from './time'
 import type { GameRow, Stats as Data } from './types'
@@ -120,6 +120,8 @@ function StatsBody({ data, say, he, language }: { data: Data; say: (en: string, 
       </div>
     </section>
 
+    {data.coins && <Coins coins={data.coins} days={days.map(d => d.day)} say={say} language={language} />}
+
     <section className="adm-grid three">
       <div className="adm-card"><header className="adm-card-head"><h3>{say('Platform', 'פלטפורמה')}</h3></header>
         {audience(data.audience.platforms, k => k === 'android' ? say('Android app', 'אפליקציית אנדרואיד') : k === 'ios' ? 'iOS' : k === 'web' ? say('Web', 'דפדפן') : say('Unknown', 'לא ידוע'))}</div>
@@ -130,5 +132,33 @@ function StatsBody({ data, say, he, language }: { data: Data; say: (en: string, 
     </section>
     <p className="adm-muted">{say('Counting started with version 2.0.31. Players are counted by device, anonymously: the same person on two devices counts twice.',
       'הספירה התחילה בגרסה 2.0.31. השחקנים נספרים לפי מכשיר, באופן אנונימי: אותו אדם בשני מכשירים נספר פעמיים.')}</p>
+  </>
+}
+
+/** The coin economy: what play paid and the shop took each day, where coins came from, and what sells. */
+function Coins({ coins, days, say, language }: { coins: NonNullable<Data['coins']>; days: string[]; say: (en: string, he: string) => string; language: 'he' | 'en' }) {
+  const byDay = new Map(coins.days.map(d => [d.day, d]))
+  const rows = days.map(day => byDay.get(day) ?? { day, earned: 0, spent: 0, sold: 0 })
+  const earned = rows.reduce((a, d) => a + d.earned, 0), spent = rows.reduce((a, d) => a + d.spent, 0), sold = rows.reduce((a, d) => a + d.sold, 0)
+  return <>
+    <section className="adm-grid four" data-testid="coin-stats">
+      <Tile label={say('Coins earned', 'מטבעות שנצברו')} value={earned.toLocaleString()} note={say('play, achievements and your gifts', 'משחק, הישגים ומתנות שלך')} />
+      <Tile label={say('Coins spent', 'מטבעות שהוצאו')} value={spent.toLocaleString()} note={say(`${sold} items bought`, `${sold} פריטים נקנו`)} />
+      <Tile label={say('Wallets', 'ארנקים')} value={coins.wallets.toLocaleString()} note={say('devices that opened the shop', 'מכשירים שפתחו את החנות')} />
+      <Tile label={say('Coins held', 'מטבעות בידי שחקנים')} value={coins.balance.toLocaleString()} note={say('all wallets, now', 'כל הארנקים, עכשיו')} />
+    </section>
+    <section className="adm-card">
+      <header className="adm-card-head"><h3>{say('Coins each day', 'מטבעות בכל יום')}</h3><Legend items={[say('Earned', 'נצברו')]} /></header>
+      <StackedBars label={say('Coins earned each day', 'מטבעות שנצברו בכל יום')}
+        rows={rows.map(d => ({ label: dayLabel(d.day, language), values: [d.earned] }))}
+        summary={<span className="adm-muted">{say('Hover or tap a day', 'רחף או הקש על יום')}</span>}
+        readout={i => { const d = rows[i]; return <span><b>{dayLabel(d.day, language)}</b> · <i className="adm-dot" style={{ background: SERIES[0] }} />{d.earned} {say('earned', 'נצברו')} · {d.spent} {say('spent', 'הוצאו')} · {d.sold} {say('items', 'פריטים')}</span> }} />
+    </section>
+    <section className="adm-split">
+      <div className="adm-card"><header className="adm-card-head"><h3>{say('Where coins came from', 'מאיפה הגיעו המטבעות')}</h3></header>
+        <BarList empty={say('No coins yet', 'אין מטבעות עדיין')} rows={coins.sources.filter(x => x.coins > 0).map(x => ({ label: coinReason(x.reason, say), value: x.coins, note: say(`${x.count}×`, `${x.count}×`) }))} /></div>
+      <div className="adm-card"><header className="adm-card-head"><h3>{say('Best sellers', 'הנמכרים ביותר')}</h3></header>
+        <BarList empty={say('Nothing bought yet', 'עוד לא נקנה כלום')} rows={coins.items.map(x => ({ label: coinItem(x.item, say), value: x.count }))} /></div>
+    </section>
   </>
 }

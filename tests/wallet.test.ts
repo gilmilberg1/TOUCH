@@ -5,7 +5,7 @@ import { Wallet } from '../server/wallet'
 import { ACHIEVEMENT_COINS, EARN, forSale, shopItem } from '../src/ui/shopItems'
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64)
-const game = (n: number, extra: Record<string, unknown> = {}) => ({ id: n.toString(16).padStart(16, '0'), level: 'hard', result: 'win', ms: 120_000, ...extra })
+const game = (n: number, extra: Record<string, unknown> = {}) => ({ id: n.toString(16).padStart(16, '0'), level: 'expert', result: 'win', ms: 120_000, ...extra })
 
 function setup(start = Date.UTC(2026, 11, 7, 10)) {
   const db = new DatabaseSync(':memory:')
@@ -18,14 +18,18 @@ describe('coin wallet', () => {
   it('opens with the welcome coins and pays a game against the computer once', async () => {
     const { wallet } = setup()
     expect((await wallet.view(A)).coins).toBe(EARN.welcome)
-    expect(await wallet.earn(A, game(1))).toBe(EARN.computer.hard)
+    expect(EARN.welcome).toBe(50)
+    expect(await wallet.earn(A, game(1))).toBe(EARN.computer.expert)
+    expect(EARN.computer.expert).toBe(1)
     // The game sends the same report again after losing its connection: nothing more.
     expect(await wallet.earn(A, game(1))).toBe(0)
-    expect(await wallet.earn(A, game(2, { result: 'loss', level: 'expert' }))).toBe(EARN.computerLoss)
+    // Only a win against the Expert pays: other levels and losses add nothing.
+    expect(await wallet.earn(A, game(2, { level: 'hard' }))).toBe(0)
+    expect(await wallet.earn(A, game(3, { result: 'loss' }))).toBe(0)
     const view = await wallet.view(A)
-    expect(view.coins).toBe(EARN.welcome + EARN.computer.hard + EARN.computerLoss)
-    expect(view.computerToday).toBe(2)
-    expect(view.recent[0]).toMatchObject({ reason: 'computer', delta: EARN.computerLoss })
+    expect(view.coins).toBe(EARN.welcome + EARN.computer.expert)
+    expect(view.computerToday).toBe(1)
+    expect(view.recent[0]).toMatchObject({ reason: 'computer', delta: EARN.computer.expert })
   })
 
   it('pays no short game, stops at the daily limit and starts again the next day', async () => {
@@ -35,19 +39,19 @@ describe('coin wallet', () => {
     for (let n = 0; n < EARN.computerCap; n++) await wallet.earn(A, game(100 + n))
     expect(await wallet.earn(A, game(999))).toBe(0)
     later(24 * 3600_000)
-    expect(await wallet.earn(A, game(1000))).toBe(EARN.computer.hard)
+    expect(await wallet.earn(A, game(1000))).toBe(EARN.computer.expert)
   })
 
   it('buys only with enough coins, once, and keeps the item and balance across a restart', async () => {
     const { wallet, again } = setup()
     const silk = forSale('silk')!, photo = shopItem('table:photo')!
     await expect(wallet.buy(A, photo.id)).rejects.toThrow('Not enough coins')
-    await wallet.earn(A, { achievement: 'expert-win' })
+    for (const id of ['expert-win', 'tier-a', 'midnight-cup', 'sapphire-cup', 'ivory-classic', 'tournament-champion']) await wallet.earn(A, { achievement: id })
     expect(await wallet.buy(A, silk.id)).toMatchObject({ id: 'back:silk' })
     await expect(wallet.buy(A, silk.id)).rejects.toThrow('You already own this')
     await expect(wallet.buy(A, 'back:nothing')).rejects.toThrow('Invalid wallet request')
     const view = await again().view(A)
-    expect(view.coins).toBe(EARN.welcome + ACHIEVEMENT_COINS['expert-win'] - silk.price)
+    expect(view.coins).toBe(EARN.welcome + 25 + 5 * 50 - silk.price)
     expect(view.owned).toEqual(['back:silk'])
     expect((await wallet.view(B)).owned).toEqual([])
   })
@@ -67,13 +71,28 @@ describe('coin wallet', () => {
     expect(view.coins).toBe(EARN.welcome + ACHIEVEMENT_COINS['first-win'] + ACHIEVEMENT_COINS['ten-wins'])
   })
 
-  it('credits server-side play once, with daily limits, and ignores bots', async () => {
+  it('credits server-side play once, with a daily limit on rated games, and ignores bots', async () => {
     const { wallet } = setup()
-    expect(await wallet.credit(A, 'daily', '2026-12-07', EARN.daily)).toBe(EARN.daily)
-    expect(await wallet.credit(A, 'daily', '2026-12-07', EARN.daily)).toBe(0)
+    expect(await wallet.credit(A, 'daily', '2026-12-07', EARN.dailyWin)).toBe(EARN.dailyWin)
+    expect(await wallet.credit(A, 'daily', '2026-12-07', EARN.dailyWin)).toBe(0)
     expect(await wallet.credit('bot:1', 'event', 'e1', EARN.eventSeat)).toBe(0)
-    for (let n = 0; n < EARN.cupCap; n++) expect(await wallet.credit(B, 'cup', 'cup' + n, EARN.cupChampion)).toBe(EARN.cupChampion)
-    expect(await wallet.credit(B, 'cup', 'cup-extra', EARN.cupChampion)).toBe(0)
-    expect((await wallet.view(B)).coins).toBe(EARN.welcome + EARN.cupCap * EARN.cupChampion)
+    for (let n = 0; n < EARN.ratedCap; n++) expect(await wallet.credit(B, 'rated', 'r' + n, EARN.ratedWin)).toBe(EARN.ratedWin)
+    expect(await wallet.credit(B, 'rated', 'r-extra', EARN.ratedWin)).toBe(0)
+    expect((await wallet.view(B)).coins).toBe(EARN.welcome + EARN.ratedCap * EARN.ratedWin)
+  })
+
+  it('lets the owner grant and deduct coins, never below zero, and reports coin statistics', async () => {
+    const { wallet } = setup()
+    expect(await wallet.grant(A, 500, 'Prize')).toEqual({ coins: EARN.welcome + 500, moved: 500 })
+    await wallet.buy(A, 'back:silk')
+    expect(await wallet.grant(A, -10_000, 'Abuse')).toEqual({ coins: 0, moved: -(EARN.welcome + 500 - 300) })
+    const card = await wallet.card(A)
+    expect(card).toMatchObject({ coins: 0, owned: [{ item: 'back:silk', how: 'bought' }] })
+    expect(card!.recent[0]).toMatchObject({ reason: 'grant', note: 'Abuse' })
+    expect(await wallet.card(B)).toBeNull()
+    const stats = await wallet.stats('2026-01-01')
+    expect(stats.items).toEqual([{ item: 'back:silk', count: 1 }])
+    expect(stats.days[0]).toMatchObject({ day: '2026-12-07', earned: EARN.welcome + 500, spent: 300, sold: 1 })
+    expect(stats).toMatchObject({ wallets: 1, balance: 0 })
   })
 })
