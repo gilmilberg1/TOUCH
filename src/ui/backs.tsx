@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the
  * field at 4..96 x 4..136. Shared gradients and patterns live in <BackDefs/> (rendered once by Symbols).
  */
-export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory'
+export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs'
 /** The opponent's backs: the classic design in red. */
 export type BackArtDesign = BackDesign | 'opponent'
 
@@ -217,9 +217,46 @@ function laurel() {
   </>
 }
 
+
+/** Collectible backs use vector shapes, keeping the artwork sharp at table size. */
+function collectible(kind: string) {
+  const palette: Record<string, [string, string, string]> = {
+    silk: ['#07152e', '#127bd0', '#e7bf73'], obsidian: ['#101014', '#9c7133', '#f5d58c'],
+    heritage: ['#102d21', '#24533a', '#e7c878'], hologram: ['#100d38', '#8050d8', '#40e1ce'],
+    pearl: ['#f0d9c4', '#f8f3e8', '#c9876c'], emeraldroyal: ['#07382a', '#167759', '#f3cb76'],
+    platinumdeco: ['#101116', '#616773', '#ece8df'], tealstone: ['#142528', '#27767d', '#d7b77c'],
+    amethystwave: ['#240e35', '#994d9c', '#f6c38c'], brassarcs: ['#181619', '#8b6c3e', '#edce95'],
+  }
+  const [base, accent, trim] = palette[kind]
+  const arcs = kind === 'brassarcs' || kind === 'platinumdeco'
+  const classicStyle = kind === 'heritage' || kind === 'emeraldroyal'
+  return <>
+    {field(base)}
+    <g clipPath="url(#back-field)">
+      {classicStyle ? <>
+        {Array.from({length: 12}, (_, i) => <ellipse key={i} cx="50" cy="70" rx={12+i*2.8} ry={29+i*3.4} fill="none" stroke={i%2 ? accent : trim} strokeWidth=".55" transform={`rotate(${i*15} 50 70)`} />)}
+        <ellipse cx="50" cy="70" rx="22" ry="29" fill={base} stroke={trim} strokeWidth="1"/>
+        {kind === 'heritage' ? <text x="50" y="80" textAnchor="middle" fill={trim} fontSize="30" fontFamily="Georgia">T</text> :
+          <path d="M50 50 L62 58 V82 L50 90 L38 82 V58Z" fill={accent} stroke={trim} strokeWidth="1.8"/>}
+      </> : arcs ? <>
+        {Array.from({length: 9}, (_, i) => <circle key={i} cx={kind === 'brassarcs' ? 100 : 50} cy={kind === 'brassarcs' ? 140 : 70} r={18+i*12} fill="none" stroke={i%2 ? trim : accent} strokeWidth={i%2 ? 3 : 8}/>)}
+        {kind === 'platinumdeco' && <path d="M50 35 L74 70 50 105 26 70Z" fill={base} stroke={trim} strokeWidth="2"/>}
+      </> : <>
+        {Array.from({length: 13}, (_, i) => <path key={i}
+          d={kind === 'obsidian' ? `M-15 ${i*16-30} L${18+i*5} ${i*10} L${48+i*2} ${i*8+10} L115 ${i*13-5}` :
+            `M-15 ${i*15-35} C25 ${i*9+4}, 18 ${i*6+50}, 115 ${i*15+10}`}
+          fill="none" stroke={i%3 === 0 ? trim : accent} strokeWidth={i%3 === 0 ? 1 : 7} opacity={i%3 === 0 ? .9 : .32+i*.025} />)}
+      </>}
+      <rect x="4" y="4" width="92" height="132" rx="4" fill="url(#back-sheen)" opacity=".48"/>
+    </g>
+    <rect x="7" y="7" width="86" height="126" rx="3" fill="none" stroke={trim} strokeWidth="1.1"/>
+  </>
+}
+
 const arts: Record<BackArtDesign, () => ReactNode> = {
   classic: () => classic('#16314a'), jade: () => classic('#1d5446'), onyx: () => classic('#26262b'), opponent: () => classic('#5e1f2a'),
   laurel, deco, guilloche, crimson, aurora, zellige, ivory,
+  ...Object.fromEntries(['silk','obsidian','heritage','hologram','pearl','emeraldroyal','platinumdeco','tealstone','amethystwave','brassarcs'].map(name => [name, () => collectible(name)])) as Record<'silk'|'obsidian'|'heritage'|'hologram'|'pearl'|'emeraldroyal'|'platinumdeco'|'tealstone'|'amethystwave'|'brassarcs', () => ReactNode>,
 }
 export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design]()}</>
 
