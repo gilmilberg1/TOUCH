@@ -62,7 +62,8 @@
     - A paid plan keeps it awake.
     - Turso is still needed, because a deploy wipes the disk on any plan.
   - Times in the admin are Israel time; the browser's date picker shows its own format.
-  - Not checked on the owner's phone or against the production Turso database before the push.
+  - Not checked on the owner's phone.
+  - Events scheduled in 2.0.30 lived only on the wiped disk and are not carried over; they need scheduling again.
 - **Verification:**
   - Typecheck passed.
   - 263 unit tests passed. New tests cover:
@@ -86,6 +87,11 @@
     - the game's global header, footer and nav styles leaking into the admin;
     - the event form's button below the screen on a phone;
     - the announcement card overflowing in RTL.
+  - After the push, the deploys were checked:
+    - Cloudflare serves the 2.0.31 bundle.
+    - Render logged "Ratings are stored in Turso" and "Restored 0 events and 0 running tournaments" (the first boot with the mirror).
+    - `/api/config` answers with every feature on.
+    - `/api/admin/session` without a key answers 403.
 
 ## Events by appointment, bots in empty seats, two new card backs (2.0.30)
 
