@@ -60,6 +60,11 @@
     - the rating hidden on a phone's player list;
     - the device language not following the admin's language;
     - the rating and tier order in RTL.
+  - After the push, the deploys were checked:
+    - Cloudflare serves the 2.0.33 bundle.
+    - Render runs 2.0.33 and logged "Ratings are stored in Turso" and "Restored 0 events and 0 running tournaments".
+    - `/api/config` answers with every feature on.
+    - `/api/admin/players` without a key answers 403.
 
 ## The owner's admin, events kept in Turso, lobby control and anonymous statistics (2.0.31)
 
