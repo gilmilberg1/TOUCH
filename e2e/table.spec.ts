@@ -1076,7 +1076,9 @@ test('the club holds the daily calendar, progress holds records and achievements
   await progress.getByRole('button', { name: 'Records' }).click()
   await expect(progress.locator('.progress-records-list li').nth(2).locator('strong, b')).toHaveText(['Hard', '3', '5', '4:11', '2'])
   await progress.getByRole('button', { name: 'Achievements' }).click()
-  await expect(progress.locator('.progress-achievements .earned')).toHaveCount(2)
+  await expect(progress.locator('.medal-card.earned')).toHaveCount(2)
+  // A medal still to win shows how far along it is: three wins out of ten.
+  await expect(progress.locator('.medal-card').filter({ hasText: 'Ten wins' }).locator('.medal-bar b')).toHaveText('3/10')
   await page.screenshot({ path: 'test-results/my-progress.png' })
   // An achievement's reward opens in Skins at that item: Jade is owned (touch-call), so it can be equipped.
   await progress.getByRole('button', { name: /^Reward: Jade/ }).click()
@@ -1118,8 +1120,13 @@ test('seven taps on the game version open the hidden card backs without earning 
 })
 test('TOUCH button skins: the golden ace is free, the others are locked until owned, and an owned one persists in play', async ({ page }) => {
   await page.goto('/')
+  await page.setViewportSize({ width: 360, height: 800 })
   await lobbyTab(page, 'skins')
+  // All four categories are in view at once, with nothing to scroll sideways.
+  for (const tile of await page.locator('.skins-categories [role="tab"]').all()) await expect(tile).toBeInViewport({ ratio: 1 })
   const grid = page.locator('.skins-grid')
+  // A TOUCH button is shown as itself, with no felt behind it.
+  expect(await grid.locator('[data-item="skin:ace"] .shop-preview').evaluate(el => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor)).toBe('nonergba(0, 0, 0, 0)')
   await expect(page.locator('.skins-categories [aria-selected="true"]')).toHaveAttribute('data-category', 'skin')
   await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/equipped/)
   await expect(grid.locator('.skins-item.locked')).toHaveCount(4)

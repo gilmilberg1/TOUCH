@@ -1,5 +1,37 @@
 # Development status
 
+## A visual pass on the new navigation (2.0.41)
+
+The owner reviewed 2.0.40 and asked for four changes. He chose the direction for each one.
+- **The bottom bar is now a floating dock:**
+  - a capsule of dark glass with a gold hairline;
+  - the open tab is a gold pill with its name, and the others show only their icon;
+  - new engraved icons: a spade, a crown, a fan of cards and a laurel medal.
+- **Club: the daily deal leads, and the rest follows in a lighter layout.**
+  - The daily deal is a deep-emerald hero card. It has the medallion, the status, the streak and the best streak, a ring of seven beads for the week, and a gold Play/Results button.
+  - Events and the private tournament sit side by side as tiles, each with an engraved icon.
+  - Live games is a plain section under a gold divider, with no box.
+- **Skins:**
+  - TOUCH buttons are shown as the button alone, with no felt behind them.
+  - The four categories are fixed tiles that are always all in view, each with a picture of what is in use and its owned/total count. Nothing scrolls sideways any more.
+  - Items sit on soft ivory cards, with a gold lock badge.
+- **Achievements are a collection of struck medals:**
+  - gold when earned, dark bronze (full colour) when not, each with its own emblem (`src/ui/medals.tsx`);
+  - every card shows the condition, then either the date earned, a progress bar (wins, correct calls, the live daily streak) or "Event reward" / "Coming soon";
+  - the reward is shown as the item itself at its real shape, and opens in Skins;
+  - the overview lists the three medals closest to being won.
+  - `achievementProgress()` reads only records that already exist.
+- **No changes** to the engine, the economy, the server or the storage keys.
+- **Limitations:**
+  - Progress toward the daily streaks counts the live streak, not the best one.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck and build passed.
+  - `npm test`: 282 of 282 passed, including a new `achievementProgress` test.
+  - Main e2e: 75 of 75 passed. New checks: all four category tiles are in view at 360 px, a TOUCH button preview has no background, and a medal shows 3/10 for three wins.
+  - Rooms e2e: 13 of 13 passed.
+  - Screenshots (`docs/screenshots/navigation/polish-*.webp`) were taken against the rooms server at 390, 844 and 1440, in Hebrew and English, and checked by eye.
+
 ## Navigation and UX refactor: Play, Club, Skins and Progress (2.0.40)
 
 - **Before:** the lobby header had five icons (★ progress, a cup, live games, a coin shop and settings). Settings held two sub-pages ("Game vs computer" and "Table & cards", with every cosmetic as swatches and locked notes). The coin shop and My progress were separate sheets that each listed cosmetics again. The in-game menu offered Settings, Restart, Rules and Main menu.

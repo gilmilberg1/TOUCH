@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadAchievements } from './achievements'
 import { Back } from './Card'
-import { categories, cosmetic, cosmetics, standing, type Category, type Cosmetic, type Standing } from './cosmetics'
+import { categories, cosmetic, cosmetics, photoTables, standing, type Category, type Cosmetic, type Standing } from './cosmetics'
 import { RevealCard } from './DeckReveal'
 import type { BackDesign } from './backs'
 import { translate, type Language } from './language'
@@ -33,6 +33,15 @@ function Scene({ item, equipped }: { item: Cosmetic; equipped: Equipped }) {
 }
 
 export type Equipped = { skin: string; back: string; table: string }
+
+/** A category's tile picture: what the player uses now in that category (or a sample of it). */
+function CategoryIcon({ category, equipped }: { category: Category; equipped: Equipped }) {
+  const photo = photoTables.includes(equipped.table)
+  if (category === 'skin') return <span className="skins-tile-art skin" aria-hidden="true"><span className={'touch-swatch skin-' + equipped.skin} /></span>
+  if (category === 'back') return <span className="skins-tile-art back" aria-hidden="true"><Back player={0} design={equipped.back as BackDesign} /></span>
+  const table = category === 'table3d' ? (photo ? equipped.table : 'photo') : (photo ? 'emerald' : equipped.table)
+  return <span className={'shop-preview skins-tile-art table ' + category} data-color={table} aria-hidden="true"><span className="color-swatch" /></span>
+}
 type Filter = 'all' | 'owned' | 'locked'
 
 /** The short line under an item: what it is to this player now. */
@@ -86,6 +95,7 @@ export function Skins({ language, equipped, equip, ownedOnly, focus, online }: {
     <div className="skins-bar">
       <div className="skins-categories" role="tablist" aria-label={t('Skins')}>
         {categories.map(([id, label]) => <button key={id} role="tab" aria-selected={category === id} data-category={id} onClick={() => setCategory(id)}>
+          <CategoryIcon category={id} equipped={equipped} />
           <span>{t(label)}</span>{!ownedOnly && <small dir="ltr">{counts(id)}</small>}</button>)}
       </div>
       {!ownedOnly && <div className="preference-segments skins-filter" role="group" aria-label={t('Show')}>

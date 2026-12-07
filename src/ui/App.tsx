@@ -102,10 +102,11 @@ function eventReturn() {
 }
 type LobbyTab = 'play' | 'club' | 'skins' | 'progress'
 const NAV_ICONS: Record<LobbyTab, ReactNode> = {
-  play: <><rect x="4" y="3" width="12" height="17" rx="2" /><path d="M8 7.5l2 2.5-2 2.5M8 20.5l12-2.2V7" /></>,
-  club: <><path d="M7 4h10v4a5 5 0 0 1-10 0z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5" /></>,
-  skins: <><rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-8 8.5 12.5)" /><rect x="10" y="4" width="11" height="15" rx="2" transform="rotate(8 15.5 11.5)" /></>,
-  progress: <><path d="M12 3l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.3 6.6 19.2l1.2-5.9-4.4-4.1 6-.7z" /></>,
+  // A spade, a crown, a fan of cards and a laurel medal: thin strokes, like engraving.
+  play: <><path d="M12 3.2C9.6 6.4 5 9 5 12.7a3.6 3.6 0 0 0 6.2 2.5c-.2 1.8-.8 3.4-2.2 4.6h6c-1.4-1.2-2-2.8-2.2-4.6a3.6 3.6 0 0 0 6.2-2.5C19 9 14.4 6.4 12 3.2z" /></>,
+  club: <><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" /><path d="M5 20.5h14" /><circle cx="12" cy="13.5" r="1.2" /></>,
+  skins: <><rect x="8.5" y="3.5" width="9" height="13" rx="1.6" transform="rotate(14 13 10)" /><rect x="7.5" y="4" width="9" height="13" rx="1.6" /><rect x="6.5" y="4.5" width="9" height="13" rx="1.6" transform="rotate(-14 11 11)" /></>,
+  progress: <><circle cx="12" cy="9.5" r="5" /><path d="M12 7.2l.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z" /><path d="M8.6 13.4L6.5 20l3-1.3L12 21l2.5-2.3 3 1.3-2.1-6.6" /></>,
 }
 function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
@@ -735,8 +736,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         </section>}
         <nav className="lobby-nav" aria-label={t('Main')}>
           {([['play', 'Play'], ['club', 'Club'], ['skins', 'Skins'], ['progress', 'Progress']] as const).map(([id, label]) =>
-            <button key={id} data-tab={id} aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg><span>{t(label)}</span></button>)}
+            <button key={id} data-tab={id} aria-label={t(label)} aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg><span aria-hidden="true">{t(label)}</span></button>)}
         </nav>
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}

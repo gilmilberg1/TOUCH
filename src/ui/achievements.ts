@@ -1,5 +1,5 @@
 import type { AiDifficulty } from '../ai'
-import { today } from './progress'
+import { liveStreak, loadDaily, loadStats, today, totals } from './progress'
 import { forSale } from './shopItems'
 import { earnAchievements, owns } from './wallet'
 
@@ -133,4 +133,24 @@ export function available(value: string, earned: Earned = loadAchievements()) {
   const by = unlockedBy(value), price = forSale(value)
   if (!by && !price) return true
   return (!!by && !by.soon && !!earned[by.id]) || loadGifts().includes(value) || (!!price && owns(value))
+}
+
+/**
+ * How far this device is toward a measurable achievement, read from the records already kept (wins against
+ * the computer, correct TOUCH calls, the live daily streak). Nothing for achievements without a count.
+ */
+export function achievementProgress(id: AchievementId): { now: number; goal: number } | undefined {
+  const stats = loadStats(), wins = totals(stats).wins, calls = loadCorrectCalls(), streak = liveStreak(loadDaily())
+  const at = (now: number, goal: number) => ({ now: Math.min(now, goal), goal })
+  switch (id) {
+    case 'first-win': return at(wins, 1)
+    case 'ten-wins': return at(wins, 10)
+    case 'expert-win': return at(stats.expert?.wins ?? 0, 1)
+    case 'hard-win': return at((stats.hard?.wins ?? 0) + (stats.expert?.wins ?? 0), 1)
+    case 'touch-call': return at(calls, 1)
+    case 'touch-master': return at(calls, 25)
+    case 'daily-three': return at(streak, 3)
+    case 'daily-seven': return at(streak, 7)
+    default: return undefined
+  }
 }

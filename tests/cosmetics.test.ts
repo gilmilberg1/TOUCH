@@ -62,3 +62,24 @@ describe('cosmetics catalogue', () => {
     expect(standing(item('crown'), [], {}).ways).not.toContain('achievement')
   })
 })
+
+describe('achievement progress', () => {
+  it('counts wins, correct calls and the live daily streak toward their goals', async () => {
+    const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
+    const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    memoryStorage({
+      'touch-stats-v1': JSON.stringify({ hard: { played: 5, wins: 3 }, expert: { played: 2, wins: 0 } }),
+      'touch-correct-calls-v1': '30',
+      'touch-daily-v1': JSON.stringify({ last: date, streak: 2, bestStreak: 5, results: {} }),
+    })
+    vi.resetModules()
+    const { achievementProgress } = await import('../src/ui/achievements')
+    expect(achievementProgress('ten-wins')).toEqual({ now: 3, goal: 10 })
+    expect(achievementProgress('hard-win')).toEqual({ now: 1, goal: 1 })
+    expect(achievementProgress('expert-win')).toEqual({ now: 0, goal: 1 })
+    // Counts stop at the goal.
+    expect(achievementProgress('touch-master')).toEqual({ now: 25, goal: 25 })
+    expect(achievementProgress('daily-seven')).toEqual({ now: 2, goal: 7 })
+    expect(achievementProgress('fast-win')).toBeUndefined()
+  })
+})
