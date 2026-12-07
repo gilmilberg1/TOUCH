@@ -6,11 +6,20 @@
  */
 
 export type ShopKind = 'back' | 'table' | 'skin'
+/**
+ * The three coins: `coins`, the everyday coin play earns; `champion`, one for each official event won;
+ * `ace`, for very special items, with no way to earn it yet. None is ever bought with money.
+ */
+export type Currency = 'coins' | 'ace' | 'champion'
+export const currencies: readonly Currency[] = ['coins', 'champion', 'ace']
+export const isCurrency = (value: unknown): value is Currency => currencies.includes(value as Currency)
 /** A shop item: `id` is `kind:value`, where value is the card back, table color or TOUCH skin it opens. */
-export type ShopItem = { id: string; kind: ShopKind; value: string; price: number; exclusive?: boolean }
+export type ShopItem = { id: string; kind: ShopKind; value: string; price: number; exclusive?: boolean; currency?: Currency }
+/** The coin an item is priced in (the everyday coin unless it says otherwise). */
+export const currencyOf = (item: Pick<ShopItem, 'currency'>): Currency => item.currency ?? 'coins'
 
-const item = (kind: ShopKind, value: string, price: number, exclusive?: boolean): ShopItem =>
-  ({ id: kind + ':' + value, kind, value, price, ...(exclusive ? { exclusive } : {}) })
+const item = (kind: ShopKind, value: string, price: number, exclusive?: boolean, currency?: Exclude<Currency, 'coins'>): ShopItem =>
+  ({ id: kind + ':' + value, kind, value, price, ...(exclusive ? { exclusive } : {}), ...(currency ? { currency } : {}) })
 
 export const shopItems: readonly ShopItem[] = [
   // The collectible card backs, priced by how rich their art is.
@@ -49,6 +58,8 @@ export const EARN = {
   /** Scheduled events: something for every seat, a real prize for the champion. */
   eventSeat: 5,
   eventChampion: 100,
+  /** Champion coins for winning an official event (private tournaments give none). */
+  championCoin: 1,
 } as const
 
 /** Coins for each achievement, paid once per device. */
@@ -60,5 +71,5 @@ export const ACHIEVEMENT_COINS: Record<string, number> = {
 }
 
 /** The wallet as the server reports it to its owner. */
-export type LedgerEntry = { reason: string; ref: string; delta: number; at: number }
-export type WalletView = { coins: number; owned: string[]; recent: LedgerEntry[]; computerToday: number }
+export type LedgerEntry = { reason: string; ref: string; delta: number; at: number; currency?: Currency }
+export type WalletView = { coins: number; ace: number; champion: number; owned: string[]; recent: LedgerEntry[]; computerToday: number }

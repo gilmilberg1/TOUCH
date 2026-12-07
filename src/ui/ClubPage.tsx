@@ -1,40 +1,48 @@
 import type { ReactNode } from 'react'
-import { EventMedallion } from './ClubEvent'
+import { EventPoster } from './ClubEvent'
 import { translate, type Language } from './language'
 import { liveStreak, loadDaily, today } from './progress'
 import { lastTournament } from './Tournament'
 import { LiveGames } from './WatchRoom'
 
-const ICONS = {
-  events: <path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5" />,
-  cup: <><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" /><path d="M5 20.5h14" /></>,
-}
-
-/** A compact Club tile: an engraved icon, a title, a line under it and its action. */
-function ClubTile({ icon, title, note, children, className = '' }: { icon: keyof typeof ICONS; title: string; note?: ReactNode; children?: ReactNode; className?: string }) {
-  return <section className={'club-tile ' + className}>
-    <header><svg className="club-icon" viewBox="0 0 24 24" aria-hidden="true">{ICONS[icon]}</svg><h3>{title}</h3></header>
-    {note && <p className="club-note">{note}</p>}
-    {children}
-  </section>
-}
-
-/** The week's streak as a ring of seven beads: won days filled in gold. */
-function StreakRing({ streak }: { streak: number }) {
-  const days = Array.from({ length: 7 }, (_, i) => i)
-  return <svg className="club-streak-ring" viewBox="0 0 64 64" aria-hidden="true">
-    {days.map(i => {
-      const a = (i / 7) * Math.PI * 2 - Math.PI / 2
-      return <circle key={i} cx={32 + 25 * Math.cos(a)} cy={32 + 25 * Math.sin(a)} r="4.2" className={i < Math.min(streak, 7) ? 'on' : ''} />
-    })}
-    <text x="32" y="38" textAnchor="middle">{streak}</text>
+/** A small bracket drawn in gold: four seats meet in two semifinals, then one crown. */
+function BracketArt() {
+  return <svg className="club-art bracket" viewBox="0 0 120 64" aria-hidden="true">
+    {[6, 22, 42, 58].map(y => <rect key={y} x="4" y={y - 4} width="26" height="8" rx="2.5" />)}
+    <path d="M30 6h8v16h-8M38 14h12M30 42h8v16h-8M38 50h12M50 14h8v36h-8M58 32h16" />
+    <path className="crown" d="M80 40l-3-14 8 6 7-11 7 11 8-6-3 14z" />
+    <path className="crown" d="M80 44h27" />
   </svg>
 }
 
+/** The week's streak as a ring of seven beads: won days filled in gold, the streak in the middle. */
+function StreakRing({ streak }: { streak: number }) {
+  return <svg className="club-art streak" viewBox="0 0 64 64" aria-hidden="true">
+    {Array.from({ length: 7 }, (_, i) => {
+      const a = (i / 7) * Math.PI * 2 - Math.PI / 2
+      return <circle key={i} cx={32 + 24 * Math.cos(a)} cy={32 + 24 * Math.sin(a)} r="4.6" className={i < Math.min(streak, 7) ? 'on' : ''} />
+    })}
+    <text x="32" y="39" textAnchor="middle">{streak}</text>
+  </svg>
+}
+
+/** A Club invitation: a picture, a title, a line and one gold action; smaller and quieter than the event poster. */
+function ClubCard({ art, kicker, title, note, action, className }: {
+  art: ReactNode; kicker: string; title: string; note: ReactNode; action: { label: string; run: () => void }; className: string }) {
+  return <section className={'club-card-invite ' + className}>
+    {art}
+    <small className="club-kicker">{kicker}</small>
+    <h3>{title}</h3>
+    <p className="club-note">{note}</p>
+    <button className="club-card-action" onClick={action.run}>{action.label}</button>
+  </section>
+}
+
 /**
- * Club: what is played with and against others beyond a single table. The daily deal leads as a wide hero
- * card; scheduled events and private tournaments sit side by side as tiles; live games follow as a plain
- * list. Each part shows only when the server offers it and opens the canonical screen for its feature.
+ * Club: what is played with and against others beyond a single table. The next scheduled event leads as a
+ * poster in its own colors; under it two smaller invitations side by side (a private tournament and the daily
+ * deal), then a slim strip of live games. Each part shows only when the server offers it and
+ * opens the canonical screen for its feature.
  */
 export function ClubPage({ language, features, openDaily, openEvent, openTournament, watch }: {
   language: Language
@@ -45,29 +53,18 @@ export function ClubPage({ language, features, openDaily, openEvent, openTournam
   const daily = loadDaily(), result = daily.results[today()], streak = liveStreak(daily)
   const cup = lastTournament()
   return <div className="club-page" dir={language === 'he' ? 'rtl' : 'ltr'}>
-    {features.daily && <section className={'club-daily' + (result ? ' done' : '')}>
-      <span className={'daily-medal-face' + (result ? ' done' : '')} aria-hidden="true">{result ? (result.won ? '✓' : '✕') : '◆'}</span>
-      <div className="club-daily-text">
-        <small className="club-kicker">{t('TODAY')}</small>
-        <h3>{t('Daily deal')}</h3>
-        <p className="club-note">{result ? t(result.won ? 'Completed today: you won' : 'Completed today') : t('Available: today’s deal is waiting')}</p>
-        <p className="club-daily-streak">{t('Day streak')} <b>{streak}</b> · {t('Best')} <b>{daily.bestStreak}</b></p>
-      </div>
-      <StreakRing streak={streak} />
-      <button className="club-open" onClick={openDaily}>{t(result ? 'Results' : 'Play')}</button>
-    </section>}
-    {(features.events || features.tournaments) && <div className="club-tiles">
-      {features.events && <ClubTile icon="events" className="club-events" title={t('Events')} note={t('Scheduled tournaments for everyone, with a real prize for the champion.')}>
-        <div className="club-event-slot"><EventMedallion language={language} open={openEvent}
-          empty={<p className="club-empty">{t('No event is scheduled right now.')}</p>} /></div>
-      </ClubTile>}
-      {features.tournaments && <ClubTile icon="cup" className="club-cup" title={t('Private tournament')} note={t('With friends, 4 or 8 players. Does not affect your online rating.')}>
-        <button className="club-tile-action" onClick={openTournament}>{t(cup ? 'Back to my tournament' : 'Create a tournament')}</button>
-      </ClubTile>}
+    {features.events && <div className="club-events"><EventPoster language={language} open={openEvent} /></div>}
+    {(features.tournaments || features.daily) && <div className="club-pair">
+      {features.tournaments && <ClubCard className="club-cup" art={<BracketArt />} kicker={t('WITH FRIENDS')} title={t('Private tournament')}
+        note={t('With friends, 4 or 8 players. Does not affect your online rating.')}
+        action={{ label: t(cup ? 'Back to my tournament' : 'Create a tournament'), run: openTournament }} />}
+      {features.daily && <ClubCard className={'club-daily' + (result ? ' done' : '')} art={<StreakRing streak={streak} />} kicker={t('EVERY DAY')} title={t('Daily deal')}
+        note={<>{result ? t(result.won ? 'Completed today: you won' : 'Completed today') : t('Available: today’s deal is waiting')}
+          <span className="club-daily-streak"> · {t('Day streak')} {streak} · {t('Best')} {daily.bestStreak}</span></>}
+        action={{ label: t(result ? 'Results' : 'Play'), run: openDaily }} />}
     </div>}
     {features.watch && <section className="club-live">
-      <h3 className="club-divider"><span>{t('Live games')}</span></h3>
-      <p className="club-note">{t('Watch games found through “Find a player”.')}</p>
+      <h3><span className="live-dot-mark" aria-hidden="true" />{t('Live games')}</h3>
       <LiveGames language={language} watch={watch} inline />
     </section>}
     {!features.daily && !features.events && !features.tournaments && !features.watch &&

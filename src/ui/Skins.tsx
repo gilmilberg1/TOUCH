@@ -5,10 +5,12 @@ import { categories, cosmetic, cosmetics, photoTables, standing, type Category, 
 import { RevealCard } from './DeckReveal'
 import type { BackDesign } from './backs'
 import { translate, type Language } from './language'
-import { buy, refreshWallet, useWallet } from './wallet'
+import type { Currency } from './shopItems'
+import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
 
-/** A coin, drawn in CSS. */
-export const Coin = () => <span className="coin-mark" aria-hidden="true" />
+/** One of the three coins (the everyday coin unless `kind` says otherwise), drawn from its picture in CSS. */
+export const Coin = ({ kind = 'coins', big }: { kind?: Currency; big?: boolean }) =>
+  <span className={'coin-mark' + (kind === 'coins' ? '' : ' ' + kind) + (big ? ' big' : '')} aria-hidden="true" />
 
 /** The item as it will look: a card back, a TOUCH button or a table. */
 export function ItemPreview({ item }: { item: Pick<Cosmetic, 'kind' | 'value'> }) {
@@ -48,7 +50,7 @@ type Filter = 'all' | 'owned' | 'locked'
 function statusLine(c: Cosmetic, s: Standing, t: (text: string) => string) {
   if (s.state === 'equipped') return t('Equipped')
   if (s.state === 'owned') return t('Owned')
-  if (s.ways.includes('buy')) return <><Coin />{c.price}</>
+  if (s.ways.includes('buy')) return <><Coin kind={c.currency} />{c.price}</>
   if (s.ways.includes('event')) return t('Event reward')
   if (s.ways.includes('achievement')) return t(c.achievement!.title)
   return t('Coming soon')
@@ -107,29 +109,40 @@ export function Skins({ language, equipped, equip, ownedOnly, focus, online }: {
       : <ul className={'skins-grid ' + category} role="tabpanel">
         {shown.map(c => {
           const s = states.get(c.id)!
+          // TOUCH buttons are rows (the button itself, its name beside it); backs and tables are a grid.
+          const row = category === 'skin'
+          const lock = s.state === 'locked' && <span className="skins-lock" aria-hidden="true">🔒</span>
           return <li key={c.id} className={'skins-item ' + s.state} data-item={c.id}>
             <button aria-label={`${t(c.label)} · ${s.state === 'locked' ? t('Locked') : t(s.state === 'equipped' ? 'Equipped' : 'Owned')}`}
               aria-pressed={ownedOnly ? s.state === 'equipped' : undefined}
               onClick={() => ownedOnly ? equip(c) : setPicked(c)}>
-              <ItemPreview item={c} />
-              {s.state === 'locked' && <span className="skins-lock" aria-hidden="true">🔒</span>}
-              {s.state === 'equipped' && <span className="shop-owned" aria-hidden="true">✓</span>}
-              {c.exclusive && <span className="skins-exclusive" aria-hidden="true">{t('Exclusive')}</span>}
+              <span className="skins-art">
+                <ItemPreview item={c} />
+                {!row && lock}
+                {!row && s.state === 'equipped' && <span className="shop-owned" aria-hidden="true">✓</span>}
+                {c.exclusive && <span className="skins-exclusive" aria-hidden="true">{t('Exclusive')}</span>}
+              </span>
+              <span className="skins-text">
+                <strong>{t(c.label)}{row && lock}</strong>
+                {(!ownedOnly || row) && <small>{row && s.state === 'equipped' && <span aria-hidden="true">✓ </span>}{ownedOnly ? t(s.state === 'equipped' ? 'Equipped' : 'Owned') : statusLine(c, s, t)}</small>}
+              </span>
+              {row && !ownedOnly && <span className="skins-chevron" aria-hidden="true">›</span>}
             </button>
-            <strong>{t(c.label)}</strong>
-            {!ownedOnly && <small>{statusLine(c, s, t)}</small>}
           </li>
         })}
       </ul>}
     {picked && <ItemDetail key={picked.id} item={picked} standing={states.get(picked.id)!} equipped={equipped} language={language} online={online}
-      coins={wallet.coins} equip={() => { equip(picked); setPicked(undefined) }} close={() => setPicked(undefined)} />}
+      wallet={wallet} equip={() => { equip(picked); setPicked(undefined) }} close={() => setPicked(undefined)} />}
   </div>
 }
 
 /** One item: a preview at the table, how it opens, and its action; a purchase asks once more before spending. */
-function ItemDetail({ item, standing: s, equipped, language, online, coins, equip, close }: {
-  item: Cosmetic; standing: Standing; equipped: Equipped; language: Language; online: boolean; coins: number | null
+function ItemDetail({ item, standing: s, equipped, language, online, wallet, equip, close }: {
+  item: Cosmetic; standing: Standing; equipped: Equipped; language: Language; online: boolean; wallet: WalletState
   equip: () => void; close: () => void }) {
+  const currency = item.currency ?? 'coins'
+  // The balance of the coin this item is priced in; null until the server has answered.
+  const coins = wallet.coins === null ? null : currency === 'coins' ? wallet.coins : wallet[currency]
   const t = (text: string) => translate(language, text)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -162,19 +175,19 @@ function ItemDetail({ item, standing: s, equipped, language, online, coins, equi
             <dt>{t('Achievement')}</dt><dd>{t(a.title)}</dd></>}
           {a?.soon && <><dt>{t('Unlock requirement')}</dt><dd>{t(a.detail)}</dd></>}
           {item.price !== undefined && <><dt>{t(a && !a.soon ? 'Or buy it' : 'Price')}</dt>
-            <dd className="shop-price"><Coin /><b>{item.price}</b>{coins !== null && <small>{t('You have')} {coins}</small>}</dd></>}
+            <dd className="shop-price"><Coin kind={currency} /><b>{item.price}</b>{coins !== null && <small>{t('You have')} {coins}</small>}</dd></>}
         </dl>}
       {error && <p className="shop-error" role="alert">{error}</p>}
       <div className="shop-detail-actions">
         {mine ? <button className="settings-done" disabled={s.state === 'equipped'} onClick={equip}>{t(s.state === 'equipped' ? 'Equipped' : 'Equip')}</button>
           : item.price === undefined ? null
           : !online || coins === null ? <button className="settings-done" disabled>{t('Connect to the internet to buy')}</button>
-          : short > 0 ? <button className="settings-done" disabled>{t('{n} more coins needed').replace('{n}', String(short))}</button>
+          : short > 0 ? <button className="settings-done" disabled>{t(currency === 'coins' ? '{n} more coins needed' : currency === 'ace' ? '{n} more Ace coins needed' : '{n} more Champion coins needed').replace('{n}', String(short))}</button>
           : confirming ? <div className="skins-confirm" role="group" aria-label={t('Confirm purchase')}>
-            <p>{t('Spend {n} coins on {item}?').replace('{n}', String(item.price)).replace('{item}', t(item.label))}</p>
+            <p>{t(currency === 'coins' ? 'Spend {n} coins on {item}?' : currency === 'ace' ? 'Spend {n} Ace coins on {item}?' : 'Spend {n} Champion coins on {item}?').replace('{n}', String(item.price)).replace('{item}', t(item.label))}</p>
             <button className="settings-done" disabled={busy} onClick={() => void purchase()}>{busy ? t('Buying…') : <>{t('Confirm purchase')}</>}</button>
           </div>
-          : <button className="settings-done" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin />{item.price}</button>}
+          : <button className="settings-done" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin kind={currency} />{item.price}</button>}
         <button className="shop-back" onClick={() => confirming ? setConfirming(false) : close()}>{t(confirming ? 'Cancel' : 'Close')}</button>
       </div>
     </section>

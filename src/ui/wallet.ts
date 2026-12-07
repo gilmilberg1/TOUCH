@@ -13,6 +13,9 @@ const OUTBOX = 'touch-wallet-outbox-v1'
 export type WalletState = {
   /** Null until the server has answered once. */
   coins: number | null
+  /** Champion coins (one per official event won) and Ace coins; 0 until the server says otherwise. */
+  champion: number
+  ace: number
   owned: string[]
   recent: LedgerEntry[]
   /** Games against the computer paid today (local date), to show what the next game can earn. */
@@ -42,11 +45,11 @@ const listeners = new Set<() => void>()
 function current(): WalletState {
   if (!state) {
     const saved = read<Partial<WalletState> | null>(KEY, null)
-    if (saved && Array.isArray(saved.owned)) state = { coins: null, recent: [], computerToday: 0, day: today(), synced: false, kept: [], ...saved } as WalletState
+    if (saved && Array.isArray(saved.owned)) state = { coins: null, champion: 0, ace: 0, recent: [], computerToday: 0, day: today(), synced: false, kept: [], ...saved } as WalletState
     else {
       // The first time the wallet opens here, what is already in use stays this player's.
       const kept = inUse()
-      state = { coins: null, owned: kept, recent: [], computerToday: 0, day: today(), synced: false, kept }
+      state = { coins: null, champion: 0, ace: 0, owned: kept, recent: [], computerToday: 0, day: today(), synced: false, kept }
       write(KEY, state)
     }
   }
@@ -82,7 +85,7 @@ async function call(path: string, body?: object): Promise<WalletView & { added?:
   return reply
 }
 function apply(view: WalletView) {
-  update({ coins: view.coins, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today() })
+  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today() })
 }
 
 /** Sends what is waiting (the first sync, then earnings in order) and reads the balance; safe to call often. */

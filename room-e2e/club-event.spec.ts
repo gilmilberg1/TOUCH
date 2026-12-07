@@ -36,8 +36,17 @@ test('the owner schedules an event; two players register, are drawn into differe
     // An event of eight that starts in a few seconds (the form takes whole minutes, the API any time).
     const now = Date.now()
     const scheduled = await owner.request.post(new URL('/api/admin/events', site).href, {
-      headers: { Authorization: 'Bearer ' + KEY }, data: { theme: 'sapphire', size: 8, starts: now + 12_000 } })
+      headers: { Authorization: 'Bearer ' + KEY }, data: { theme: 'sapphire', size: 8, starts: now + 16_000 } })
     expect(scheduled.ok()).toBe(true)
+    // The Club leads with the event's poster: its name, the countdown, the prize and the seats.
+    await gil.goto(site)
+    await gil.locator('.lobby-nav [data-tab="club"]').click()
+    const poster = gil.locator('.event-poster.theme-sapphire')
+    await expect(poster.getByRole('heading', { name: 'Sapphire Cup' })).toBeVisible()
+    await expect(poster.getByRole('timer')).toHaveAccessibleName(/^Registration closes in 0:\d\d$/)
+    await expect(poster).toContainText('Zellige')
+    await expect(poster).toContainText('0/8 registered')
+    await expect(poster.getByRole('button', { name: 'Register' })).toBeVisible()
 
     for (const [page, name] of [[gil, 'Gil'], [dana, 'Dana']] as [Page, string][]) {
       await page.goto(site)

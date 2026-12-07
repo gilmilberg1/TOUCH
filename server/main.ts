@@ -67,7 +67,10 @@ tournaments.onDone = state => {
   if (!state.event) return
   const champion = state.entrants[state.champion!]?.digest
   for (const entrant of state.entrants) if (!isBot(entrant.digest)) void wallet.credit(entrant.digest, 'event', state.event, EARN.eventSeat)
-  if (champion) void wallet.credit(champion, 'event-champion', state.event, EARN.eventChampion)
+  if (champion) {
+    void wallet.credit(champion, 'event-champion', state.event, EARN.eventChampion)
+    void wallet.credit(champion, 'champion', state.event, EARN.championCoin, 'champion')
+  }
 }
 setInterval(()=>{ void durable.flush() },1000).unref()
 setInterval(()=>{ void telemetry.flush() },60_000).unref()

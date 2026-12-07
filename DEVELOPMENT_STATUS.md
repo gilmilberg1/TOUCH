@@ -1,5 +1,40 @@
 # Development status
 
+## Event poster, TOUCH buttons without a background, three coins (2.0.42)
+
+The owner reviewed the local 2.0.41 and asked for three changes.
+- **Club leads with an event poster.**
+  - The next event fills a poster in its own colors: the crest, the name and tagline, a large countdown, the prize (the event's card back, 100 coins and a Champion coin), the seats taken, and Register / Open / Results.
+  - With no event scheduled, the poster says "Next event coming soon" over the three event card backs.
+  - Under it, two smaller dark invitations sit side by side:
+    - a private tournament, with a small gold bracket and Create;
+    - the daily deal, with its streak ring.
+  - Live games follow as a slim strip.
+  - Events data comes from one `useNextEvent()` hook, shared with the lobby medallion.
+- **TOUCH buttons are rows.**
+  - Each button is shown large, with no card or background, and its name and status beside it.
+  - Card backs and tables keep a grid, also without a card behind each item; the equipped item has a gold ring on its art.
+- **Three coins, drawn from the owner's pictures.** The coins were cropped from the uploaded images onto transparency, as WebP at 64 and 256 px.
+  - *Coins*: the gold T with an ace. It replaces the old coin everywhere.
+  - *Champion coin*: laurel, spade and crown. One for each official event won, once per event. Private tournaments give none.
+  - *Ace coin*: two gold cards, for very special items. There is no way to earn it yet; the wallet shows 0 and "coming soon". Nothing is sold for money.
+- **Server:**
+  - wallets gain `champion` and `ace` balances and the ledger a `currency` column, added in place to existing tables;
+  - purchases spend the item's own coin;
+  - the owner's grant tool and player card handle all three coins;
+  - coin statistics count everyday coins only.
+- **No item is priced in the special coins yet.** A price table is waiting for the owner's approval.
+
+Verification, run here:
+- `npm test`: 284 passed. This includes new wallet tests for the separate balances, the once-per-event Champion coin, a purchase in Champion coins with a short balance refused, and an older wallet opening with zero special coins.
+- Main e2e: 75 passed. This includes a new check that a TOUCH row has no background and the name sits beside the button.
+- Rooms e2e: 13 passed. This includes the Club poster for a scheduled event, Champion/Ace at 0 in the wallet, and an owner grant of a Champion coin.
+- Screenshots: `docs/screenshots/navigation/coins-*.webp`.
+
+Limitations:
+- How players earn the Ace coin, and which items cost special coins, are not decided yet.
+- The header wallet icon is unchanged.
+
 ## A visual pass on the new navigation (2.0.41)
 
 The owner reviewed 2.0.40 and asked for four changes. He chose the direction for each one.

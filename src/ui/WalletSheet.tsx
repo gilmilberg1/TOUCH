@@ -9,7 +9,7 @@ import { refreshWallet, useWallet } from './wallet'
 export { Coin }
 const REASONS: Record<string, string> = {
   welcome: 'Welcome gift', computer: 'Game vs computer', achievement: 'Achievement', daily: 'Daily deal', rated: 'Rated game',
-  friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH',
+  friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', champion: 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH',
 }
 
 /**
@@ -28,10 +28,22 @@ export function WalletSheet({ language, close, browse }: { language: Language; c
         <button aria-label={t('Close dialog')} onClick={close}>×</button>
       </div>
       <div className="shop-balance">
-        <Coin />
+        <Coin big />
         <div><small>{t('Your coins')}</small><b data-testid="wallet-coins">{coins ?? '–'}</b></div>
         {coins === null && <p>{t('Connect to the internet to see your coins.')}</p>}
       </div>
+      <ul className="wallet-special">
+        <li className="champion">
+          <Coin kind="champion" big />
+          <div><small>{t('Champion coins')}</small><b data-testid="wallet-champion">{coins === null ? '–' : wallet.champion}</b>
+            <p>{t('One for each official event you win. Buys items marked with it.')}</p></div>
+        </li>
+        <li className="ace">
+          <Coin kind="ace" big />
+          <div><small>{t('Ace coins')}</small><b data-testid="wallet-ace">{coins === null ? '–' : wallet.ace}</b>
+            <p>{t('For very special cards. How to get it: coming soon.')}</p></div>
+        </li>
+      </ul>
       <button className="settings-done wallet-browse" onClick={browse}>{t('Browse skins')}</button>
       <h3 className="progress-title">{t('How to earn coins')}</h3>
       <ul className="shop-earn-list">
@@ -48,7 +60,7 @@ export function WalletSheet({ language, close, browse }: { language: Language; c
       {wallet.recent.length ? <ul className="shop-recent">{wallet.recent.map(e => {
         const item = e.reason === 'buy' ? cosmetic(e.ref) : undefined
         return <li key={e.reason + e.ref}><span>{t(REASONS[e.reason] ?? e.reason)}{item && <> · {t(item.label)}</>}</span>
-          <b dir="ltr" className={e.delta < 0 ? 'spent' : ''}>{e.delta > 0 ? '+' : ''}{e.delta}</b></li>
+          <b dir="ltr" className={e.delta < 0 ? 'spent' : ''}>{e.delta > 0 ? '+' : ''}{e.delta}<Coin kind={e.currency} /></b></li>
       })}</ul> : <p className="skins-empty">{t(coins === null ? 'Your entries show once you are online.' : 'No entries yet.')}</p>}
     </section>
   </div>

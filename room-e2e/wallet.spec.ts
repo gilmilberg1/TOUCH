@@ -17,6 +17,9 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   const wallet = page.getByRole('dialog', { name: 'Wallet' })
   await expect(wallet.getByTestId('wallet-coins')).toHaveText('50')
   await expect(wallet.locator('.shop-earn-list li').first()).toBeVisible()
+  // The Champion and Ace coins start at zero.
+  await expect(wallet.getByTestId('wallet-champion')).toHaveText('0')
+  await expect(wallet.getByTestId('wallet-ace')).toHaveText('0')
   await wallet.getByRole('button', { name: 'Browse skins' }).click()
   await expect(wallet).toHaveCount(0)
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'skins')
@@ -36,6 +39,9 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   const digest = createHash('sha256').update(token!).digest('hex')
   const grant = await page.request.post(api + 'admin/players/' + digest + '/coins', { headers: owner, data: { delta: 300, reason: 'E2E prize' } })
   expect(await grant.json()).toEqual({ coins: 375, moved: 300 })
+  // The owner can give a Champion coin too; it is kept apart from coins.
+  const champion = await page.request.post(api + 'admin/players/' + digest + '/coins', { headers: owner, data: { delta: 1, reason: 'E2E champion', currency: 'champion' } })
+  expect(await champion.json()).toEqual({ coins: 1, moved: 1, currency: 'champion' })
 
   await page.reload()
   await expect(chip).toContainText('375')
@@ -64,6 +70,11 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
 
   // The owner's player card shows the balance, the item and the gift.
   const card = await (await page.request.get(api + 'admin/players/' + digest, { headers: owner })).json()
-  expect(card.wallet).toMatchObject({ coins: 75, owned: [{ item: 'back:silk', how: 'bought' }] })
-  expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'achievement', 'welcome'])
+  expect(card.wallet).toMatchObject({ coins: 75, champion: 1, ace: 0, owned: [{ item: 'back:silk', how: 'bought' }] })
+  expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'grant', 'achievement', 'welcome'])
+  expect(card.wallet.recent[1]).toMatchObject({ currency: 'champion', delta: 1 })
+  // The wallet shows the Champion coin beside the coins.
+  await wood.getByRole('button', { name: 'Close' }).click()
+  await chip.click()
+  await expect(page.getByRole('dialog', { name: 'Wallet' }).getByTestId('wallet-champion')).toHaveText('1')
 })

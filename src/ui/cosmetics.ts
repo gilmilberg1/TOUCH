@@ -1,5 +1,5 @@
 import { achievements, available, loadAchievements, rewards, type Achievement, type Earned } from './achievements'
-import { forSale, type ShopKind } from './shopItems'
+import { forSale, type Currency, type ShopKind } from './shopItems'
 
 /**
  * The one cosmetic catalogue: every TOUCH button, card back and table, with how each one is opened.
@@ -44,6 +44,8 @@ export type Cosmetic = {
   value: string
   label: string
   price?: number
+  /** The coin the price is in, when it is not the everyday coin. */
+  currency?: Exclude<Currency, 'coins'>
   /** Sold only in the shop, for coins. */
   exclusive?: boolean
   /** The achievement that opens it, if one does. */
@@ -53,7 +55,7 @@ export type Cosmetic = {
 const entry = (kind: ShopKind, category: Category, value: string, label: string): Cosmetic => {
   const sale = forSale(value), achievement = achievements.find(a => rewards(a).some(u => u.value === value))
   return { id: kind + ':' + value, kind, category, value, label,
-    ...(sale ? { price: sale.price, ...(sale.exclusive ? { exclusive: true } : {}) } : {}), ...(achievement ? { achievement } : {}) }
+    ...(sale ? { price: sale.price, ...(sale.exclusive ? { exclusive: true } : {}), ...(sale.currency && sale.currency !== 'coins' ? { currency: sale.currency } : {}) } : {}), ...(achievement ? { achievement } : {}) }
 }
 
 export const cosmetics: readonly Cosmetic[] = [

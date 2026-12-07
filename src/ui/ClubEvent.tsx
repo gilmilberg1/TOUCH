@@ -8,8 +8,10 @@ import { matchToken, roomsApi, storedProfile } from './OnlineRoom'
 import { makeProfile, saveProfile } from './QuickMatch'
 import { recordEarned, revealed } from './achievements'
 import type { BackDesign } from './backs'
-import { countdown, themeOf } from './eventPlan'
+import { countdown, eventThemes, themeOf } from './eventPlan'
 import { translate, type Language } from './language'
+import { EARN } from './shopItems'
+import { Coin } from './Skins'
 
 type Say = (en: string, he: string) => string
 const headers = () => ({ Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' })
@@ -30,12 +32,12 @@ function CountdownRing({ left, total, label }: { left: number; total: number; la
 /** The ring's full span: the last hour counts down a full turn; further ahead it drains over a day. */
 const ringSpan = (left: number) => left <= 3_600_000 ? 3_600_000 : 86_400_000
 
-/** The lobby medallion of the next scheduled event, shown only when the owner has scheduled one. */
-export function EventMedallion({ language, open, empty = null }: { language: Language; open: (id: string) => void
-  /** What to show while no event is scheduled (nothing in the lobby). */
-  empty?: ReactNode }) {
-  const t = (text: string) => translate(language, text)
-  const [event, setEvent] = useState<EventView | null>(null)
+/**
+ * The next scheduled event from the server (null when none, undefined until the first answer), polled every
+ * 30 seconds, with a clock on the server's time so countdowns agree with it.
+ */
+export function useNextEvent() {
+  const [event, setEvent] = useState<EventView | null | undefined>(undefined)
   const [now, setNow] = useState(Date.now)
   const offset = useRef(0)
   useEffect(() => {
@@ -47,7 +49,55 @@ export function EventMedallion({ language, open, empty = null }: { language: Lan
     const poll = setInterval(load, 30_000), tick = setInterval(() => setNow(Date.now() + offset.current), 500)
     return () => { live = false; clearInterval(poll); clearInterval(tick) }
   }, [])
-  if (!event || event.status === 'cancelled') return <>{empty}</>
+  return { event: event && event.status !== 'cancelled' ? event : event === undefined ? undefined : null, now }
+}
+
+/**
+ * The Club's poster of the next event, in the event's own colors: its crest and name, a large countdown, the
+ * prize (the event's card back, coins and a Champion coin), the seats taken, and one action. With no event
+ * scheduled it says the next one is coming, over the three event backs.
+ */
+export function EventPoster({ language, open }: { language: Language; open: (id: string) => void }) {
+  const t = (text: string) => translate(language, text)
+  const { event, now } = useNextEvent()
+  if (!event) return <section className={'event-poster empty' + (event === undefined ? ' loading' : '')} aria-busy={event === undefined}>
+    <div className="event-poster-fan" aria-hidden="true">{eventThemes.map(theme =>
+      <span key={theme.id} className="event-poster-card"><Back player={0} design={theme.back as BackDesign} /></span>)}</div>
+    <small className="event-poster-kicker">{t('EVENTS')}</small>
+    <h3>{t('Next event coming soon')}</h3>
+    <p className="event-poster-tagline">{t('Scheduled tournaments for everyone, with a real prize for the champion.')}</p>
+  </section>
+  const theme = themeOf(event.theme), left = event.starts - now
+  const scheduled = event.status === 'scheduled' && left > 0
+  const action = event.status === 'done' ? 'Results' : scheduled && !event.joined ? 'Register' : 'Open'
+  return <section className={'event-poster theme-' + theme.id + (scheduled ? '' : ' live') + (scheduled && left <= 10_000 ? ' closing' : '')}
+    aria-label={`${t('Event')} · ${t(theme.name)}`}>
+    <Emblem theme={theme.id} className="event-poster-crest" />
+    <small className="event-poster-kicker">{scheduled ? `${t('EVENT')} · ${event.size} ${t('players')}` : event.status === 'done' ? t('Results') : t('LIVE NOW')}</small>
+    <h3>{event.title || t(theme.name)}</h3>
+    <p className="event-poster-tagline">{t(theme.tagline)}</p>
+    {scheduled && <div className="event-poster-clock" role="timer" aria-label={`${t('Registration closes in')} ${countdown(left)}`}>
+      <b dir="ltr" aria-hidden="true">{countdown(left)}</b><small aria-hidden="true">{t('Registration closes in')}</small></div>}
+    <div className="event-poster-prize">
+      <span className="event-poster-card" aria-hidden="true"><Back player={0} design={theme.back as BackDesign} /></span>
+      <div><small>{t('Champion’s prize')}</small>
+        <b>{t(theme.deck)}</b>
+        <span className="event-poster-coins"><Coin />{EARN.eventChampion} · <Coin kind="champion" />{EARN.championCoin}</span></div>
+    </div>
+    <div className="event-poster-foot">
+      <span className="event-poster-seats"><b dir="ltr">{event.registered}/{event.size}</b> {t('registered')}{event.joined && <> · <em>{t('You are in')}</em></>}</span>
+      <button className="event-poster-go" onClick={() => open(event.id)}>{t(action)}</button>
+    </div>
+  </section>
+}
+
+/** The lobby medallion of the next scheduled event, shown only when the owner has scheduled one. */
+export function EventMedallion({ language, open, empty = null }: { language: Language; open: (id: string) => void
+  /** What to show while no event is scheduled (nothing in the lobby). */
+  empty?: ReactNode }) {
+  const t = (text: string) => translate(language, text)
+  const { event, now } = useNextEvent()
+  if (!event) return <>{empty}</>
   const theme = themeOf(event.theme), left = event.starts - now
   const scheduled = event.status === 'scheduled' && left > 0
   const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : event.status === 'done' ? t('Results') : t('Live')

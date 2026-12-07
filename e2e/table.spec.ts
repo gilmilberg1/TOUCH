@@ -1127,6 +1127,12 @@ test('TOUCH button skins: the golden ace is free, the others are locked until ow
   const grid = page.locator('.skins-grid')
   // A TOUCH button is shown as itself, with no felt behind it.
   expect(await grid.locator('[data-item="skin:ace"] .shop-preview').evaluate(el => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor)).toBe('nonergba(0, 0, 0, 0)')
+  // Each TOUCH button is a row: no card behind the item, and its name beside the button, not under it.
+  const ace = grid.locator('[data-item="skin:ace"]')
+  expect(await ace.evaluate(el => getComputedStyle(el).backgroundColor + getComputedStyle(el.querySelector('button')!).backgroundColor)).toBe('rgba(0, 0, 0, 0)rgba(0, 0, 0, 0)')
+  const art = (await ace.locator('.touch-swatch').boundingBox())!, name = (await ace.locator('strong').boundingBox())!
+  expect(Math.abs(art.y + art.height / 2 - (name.y + name.height / 2))).toBeLessThan(art.height / 2)
+  expect(name.x).toBeGreaterThan(art.x + art.width)
   await expect(page.locator('.skins-categories [aria-selected="true"]')).toHaveAttribute('data-category', 'skin')
   await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/equipped/)
   await expect(grid.locator('.skins-item.locked')).toHaveCount(4)

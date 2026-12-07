@@ -8,6 +8,7 @@ import type { Settings } from './settings'
 import type { Telemetry } from './telemetry'
 import type { Tournaments } from './tournaments'
 import type { Wallet } from './wallet'
+import { isCurrency } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
 
 /** One line of the owner's activity feed. */
@@ -198,8 +199,10 @@ export class Admin {
       const delta = input.delta, reason = typeof input.reason === 'string' ? input.reason.normalize('NFKC').trim() : ''
       if (typeof delta !== 'number' || !Number.isInteger(delta) || !delta || Math.abs(delta) > 100_000) throw new RoomError(400, 'Enter a whole number of coins')
       if (!reason || Array.from(reason).length > 120 || /[\p{C}]/u.test(reason)) throw new RoomError(400, 'Write a reason')
-      const result = await wallet.grant(digest, delta, reason)
-      this.log('coins', { name: who.name, tag: who.tag, delta: result.moved, reason, coins: result.coins })
+      const currency = input.currency ?? 'coins'
+      if (!isCurrency(currency)) throw new RoomError(400, 'Invalid coin')
+      const result = await wallet.grant(digest, delta, reason, currency)
+      this.log('coins', { name: who.name, tag: who.tag, delta: result.moved, reason, coins: result.coins, ...(currency !== 'coins' ? { currency } : {}) })
       return result
     }
     if (op === 'reset') {

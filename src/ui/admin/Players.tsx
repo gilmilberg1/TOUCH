@@ -73,7 +73,7 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
   const { data, error, reload } = usePoll(() => call<PlayerCard>('players/' + digest), 20_000)
   const [rename, setRename] = useState<string>()
   const [blocking, setBlocking] = useState<{ scope: Scope; reason: string; days: number }>()
-  const [coins, setCoins] = useState<{ amount: string; way: 'give' | 'take'; reason: string }>()
+  const [coins, setCoins] = useState<{ amount: string; way: 'give' | 'take'; reason: string; currency: 'coins' | 'champion' | 'ace' }>()
   const name = data ? data.forcedName ?? data.rating?.name ?? data.device?.name ?? say('Player', 'שחקן') : ''
   const tag = data?.rating?.tag ?? data?.device?.tag
   async function act(op: string, body: object, message: string) {
@@ -106,6 +106,8 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
       {data.wallet ? <div className="adm-stack" data-testid="player-wallet">
         <div className="adm-facts">
           {fact(say('Balance', 'יתרה'), <span dir="ltr">🪙 {data.wallet.coins.toLocaleString()}</span>)}
+          {fact(say('Champion coins', 'מטבעות אלוף'), <span dir="ltr">🏆 {(data.wallet.champion ?? 0).toLocaleString()}</span>)}
+          {fact(say('Ace coins', 'מטבעות אס'), <span dir="ltr">🂡 {(data.wallet.ace ?? 0).toLocaleString()}</span>)}
           {fact(say('Earned in total', 'נצבר בסך הכול'), data.wallet.earned.toLocaleString())}
           {fact(say('Spent in the shop', 'הוצא בחנות'), data.wallet.spent.toLocaleString())}
           {fact(say('Wallet opened', 'הארנק נפתח'), when(data.wallet.created, language))}
@@ -117,7 +119,7 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
             <span className="adm-avatar" aria-hidden="true">{e.delta < 0 ? '−' : '+'}</span>
             <b>{coinReason(e.reason, say)}{e.reason === 'buy' ? ': ' + coinItem(e.ref, say) : e.note ? ': ' + e.note : ''}</b>
             <span className="adm-muted">{relative(e.at, Date.now(), he)}</span>
-            <span dir="ltr" className={e.delta < 0 ? 'adm-tag-bad' : ''}>{e.delta > 0 ? '+' : ''}{e.delta}</span></li>)}</ul></details>}
+            <span dir="ltr" className={e.delta < 0 ? 'adm-tag-bad' : ''}>{e.delta > 0 ? '+' : ''}{e.delta}{e.currency === 'champion' ? ' 🏆' : e.currency === 'ace' ? ' 🂡' : ''}</span></li>)}</ul></details>}
       </div> : <p className="adm-muted">{say('This player has not opened the shop yet.', 'השחקן עוד לא פתח את החנות.')}</p>}
 
       <h3 className="adm-h3">{say('Actions', 'פעולות')}</h3>
@@ -152,18 +154,23 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
         <div className="adm-field"><span>{say('Coins', 'מטבעות')}</span>
           <Segmented label={say('Give or take', 'לתת או לקחת')} value={coins.way} onChange={way => setCoins({ ...coins, way })}
             options={[['give', say('Give', 'לתת')], ['take', say('Take', 'לקחת')]]} /></div>
+        <div className="adm-field"><span>{say('Which coin', 'איזה מטבע')}</span>
+          <Segmented label={say('Which coin', 'איזה מטבע')} value={coins.currency} onChange={currency => setCoins({ ...coins, currency })}
+            options={[['coins', say('Coins', 'מטבעות')], ['champion', say('Champion', 'אלוף')], ['ace', say('Ace', 'אס')]]} /></div>
         <label className="adm-field">{say('How many', 'כמה')}<input inputMode="numeric" value={coins.amount} onChange={e => setCoins({ ...coins, amount: e.target.value.replace(/\D/g, '').slice(0, 6) })} autoFocus /></label>
         <label className="adm-field">{say('Reason (written in the log)', 'סיבה (נרשמת ביומן)')}<input maxLength={120} value={coins.reason} onChange={e => setCoins({ ...coins, reason: e.target.value })} /></label>
         <div className="adm-row adm-end">
           <button className="adm-btn" onClick={() => setCoins(undefined)}>{say('Back', 'חזרה')}</button>
           <button className="adm-btn gold" disabled={!Number(coins.amount) || !coins.reason.trim()} onClick={() => {
             const n = Number(coins.amount)
-            void act('coins', { delta: coins.way === 'take' ? -n : n, reason: coins.reason.trim() }, coins.way === 'take' ? say(`${n} coins taken`, `${n} מטבעות נלקחו`) : say(`${n} coins given`, `${n} מטבעות ניתנו`)).then(() => setCoins(undefined))
+            const kind = coins.currency === 'champion' ? say(' Champion', ' אלוף') : coins.currency === 'ace' ? say(' Ace', ' אס') : ''
+            void act('coins', { delta: coins.way === 'take' ? -n : n, reason: coins.reason.trim(), currency: coins.currency },
+              coins.way === 'take' ? say(`${n}${kind} coins taken`, `${n} מטבעות${kind} נלקחו`) : say(`${n}${kind} coins given`, `${n} מטבעות${kind} ניתנו`)).then(() => setCoins(undefined))
           }}>{coins.way === 'take' ? say('Take coins', 'קח מטבעות') : say('Give coins', 'תן מטבעות')}</button>
         </div>
       </div>}
       {!blocking && rename === undefined && !coins && <div className="adm-quick">
-        <button className="adm-btn" onClick={() => setCoins({ amount: '', way: 'give', reason: '' })}>🪙 {say('Give or take coins…', 'מתן או הורדת מטבעות…')}</button>
+        <button className="adm-btn" onClick={() => setCoins({ amount: '', way: 'give', reason: '', currency: 'coins' })}>🪙 {say('Give or take coins…', 'מתן או הורדת מטבעות…')}</button>
         {!data.block && <button className="adm-btn danger-text" onClick={() => setBlocking({ scope: 'rated', reason: '', days: 7 })}>⦸ {say('Block…', 'חסימה…')}</button>}
         <button className="adm-btn" onClick={() => setRename(data.forcedName ?? '')}>✎ {say('Change name…', 'שינוי שם…')}</button>
         {data.forcedName && <button className="adm-btn" onClick={() => void act('rename', { name: null }, say('Their own name is back', 'השם שלהם חזר'))}>↺ {say('Let them use their own name', 'החזר את השם שלהם')}</button>}
