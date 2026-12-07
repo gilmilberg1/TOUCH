@@ -8,7 +8,7 @@ test('invitation, opposite seats, shared play, disconnect and return',async({bro
     await host.goto('http://127.0.0.1:4185/TOUCH/')
     await host.getByRole('button',{name:'Settings'}).click()
     await host.getByRole('group',{name:'Language'}).getByRole('button',{name:'עברית'}).click()
-    await host.getByRole('button',{name:'סיום'}).click()
+    await host.getByRole('button',{name:'סגירת החלון'}).click()
     await host.getByRole('button',{name:'משחק עם חבר'}).click()
     await host.getByLabel('שם השחקן').fill('Gil')
     await host.getByRole('button',{name:'פתיחת השולחן'}).click()

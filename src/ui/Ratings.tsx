@@ -25,18 +25,21 @@ export function RatingPanel({ language }: { language: Language }) {
   const [mine, setMine] = useState<Mine | null | undefined>()
   const [board, setBoard] = useState<{ players: Standing[]; total: number } | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let stopped = false
+    setFailed(false); setMine(undefined)
     Promise.all([get<{ player: Mine | null }>('/api/rating', true), get<{ players: Standing[]; total: number }>('/api/leaderboard')])
       .then(([me, top]) => { if (me.player?.tier === 'A') recordEarned(['tier-a']); if (!stopped) { setMine(me.player); setBoard(top) } })
       .catch(() => { if (!stopped) setFailed(true) })
     return () => { stopped = true }
-  }, [])
+  }, [attempt])
   const tier = (value: Tier | null) => <span className={'rating-tier' + (value ? ' tier-' + value.toLowerCase() : ' new')}>{t(value ? 'Tier ' + value : 'New')}</span>
   return <>
     <h3 className="progress-title">{t('Online rating')}{board && <small>{board.total} {t('players')}</small>}</h3>
-    {failed ? <p className="rating-note">{t('The rating service is waking up. Try again in a moment.')}</p>
-      : mine === undefined ? <p className="rating-note">{t('Connecting…')}</p>
+    {failed ? <div className="rating-note rating-retry" role="status"><p>{t('The rating service is waking up. Try again in a moment.')}</p>
+        <button className="shop-back" onClick={() => setAttempt(n => n + 1)}>{t('Try again')}</button></div>
+      : mine === undefined ? <p className="rating-note" role="status">{t('Connecting to the rating service… (up to a minute when it is waking up)')}</p>
         : <>
           {mine ? <div className="rating-mine">
             <b dir="ltr">{mine.rating}</b>

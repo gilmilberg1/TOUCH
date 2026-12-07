@@ -26,14 +26,27 @@ async function transfer(p: Page, a: string, b: string) {
   await pile(p, a).click()
   await pile(p, b).click()
 }
-async function tableMenu(p: Page, item: 'Settings' | 'Restart' | 'Rules') {
+/** Open the table menu, and one of its items if given. */
+async function tableMenu(p: Page, item?: 'Customize table' | 'Restart game' | 'Rules' | 'Leave game') {
   await p.getByRole('button', { name: 'Table menu' }).click()
-  await p.getByRole('button', { name: item, exact: true }).click()
+  if (item) await p.locator('.menu-options').getByRole('button', { name: item, exact: true }).click()
 }
-/** Open one page of the settings list (the list shows each category with its current choice). */
-async function settingsPage(p: Page, page: 'Game vs computer' | 'Table & cards' | 'About & privacy') {
-  await p.getByRole('button', { name: new RegExp('^' + page) }).click()
+/** Close the table menu and go on playing. */
+const resumeGame = (p: Page) => p.getByRole('button', { name: 'Resume game' }).click()
+/** Leave a game against the computer for the lobby, through the menu's confirmation. */
+async function leaveTable(p: Page) {
+  await tableMenu(p, 'Leave game')
+  await p.locator('dialog .controls').getByRole('button', { name: 'Leave game' }).click()
 }
+/** Play now opens the computer setup; Start game deals. */
+async function playNow(p: Page) {
+  await p.getByRole('button', { name: 'Play now' }).click()
+  await p.getByRole('dialog', { name: 'Play the computer' }).getByRole('button', { name: 'Start game' }).click()
+}
+/** Open a lobby tab from the bottom bar. */
+const lobbyTab = (p: Page, tab: 'play' | 'club' | 'skins' | 'progress') => p.locator(`.lobby-nav [data-tab="${tab}"]`).click()
+/** The lobby's settings sheet saves as it goes; it only closes. */
+const closeSettings = (p: Page) => p.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close dialog' }).click()
 async function snap(page: Page, name: string) {
   await mkdir('docs/screenshots', { recursive: true })
   await page.screenshot({ path: 'docs/screenshots/' + name + '.png', fullPage: true, animations: 'disabled' })
@@ -157,40 +170,37 @@ test('table color changes without restarting and remains selected for a new roun
   await ownItems(page, ['table:burgundy', 'table:slate', 'table:photo', 'table:club', 'table:velvet'])
   await open(page, createGame(3))
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
-  await tableMenu(page, 'Settings')
-  await settingsPage(page, 'Table & cards')
+  // The table menu's Customize table shows only what this player owns, and a tap puts it on the table.
+  await tableMenu(page, 'Customize table')
+  const skins = page.locator('dialog .skins')
+  await skins.getByRole('tab', { name: /2D tables/ }).click()
+  await expect(skins.locator('.skins-item')).toHaveCount(4)
   const colors = new Set<string>()
-  const colorNames = {
-    navy: 'Navy blue',
-    burgundy: 'Burgundy red',
-    slate: 'Slate',
-    emerald: 'Emerald',
-  } as const
-  for (const color of ['navy', 'burgundy', 'slate', 'emerald'] as const) {
-    await page.getByRole('group', { name: 'Table 2D' }).getByRole('button', { name: colorNames[color] }).click()
+  for (const [color, name] of [['navy', 'Navy blue'], ['burgundy', 'Burgundy red'], ['slate', 'Slate'], ['emerald', 'Emerald']] as const) {
+    await skins.getByRole('button', { name: new RegExp('^' + name + ' ·') }).click()
     await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
+    await expect(skins.locator(`[data-item="table:${color}"] button`)).toHaveAttribute('aria-pressed', 'true')
     colors.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
-    await page.getByRole('button', { name: 'Done' }).click()
     await page.screenshot({ path: info.outputPath(color + '.png'), animations: 'disabled' })
-    await tableMenu(page, 'Settings')
-    await settingsPage(page, 'Table & cards')
   }
   expect(colors.size).toBe(4)
-  // The 3D group holds the three photo tables: all use the photo layout, each with its own picture.
-  await expect(page.getByRole('group', { name: 'Table 2D' }).getByRole('button')).toHaveCount(7)
-  await expect(page.getByRole('group', { name: 'Table 3D' }).getByRole('button')).toHaveText([/Mahogany room/, /Club room/, /Black velvet/])
+  // The 3D tab holds the three photo tables: all use the photo layout, each with its own picture.
+  await skins.getByRole('tab', { name: /3D tables/ }).click()
+  await expect(skins.locator('.skins-item strong')).toHaveText(['Mahogany room', 'Club room', 'Black velvet'])
   const photos = new Set<string>()
   for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club'], ['Black velvet', 'velvet']] as const) {
-    await page.getByRole('group', { name: 'Table 3D' }).getByRole('button', { name }).click()
+    await skins.getByRole('button', { name: new RegExp('^' + name + ' ·') }).click()
     await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
     await expect(page.locator('.room')).toHaveClass(/table-photo/)
     photos.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
   }
   expect(photos.size).toBe(3)
-  await page.getByRole('group', { name: 'Table 2D' }).getByRole('button', { name: 'Navy blue' }).click()
-  await page.getByRole('button', { name: 'Done' }).click()
+  await skins.getByRole('tab', { name: /2D tables/ }).click()
+  await skins.getByRole('button', { name: /^Navy blue ·/ }).click()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await resumeGame(page)
   expect(await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))).toEqual(cards)
-  await tableMenu(page, 'Restart')
+  await tableMenu(page, 'Restart game')
   await page.getByRole('button', { name: 'Restart round' }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   await expect(page.locator('.room')).toHaveClass(/table-navy/)
@@ -240,49 +250,55 @@ test('lobby fits portrait, landscape and desktop viewports', async ({ page }) =>
   }
 })
 
-test('computer-only startup selects difficulty and changes the layout preference', async ({ page }) => {
+test('computer-only startup selects difficulty in the setup, keeps it for the game, and layout lives in settings', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Play now' })).toBeVisible()
   await expect(page.locator('.surface')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Local two-player/ })).toHaveCount(0)
   await expect(page.getByLabel('Game mode')).toHaveCount(0)
+  // Layout is a lobby setting; it applies to the next game.
   await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'Game vs computer')
-  const difficultyOptions = page.getByRole('group', { name: 'Computer difficulty' })
+  await page.getByLabel('Layout').selectOption('portrait')
+  await closeSettings(page)
+  await page.getByRole('button', { name: 'Play now' }).click()
+  const setup = page.getByRole('dialog', { name: 'Play the computer' })
+  const difficultyOptions = setup.getByRole('group', { name: 'Computer difficulty' })
   await difficultyOptions.getByRole('button', { name: 'Hard' }).click()
   await expect(difficultyOptions.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('group', { name: 'Pace' }).getByRole('button').first().click()
-  await page.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await setup.getByRole('group', { name: 'Pace' }).getByRole('button').first().click()
+  await setup.getByRole('button', { name: 'Start game' }).click()
   await expect(page.locator('.surface')).toBeVisible()
   await expect(page.getByText('Partner', { exact: true }).first()).toBeVisible()
   await expect(page.locator('.mode')).toContainText('Computer · hard')
   await expect(page.locator('.seat-note')).toHaveText('Hard')
-  await tableMenu(page, 'Settings')
-  await expect(page.getByLabel('Game mode')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Game vs computer/ })).toContainText('Hard · Slow pace')
-  await settingsPage(page, 'Game vs computer')
-  await expect(page.getByRole('group', { name: 'Computer difficulty' }).getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed','true')
-  await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await settingsPage(page, 'Table & cards')
-  await page.getByLabel('Layout').selectOption('portrait')
-  await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.locator('.room')).toHaveClass(/orientation-portrait/)
   const portraitWidth = await page.locator('.foundation-slot').first().evaluate((el) => el.getBoundingClientRect().width)
-  await tableMenu(page, 'Settings')
-  await settingsPage(page, 'Table & cards')
+  // The difficulty is fixed during the game: the table menu offers pace and the highlight, not difficulty.
+  await tableMenu(page)
+  await expect(page.getByLabel('Game mode')).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Computer difficulty' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Pace' }).getByRole('button').first()).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.menu-options button')).toHaveText(['Customize table', 'Rules', 'Restart game', 'Leave game'])
+  await resumeGame(page)
+  await leaveTable(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByLabel('Layout').selectOption('landscape')
-  await page.getByRole('button', { name: 'Done' }).click()
+  await closeSettings(page)
+  await page.getByRole('button', { name: /Continue your game/ }).click()
   await expect(page.locator('.room')).toHaveClass(/orientation-landscape/)
   const landscapeWidth = await page.locator('.foundation-slot').first().evaluate((el) => el.getBoundingClientRect().width)
   expect(landscapeWidth).toBeLessThan(portraitWidth)
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844])
+  // The setup remembers the last choices.
+  await leaveTable(page)
+  await page.getByRole('button', { name: 'Play now' }).click()
+  await expect(page.getByRole('group', { name: 'Computer difficulty' }).getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('startup deals a computer-only round by default', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   await expect(page.locator('.mode')).toContainText('Computer · normal')
 })
@@ -302,7 +318,7 @@ test('computer takes a full drawn-card turn through the worker', async ({ page }
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await expect(page.getByRole('status')).toContainText('Your turn', { timeout: 15000 })
   await expect(pile(page, 'waste-1')).toHaveAttribute('data-card', '9')
 })
@@ -327,7 +343,7 @@ test('computer retries proof submission when its search is inconclusive', async 
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await transfer(page, 'reserve-0', 'tableau-2')
   await expect(page.getByRole('button', { name: 'Next proof move' })).toBeVisible({ timeout: 15000 })
   await page.getByRole('button', { name: 'Next proof move' }).click()
@@ -352,7 +368,7 @@ test('computer proof waits for review, replays, and resumes the round', async ({
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await transfer(page, 'reserve-0', 'tableau-2')
   const next = page.getByRole('button', { name: 'Next proof move' })
   await expect(next).toBeVisible({ timeout: 15000 })
@@ -399,7 +415,7 @@ for (const [width, height] of [[1366, 768], [1440, 900], [1280, 720], [360, 800]
       }
     }, fixture(routeBoard()))
     await page.goto('/')
-    await page.getByRole('button', { name: 'Play now' }).click()
+    await playNow(page)
     await transfer(page, 'reserve-0', 'tableau-2')
     const next = page.getByRole('button', { name: 'Next proof move' })
     await expect(next).toBeVisible({ timeout: 15000 })
@@ -424,7 +440,7 @@ test('human interrupts the computer between atomic moves', async ({ page }) => {
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await expect(pile(page, 'foundation-0')).toHaveAttribute('data-card', '0', { timeout: 15000 })
   await page.getByRole('button', { name: 'Call TOUCH' }).click()
   await expect(page.getByRole('status')).toContainText('TOUCH proof · Me')
@@ -459,7 +475,7 @@ test('computer retries an inconclusive TOUCH before acting on a discard', async 
     }
   }, state)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await page.getByRole('button', { name: 'Discard', exact: true }).click()
   const retry = page.getByRole('button', { name: 'Retry TOUCH search' })
   await expect(retry).toBeVisible()
@@ -626,7 +642,7 @@ test('inconclusive proof can be retried and restart cancels a pending request', 
   await expect(p.getByRole('status')).toContainText('Correct TOUCH')
   await p.getByRole('button', { name: 'Partner stock, 1 cards' }).click()
   await expect(p.getByRole('status')).toContainText('Checking')
-  await tableMenu(p, 'Restart')
+  await tableMenu(p, 'Restart game')
   await p.getByRole('button', { name: 'Restart round' }).click()
   await expect(p.locator('.lane .piece')).toHaveCount(8)
   await expect(p.locator('.foundation-slot .vacant')).toHaveCount(8)
@@ -708,25 +724,24 @@ test('touch and keyboard send placements from reserve and drawn phases through t
   await context.close()
 })
 
-test('Hebrew persists on reload and can switch back during a match',async({page})=>{
+test('Hebrew persists on reload and the table menu follows it',async({page})=>{
   await page.setViewportSize({width:360,height:800})
   await page.goto('/')
-  // The language is chosen in settings; the lobby's top bar keeps only progress and settings.
+  // The language is chosen in settings; the lobby's top bar keeps only the wallet and settings.
   await expect(page.getByLabel('Language',{exact:true})).toHaveCount(0)
   await page.getByRole('button',{name:'Settings'}).click()
   await page.getByRole('group',{name:'Language'}).getByRole('button',{name:'עברית'}).click()
   await expect(page.getByRole('heading',{name:'הגדרות'})).toBeVisible()
-  await page.getByRole('button',{name:'סיום'}).click()
+  await page.getByRole('button',{name:'סגירת החלון'}).click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang','he')
+  await expect(page.locator('.lobby-nav button')).toHaveText(['משחק','מועדון','סקינים','התקדמות'])
   await page.getByRole('button',{name:'שחקו עכשיו'}).click()
+  await page.getByRole('button',{name:'התחלת משחק'}).click()
   await expect(page.locator('.seat-name strong')).toHaveText(['שותף', 'אני'])
   await page.getByRole('button',{name:'תפריט המשחק'}).click()
-  await page.getByRole('button',{name:'הגדרות',exact:true}).click()
-  const cards=await page.locator('.lane [data-card]').count()
-  await page.getByRole('group',{name:'שפה'}).getByRole('button',{name:'English'}).click()
-  await page.getByRole('button',{name:'Done'}).click()
-  await expect(page.locator('.lane [data-card]')).toHaveCount(cards)
+  await expect(page.getByRole('button',{name:'חזרה למשחק'})).toBeVisible()
+  await expect(page.locator('.menu-options button').first()).toHaveText('התאמת השולחן')
 })
 
 test('drawing a nine displays its rank while its artwork is delayed',async({page})=>{
@@ -789,7 +804,7 @@ test('hands-on tutorial waits for the player, explains refusals and leads into a
 })
 test('a game against the computer survives a reload and the daily deal is offered', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => !!localStorage.getItem('touch-saved-game-v1'))).toBe(true)
   const before = await page.locator('[data-card]').evaluateAll(els => els.map(e => e.getAttribute('data-card')).sort().join())
@@ -797,8 +812,7 @@ test('a game against the computer survives a reload and the daily deal is offere
   await page.getByRole('button', { name: /Continue your game/ }).click()
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   await expect.poll(() => page.locator('[data-card]').evaluateAll(els => els.map(e => e.getAttribute('data-card')).sort().join()), { timeout: 8000 }).toBe(before)
-  await page.getByRole('button', { name: 'Table menu' }).click()
-  await page.getByRole('button', { name: 'Main menu' }).click()
+  await leaveTable(page)
   await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 2, winners: 1, top: [{ rank: 1, name: 'Noa', tag: '1234', seconds: 611 }] } }))
   await page.getByRole('button', { name: /Daily deal/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Daily deal' })
@@ -968,12 +982,11 @@ test('double-tap lays a reserve card only on an empty side pile: never an Ace, n
 test('large card marks can be switched on and stay on after a reload', async ({ page: p }) => {
   await open(p, fixture())
   await expect(p.locator('.card-index').first()).toBeHidden()
-  await tableMenu(p, 'Settings')
-  await settingsPage(p, 'Table & cards')
+  await tableMenu(p)
   await p.getByRole('group', { name: 'Card marks' }).getByRole('button', { name: 'Large' }).click()
-  await p.getByRole('button', { name: 'Done' }).click()
+  await resumeGame(p)
   await expect(p.locator('[data-slot="reserve-0"] .card-index')).toBeVisible()
-  await expect(p.locator('[data-slot="reserve-0"] .card-index')).toHaveText('Q♣\uFE0E')
+  await expect(p.locator('[data-slot="reserve-0"] .card-index')).toHaveText('Q♣︎')
   await p.reload()
   await expect(p.locator('[data-slot="reserve-0"] .card-index')).toBeVisible()
 })
@@ -1000,11 +1013,10 @@ test('the computer\'s last placement is marked and the turn coming back glows', 
   await expect(marks).toHaveCount(0)
   const toggle = p.getByRole('switch', { name: "Highlight opponent's last move" })
   for (const enabled of [true, false, true]) {
-    await tableMenu(p, 'Settings')
-    await settingsPage(p, 'Game vs computer')
+    await tableMenu(p)
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled))
     await toggle.click()
-    await p.getByRole('button', { name: 'Done' }).click()
+    await resumeGame(p)
     await expect(marks).toHaveCount(enabled ? 2 : 0)
     expect(await size()).toEqual(original)
   }
@@ -1014,8 +1026,8 @@ test('the computer\'s last placement is marked and the turn coming back glows', 
   await p.getByRole('button', { name: 'Me stock, 2 cards' }).click()
   await expect(p.locator('.last-move')).toHaveCount(0)
   await p.reload()
-  await p.getByRole('button', { name: 'Settings', exact: true }).click()
-  await settingsPage(p, 'Game vs computer')
+  // The computer setup remembers it for the next game.
+  await p.getByRole('button', { name: 'Play now' }).click()
   await expect(toggle).toBeChecked()
 })
 test('undo on Easy takes back a placement before drawing', async ({ page: p }) => {
@@ -1029,7 +1041,8 @@ test('undo on Easy takes back a placement before drawing', async ({ page: p }) =
   await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(0)
   await expect(undo).toBeDisabled()
 })
-test('my progress shows the daily calendar, records and achievements, and rewards unlock in settings', async ({ page }) => {
+test('the club holds the daily calendar, progress holds records and achievements, and rewards open in skins', async ({ page }) => {
+  await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
   await page.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return
     const d = new Date(), pad = (n: number) => String(n).padStart(2, '0')
@@ -1037,72 +1050,96 @@ test('my progress shows the daily calendar, records and achievements, and reward
     localStorage.setItem('touch-daily-v1', JSON.stringify({ last: day(0), streak: 3, bestStreak: 4, results: { [day(0)]: { won: true, seconds: 300 }, [day(1)]: { won: true, seconds: 280 }, [day(2)]: { won: true, seconds: 400 }, [day(5)]: { won: false, seconds: 900 } } }))
     localStorage.setItem('touch-stats-v1', JSON.stringify({ hard: { played: 5, wins: 3, draws: 0, streak: 1, bestStreak: 2, bestTime: 251 } }))
     localStorage.setItem('touch-achievements-v1', JSON.stringify({ 'first-win': '2026-12-01', 'touch-call': '2026-12-02' }))
+    localStorage.setItem('touch-intro-seen', '1')
     sessionStorage.setItem('seeded', '1')
   })
   await page.goto('/')
-  await page.getByRole('button', { name: /My progress/ }).click()
-  const sheet = page.getByRole('dialog', { name: 'My progress' })
-  await expect(sheet.locator('.progress-title').first()).toContainText('Day streak 3 · Best 4')
-  await expect(sheet.locator('.day-won')).toHaveCount(3)
-  await expect(sheet.locator('.day-lost')).toHaveCount(1)
-  await expect(sheet.locator('.today')).toHaveClass(/day-won/)
-  await expect(sheet.locator('.progress-records tbody tr').nth(2).locator('th, td')).toHaveText(['Hard', '3', '5', '4:11', '2'])
-  await expect(sheet.locator('.progress-achievements .earned')).toHaveCount(2)
-  await expect(sheet.locator('.progress-title').last()).toContainText('2 / 15')
+  // Club: the daily deal card, and its board with the streak and the calendar.
+  await lobbyTab(page, 'club')
+  await expect(page.getByRole('heading', { name: 'Club', level: 1 })).toBeVisible()
+  const daily = page.locator('.club-daily')
+  await expect(daily).toContainText('Completed today: you won')
+  await expect(daily).toContainText('Day streak 3 · Best 4')
+  await daily.getByRole('button', { name: 'Results' }).click()
+  const board = page.getByRole('dialog', { name: 'Daily deal' })
+  await expect(board.locator('.day-won')).toHaveCount(3)
+  await expect(board.locator('.day-lost')).toHaveCount(1)
+  await expect(board.locator('.today')).toHaveClass(/day-won/)
+  await board.getByRole('button', { name: 'Close dialog' }).click()
+  await expect(board).toHaveCount(0)
+  // Progress: no cosmetics and no calendar here.
+  await lobbyTab(page, 'progress')
+  const progress = page.locator('.progress-page')
+  await expect(progress.locator('.progress-summary li').first()).toContainText('2/15')
+  await expect(progress.locator('.progress-calendar')).toHaveCount(0)
+  await expect(progress.locator('.skins-grid')).toHaveCount(0)
+  await progress.getByRole('button', { name: 'Records' }).click()
+  await expect(progress.locator('.progress-records-list li').nth(2).locator('strong, b')).toHaveText(['Hard', '3', '5', '4:11', '2'])
+  await progress.getByRole('button', { name: 'Achievements' }).click()
+  await expect(progress.locator('.progress-achievements .earned')).toHaveCount(2)
   await page.screenshot({ path: 'test-results/my-progress.png' })
-  await sheet.getByRole('button', { name: 'Done' }).click()
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'Table & cards')
-  await expect(page.getByRole('button', { name: 'Jade', exact: true })).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Royal purple · Locked: Win against the Expert computer.' })).toBeVisible()
-  // A locked back is not chosen: the tap opens a note on how to earn it.
-  await page.getByRole('button', { name: 'Onyx · Locked: Win a game in under five minutes.' }).click()
-  const note = page.getByRole('dialog', { name: 'Onyx' })
-  await expect(note).toContainText('Win a game in under five minutes.')
-  await expect(page.locator('html')).not.toHaveClass(/back-onyx/)
-  await note.getByRole('button', { name: 'Got it' }).click()
-  await expect(note).toHaveCount(0)
-  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
-  await page.getByRole('button', { name: 'Jade', exact: true }).click()
+  // An achievement's reward opens in Skins at that item: Jade is owned (touch-call), so it can be equipped.
+  await progress.getByRole('button', { name: /^Reward: Jade/ }).click()
+  const detail = page.getByRole('dialog', { name: 'Jade' })
+  await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'skins')
+  await detail.getByRole('button', { name: 'Equip' }).click()
   await expect(page.locator('html')).toHaveClass(/back-jade/)
+  // A locked item shows how it opens and is not chosen.
+  await page.locator('[data-item="back:onyx"] button').click()
+  const onyx = page.getByRole('dialog', { name: 'Onyx' })
+  await expect(onyx).toContainText('Win a game in under five minutes.')
+  await expect(onyx.getByRole('button', { name: 'Equip' })).toHaveCount(0)
+  await onyx.getByRole('button', { name: 'Close' }).click()
+  await expect(page.locator('html')).not.toHaveClass(/back-onyx/)
+  // Locked items stay in full color, with only a small lock.
+  await expect(page.locator('[data-item="back:onyx"]')).toHaveClass(/locked/)
+  await expect(page.locator('[data-item="back:onyx"] .skins-lock')).toBeVisible()
+  expect(await page.locator('[data-item="back:onyx"] .shop-preview').evaluate(el => getComputedStyle(el).opacity + getComputedStyle(el).filter)).toBe('1none')
 })
 test('seven taps on the game version open the hidden card backs without earning their achievements', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'About & privacy')
+  await page.getByRole('button', { name: /^About & privacy/ }).click()
   const version = page.locator('.settings-version').filter({ hasText: 'Game version' })
   for (let i = 0; i < 6; i++) await version.click()
   await expect(page.getByText('Hidden card backs unlocked')).toHaveCount(0)
   await version.click()
   await expect(page.getByText('Hidden card backs unlocked')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'Table & cards')
-  await page.getByRole('button', { name: 'Onyx', exact: true }).click()
-  await expect(page.locator('html')).toHaveClass(/back-onyx/)
-  await page.getByRole('button', { name: 'Jade', exact: true }).click()
-  await expect(page.locator('html')).toHaveClass(/back-jade/)
+  await lobbyTab(page, 'skins')
+  await page.locator('.skins-categories [data-category="back"]').click()
+  for (const [item, name] of [['onyx', 'Onyx'], ['jade', 'Jade']] as const) {
+    await expect(page.locator(`[data-item="back:${item}"]`)).toHaveClass(/owned/)
+    await page.locator(`[data-item="back:${item}"] button`).click()
+    await page.getByRole('dialog', { name }).getByRole('button', { name: 'Equip' }).click()
+    await expect(page.locator('html')).toHaveClass(new RegExp('back-' + item))
+  }
   expect(await page.evaluate(() => localStorage.getItem('touch-achievements-v1'))).toBeNull()
 })
 test('TOUCH button skins: the golden ace is free, the others are locked until owned, and an owned one persists in play', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'Table & cards')
-  let skins = page.getByRole('group', { name: 'TOUCH button' })
-  await expect(skins.getByRole('button', { name: 'Golden ace' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(skins.locator('.color-choice.locked')).toHaveCount(4)
+  await lobbyTab(page, 'skins')
+  const grid = page.locator('.skins-grid')
+  await expect(page.locator('.skins-categories [aria-selected="true"]')).toHaveAttribute('data-category', 'skin')
+  await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/equipped/)
+  await expect(grid.locator('.skins-item.locked')).toHaveCount(4)
+  // The filters split owned and locked items.
+  const filter = page.getByRole('group', { name: 'Show' })
+  await filter.getByRole('button', { name: 'Owned' }).click()
+  await expect(grid.locator('.skins-item')).toHaveCount(1)
+  await filter.getByRole('button', { name: 'Locked' }).click()
+  await expect(grid.locator('.skins-item')).toHaveCount(4)
   await ownItems(page, ['skin:leather', 'skin:coin', 'skin:crystal', 'skin:crown'])
   await page.evaluate(() => localStorage.removeItem('touch-wallet-v1'))
   await page.reload()
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'Table & cards')
-  skins = page.getByRole('group', { name: 'TOUCH button' })
-  await expect(skins.locator('.touch-swatch')).toHaveCount(5)
-  await expect(skins.locator('.color-choice.locked')).toHaveCount(0)
-  for (const option of await skins.getByRole('button').all()) {
-    await option.click()
-    await expect(option).toHaveAttribute('aria-pressed', 'true')
-    const art = await option.locator('.touch-swatch').evaluate(async el => {
+  await lobbyTab(page, 'skins')
+  await expect(grid.locator('.touch-swatch')).toHaveCount(5)
+  await expect(grid.locator('.skins-item.locked')).toHaveCount(0)
+  for (const value of ['coin', 'crown', 'crystal', 'leather']) {
+    await grid.locator(`[data-item="skin:${value}"] button`).click()
+    await page.locator('.skins-detail').getByRole('button', { name: 'Equip' }).click()
+    await expect(grid.locator(`[data-item="skin:${value}"]`)).toHaveClass(/equipped/)
+    const art = await grid.locator(`[data-item="skin:${value}"] .touch-swatch`).evaluate(async el => {
       const image = new Image()
       image.src = getComputedStyle(el).backgroundImage.slice(5, -2)
       await image.decode()
@@ -1110,7 +1147,7 @@ test('TOUCH button skins: the golden ace is free, the others are locked until ow
     })
     expect(art).toBeGreaterThan(100)
   }
-  const leather = await skins.locator('.skin-leather').evaluate(el => getComputedStyle(el).backgroundImage)
+  const leather = await grid.locator('.skin-leather').evaluate(el => getComputedStyle(el).backgroundImage)
   await open(page, fixture({}))
   await expect(page.locator('button.gold.touch')).toHaveCSS('background-image', leather)
 })
@@ -1122,7 +1159,7 @@ test('light graphics: chosen in settings, automatic on a 720p phone, and the pho
   await p.addInitScript(v => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('touch-preferences-v1', v); sessionStorage.setItem('seeded', '1') } }, prefs())
   await p.goto('/')
   await expect(p.locator('html')).toHaveClass(/\blite\b/)
-  await p.getByRole('button', { name: 'Play now' }).click()
+  await playNow(p)
   // No opening deal in light graphics: the table is ready at once, and photo-table piles have no skew.
   await expect(p.locator('.opening-card')).toHaveCount(0)
   const skews = () => p.locator('.room.table-photo .surface :is(.lane, .foundation-slot, .personal-pile)').evaluateAll(els => els.map(el => new DOMMatrix(getComputedStyle(el).transform)).filter(m => !m.isIdentity).map(m => Math.abs(m.b) + Math.abs(m.c)))
@@ -1138,7 +1175,6 @@ test('light graphics: chosen in settings, automatic on a 720p phone, and the pho
   await page.goto('/')
   await expect(page.locator('html')).not.toHaveClass(/\blite\b/)
   await page.getByRole('button', { name: 'Settings' }).click()
-  await settingsPage(page, 'Table & cards')
   const graphics = page.getByRole('group', { name: 'Graphics' })
   await expect(graphics.getByRole('button', { name: 'Auto' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('Full graphics are on.')).toBeVisible()
@@ -1220,9 +1256,8 @@ test('the lobby has no stripes over the picture and animates in only on the firs
   await expect(lobby).toHaveClass(/entry-first/)
   expect(await lobby.evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toContain('linear-gradient')
   expect(await lobby.evaluate(el => getComputedStyle(el, '::before').backgroundImage)).not.toContain('svg')
-  await page.getByRole('button', { name: 'Play now' }).click()
-  await page.getByRole('button', { name: 'Table menu' }).click()
-  await page.getByRole('button', { name: 'Main menu' }).click()
+  await playNow(page)
+  await leaveTable(page)
   await expect(lobby).toBeVisible()
   await expect(lobby).not.toHaveClass(/entry-first/)
 })
@@ -1241,16 +1276,16 @@ test('every screen change fades the old screen at once, then brings the new one 
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.locator('.settings-sheet')).toBeVisible()
-  await page.getByRole('button', { name: 'Done' }).click()
+  await closeSettings(page)
   await expect(page.locator('.settings-sheet')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Play now' }).click()
-  await page.getByRole('button', { name: 'Table menu' }).click()
-  await page.getByRole('button', { name: 'Main menu' }).click()
+  await playNow(page)
+  await leaveTable(page)
   await expect(page.locator('main.entry-lobby')).toBeVisible()
   expect(await motions()).toEqual(['push', 'back', 'close', 'table', 'back'])
   // The old screen reacts in the frame of the tap: it is already leaving right after the click.
+  await page.getByRole('button', { name: 'Play now' }).click()
   const leaving = await page.evaluate(() => {
-    (document.querySelector('.entry-primary') as HTMLElement).click()
+    (document.querySelector('.computer-setup .settings-done') as HTMLElement).click()
     return document.documentElement.dataset.leave
   })
   expect(leaving).toBe('table')
@@ -1265,7 +1300,7 @@ test('a new game deals both sides at once in under a second', async ({ page }) =
       if (!busy && w.started !== undefined && w.dealt === undefined) w.dealt = performance.now() - w.started
     }).observe(document.body, { subtree: true, childList: true })
   })
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await page.waitForFunction(() => (window as unknown as { dealt?: number }).dealt !== undefined)
   const dealt = await page.evaluate(() => (window as unknown as { dealt: number }).dealt)
   expect(dealt).toBeLessThan(1100)
@@ -1288,22 +1323,35 @@ test('the lobby buttons stay put with an unfinished game, which shows as one chi
   await expect(page.locator('.entry-chip')).toHaveCount(0)
 })
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
-  test(`the table menu is short and its settings scroll to Done at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`the table menu holds the table's settings and scrolls to its last option at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await open(page, fixture({}))
-    await page.getByRole('button', { name: 'Table menu' }).click()
-    await expect(page.locator('.menu-options button')).toHaveText(['Settings', 'Restart', 'Rules'])
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await tableMenu(page)
     const dialog = page.locator('dialog.game-dialog')
-    const done = dialog.getByRole('button', { name: 'Done' })
+    await expect(dialog.getByRole('button', { name: 'Resume game' })).toBeVisible()
+    await expect(dialog.getByRole('switch', { name: 'Sound & vibration' })).toBeVisible()
+    await expect(dialog.getByRole('group', { name: 'Card marks' })).toBeVisible()
+    await expect(dialog.getByRole('group', { name: 'Graphics' })).toBeVisible()
+    // Lobby-only settings stay out of the game.
+    await expect(dialog.getByLabel('Layout')).toHaveCount(0)
+    await expect(dialog.getByRole('group', { name: 'Language' })).toHaveCount(0)
+    const options = page.locator('.menu-options button')
+    await expect(options.first()).toHaveText('Customize table')
     const box = (await dialog.boundingBox())!
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
-    await expect(done).toBeInViewport({ ratio: 1 })
-    await done.click()
-    await page.getByRole('button', { name: 'Table menu' }).click()
-    await page.getByRole('button', { name: 'Rules' }).click()
+    await expect(options.last()).toBeInViewport({ ratio: 1 })
+    await options.getByText('Rules', { exact: true }).click()
     await expect(dialog.getByRole('button', { name: 'Guided tutorial' })).toBeVisible()
+    // Back from the rules returns to the menu, and Resume closes it.
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click()
+    await resumeGame(page)
+    await expect(dialog).not.toBeVisible()
+    // Restarting asks first; Cancel keeps the round.
+    await tableMenu(page, 'Restart game')
+    await expect(dialog).toContainText('A new deal will replace this round.')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).not.toBeVisible()
   })
 }
 test('in the Android app the lobby waits for the opening picture to fade, then enters under the same title', async ({ page }) => {
@@ -1336,8 +1384,7 @@ test('the one-minute intro: one move, the computer skips a foundation route, the
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Play a real game' }).click()
   await expect(page.getByRole('button', { name: 'Table menu' })).toBeVisible()
-  await page.getByRole('button', { name: 'Table menu' }).click()
-  await page.getByRole('button', { name: 'Main menu' }).click()
+  await leaveTable(page)
   // The offer is gone, and Learn to play brings the intro back with the full lessons one tap away.
   await expect(page.getByRole('button', { name: 'New here? Try a one-minute round' })).toHaveCount(0)
   await page.getByRole('button', { name: /Learn to play/ }).click()
@@ -1347,7 +1394,7 @@ test('the one-minute intro: one move, the computer skips a foundation route, the
 })
 test('the table is repainted in full once it settles after a move, and cards fly on whole pixels in 2D', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Play now' }).click()
+  await playNow(page)
   await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
   const veil = page.locator('.surface > .repaint-veil')
   await expect(veil).toHaveCount(1)
@@ -1373,7 +1420,7 @@ test('the table is repainted in full once it settles after a move, and cards fly
   }
 })
 
-test('the lobby keeps short one-line actions, and settings open as a list of pages with privacy under About', async ({ page }) => {
+test('the lobby keeps short one-line actions, and settings are one list that saves as it goes, with privacy under About', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 662 })
   await page.goto('/')
   // Without the room server the lobby has two actions; with it, four (checked in room-e2e).
@@ -1386,29 +1433,35 @@ test('the lobby keeps short one-line actions, and settings open as a list of pag
     const box = (await label.boundingBox())!
     expect(box.height).toBeLessThan(30)
   }
+  // The bottom bar does not cover the lobby's actions.
+  const nav = (await page.locator('.lobby-nav').boundingBox())!
+  expect((await page.locator('.entry-actions').boundingBox())!.y + (await page.locator('.entry-actions').boundingBox())!.height).toBeLessThanOrEqual(nav.y + 1)
   await page.getByRole('button', { name: 'Settings' }).click()
   const sheet = page.getByRole('dialog', { name: 'Settings' })
-  await expect(sheet.locator('.settings-row')).toHaveCount(5)
-  await expect(sheet.getByRole('button', { name: /^Table & cards/ })).toContainText('Emerald · Classic blue')
+  // Only sound, card marks, graphics, language, layout and About: no cosmetics, no computer options, no Done.
   await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'true')
+  await expect(sheet.getByRole('group', { name: 'Card marks' })).toBeVisible()
+  await expect(sheet.getByRole('group', { name: 'Graphics' })).toBeVisible()
+  await expect(sheet.getByRole('group', { name: 'Language' })).toBeVisible()
+  await expect(sheet.getByLabel('Layout')).toBeVisible()
+  await expect(sheet.getByRole('group', { name: 'Computer difficulty' })).toHaveCount(0)
+  await expect(sheet.locator('.color-swatch, .touch-swatch')).toHaveCount(0)
+  await expect(sheet.getByRole('button', { name: 'Done' })).toHaveCount(0)
+  await expect(sheet).toContainText('SAVED AUTOMATICALLY')
   await sheet.getByRole('switch', { name: 'Sound & vibration' }).click()
   await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'false')
-  await settingsPage(page, 'Table & cards')
-  await expect(sheet.getByRole('heading', { name: 'Table & cards' })).toBeVisible()
-  await sheet.getByRole('button', { name: 'Navy blue' }).click()
-  await sheet.getByRole('button', { name: 'Back', exact: true }).click()
-  await expect(sheet.getByRole('button', { name: /^Table & cards/ })).toContainText('Navy blue · Classic blue')
-  await expect(sheet.getByRole('button', { name: /^Table & cards/ })).toBeFocused()
-  await settingsPage(page, 'About & privacy')
+  await sheet.getByRole('button', { name: /^About & privacy/ }).click()
   await expect(sheet.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', /privacy\.html$/)
   await expect(sheet.getByRole('link', { name: 'Download for Android' })).toBeVisible()
   await expect(sheet.locator('.build-version')).not.toBeEmpty()
-  // The sheet keeps one height from page to page on a phone.
-  const about = (await sheet.boundingBox())!.height
   await sheet.getByRole('button', { name: 'Back', exact: true }).click()
-  expect((await sheet.boundingBox())!.height).toBe(about)
-  await sheet.getByRole('button', { name: 'Done' }).click()
+  await expect(sheet.getByRole('button', { name: /^About & privacy/ })).toBeFocused()
+  await closeSettings(page)
   await expect(sheet).toHaveCount(0)
+  // Saved without a Done button.
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'false')
 })
 test('in a daily deal on a phone the round menu icon stays in view, and the header clears a camera cutout', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
@@ -1425,7 +1478,7 @@ test('in a daily deal on a phone the round menu icon stays in view, and the head
   await expect(page.locator('header .daily-clock small')).toBeHidden()
   for (const part of [menu, page.locator('header .brand'), page.locator('header .daily-clock')]) expect((await part.boundingBox())!.y).toBeGreaterThanOrEqual(32)
   await menu.click()
-  await expect(page.locator('.menu-options button')).toHaveText(['Settings', 'Restart', 'Rules', 'Main menu'])
+  await expect(page.locator('.menu-options button')).toHaveText(['Customize table', 'Rules', 'Restart game', 'Leave game'])
 })
 
 test('a drawn face card keeps its corner index clear of the selection ring on a phone', async ({ browser }) => {
@@ -1566,7 +1619,7 @@ test('on the Mahogany room table the deal and the flights draw each card with it
       }
     }, state)
     await page.goto('/')
-    await page.getByRole('button', { name: 'Play now' }).click()
+    await playNow(page)
     await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
     await expect(page.locator('.opening-card, .opening-pack')).toHaveCount(0)
     const { landed, cards } = await page.evaluate(() => {

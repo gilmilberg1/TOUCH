@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canMove, movePublic, type Move, type Player } from '../engine'
 import { recordEarned } from './achievements'
-import { Coin } from './Shop'
+import { Coin } from './Skins'
 import { EARN } from './shopItems'
 import { refreshWallet } from './wallet'
 import { Board } from './Board'

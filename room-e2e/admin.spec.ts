@@ -47,16 +47,18 @@ test('the lobby announcement, maintenance and a feature switch reach the players
     await owner.getByRole('button', { name: 'End maintenance' }).click()
     await expect(owner.locator('.adm-toast').last()).toContainText('Maintenance ended')
 
-    // A switch: spectating off hides the live games button; undo brings it back.
+    // A switch: spectating off hides the club's live games; undo brings them back.
     await owner.locator('.adm-toggle', { hasText: 'Spectating' }).click()
     await expect(owner.locator('.adm-toast').last()).toContainText('Spectating is off')
     await player.reload()
     await expect(player.getByRole('button', { name: 'Find a player' })).toBeVisible()
-    await expect(player.getByRole('button', { name: 'Live games' })).toHaveCount(0)
+    await player.locator('.lobby-nav [data-tab="club"]').click()
+    await expect(player.locator('.club-live')).toHaveCount(0)
     await owner.locator('.adm-toast').last().getByRole('button', { name: 'Undo' }).click()
     await expect(owner.locator('.adm-toggle', { hasText: 'Spectating' }).locator('input')).toBeChecked()
     await player.reload()
-    await expect(player.getByRole('button', { name: 'Live games' })).toBeVisible()
+    await player.locator('.lobby-nav [data-tab="club"]').click()
+    await expect(player.locator('.club-live')).toBeVisible()
   } finally { await close() }
 })
 

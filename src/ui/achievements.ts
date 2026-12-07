@@ -69,6 +69,11 @@ export function loadAchievements(): Earned {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}') as Earned } catch { return {} }
 }
 
+/** Lifetime correct TOUCH calls on this device. */
+export function loadCorrectCalls(): number {
+  try { return Math.max(0, Number(localStorage.getItem(CALLS)) || 0) } catch { return 0 }
+}
+
 /** Add this game's correct TOUCH calls to the lifetime count and return the new total. */
 export function addCorrectCalls(count: number): number {
   let total = 0

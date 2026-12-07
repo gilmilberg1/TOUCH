@@ -1,5 +1,50 @@
 # Development status
 
+## Navigation and UX refactor: Play, Club, Skins and Progress (2.0.40)
+
+- **Before:** the lobby header had five icons (★ progress, a cup, live games, a coin shop and settings). Settings held two sub-pages ("Game vs computer" and "Table & cards", with every cosmetic as swatches and locked notes). The coin shop and My progress were separate sheets that each listed cosmetics again. The in-game menu offered Settings, Restart, Rules and Main menu.
+- **Now: four destinations in a bottom bar, shown only in the lobby.**
+  - **Play:** Find a player, With a friend, Computer and Learn, plus the resume chip, the daily medal and the event medallion.
+  - **Club:** a Daily deal card (status, streak and best, then Play or Results). Its sheet now holds the streak, the best streak, the coins and the calendar, moved from Progress, as well as the leaderboard.
+    - Events, with an empty state.
+    - The private tournament, with the note "Does not affect your online rating".
+    - Live games inline, with an empty state.
+  - **Skins:** the one place for TOUCH buttons, card backs, 2D tables and 3D tables.
+    - All / Owned / Locked filters and an owned/total count per category.
+    - Each item is equipped, owned or locked. Locked items stay in full colour with a small lock, and exclusives sit inside their own category with a badge.
+    - Item details: a preview at the table (the current table, back and button with this item swapped in) and how the item opens (achievement requirement, event requirement, price).
+    - Buying asks for confirmation ("Spend N coins on X?"), then offers Equip. When an item can't be bought, the details say "N more coins needed" or "Connect to the internet to buy".
+  - **Progress:** Overview (rating, summary, achievements bar), Achievements (each reward opens in Skins) and Records. There are no cosmetics and no calendar here.
+    - The rating panel says it is connecting while the service wakes up, and has a Try again button on failure.
+- **Header:** the wallet (balance) and the settings gear only. The wallet sheet shows the balance, how to earn, recent entries and a "Browse skins" button.
+- **Computer setup dialog** from Play now / Computer: difficulty, pace and highlight, then Start game. It is remembered between games; the difficulty stays fixed during a match.
+- **Settings:** sound, card marks, graphics, language, layout and About, as one list. It saves as it goes, with no Done button. The hidden seven-tap gift is kept.
+- **In-game table menu:**
+  - Resume game.
+  - Sound, card marks and graphics.
+  - Pace and the highlight, for computer games only.
+  - Customize table: owned items only, a tap equips.
+  - Rules.
+  - Restart game, with a confirmation.
+  - Leave game, with a confirmation, for computer games.
+- **Code:**
+  - New files: `src/ui/cosmetics.ts` (the single catalogue and `standing()`), `src/ui/Skins.tsx` and `src/ui/ClubPage.tsx`.
+  - Renamed and rewritten: `Shop.tsx` → `WalletSheet.tsx` and `ProgressSheet.tsx` → `ProgressPage.tsx`.
+  - Rewritten: `Settings.tsx`.
+  - Updated: `App.tsx` (tabs with browser Back, the setup dialog, the table menu), `DailyBoard.tsx`, `ClubEvent.tsx`, `WatchRoom.tsx` and `Ratings.tsx`.
+  - New CSS, and Hebrew strings for every new label.
+  - No engine, rules, protocol, economy or storage-key changes, and no new dependencies.
+- **Limitations:**
+  - The online room has no in-game settings menu; it is unchanged.
+  - In RTL, the skin preview mirrors the card and the button.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck and build passed.
+  - `npm test`: 281 of 281 passed, including the new `tests/cosmetics.test.ts` (catalogue, categories, exclusives, standing).
+  - Main e2e: 75 of 75 passed. It was updated for the new navigation: Skins filters and details, the Club daily card and calendar, Progress sections, the setup dialog, settings without Done, and the table menu with Customize and the confirmations.
+  - Rooms e2e: 13 of 13 passed. The wallet flow now goes through Browse skins, a confirmed purchase and Equip; the tournament and live games now come from Club.
+  - Screenshots (WebP) in `docs/screenshots/navigation/`: portrait 390×844, landscape 844×390 and desktop 1440×900, in Hebrew and English. They were checked by eye.
+
 ## Black velvet is a 3D table (2.0.39)
 
 - **The shop-exclusive Black velvet table is now a 3D table,** the same room as the Club room. The felt is black instead of green, and the wood, brass, lamp light and room stay as they are.

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { EARN, forSale, shopItems, type Level, type LedgerEntry, type WalletView } from './shopItems'
+import { EARN, forSale, type Level, type LedgerEntry, type WalletView } from './shopItems'
 import { today } from './progress'
 
 /**
@@ -135,6 +135,3 @@ export async function buy(id: string): Promise<string | undefined> {
 export function useWallet() {
   return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, current)
 }
-
-/** Shop items in catalogue order, grouped for the shop. */
-export const catalogue = (exclusive: boolean) => shopItems.filter(i => !!i.exclusive === exclusive)

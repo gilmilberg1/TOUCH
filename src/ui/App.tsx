@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo, type ReactNode } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
-import { LiveGames, WatchRoom } from './WatchRoom'
+import { WatchRoom } from './WatchRoom'
 import { ClubEvent, EventMedallion } from './ClubEvent'
 import { DeckReveal } from './DeckReveal'
 import { TournamentRoom, TournamentSheet } from './Tournament'
@@ -10,14 +10,16 @@ import { PracticeSearch, QuickMatch } from './QuickMatch'
 import { RoundAction } from './WaitingRoom'
 import { isLight, lightOn, type Graphics } from './graphics'
 import { NEW_SITE } from './move'
-import { SettingsPanel, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
+import { ComputerOptions, SettingsPanel, TablePreferenceRows, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { reportComputerGame, useHello, useServerConfig, type LobbyBanner } from './serverConfig'
 import { Stopwatch } from './stopwatch'
-import { ProgressSheet } from './ProgressSheet'
-import { Coin, Shop } from './Shop'
-import type { ShopItem } from './shopItems'
+import { ProgressPage } from './ProgressPage'
+import { WalletSheet } from './WalletSheet'
+import { ClubPage } from './ClubPage'
+import { Coin, Skins } from './Skins'
+import type { Cosmetic } from './cosmetics'
 import { configureWallet, earnComputerGame, refreshWallet, useWallet } from './wallet'
 import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
 import { Tutorial } from './Tutorial'
@@ -98,15 +100,38 @@ function eventReturn() {
     return /^[0-9a-f]{24}$/.test(event) && location.hash === '#room=' + room ? event : null
   } catch { return null }
 }
+type LobbyTab = 'play' | 'club' | 'skins' | 'progress'
+const NAV_ICONS: Record<LobbyTab, ReactNode> = {
+  play: <><rect x="4" y="3" width="12" height="17" rx="2" /><path d="M8 7.5l2 2.5-2 2.5M8 20.5l12-2.2V7" /></>,
+  club: <><path d="M7 4h10v4a5 5 0 0 1-10 0z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5" /></>,
+  skins: <><rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-8 8.5 12.5)" /><rect x="10" y="4" width="11" height="15" rx="2" transform="rotate(8 15.5 11.5)" /></>,
+  progress: <><path d="M12 3l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.3 6.6 19.2l1.2-5.9-4.4-4.1 6-.7z" /></>,
+}
 function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
   // A spectator at someone's table (a shared watch link or the lobby's list of live games).
   const [watching, setWatching] = useState(() => roomsEnabled ? location.hash.match(/^#watch=([0-9a-f]{32})$/)?.[1] ?? null : null)
-  const [liveOpen, setLiveOpen] = useState(false)
-  // The coin shop, open at an item when a locked swatch in the settings was for sale.
-  const [shopOpen, setShopOpen] = useState<string | true>()
+  // The lobby's four destinations (Play, Club, Skins, Progress), Skins opened at an item, and the wallet sheet.
+  const [tab, setTab] = useState<LobbyTab>('play')
+  const [skinsFocus, setSkinsFocus] = useState<string>()
+  const [walletOpen, setWalletOpen] = useState(false)
+  // The computer game's setup (difficulty, pace, highlight) before a game starts.
+  const [computerSetup, setComputerSetup] = useState(false)
+  // Browser and Android back from Club, Skins or Progress return to Play (one history entry while away from it).
+  useEffect(() => {
+    const back = () => setTab((history.state as { touchTab?: LobbyTab } | null)?.touchTab ?? 'play')
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+  const showTab = (next: LobbyTab) => {
+    const away = (history.state as { touchTab?: LobbyTab } | null)?.touchTab
+    if (next === 'play') { if (away) history.back(); setTab('play'); return }
+    if (away) history.replaceState({ touchTab: next }, '', location.href)
+    else history.pushState({ touchTab: next }, '', location.href)
+    setTab(next)
+  }
   const wallet = useWallet()
   const [earnedCoins, setEarnedCoins] = useState(0)
   // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
@@ -218,7 +243,6 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     const root = document.documentElement
     for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin)
   }, [touchSkin])
-  const [progressOpen, setProgressOpen] = useState(false)
   // The lobby animates in only the first time it appears after the app opens, not on returning from a game.
   const firstEntry = useRef(true)
   useEffect(() => { if (playing || tutorial || intro || online || matching) firstEntry.current = false }, [playing, tutorial, intro, online, matching])
@@ -247,7 +271,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [celebrating, setCelebrating] = useState(false)
   const celebration = useRef<ReturnType<typeof setTimeout>>(undefined)
   const lastEnd = useRef(false)
-  const [modal, setModal] = useState<'rules' | 'restart' | 'settings' | 'controls'>()
+  const [modal, setModal] = useState<'rules' | 'restart' | 'customize' | 'controls' | 'leave'>()
   const [finalMs, setFinalMs] = useState(0)
   const [dealingNow, setDealingNow] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -600,21 +624,18 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     document.addEventListener('visibilitychange', store)
     return () => document.removeEventListener('visibilitychange', store)
   }, [mode, playing, daily])
-  /** The settings pages, shared by the lobby sheet and the table's settings dialog. */
-  const settingsPanel = (showComputer: boolean) => <SettingsPanel language={language} setLanguage={setLanguage} showComputer={showComputer}
-    difficulty={difficulty} setDifficulty={setDifficulty} speed={speed} setSpeed={setSpeed}
-    tableColor={tableColor} setTableColor={setTableColor} cardBack={cardBack} setCardBack={setCardBack} touchSkin={touchSkin} setTouchSkin={setTouchSkin} graphics={graphics} setGraphics={setGraphics} lightNow={lightOn(graphics)}
-    highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
-    largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
-    sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
-    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__}
-    openShop={roomsEnabled && !playing ? item => go(() => { setLobbySettings(false); setShopOpen(item) }, 'open') : undefined} />
-  /** Puts a bought (or owned) shop item to use. */
-  const equip = (item: ShopItem) => {
+  /** Sound, card marks and graphics, shared by the lobby's settings and the table menu. */
+  const tablePreferences = { language, sound, setSound: (value: boolean) => { setSound(value); setSoundEnabled(value); if (value) cue('place') },
+    graphics, setGraphics, lightNow: lightOn(graphics), largeIndices, setLargeIndices }
+  const settingsPanel = () => <SettingsPanel {...tablePreferences} setLanguage={setLanguage} orientation={orientation} setOrientation={setOrientation}
+    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
+  /** Puts an owned cosmetic to use. */
+  const equip = (item: Cosmetic) => {
     if (item.kind === 'back') setCardBack(item.value as CardBack)
     else if (item.kind === 'table') setTableColor(item.value as TableColor)
     else setTouchSkin(item.value as TouchSkin)
   }
+  const equipped = { skin: touchSkin, back: cardBack, table: tableColor }
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
@@ -659,7 +680,6 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => setTutorial(false), 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
-    const earned = Object.keys(loadAchievements()).length
     // Maintenance outranks the owner's announcement; an announcement can be put away for this visit.
     const he = language === 'he'
     const banner: LobbyBanner | null = serverConfig.maintenance
@@ -671,122 +691,68 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       {bannerEvent && <button className="lobby-banner-go" onClick={()=>go(()=>{history.replaceState(null, '', '#event=' + bannerEvent);setEventId(bannerEvent)}, 'push')}>{t('Open')}</button>}
       {banner.id !== 'maintenance' && <button aria-label={t('Dismiss')} onClick={()=>{ try { sessionStorage.setItem('touch-banner-hidden', banner.id) } catch { /* optional */ } setHiddenBanner(banner.id) }}>×</button>}
     </div> : null
+    const features = { daily: !roomsEnabled || serverConfig.features.daily, events: roomsEnabled && featureOpen('events'),
+      tournaments: roomsEnabled && featureOpen('tournaments'), watch: roomsEnabled && featureOpen('watch') }
+    const openEvent = (id: string) => go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')
+    const openSkins = (item?: string) => go(()=>{ setWalletOpen(false); setSkinsFocus(item); showTab('skins') }, 'open')
+    const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['Skins', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'] }
     return (
-      <main className={'lobby entry-lobby' + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
+      <main className={'lobby entry-lobby tab-' + tab + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
-          {roomsEnabled && <button className="entry-icon entry-coins" aria-label={`${t('Shop')} · ${wallet.coins ?? '–'} ${t('coins')}`} onClick={()=>go(()=>setShopOpen(true), 'open')}><span className="wallet-mark" aria-hidden="true" /><small aria-hidden="true" dir="ltr">{wallet.coins ?? '–'}</small></button>}
-          <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
-          {roomsEnabled && featureOpen('tournaments') && <button className="entry-icon entry-cup" aria-label={t('Private tournament')} onClick={()=>go(()=>setCupSheet(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5"/></svg></button>}
-          {roomsEnabled && featureOpen('watch') && <button className="entry-icon entry-live" aria-label={t('Live games')} onClick={()=>go(()=>setLiveOpen(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>}
+          {roomsEnabled && <button className="entry-icon entry-coins" aria-label={`${t('Wallet')} · ${wallet.coins ?? '–'} ${t('coins')}`} onClick={()=>go(()=>setWalletOpen(true), 'open')}><span className="wallet-mark" aria-hidden="true" /><small aria-hidden="true" dir="ltr">{wallet.coins ?? '–'}</small></button>}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
-        <div aria-hidden="true" />
+        {tab === 'play' ? <>
+          <div aria-hidden="true" />
           {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
             : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
             : newPlayer && offerIntro ? <div className="entry-chip entry-intro"><button onClick={()=>go(()=>setIntro(true), 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('New here? Try a one-minute round')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{introSeen();setOfferIntro(false)}}>×</button></div> : null}
-        {(!roomsEnabled || serverConfig.features.daily) && <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
-          <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
-          {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
-          <small aria-hidden="true">{t('Daily')}</small>
-        </button>}
-        {roomsEnabled && featureOpen('events') && featureOpen('medallion') && <EventMedallion language={language} open={id=>go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')} />}
-        {shopOpen && <Shop language={language} focus={shopOpen === true ? undefined : shopOpen} using={[cardBack, tableColor, touchSkin]} equip={equip}
-          close={()=>go(()=>setShopOpen(undefined), 'close')} />}
-        {progressOpen && <ProgressSheet language={language} online={roomsEnabled} cardBack={cardBack} equip={setCardBack} close={()=>go(()=>setProgressOpen(false), 'close')} />}
+          {features.daily && <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')} · ${t(dailyDone ? 'Completed' : 'Available')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
+            <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
+            {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
+            <small aria-hidden="true">{t(dailyDone ? 'Done' : 'Daily')}</small>
+          </button>}
+          {features.events && featureOpen('medallion') && <EventMedallion language={language} open={openEvent} />}
+          {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
+              then the computer and, quietest, the lessons as small round buttons. */}
+          <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>
+            {notice}
+            <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
+            {roomsEnabled && featureOpen('matchmaking') ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
+              : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
+            {roomsEnabled && !serverConfig.maintenance && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
+            {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
+            <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
+              {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
+          </section>
+        </> : <section className="lobby-page" aria-labelledby="lobby-page-title">
+          <div className="lobby-page-head"><small>{t(pages[tab][1])}</small><h1 id="lobby-page-title">{t(pages[tab][0])}</h1></div>
+          {tab === 'club' && <ClubPage language={language} features={features} openDaily={()=>go(()=>setBoardOpen(true), 'open')} openEvent={openEvent}
+            openTournament={()=>go(()=>setCupSheet(true), 'open')} watch={id=>go(()=>{ history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
+          {tab === 'skins' && <Skins key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} online={roomsEnabled} />}
+          {tab === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
+        </section>}
+        <nav className="lobby-nav" aria-label={t('Main')}>
+          {([['play', 'Play'], ['club', 'Club'], ['skins', 'Skins'], ['progress', 'Progress']] as const).map(([id, label]) =>
+            <button key={id} data-tab={id} aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg><span>{t(label)}</span></button>)}
+        </nav>
+        {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
           open={id=>go(()=>{ setCupSheet(false); history.replaceState(null, '', '#tournament=' + id); setCup(id) }, 'push')} />}
-        {liveOpen && <LiveGames language={language} close={()=>go(()=>setLiveOpen(false), 'close')}
-          watch={id=>go(()=>{ setLiveOpen(false); history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
-        {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
-            then the computer and, quietest, the lessons as small round buttons. */}
-        <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>
-          {notice}
-          <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
-          {roomsEnabled && featureOpen('matchmaking') ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
-            : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>startGame({}), 'table')} />}
-          {roomsEnabled && !serverConfig.maintenance && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
-          {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>startGame({}), 'table')} />}
-          <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
-            {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
-        </section>
-        {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet settings-main" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
-          <div className="settings-sheet-heading"><div><small>{t('YOUR TABLE')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setLobbySettings(false), 'close')}>×</button></div>
-          {settingsPanel(true)}<button className="settings-done" onClick={()=>go(()=>setLobbySettings(false), 'close')}>{t('Done')}</button>
+        {computerSetup && <div className="settings-backdrop" onClick={()=>go(()=>setComputerSetup(false), 'close')}><section className="settings-sheet computer-setup" role="dialog" aria-modal="true" aria-labelledby="computer-setup-title" onClick={e=>e.stopPropagation()}>
+          <div className="settings-sheet-heading"><div><small>{t('NEW GAME')}</small><h2 id="computer-setup-title">{t('Play the computer')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setComputerSetup(false), 'close')}>×</button></div>
+          <ComputerOptions language={language} difficulty={difficulty} setDifficulty={setDifficulty} speed={speed} setSpeed={setSpeed} highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove} />
+          <small className="preference-note">{t('The difficulty stays fixed for the whole game.')}</small>
+          <button className="settings-done gold" autoFocus onClick={()=>go(()=>{ setComputerSetup(false); startGame({}) }, 'table')}>{t('Start game')}</button>
         </section></div>}
-        {false && <section className="lobby-shell legacy-lobby" aria-labelledby="lobby-title">
-          <div className="lobby-intro">
-            <div className="lobby-topline">
-              <div className="lobby-brand"><span aria-hidden="true">♠</span> TOUCH</div>
-              {languagePicker}<span className="lobby-tag">{t("SOLO PLAY")}</span>
-            </div>
-            <div className="lobby-stage">
-              <div className="lobby-headline">
-                <p className="lobby-eyebrow">{t("STRATEGY \u00b7 TWO DECKS")}</p>
-                <h1 id="lobby-title" aria-label={t("Outplay the computer.")}>{t("Outplay")}<br />{t("the computer.")}</h1>
-                <p>{t("Plan your moves. Call TOUCH when the computer misses a route.")}</p>
-              </div>
-              <div className="lobby-visual" aria-hidden="true">
-                <div className="lobby-halo" />
-                <div className="lobby-card lobby-card-back">
-                  <span className="lobby-card-emblem">♠</span>
-                  <span className="lobby-card-back-label">TOUCH</span>
-                </div>
-                <div className="lobby-card lobby-card-front">
-                  <span className="lobby-card-corner"><strong>A</strong><small>♣</small></span>
-                  <span className="lobby-card-center">♣</span>
-                  <span className="lobby-card-caption">{t("YOUR MOVE")}</span>
-                </div>
-                <span className="lobby-orbit-mark">01</span>
-              </div>
-            </div>
-            <div className="lobby-footer">
-              <span>{t("ONE TABLE \u00b7 EVERY MOVE MATTERS")}</span>
-              <span className="lobby-card-count">104 <small>{t("CARDS")}</small></span>
-            </div>
-          </div>
-          <div className="lobby-setup">
-            <div className="lobby-setup-heading">
-              <p className="lobby-eyebrow">{t("YOUR NEXT MATCH")}</p>
-              <h2>{t("Set up your game")}</h2>
-              <p>{t("Choose how challenging the computer should be.")}</p>
-            </div>
-            <div className="lobby-options">
-              <div className="difficulty-field">
-                <div className="lobby-label-row">
-                  <span>{t("Computer difficulty")}</span>
-                  <strong>{language==="he"?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty}</strong>
-                </div>
-                <div className="difficulty-options" role="group" aria-label={t("Computer difficulty")}>
-                  {(['easy', 'normal', 'hard', 'expert'] as const).map((level) => (
-                    <button
-                      key={level}
-                      type="button"
-                      aria-pressed={difficulty === level}
-                      onClick={() => setDifficulty(level)}
-                    >
-                      {t(level[0].toUpperCase() + level.slice(1))}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="lobby-speed">
-                <span>{t("Move delay")}</span><strong>{speed} {t("ms")}</strong>
-                <input type="range" min="200" max="2000" step="100" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
-              </label>
-            </div>
-            <button className="gold deal" onClick={() => setPlaying(true)}>{t("Deal cards")} <span aria-hidden="true">→</span></button>
-            <button className="friend-button" onClick={() => setTutorial(true)}>{t("Learn to play")}</button>
-            {roomsEnabled && <button className="friend-button" onClick={()=>setOnline(true)}>{t("Play with a friend")}</button>}
-            {roomsEnabled && localStorage.getItem('touch-last-room') && <button className="friend-button" onClick={()=>{
-              location.hash='room='+localStorage.getItem('touch-last-room')
-              setOnline(true)
-            }}>{t("Resume room")}</button>}
-            <p className="lobby-note">{t("A solo match, played right here in your browser.")}</p>
-          </div>
-        </section>}
+        {lobbySettings && <div className="settings-backdrop" onClick={()=>go(()=>setLobbySettings(false), 'close')}><section className="settings-sheet settings-main" role="dialog" aria-modal="true" aria-labelledby="entry-settings-title" onClick={e=>e.stopPropagation()}>
+          <div className="settings-sheet-heading"><div><small>{t('SAVED AUTOMATICALLY')}</small><h2 id="entry-settings-title">{t('Settings')}</h2></div><button aria-label={t('Close dialog')} onClick={()=>go(()=>setLobbySettings(false), 'close')}>×</button></div>
+          {settingsPanel()}
+        </section></div>}
       </main>
     )
   }
@@ -991,10 +957,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         <div className="dialog-heading">
           <div>
             <p className="dialog-kicker">
-              {modal === 'settings' ? t('Customize your table') : modal === 'rules' ? t('How to play') : t('Round options')}
+              {modal === 'customize' ? t('Your skins') : modal === 'rules' ? t('How to play') : mode === 'computer' ? `${t('Computer')} · ${t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}` : t('Round options')}
             </p>
             <h2 id="dialog-title">
-              {modal === 'rules' ? t('Table rules') : modal === 'restart' ? t('Restart this round?') : modal === 'settings' ? t('Table settings') : t('Table menu')}
+              {modal === 'rules' ? t('Table rules') : modal === 'restart' ? t('Restart this round?') : modal === 'leave' ? t('Leave the table?') : modal === 'customize' ? t('Customize table') : t('Table menu')}
             </h2>
           </div>
           <button className="dialog-close" type="button" aria-label={t("Close dialog")} onClick={() => go(() => setModal(undefined), 'close')}>
@@ -1010,22 +976,31 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           ))
         ) : modal === 'restart' ? (
           <p>{t("A new deal will replace this round.")}</p>
-        ) : modal === 'settings' ? (
-          settingsPanel(mode === 'computer')
-        ) : (
-          <div className="menu-options">
-            <button onClick={() => go(() => setModal('settings'), 'open')}>{t("Settings")}</button>
-            <button onClick={() => go(() => setModal('restart'), 'open')}>{t("Restart")}</button>
-            <button onClick={() => go(() => setModal('rules'), 'open')}>{t("Rules")}</button>
-            {mode === 'computer' && <button onClick={() => go(leaveGame, 'back')}>{t("Main menu")}</button>}
+        ) : modal === 'leave' ? (
+          <p>{t("You go back to the lobby. A game against the computer can be continued from there.")}</p>
+        ) : modal === 'customize' ? (
+          <Skins language={language} equipped={equipped} equip={equip} ownedOnly online={roomsEnabled} />
+        ) : modal === 'controls' ? (
+          <div className="table-menu-body">
+            <button className="menu-resume gold" onClick={() => go(() => setModal(undefined), 'close')}>{t('Resume game')}</button>
+            <div className="settings-list table-menu-list">
+              <TablePreferenceRows {...tablePreferences} />
+              {mode === 'computer' && <ComputerOptions language={language} speed={speed} setSpeed={setSpeed} highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove} />}
+            </div>
+            <div className="menu-options">
+              <button onClick={() => go(() => setModal('customize'), 'open')}>{t("Customize table")}</button>
+              <button onClick={() => go(() => setModal('rules'), 'open')}>{t("Rules")}</button>
+              <button onClick={() => go(() => setModal('restart'), 'open')}>{t("Restart game")}</button>
+              {mode === 'computer' && <button onClick={() => go(() => setModal('leave'), 'open')}>{t("Leave game")}</button>}
+            </div>
           </div>
-        )}
-        <div className="controls">
-          {modal !== 'settings' && <button onClick={() => go(() => setModal(undefined), 'close')}>{modal === 'rules' ? t('Close') : t('Back')}</button>}
+        ) : null}
+        {modal !== 'controls' && <div className="controls">
+          <button onClick={() => go(() => setModal(modal === 'customize' || modal === 'rules' ? 'controls' : undefined), 'close')}>{modal === 'restart' || modal === 'leave' ? t('Cancel') : t('Back')}</button>
           {modal === 'rules' && <button className="gold" onClick={() => go(() => { setModal(undefined); setTutorial(true) }, 'push')}>{t('Guided tutorial')}</button>}
           {modal === 'restart' && <button className="gold" onClick={() => go(restart, 'table')}>{t('Restart round')}</button>}
-          {modal === 'settings' && <button className="gold" onClick={()=>go(()=>setModal(undefined), 'close')}>{t('Done')}</button>}
-        </div>
+          {modal === 'leave' && <button className="gold" onClick={() => go(leaveGame, 'back')}>{t('Leave game')}</button>}
+        </div>}
       </dialog>
     </main>
   )

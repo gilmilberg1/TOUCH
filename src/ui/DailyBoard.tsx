@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { translate, type Language } from './language'
-import { matchToken, roomsApi, storedProfile, type Profile } from './OnlineRoom'
-import { loadDaily } from './progress'
+import { matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
+import { loadDaily, today } from './progress'
+import { EARN } from './shopItems'
 import type { Stopwatch } from './stopwatch'
 
 type Entry = { rank: number; name: string; tag: string; seconds: number; you?: boolean }
@@ -24,12 +25,17 @@ export function submitDaily(date: string, profile: Profile, won: boolean, second
   return call(date, { name: profile.name, tag: profile.tag, won, seconds })
 }
 
-/** The daily-deal sheet: today's status, a play button and the shared leaderboard. */
+/** The last 35 local dates, oldest first, ending today. */
+function weeks(end = new Date()) {
+  return Array.from({ length: 35 }, (_, i) => today(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 34 + i)))
+}
+
+/** The daily deal's one screen: today's status and result, the streaks, five weeks of results, the coins it pays and the leaderboard. */
 export function DailyBoard({ language, date, streak, play, close }: {
   language: Language; date: string; streak: number; play?: () => void; close: () => void
 }) {
   const t = (key: string) => translate(language, key)
-  const result = loadDaily().results[date]
+  const daily = loadDaily(), result = daily.results[date], now = today()
   const [profile, setProfile] = useState(storedProfile)
   const [board, setBoard] = useState<Board>()
   const [failed, setFailed] = useState(false)
@@ -64,8 +70,20 @@ export function DailyBoard({ language, date, streak, play, close }: {
         <p><span>{result
           ? <>{t(result.won ? 'You won today in' : 'The computer won today')}{result.won && <b> {clock(result.seconds)}</b>}{you?.won && you.rank > 0 && <> · {t('Rank')} <b>#{you.rank}</b></>}</>
           : t('One deal, one attempt that counts. Beat the Expert computer as fast as you can. The clock runs only on your turns.')}</span>
-          {streak > 0 && <small>{t('Day streak')}: {streak}</small>}</p>
+          </p>
       </div>
+      <p className="daily-streaks"><span>{t('Day streak')} <b>{streak}</b></span><span>{t('Best')} <b>{daily.bestStreak}</b></span>
+        {roomsEnabled && <span className="daily-pay"><span className="coin-mark" aria-hidden="true" />{t('Win {w} · play {p}').replace('{w}', String(EARN.dailyWin)).replace('{p}', String(EARN.dailyPlayed))}</span>}</p>
+      <ol className="progress-calendar" aria-label={t('Daily deals of the last five weeks')}>
+        {weeks().map(day => {
+          const r = daily.results[day]
+          const state = r ? (r.won ? 'won' : 'lost') : 'open'
+          return <li key={day} className={`day-${state}${day === now ? ' today' : ''}`}
+            aria-label={`${day}: ${t(state === 'won' ? 'Won' : state === 'lost' ? 'Lost' : 'Not played')}`}>
+            {r?.won ? '✓' : Number(day.slice(8))}
+          </li>
+        })}
+      </ol>
       {result && !profile && <form className="profile-form daily-join" onSubmit={join}>
         <label>{t('Add your name to the leaderboard')}<input maxLength={20} value={draft} onChange={e => setDraft(e.target.value)} autoComplete="nickname" /></label>
         <button className="gold" disabled={!draft.trim()}>{t('Save')}</button>

@@ -66,7 +66,9 @@ export function WatchRoom({ id, language, picker, exit }: { id: string; language
 }
 
 /** The lobby's list of games found through "Find a player", each with a Watch button. */
-export function LiveGames({ language, close, watch }: { language: Language; close: () => void; watch: (id: string) => void }) {
+export function LiveGames({ language, close, watch, inline }: { language: Language; close?: () => void; watch: (id: string) => void
+  /** Inside the Club page: the list alone, without its own sheet. */
+  inline?: boolean }) {
   const t = (text: string) => translate(language, text)
   const [games, setGames] = useState<LiveGame[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -79,19 +81,23 @@ export function LiveGames({ language, close, watch }: { language: Language; clos
     const timer = setInterval(load, 10_000)
     return () => { stopped = true; clearInterval(timer) }
   }, [])
+  const list = <>
+      {games === null ? <p className="live-empty">{t(failed ? 'Reconnecting…' : 'Connecting…')}</p>
+        : games.length === 0 ? <p className="live-empty">{t('No games right now. Games found through “Find a player” show here while they are played.')}</p>
+          : <ul className="live-list">{games.map(game => <li key={game.id}>
+            <span><b>{named(game.players[0], '?')}</b> {t('vs')} <b>{named(game.players[1], '?')}</b>
+              <small>{t('Round')} {game.round} · {game.score.wins[0]}–{game.score.wins[1]}</small></span>
+            <button className="gold" aria-label={`${t('Watch')}: ${named(game.players[0], '?')} ${t('vs')} ${named(game.players[1], '?')}`} onClick={() => watch(game.id)}>{t('Watch')}</button>
+          </li>)}</ul>}
+  </>
+  if (inline) return <div className="live-inline">{list}</div>
   return <div className="settings-backdrop" onClick={close}>
     <section className="settings-sheet live-sheet" role="dialog" aria-modal="true" aria-labelledby="live-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
       <div className="settings-sheet-heading">
         <div><small>{t('ONLINE NOW')}</small><h2 id="live-title">{t('Live games')}</h2></div>
         <button aria-label={t('Close dialog')} onClick={close}>×</button>
       </div>
-      {games === null ? <p className="live-empty">{t(failed ? 'Reconnecting…' : 'Connecting…')}</p>
-        : games.length === 0 ? <p className="live-empty">{t('No games right now. Check back soon.')}</p>
-          : <ul className="live-list">{games.map(game => <li key={game.id}>
-            <span><b>{named(game.players[0], '?')}</b> {t('vs')} <b>{named(game.players[1], '?')}</b>
-              <small>{t('Round')} {game.round} · {game.score.wins[0]}–{game.score.wins[1]}</small></span>
-            <button className="gold" aria-label={`${t('Watch')}: ${named(game.players[0], '?')} ${t('vs')} ${named(game.players[1], '?')}`} onClick={() => watch(game.id)}>{t('Watch')}</button>
-          </li>)}</ul>}
+      {list}
     </section>
   </div>
 }

@@ -70,7 +70,7 @@ test('practice while searching, accept together, then another round counted once
     await expect(dana.locator('.round-score')).toContainText('Score at this table: Dana 0, Gil 2')
     // The favourite gains less from the second win (1220 against 1180).
     await expect(gil.locator('.round-rating')).toContainText('Rating 1238 +18')
-    // "My progress" shows the rating, the place and the leaderboard.
+    // Progress shows the rating, the place and the leaderboard.
     const lobby=await contexts[0].newPage()
     await lobby.goto(nearWin)
     // The first round won against a real player opened the Aurora card back; the lobby reveals it once.
@@ -78,8 +78,8 @@ test('practice while searching, accept together, then another round counted once
     await expect(reveal).toContainText('Across the table')
     await reveal.getByRole('button',{name:'Later'}).click()
     await expect(reveal).toHaveCount(0)
-    await lobby.getByRole('button',{name:/My progress/}).click()
-    const sheet=lobby.getByRole('dialog',{name:'My progress'})
+    await lobby.locator('.lobby-nav [data-tab="progress"]').click()
+    const sheet=lobby.locator('.progress-page')
     await expect(sheet.locator('.rating-mine')).toContainText(/1238.*New.*Place \d+ · Wins 2 · Losses 0 · Draws 0/)
     await expect(sheet.getByRole('list',{name:'Leaderboard'})).toContainText(/Gil#\d{4}New1238/)
   } finally { await Promise.all(contexts.map(c=>c.close())) }

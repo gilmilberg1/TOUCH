@@ -47,6 +47,6 @@ test('a spectator watches a friend table, and a TOUCH call against a human opens
 })
 test('the lobby lists live games, and a friend table is not among them',async({page})=>{
   await page.goto('http://127.0.0.1:4185/TOUCH/')
-  await page.getByRole('button',{name:'Live games'}).click()
-  await expect(page.getByRole('dialog',{name:'Live games'})).toContainText('No games right now')
+  await page.locator('.lobby-nav [data-tab="club"]').click()
+  await expect(page.locator('.club-live')).toContainText('No games right now')
 })

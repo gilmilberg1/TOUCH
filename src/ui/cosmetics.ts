@@ -1,0 +1,89 @@
+import { achievements, available, loadAchievements, rewards, type Achievement, type Earned } from './achievements'
+import { forSale, type ShopKind } from './shopItems'
+
+/**
+ * The one cosmetic catalogue: every TOUCH button, card back and table, with how each one is opened.
+ * The Skins screen, the in-game "Customize table" sheet, achievements and the wallet all read from here;
+ * prices come from the shop catalogue and unlocks from the achievements, so nothing is listed twice.
+ */
+
+export const tableColors = [
+  ['emerald', 'Emerald'],
+  ['navy', 'Navy blue'],
+  ['burgundy', 'Burgundy red'],
+  ['slate', 'Slate'],
+  ['wood', 'Wood'],
+  ['royal', 'Royal purple'],
+  ['midnight', 'Midnight'],
+  ['photo', 'Mahogany room'],
+  ['club', 'Club room'],
+  ['velvet', 'Black velvet'],
+] as const
+/** Tables drawn as a photograph in perspective; the rest are flat felt or wood. */
+export const photoTables: readonly string[] = ['photo', 'club', 'velvet']
+export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx'], ['guilloche', 'Guilloche'], ['crimson', 'Crimson Crown'],
+  ['deco', 'Art Deco'], ['aurora', 'Aurora'], ['laurel', 'Midnight Laurel'], ['zellige', 'Zellige'], ['ivory', 'Ivory & Emerald'],
+  ['silk', 'Blue silk'], ['obsidian', 'Molten gold'], ['heritage', 'Green leather'], ['hologram', 'Prismatic light'], ['pearl', 'Mother of pearl'],
+  ['emeraldroyal', 'Royal emerald'], ['platinumdeco', 'Platinum deco'], ['tealstone', 'Teal stone'], ['amethystwave', 'Amethyst wave'], ['brassarcs', 'Brass arcs'],
+  ['sunburst', 'Royal sunburst'], ['celestial', 'Celestial']] as const
+/** TOUCH button skins: the golden ace is free, the rest are earned or bought. */
+export const touchSkins = [['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather']] as const
+export type CardBack = (typeof cardBacks)[number][0]
+export type TouchSkin = (typeof touchSkins)[number][0]
+export type TableColor = (typeof tableColors)[number][0]
+
+/** The Skins screen's categories, in order. */
+export type Category = 'skin' | 'back' | 'table2d' | 'table3d'
+export const categories: readonly [Category, string][] = [['skin', 'TOUCH buttons'], ['back', 'Card backs'], ['table2d', '2D tables'], ['table3d', '3D tables']]
+
+export type Cosmetic = {
+  /** `kind:value`, the same id the shop and the server use. */
+  id: string
+  kind: ShopKind
+  category: Category
+  value: string
+  label: string
+  price?: number
+  /** Sold only in the shop, for coins. */
+  exclusive?: boolean
+  /** The achievement that opens it, if one does. */
+  achievement?: Achievement
+}
+
+const entry = (kind: ShopKind, category: Category, value: string, label: string): Cosmetic => {
+  const sale = forSale(value), achievement = achievements.find(a => rewards(a).some(u => u.value === value))
+  return { id: kind + ':' + value, kind, category, value, label,
+    ...(sale ? { price: sale.price, ...(sale.exclusive ? { exclusive: true } : {}) } : {}), ...(achievement ? { achievement } : {}) }
+}
+
+export const cosmetics: readonly Cosmetic[] = [
+  ...touchSkins.map(([value, label]) => entry('skin', 'skin', value, label)),
+  ...cardBacks.map(([value, label]) => entry('back', 'back', value, label)),
+  ...tableColors.map(([value, label]) => entry('table', photoTables.includes(value) ? 'table3d' : 'table2d', value, label)),
+]
+export const cosmetic = (id: string) => cosmetics.find(c => c.id === id)
+/** The cosmetic for a value (card back, table color or TOUCH skin). */
+export const cosmeticOf = (value: string) => cosmetics.find(c => c.value === value)
+
+/** Achievements won only at a scheduled event (or an official tournament). */
+const EVENT_ACHIEVEMENTS = new Set(['midnight-cup', 'sapphire-cup', 'ivory-classic', 'tournament-champion'])
+export const eventLocked = (c: Cosmetic) => !!c.achievement && EVENT_ACHIEVEMENTS.has(c.achievement.id)
+
+/**
+ * Where a cosmetic stands for this player:
+ * - `equipped`: in use now;
+ * - `owned`: free, earned, gifted or bought;
+ * - `locked`: not yet, with the ways to open it in `ways`.
+ */
+export type Standing = { state: 'equipped' | 'owned' | 'locked'
+  /** How a locked item opens: buying it, earning its achievement, or winning its event. Empty when nothing opens it yet. */
+  ways: ('buy' | 'achievement' | 'event')[] }
+
+export function standing(c: Cosmetic, equipped: readonly string[], earned: Earned = loadAchievements()): Standing {
+  if (equipped.includes(c.value)) return { state: 'equipped', ways: [] }
+  if (available(c.value, earned)) return { state: 'owned', ways: [] }
+  const ways: Standing['ways'] = []
+  if (c.price !== undefined) ways.push('buy')
+  if (c.achievement && !c.achievement.soon) ways.push(eventLocked(c) ? 'event' : 'achievement')
+  return { state: 'locked', ways }
+}

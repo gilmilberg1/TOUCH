@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { EventView } from '../../server/events'
 import type { Match, TournamentView } from '../../server/tournaments'
 import { Back, Symbols } from './Card'
@@ -31,7 +31,9 @@ function CountdownRing({ left, total, label }: { left: number; total: number; la
 const ringSpan = (left: number) => left <= 3_600_000 ? 3_600_000 : 86_400_000
 
 /** The lobby medallion of the next scheduled event, shown only when the owner has scheduled one. */
-export function EventMedallion({ language, open }: { language: Language; open: (id: string) => void }) {
+export function EventMedallion({ language, open, empty = null }: { language: Language; open: (id: string) => void
+  /** What to show while no event is scheduled (nothing in the lobby). */
+  empty?: ReactNode }) {
   const t = (text: string) => translate(language, text)
   const [event, setEvent] = useState<EventView | null>(null)
   const [now, setNow] = useState(Date.now)
@@ -45,7 +47,7 @@ export function EventMedallion({ language, open }: { language: Language; open: (
     const poll = setInterval(load, 30_000), tick = setInterval(() => setNow(Date.now() + offset.current), 500)
     return () => { live = false; clearInterval(poll); clearInterval(tick) }
   }, [])
-  if (!event || event.status === 'cancelled') return null
+  if (!event || event.status === 'cancelled') return <>{empty}</>
   const theme = themeOf(event.theme), left = event.starts - now
   const scheduled = event.status === 'scheduled' && left > 0
   const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : event.status === 'done' ? t('Results') : t('Live')

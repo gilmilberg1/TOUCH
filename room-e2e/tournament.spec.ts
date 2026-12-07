@@ -16,7 +16,10 @@ test('a private knockout: invite by link, start, play the final, crown the champ
   try {
     const [gil,dana]=await Promise.all(contexts.map(c=>c.newPage()))
     await gil.goto(nearWin)
-    await gil.getByRole('button',{name:'Private tournament'}).click()
+    await gil.locator('.lobby-nav [data-tab="club"]').click()
+    // The club's card says a private tournament does not touch the online rating.
+    await expect(gil.locator('.club-cup')).toContainText('Does not affect your online rating.')
+    await gil.locator('.club-cup').getByRole('button',{name:'Create a tournament'}).click()
     const sheet=gil.getByRole('dialog',{name:'Private tournament'})
     await sheet.getByLabel('Player name').fill('Gil')
     await sheet.getByRole('button',{name:'Knockout'}).click()
