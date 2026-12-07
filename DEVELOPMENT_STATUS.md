@@ -56,6 +56,10 @@
     - the wood table shows "Buy · 300".
   - Main e2e: all 75 tests passed. The table color and TOUCH skin tests now own the shop items through a saved wallet. The skin test checks that four skins are locked on a fresh profile.
   - Screenshots in Hebrew and English at 390 and 1440 px, on a local server with test coins: the lobby chip, the shop, an item's sheet and a purchase. They led to square table previews.
+  - After the push, the deploys were checked:
+    - Cloudflare serves the 2.0.34 bundle.
+    - Render runs 2.0.34 and logged "Ratings are stored in Turso" and "Restored 0 events and 0 running tournaments".
+    - `/api/wallet` without a token answers 401.
 
 ## Players, moderation and the statistics screens in the admin (2.0.33)
 
