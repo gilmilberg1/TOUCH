@@ -1,6 +1,6 @@
 # Development status
 
-## A harder coin economy, shop exclusives and the wallet in the admin (2.0.37)
+## A harder coin economy, shop exclusives and the wallet in the admin (2.0.38)
 
 - **Coins are now slow, on the owner's request:** saving for an item takes many games and many days, so players come back.
   - **Welcome:** 50 coins (was 100).
@@ -42,7 +42,7 @@
 - **Verification:**
   - Typecheck passed. 276 unit tests passed (`npm test`), including the new balance, the rated daily limit, owner grants and coin statistics.
   - Rooms e2e: 13 of 13 passed. The wallet test now runs on the server with an owner key: 50 welcome coins, "250 more coins needed", an achievement adds 25, the owner gives 300 through the admin API, buying the silk back leaves 75, wood shows "Buy · 600", and the owner's player card shows the balance, the item and the entries.
-  - Main e2e: 73 of 75 passed in the full run. The table-color test expected 7 tables; with the velvet table there are 8, so the test was updated. The proof test timed out waiting for "Reset proof" under load. Both then passed when run again on their own. After merging the other agent's lobby wallet case and coin art (2.0.35–2.0.36): typecheck passed, 276 unit tests passed, the rooms wallet test passed, and the main e2e passed 75 of 75.
+  - Main e2e: 73 of 75 passed in the full run. The table-color test expected 7 tables; with the velvet table there are 8, so the test was updated. The proof test timed out waiting for "Reset proof" under load. Both then passed when run again on their own. After merging the other agent's lobby wallet case and coin art (2.0.35–2.0.37): typecheck passed, 276 unit tests passed, the rooms wallet test passed, and the main e2e passed 75 of 75.
   - Screenshots at 390 px in Hebrew and English were checked by eye:
     - the exclusive section;
     - the sunburst reveal after buying;
@@ -1771,3 +1771,7 @@ The lobby wallet uses a green leather card case. Prices, rewards and the wallet 
 ## 2.0.36 — Lobby wallet silhouette
 
 Removed the circular surround from the lobby wallet button. Verified the production build and the wallet button at 360 × 800 in Hebrew and English, including a four-digit balance and opening the shop.
+
+## 2.0.37 — TOUCH stamp on the wallet
+
+Added a gold T with the coin's diamond tip to the front of the lobby card case. Verified the production build and the wallet opening at 360 × 800 in Hebrew and English.
