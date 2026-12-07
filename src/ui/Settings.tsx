@@ -15,14 +15,14 @@ export const tableColors = [
   ['wood', 'Wood'],
   ['royal', 'Royal purple'],
   ['midnight', 'Midnight'],
-  ['velvet', 'Black velvet'],
   ['photo', 'Mahogany room'],
   ['club', 'Club room'],
+  ['velvet', 'Black velvet'],
 ] as const
 /** Tables drawn as a photograph in perspective; the rest are flat felt or wood. */
-export const photoTables: readonly string[] = ['photo', 'club']
+export const photoTables: readonly string[] = ['photo', 'club', 'velvet']
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
-export const tableClass = (color: string) => 'table-' + color + (color === 'club' ? ' table-photo' : '')
+export const tableClass = (color: string) => 'table-' + color + (color !== 'photo' && photoTables.includes(color) ? ' table-photo' : '')
 export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx', 'Onyx'], ['guilloche', 'Guilloche'], ['crimson', 'Crimson Crown'],
   ['deco', 'Art Deco'], ['aurora', 'Aurora'], ['laurel', 'Midnight Laurel'], ['zellige', 'Zellige'], ['ivory', 'Ivory & Emerald'],
   ['silk', 'Blue silk'], ['obsidian', 'Molten gold'], ['heritage', 'Green leather'], ['hologram', 'Prismatic light'], ['pearl', 'Mother of pearl'],

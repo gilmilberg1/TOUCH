@@ -1,5 +1,20 @@
 # Development status
 
+## Black velvet is a 3D table (2.0.39)
+
+- **The shop-exclusive Black velvet table is now a 3D table,** the same room as the Club room. The felt is black instead of green, and the wood, brass, lamp light and room stay as they are.
+  - **The picture:** `src/ui/velvet-table.webp` was made from `club-table.webp` by turning only its green hues grey-black. The painting was left untouched. The felt under the lamp keeps a grey sheen.
+  - **In the settings** it sits in the "Table 3D" group after the Club room. `tableClass` now gives every photo table the photo layout.
+  - The flat velvet felt colors were removed.
+- **Limitations:**
+  - The armchair behind the table keeps a dark green tint, because its edges are olive rather than green.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck passed.
+  - The table-color e2e now expects 7 flat and 3 photo tables (Mahogany, Club, Black velvet), each with its own picture, and passed.
+  - A game on Black velvet with the sunburst back was screenshotted at 390 px in Hebrew and English and checked by eye.
+  - Full main e2e: 75 of 75 passed.
+
 ## A harder coin economy, shop exclusives and the wallet in the admin (2.0.38)
 
 - **Coins are now slow, on the owner's request:** saving for an item takes many games and many days, so players come back.

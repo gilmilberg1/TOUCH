@@ -154,7 +154,7 @@ const ownItems = (page: Page, items: string[]) => page.addInitScript(owned => {
 }, items)
 test('table color changes without restarting and remains selected for a new round', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await ownItems(page, ['table:burgundy', 'table:slate', 'table:photo', 'table:club'])
+  await ownItems(page, ['table:burgundy', 'table:slate', 'table:photo', 'table:club', 'table:velvet'])
   await open(page, createGame(3))
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
   await tableMenu(page, 'Settings')
@@ -176,17 +176,17 @@ test('table color changes without restarting and remains selected for a new roun
     await settingsPage(page, 'Table & cards')
   }
   expect(colors.size).toBe(4)
-  // The 3D group holds the two photo tables: both use the photo layout, each with its own picture.
-  await expect(page.getByRole('group', { name: 'Table 2D' }).getByRole('button')).toHaveCount(8)
-  await expect(page.getByRole('group', { name: 'Table 3D' }).getByRole('button')).toHaveText([/Mahogany room/, /Club room/])
+  // The 3D group holds the three photo tables: all use the photo layout, each with its own picture.
+  await expect(page.getByRole('group', { name: 'Table 2D' }).getByRole('button')).toHaveCount(7)
+  await expect(page.getByRole('group', { name: 'Table 3D' }).getByRole('button')).toHaveText([/Mahogany room/, /Club room/, /Black velvet/])
   const photos = new Set<string>()
-  for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club']] as const) {
+  for (const [name, color] of [['Mahogany room', 'photo'], ['Club room', 'club'], ['Black velvet', 'velvet']] as const) {
     await page.getByRole('group', { name: 'Table 3D' }).getByRole('button', { name }).click()
     await expect(page.locator('.room')).toHaveClass(new RegExp('table-' + color))
     await expect(page.locator('.room')).toHaveClass(/table-photo/)
     photos.add(await page.locator('.surface').evaluate((el) => getComputedStyle(el).backgroundImage))
   }
-  expect(photos.size).toBe(2)
+  expect(photos.size).toBe(3)
   await page.getByRole('group', { name: 'Table 2D' }).getByRole('button', { name: 'Navy blue' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
   expect(await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))).toEqual(cards)
