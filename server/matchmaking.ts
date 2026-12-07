@@ -61,6 +61,8 @@ export class Matchmaking {
   private stopped = new Map<string, number>()
   constructor(private open: (seats: [string, string], profiles: [Profile, Profile]) => string) {}
 
+  /** Players looking for an opponent right now. */
+  searching() { return this.seekers.size }
   handle(token: string, input: Record<string, unknown> = {}): MatchReply {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new MatchError(400, 'Invalid matchmaking request')
     const digest = createHash('sha256').update(token).digest('hex')

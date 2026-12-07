@@ -1,0 +1,86 @@
+import { test, expect, type Browser } from '@playwright/test'
+// A server of its own (playwright.rooms.config.ts): what these tests switch applies to every player on it.
+const site = 'http://127.0.0.1:4187/TOUCH/'
+const KEY = 'e2e-admin-key'
+test.describe.configure({ mode: 'serial' })
+
+async function pages(browser: Browser) {
+  const contexts = await Promise.all([0, 1].map(() => browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })))
+  for (const context of contexts) await context.addInitScript(() => { localStorage.setItem('touch-tutorial-complete', '1'); localStorage.setItem('touch-intro-seen', '1') })
+  const [owner, player] = await Promise.all(contexts.map(c => c.newPage()))
+  await owner.goto(site + '#admin')
+  await owner.getByLabel('Admin key').fill(KEY)
+  await owner.getByRole('button', { name: 'Enter' }).click()
+  await expect(owner.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  return { owner, player, close: () => Promise.all(contexts.map(c => c.close())) }
+}
+
+test('the lobby announcement, maintenance and a feature switch reach the players', async ({ browser }) => {
+  const { owner, player, close } = await pages(browser)
+  try {
+    await owner.getByRole('button', { name: 'Lobby', exact: true }).click()
+    await owner.getByLabel('Hebrew', { exact: true }).fill('גביע הערב ב־21:00')
+    await owner.getByLabel('English', { exact: true }).fill('Cup tonight at 21:00')
+    await owner.getByRole('radio', { name: 'Event' }).click()
+    await expect(owner.locator('.adm-banner-preview .lobby-banner.event')).toContainText('Cup tonight at 21:00')
+    await owner.getByRole('button', { name: 'Publish' }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('Announcement published')
+
+    await player.goto(site)
+    const banner = player.locator('.entry-actions .lobby-banner')
+    await expect(banner).toHaveText(/Cup tonight at 21:00/)
+    await banner.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(banner).toHaveCount(0)
+
+    // Maintenance: online play closes in the lobby and on the server; the computer stays open.
+    await owner.getByRole('button', { name: 'Start maintenance' }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('Maintenance on')
+    await player.reload()
+    await expect(player.locator('.lobby-banner.important')).toContainText('under short maintenance')
+    await expect(player.getByRole('button', { name: 'Find a player' })).toHaveCount(0)
+    await expect(player.getByRole('button', { name: 'Play with a friend' })).toHaveCount(0)
+    await expect(player.getByRole('button', { name: 'Play now' })).toBeVisible()
+    const refused = await player.request.post(new URL('/api/rooms/' + 'a'.repeat(32) + '/create', site).href, { data: {} })
+    expect(refused.status()).toBe(503)
+    await owner.getByRole('button', { name: 'End maintenance' }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('Maintenance ended')
+
+    // A switch: spectating off hides the live games button; undo brings it back.
+    await owner.locator('.adm-toggle', { hasText: 'Spectating' }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('Spectating is off')
+    await player.reload()
+    await expect(player.getByRole('button', { name: 'Find a player' })).toBeVisible()
+    await expect(player.getByRole('button', { name: 'Live games' })).toHaveCount(0)
+    await owner.locator('.adm-toast').last().getByRole('button', { name: 'Undo' }).click()
+    await expect(owner.locator('.adm-toggle', { hasText: 'Spectating' }).locator('input')).toBeChecked()
+    await player.reload()
+    await expect(player.getByRole('button', { name: 'Live games' })).toBeVisible()
+  } finally { await close() }
+})
+
+test('unmarked bots look like players; the owner hands a seat to a bot from the live screen', async ({ browser }) => {
+  test.setTimeout(60000)
+  const { owner, player, close } = await pages(browser)
+  try {
+    const scheduled = await owner.request.post(new URL('/api/admin/events', site).href, {
+      headers: { Authorization: 'Bearer ' + KEY }, data: { theme: 'sapphire', size: 8, starts: Date.now() + 9_000, botLabel: false } })
+    expect(scheduled.ok()).toBe(true)
+    await player.goto(site)
+    await player.getByRole('button', { name: /^Event · Sapphire Cup/ }).click()
+    await player.getByLabel('Player name').fill('Noa')
+    await player.getByRole('button', { name: 'Reserve my seat' }).click()
+    await expect(player.getByRole('heading', { name: 'Your match is ready' })).toBeVisible({ timeout: 25000 })
+    await expect(player.locator('.event-group tbody tr')).toHaveCount(8)
+    await expect(player.locator('.event-group', { hasText: 'BOT' })).toHaveCount(0)
+
+    // The owner always sees who is a bot, and can put one in a player's seat.
+    await owner.getByRole('button', { name: 'Live', exact: true }).click()
+    const card = owner.locator('.adm-live')
+    await expect(card).toContainText('1 players · 7 bots')
+    await card.getByText('Players', { exact: true }).click()
+    await card.getByRole('button', { name: 'Bot takes over' }).click()
+    await owner.getByRole('dialog').getByRole('button', { name: 'Replace' }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('A bot took the seat')
+    await expect(card).toContainText('0 players · 8 bots')
+  } finally { await close() }
+})

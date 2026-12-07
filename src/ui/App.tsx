@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { LiveGames, WatchRoom } from './WatchRoom'
 import { ClubEvent, EventMedallion } from './ClubEvent'
-import { EventAdmin } from './EventAdmin'
 import { DeckReveal } from './DeckReveal'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
@@ -14,6 +13,7 @@ import { NEW_SITE } from './move'
 import { SettingsPanel, cardBacks, tableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
+import { reportComputerGame, useHello, useServerConfig, type LobbyBanner } from './serverConfig'
 import { Stopwatch } from './stopwatch'
 import { ProgressSheet } from './ProgressSheet'
 import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
@@ -38,6 +38,9 @@ const PRIVACY = NEW_SITE + 'privacy.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
+
+/** The owner's admin, a separate chunk that players never download. */
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 const rules = [
   [
@@ -101,8 +104,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
   // A scheduled event's page (the lobby medallion), and the hidden owner screen for scheduling events.
   const [eventId, setEventId] = useState(() => roomsEnabled ? location.hash.match(/^#event=([0-9a-f]{24})$/)?.[1] ?? null : null)
-  const [admin, setAdmin] = useState(() => roomsEnabled && location.hash === '#admin')
+  const [admin, setAdmin] = useState(() => roomsEnabled && /^#admin(\/\w+)?$/.test(location.hash))
   const [cupSheet, setCupSheet] = useState(false)
+  // The owner's lobby settings (announcement, maintenance, feature switches) and the anonymous presence beacon.
+  const { config: serverConfig, open: featureOpen } = useServerConfig()
+  const [hiddenBanner, setHiddenBanner] = useState(() => { try { return sessionStorage.getItem('touch-banner-hidden') ?? '' } catch { return '' } })
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
   const [profile,setProfile] = useState<Profile|null>(storedProfile)
@@ -135,6 +141,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
   const [language,setLanguage] = useState<Language>(preferences.language)
+  useHello(language, inAndroidApp ? 'android' : 'web', __APP_VERSION__)
   const t = (text:string) => translate(language,text)
   useEffect(()=>{document.documentElement.lang=language
     try {localStorage.setItem('touch-language',language)} catch { /* Storage is optional. */ }
@@ -451,7 +458,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         if (!before && profile) submitDaily(daily, profile, outcome === 'win', Math.max(20, seconds)).then(board => setDailyRank(board.you?.rank || undefined), () => { /* retried when the board opens */ })
         setHighlights({ record: { played: 0, wins: 0, draws: 0, streak: 0, bestStreak: 0, bestTime: null }, newBest: false, streak: 0, dailyStreak: before ? undefined : after.streak })
         facts.dailyStreak = after.streak
-      } else setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
+      } else {
+        setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
+        reportComputerGame(settings.current.difficulty, outcome, gameClock.current.elapsed, correctCalls)
+      }
       facts.totalWins = totals().wins
       setNewAchievements(recordAchievements(facts))
     } else if (state) {
@@ -586,7 +596,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
     inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
   const home = () => history.replaceState(null, '', location.pathname + location.search)
-  if (admin) return <EventAdmin language={language} close={() => { home(); setAdmin(false) }} />
+  if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
     close={() => go(() => { home(); rememberEvent(null); setEventId(null) }, 'back')}
     play={room => go(() => {
@@ -630,25 +640,36 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
     const earned = Object.keys(loadAchievements()).length
+    // Maintenance outranks the owner's announcement; an announcement can be put away for this visit.
+    const he = language === 'he'
+    const banner: LobbyBanner | null = serverConfig.maintenance
+      ? { id: 'maintenance', style: 'important', he: serverConfig.maintenance.he || 'TOUCH בתחזוקה קצרה. המשחק מול המחשב פתוח.', en: serverConfig.maintenance.en || 'TOUCH is under short maintenance. Play against the computer meanwhile.' }
+      : serverConfig.banner && serverConfig.banner.id !== hiddenBanner ? serverConfig.banner : null
+    const bannerEvent = banner?.event && featureOpen('events') ? banner.event : undefined
+    const notice = roomsEnabled && banner && (he ? banner.he : banner.en) ? <div className={'lobby-banner ' + banner.style} role="status">
+      <span>{he ? banner.he : banner.en}</span>
+      {bannerEvent && <button className="lobby-banner-go" onClick={()=>go(()=>{history.replaceState(null, '', '#event=' + bannerEvent);setEventId(bannerEvent)}, 'push')}>{t('Open')}</button>}
+      {banner.id !== 'maintenance' && <button aria-label={t('Dismiss')} onClick={()=>{ try { sessionStorage.setItem('touch-banner-hidden', banner.id) } catch { /* optional */ } setHiddenBanner(banner.id) }}>×</button>}
+    </div> : null
     return (
       <main className={'lobby entry-lobby' + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
           <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
-          {roomsEnabled && <button className="entry-icon entry-cup" aria-label={t('Private tournament')} onClick={()=>go(()=>setCupSheet(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5"/></svg></button>}
-          {roomsEnabled && <button className="entry-icon entry-live" aria-label={t('Live games')} onClick={()=>go(()=>setLiveOpen(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>}
+          {roomsEnabled && featureOpen('tournaments') && <button className="entry-icon entry-cup" aria-label={t('Private tournament')} onClick={()=>go(()=>setCupSheet(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5"/></svg></button>}
+          {roomsEnabled && featureOpen('watch') && <button className="entry-icon entry-live" aria-label={t('Live games')} onClick={()=>go(()=>setLiveOpen(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         <div aria-hidden="true" />
           {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
             : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
             : newPlayer && offerIntro ? <div className="entry-chip entry-intro"><button onClick={()=>go(()=>setIntro(true), 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('New here? Try a one-minute round')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{introSeen();setOfferIntro(false)}}>×</button></div> : null}
-        <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
+        {(!roomsEnabled || serverConfig.features.daily) && <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
           <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
           {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
           <small aria-hidden="true">{t('Daily')}</small>
-        </button>
-        {roomsEnabled && <EventMedallion language={language} open={id=>go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')} />}
+        </button>}
+        {roomsEnabled && featureOpen('events') && featureOpen('medallion') && <EventMedallion language={language} open={id=>go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')} />}
         {progressOpen && <ProgressSheet language={language} online={roomsEnabled} cardBack={cardBack} equip={setCardBack} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
@@ -659,10 +680,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
             then the computer and, quietest, the lessons as small round buttons. */}
         <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>
+          {notice}
           <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
-          {roomsEnabled ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
+          {roomsEnabled && featureOpen('matchmaking') ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
             : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>startGame({}), 'table')} />}
-          {roomsEnabled && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
+          {roomsEnabled && !serverConfig.maintenance && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
           {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>startGame({}), 'table')} />}
           <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
             {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>

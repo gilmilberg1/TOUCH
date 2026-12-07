@@ -1,0 +1,58 @@
+import { Emblem } from '../EventArt'
+import { themeOf } from '../eventPlan'
+import { translate } from '../language'
+import type { Activity, EventView } from './types'
+import type { Kit, Say } from './kit'
+import { when } from './time'
+
+export const themeName = (theme: string, language: 'he' | 'en') => translate(language, themeOf(theme).name)
+export const eventName = (event: { theme: string; title?: string }, language: 'he' | 'en') => event.title || themeName(event.theme, language)
+
+export function EventBadge({ theme, size = 44 }: { theme: string; size?: number }) {
+  return <span className="adm-badge" style={{ width: size, height: size }}><Emblem theme={themeOf(theme).id} /></span>
+}
+
+/** One line of the activity feed in plain words. */
+export function describe(a: Activity, say: Say): { icon: string; text: string } {
+  const d = a.detail as Record<string, any>
+  const who = d.name ? `${d.name}#${d.tag ?? ''}` : ''
+  switch (a.kind) {
+    case 'scheduled': return { icon: '＋', text: say(`Event scheduled: ${d.title || themeName(d.theme, 'en')}, ${d.size} players, ${when(d.starts, 'en')}`,
+      `נקבע אירוע: ${d.title || themeName(d.theme, 'he')}, ${d.size} שחקנים, ${when(d.starts, 'he')}`) }
+    case 'registered': return { icon: '✓', text: say(`${who} registered (${d.registered}/${d.size})`, `${who} נרשם (${d.registered}/${d.size})`) }
+    case 'started': return { icon: '▶', text: say(`Groups drawn: ${d.humans} players, ${d.bots} bots`, `הבתים הוגרלו: ${d.humans} שחקנים, ${d.bots} בוטים`) }
+    case 'champion': return { icon: '🏆', text: say(`Champion: ${who}${d.bot ? ' (bot)' : ''}`, `אלוף: ${who}${d.bot ? ' (בוט)' : ''}`) }
+    case 'cancelled': return { icon: '✕', text: a.by === 'server'
+      ? say(d.reason === 'empty' ? 'Event cancelled: nobody registered' : `Event cancelled: only ${d.registered} registered`, d.reason === 'empty' ? 'אירוע בוטל: אף אחד לא נרשם' : `אירוע בוטל: רק ${d.registered} נרשמו`)
+      : say('You cancelled an event', 'ביטלת אירוע') }
+    case 'edited': return { icon: '✎', text: say('You edited an event', 'ערכת אירוע') }
+    case 'extended': return { icon: '⏱', text: say(`You added ${d.minutes} minutes to registration`, `הוספת ${d.minutes} דקות להרשמה`) }
+    case 'started-early': return { icon: '⏩', text: say('You closed registration early', 'סגרת את ההרשמה מוקדם') }
+    case 'removed-player': return { icon: '−', text: say(`You removed ${d.name} from an event`, `הסרת את ${d.name} מאירוע`) }
+    case 'decided': return { icon: '⚖', text: say('You decided a match', 'הכרעת משחק') }
+    case 'replaced': return { icon: '🤖', text: say('You replaced a player with a bot', 'החלפת שחקן בבוט') }
+    case 'ended': return { icon: '■', text: say('You ended an event early', 'סיימת אירוע מוקדם') }
+    case 'series': return { icon: '↻', text: say('You created a weekly event', 'יצרת אירוע שבועי') }
+    case 'series-pause': return { icon: '❚❚', text: say('You paused a weekly event', 'השהית אירוע שבועי') }
+    case 'series-resume': return { icon: '↻', text: say('You resumed a weekly event', 'חידשת אירוע שבועי') }
+    case 'series-delete': return { icon: '✕', text: say('You deleted a weekly event', 'מחקת אירוע שבועי') }
+    case 'settings': {
+      const words = (d.changed as string[]).map(c => settingWord(c, say)).join(' · ')
+      return { icon: '⚙', text: say('Lobby settings: ', 'הגדרות לובי: ') + words }
+    }
+    default: return { icon: '•', text: a.kind }
+  }
+}
+function settingWord(change: string, say: Say) {
+  const off = change.startsWith('-'), name = change.replace(/^[-+]/, '')
+  const label: Record<string, [string, string]> = { banner: ['announcement', 'הודעה'], maintenance: ['maintenance', 'תחזוקה'], matchmaking: ['Find a player', 'מצא שחקן'],
+    tournaments: ['private tournaments', 'טורנירים פרטיים'], daily: ['daily challenge', 'אתגר יומי'], events: ['events', 'אירועים'], watch: ['spectating', 'צפייה'], medallion: ['lobby medallion', 'מדליון הלובי'] }
+  const [en, he] = label[name] ?? [name, name]
+  return off ? say(`${en} off`, `${he} כבוי`) : say(`${en} on`, `${he} פעיל`)
+}
+
+export function ErrorLine({ error, retry, kit }: { error: string; retry: () => void; kit: Pick<Kit, 'say'> }) {
+  if (!error) return null
+  return <p className="adm-error" role="alert">{error === 'Server unavailable' ? kit.say('The server is not answering. It may be waking up (up to a minute).', 'השרת לא עונה. ייתכן שהוא מתעורר (עד דקה).') : error}
+    <button className="adm-btn small" onClick={retry}>{kit.say('Retry', 'נסה שוב')}</button></p>
+}

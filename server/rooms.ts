@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { chooseAction } from '../src/ai'
+import { chooseAction, type AiDifficulty } from '../src/ai'
 import { awaitingTurn, createGame, publicPosition, skipTurn, type GameState, type Player } from '../src/engine'
 import { Session, type Screen } from '../src/ui/session'
 import { isCommand } from './command'
@@ -19,6 +19,8 @@ type Clock = { turn: string; at: number; missed: Pair<number> }
 type Snapshot = { state: GameState; interruption?: GameState; clock?: Clock }
 /** Turns in a row a player may let run out; the next one loses the round. */
 export const MISSED_TURNS = 3
+/** An event table's own settings: its turn clock and its bots' level. */
+export type RoomOptions = { turnMs?: number; level?: AiDifficulty }
 /** Rounds won by each seat at this table, and drawn rounds. */
 export type Score = { wins: Pair<number>; draws: number }
 /** A room answer. A long poll whose revision did not change carries only `revision`. */
@@ -44,6 +46,8 @@ type Row = {
   winner: Player | null; hostProfile: string | null; guestProfile: string | null
   round: number | null; score: string | null; rematch: string | null; departed: string | null
   tournament?: string | null
+  /** Per-table settings of an event match: the turn clock and the bots' level. */
+  options?: string | null
   public?: number | null
   rating?: string | null
 }
@@ -60,12 +64,26 @@ export class Rooms {
   onRoundEnd?: (id:string, info:RoundInfo, end:{kind:'win';player:Player}|{kind:'draw'})=>void
   /** A rated table opened; the server looks up both players' ratings and passes them to `seated`. */
   onRatedOpen?: (id:string, seats:[string,string])=>void
+  /** Any table's round ended (statistics). */
+  onGameEnd?: (game:{tournament?:string;rated:boolean;bot:boolean;draw:boolean})=>void
   /** Both players' current ratings at rated tables (host first), kept in memory for a day. */
   private seats = new Map<string,{at:number;value:[Seat,Seat]}>()
   /** How long a player has to start a turn at an online table. */
   turnMs = Number(process.env.TOUCH_TURN_MS) || 60_000
   /** Each table's turn deadline (Infinity while no clock runs) and missed turns, kept in step with its snapshot. */
   private clocks = new Map<string,{deadline:number;missed:Pair<number>}>()
+  /** Tables with their own settings (event matches), read back from the table after a restart. */
+  private settings = new Map<string,RoomOptions>()
+  private optionsOf(id:string):RoomOptions {
+    let options=this.settings.get(id)
+    if (!options) {
+      const row=this.db.prepare('SELECT options FROM rooms WHERE id=?').get(id) as {options:string|null}|undefined
+      options=row?.options ? JSON.parse(row.options) as RoomOptions : {}
+      this.settings.set(id,options)
+    }
+    return options
+  }
+  private turnOf(id:string) { return this.optionsOf(id).turnMs ?? this.turnMs }
   /** Restarts or keeps the turn clock for a new snapshot; `acted` is the player whose command produced it. */
   private stamp(id:string, snap:Snapshot, previous:Clock|undefined, now:number, acted?:Player): Snapshot {
     const missed:Pair<number>=previous ? [...previous.missed] as Pair<number> : [0,0]
@@ -76,7 +94,7 @@ export class Rooms {
     }
     const turn=snap.state.turnStart+':'+snap.state.position.active
     const at=previous?.turn===turn ? previous.at : now
-    this.clocks.set(id,{deadline:at+this.turnMs,missed})
+    this.clocks.set(id,{deadline:at+this.turnOf(id),missed})
     return {...snap,clock:{turn,at,missed}}
   }
   private dealt(id:string, now:number) { return JSON.stringify(this.stamp(id,{state:this.deal()},undefined,now)) }
@@ -88,7 +106,7 @@ export class Rooms {
     if (!row?.snapshot || !row.guest || row.winner!==null) { this.clocks.delete(id); return }
     const snap=JSON.parse(row.snapshot) as Snapshot
     const clock=this.stamp(id,snap,snap.clock,now).clock!
-    if (!clock.turn || now<clock.at+this.turnMs) return
+    if (!clock.turn || now<clock.at+this.turnOf(id)) return
     const state=snap.state
     const player=state.position.active
     const missed:Pair<number>=[...clock.missed] as Pair<number>
@@ -136,7 +154,7 @@ export class Rooms {
     const state = snap.state
     if (state.end || state.proof || state.position.active !== seat) return
     const session = new Session(state, 'local', snap.interruption)
-    const choice = chooseAction(publicPosition(state.position), 'hard', { budget: 20_000, seed: row.revision })
+    const choice = chooseAction(publicPosition(state.position), this.optionsOf(id).level ?? 'hard', { budget: 20_000, seed: row.revision })
     const reply = session.execute({ kind: 'play', action: choice.action }, 20_000)
     const next = session.checkpoint()
     if (next.state === state) return
@@ -183,6 +201,7 @@ export class Rooms {
     if (!columns().includes('public')) db.exec('ALTER TABLE rooms ADD COLUMN public INTEGER')
     if (!columns().includes('tournament')) db.exec('ALTER TABLE rooms ADD COLUMN tournament TEXT')
     if (!columns().includes('rating')) db.exec('ALTER TABLE rooms ADD COLUMN rating TEXT')
+    if (!columns().includes('options')) db.exec('ALTER TABLE rooms ADD COLUMN options TEXT')
     // The former matchmaking queue lived in the database; it is in memory now.
     db.exec('DROP TRIGGER IF EXISTS cleanup_room_queue; DROP TABLE IF EXISTS matchmaking')
     this.matchmaking = new Matchmaking((seats,profiles)=>this.open(seats,profiles))
@@ -229,13 +248,14 @@ export class Rooms {
     }
   }
   /** Opens a dealt room for two matched players (seat digests), host first; a tournament's match room is not listed as a live game. */
-  open(seats:[string,string],profiles:[Profile,Profile],tournament?:string) {
+  open(seats:[string,string],profiles:[Profile,Profile],tournament?:string,options?:RoomOptions) {
     const now=Date.now()
     this.db.prepare('DELETE FROM rooms WHERE expires<=?').run(now)
     if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms').get()?.n) >= MAX_ROOMS) throw new RoomError(503,'Rooms are busy')
     const id=randomBytes(16).toString('hex')
-    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public,tournament) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,?,?)")
-      .run(id,seats[0],seats[1],this.dealt(id,now),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null)
+    if (options) this.settings.set(id,options)
+    this.db.prepare("INSERT INTO rooms(id,host,guest,revision,snapshot,message,expires,hostSeen,guestSeen,hostProfile,guestProfile,round,public,tournament,options) VALUES (?,?,?,1,?,'',?,?,?,?,?,1,?,?,?)")
+      .run(id,seats[0],seats[1],this.dealt(id,now),now+GRACE,now,now,JSON.stringify(profiles[0]),JSON.stringify(profiles[1]),tournament ? 0 : 1,tournament ?? null,options ? JSON.stringify(options) : null)
     for (const [room,entry] of this.seats) if (now-entry.at>86_400_000) this.seats.delete(room)
     if (!tournament) this.onRatedOpen?.(id,seats)
     const row=this.db.prepare('SELECT host,guest,snapshot,winner FROM rooms WHERE id=?').get(id) as Pick<Row,'host'|'guest'|'snapshot'|'winner'>
@@ -289,6 +309,47 @@ export class Rooms {
     return {revision:row.revision,view:{...reply.view,history:[]},message:reply.message,...table}
   }
   /** Tables in play from "Find a player", newest first, for the lobby's list of live games. */
+  /** The owner ends a table's round: a win for `player`, or a draw. */
+  decide(id:string, outcome:Player|'draw') {
+    this.flush(id)
+    this.presence.delete(id)
+    const row=this.db.prepare('SELECT * FROM rooms WHERE id=?').get(id) as Row|undefined
+    if (!row?.snapshot || !row.guest || row.winner!==null) throw new RoomError(409,'The table has no round in play')
+    const snap=JSON.parse(row.snapshot) as Snapshot
+    if (snap.state.end) throw new RoomError(409,'The round is over')
+    const end=outcome==='draw' ? {kind:'draw' as const} : {kind:'win' as const,player:outcome}
+    const score:Score=row.score ? JSON.parse(row.score) : {wins:[0,0],draws:0}
+    if (end.kind==='win') score.wins[end.player]++
+    else score.draws++
+    row.snapshot=JSON.stringify({...snap,state:{...snap.state,end}})
+    row.message='The organizer decided this round'
+    row.revision++
+    this.clocks.delete(id)
+    this.db.prepare('UPDATE rooms SET revision=?,snapshot=?,message=?,score=?,winner=? WHERE id=?').run(row.revision,row.snapshot,row.message,JSON.stringify(score),end.kind==='win' ? end.player : null,id)
+    this.onRevision?.(id)
+    this.roundEnd(id,row,end)
+  }
+  /** A seat changes hands (a player who did not come is replaced by a bot), keeping the position on the table. */
+  substitute(id:string, from:string, to:string) {
+    this.flush(id)
+    this.presence.delete(id)
+    const row=this.db.prepare('SELECT * FROM rooms WHERE id=?').get(id) as Row|undefined
+    if (!row) return
+    const column=row.host===from ? 'host' : row.guest===from ? 'guest' : undefined
+    if (!column) return
+    this.db.prepare(`UPDATE rooms SET ${column}=?,revision=revision+1,expires=max(expires,?) WHERE id=?`).run(to,Date.now()+GRACE,id)
+    this.onRevision?.(id)
+    const next=this.db.prepare('SELECT host,guest,snapshot,winner FROM rooms WHERE id=?').get(id) as Pick<Row,'host'|'guest'|'snapshot'|'winner'>
+    this.wakeBot(id,next,true)
+  }
+  /** What the owner's dashboard shows: tables in play, and players looking for a match. */
+  counts() {
+    const now=Date.now()
+    const tables=Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE guest IS NOT NULL AND winner IS NULL AND expires>?').get(now)?.n)
+    const rated=Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE guest IS NOT NULL AND winner IS NULL AND expires>? AND public=1').get(now)?.n)
+    const events=Number(this.db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE guest IS NOT NULL AND winner IS NULL AND expires>? AND tournament IS NOT NULL').get(now)?.n)
+    return {tables,rated,events,searching:this.matchmaking.searching()}
+  }
   live() {
     const rows=this.db.prepare("SELECT id,hostProfile,guestProfile,round,score FROM rooms WHERE public=1 AND guest IS NOT NULL AND winner IS NULL AND expires>? AND (departed IS NULL OR departed NOT LIKE '%true%') ORDER BY rowid DESC LIMIT 20")
       .all(Date.now()) as {id:string;hostProfile:string|null;guestProfile:string|null;round:number|null;score:string|null}[]
@@ -297,6 +358,7 @@ export class Rooms {
   }
   private roundEnd(id:string,row:Row,end:{kind:'win';player:Player}|{kind:'draw'}) {
     const rated=row.public===1 && !row.tournament
+    this.onGameEnd?.({tournament:row.tournament ?? undefined,rated,bot:isBot(row.host) || (!!row.guest && isBot(row.guest)),draw:end.kind==='draw'})
     if (!rated && !row.tournament) return
     this.onRoundEnd?.(id,{tournament:row.tournament ?? undefined,rated,seats:[row.host,row.guest!],
       profiles:[parse(row.hostProfile),parse(row.guestProfile)],round:row.round ?? 1},end)

@@ -5,11 +5,15 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { Admin } from './admin'
 import { Daily } from './daily'
+import { Durable } from './durable'
 import { ScheduledEvents } from './events'
 import { RoomError, Rooms, type Seat } from './rooms'
 import { Ratings, START } from './ratings'
+import { Settings } from './settings'
 import { localStore, tursoStore } from './store'
+import { Telemetry } from './telemetry'
 import { Tournaments } from './tournaments'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
@@ -27,13 +31,31 @@ rooms.onRevision = id => { updates.emit(id) }
 const tournaments = new Tournaments(db, (seats, profiles, tournament) => rooms.open(seats, profiles, tournament))
 tournaments.onChange = id => { updates.emit('T' + id) }
 // Ratings live in Turso when TURSO_URL and TURSO_TOKEN are set (they survive the free server's wiped disk), else in the local file.
-const ratings = new Ratings(process.env.TURSO_URL && process.env.TURSO_TOKEN
-  ? tursoStore(process.env.TURSO_URL, process.env.TURSO_TOKEN) : localStore(db))
+const store = process.env.TURSO_URL && process.env.TURSO_TOKEN ? tursoStore(process.env.TURSO_URL, process.env.TURSO_TOKEN) : localStore(db)
+const ratings = new Ratings(store)
 console.log('Ratings are stored ' + (ratings.kind === 'turso' ? 'in Turso' : 'in the local database'))
+// What the owner manages (events, settings, the activity feed) is mirrored to the same durable store.
+const durable = new Durable(store)
+const settings = new Settings(durable)
+const telemetry = new Telemetry(store)
 // Public events the owner schedules (TOUCH_ADMIN_KEY); seeding reads each player's rating.
-const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating)
+const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating, durable)
+const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version
+const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now() })
+rooms.onGameEnd = game => telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
+  result: game.draw ? 'draw' : 'done' })
+setInterval(()=>{ void durable.flush() },1000).unref()
+setInterval(()=>{ void telemetry.flush() },60_000).unref()
+// A restart loses the local disk on the free server: bring back what the owner set up, then start the event clock.
+const restored = Promise.all([events.restore(), settings.restore(), admin.restore()])
+  .then(([counts]) => console.log(`Restored ${counts.events} events and ${counts.cups} running tournaments`),
+    error => console.error('Restore failed:', error instanceof Error ? error.message : error))
 let sweeping = false
-setInterval(()=>{ if (sweeping) return; sweeping = true; events.sweep().finally(()=>{ sweeping = false }) },1000).unref()
+void restored.then(() => setInterval(()=>{ if (sweeping) return; sweeping = true; events.sweep().finally(()=>{ sweeping = false }) },1000).unref())
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {
+  Promise.all([durable.flush(), telemetry.flush()]).finally(() => process.exit(0))
+  setTimeout(() => process.exit(0), 5000).unref()
+})
 rooms.onRoundEnd = (room, info, end) => {
   if (info.tournament) tournaments.finished(info.tournament, room, end)
   else if (info.rated) ratings.record(info.seats, info.profiles, end)
@@ -71,12 +93,12 @@ setInterval(()=>rooms.sweep(),1000).unref()
 setInterval(()=>{ tournaments.sweep() },60_000).unref()
 const root = resolve('dist')
 const types: Record<string,string> = {'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html','.apk':'application/vnd.android.package-archive'}
-async function bodyOf(req:IncomingMessage) {
+async function bodyOf(req:IncomingMessage, limit=2048) {
   const chunks:Buffer[]=[]
   let size=0
   for await (const chunk of req) {
     size+=chunk.length
-    if (size>2048) throw new RoomError(413,'Invalid room request')
+    if (size>limit) throw new RoomError(413,'Invalid room request')
     chunks.push(chunk)
   }
   try {
@@ -100,8 +122,25 @@ const server = createServer(async (req,res) => {
       res.setHeader('Vary','Origin')
     }
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return }
+    const json = (value: unknown) => { res.setHeader('Content-Type','application/json'); res.end(JSON.stringify(value)) }
+    const bearer = req.headers.authorization?.replace(/^Bearer /,'') || ''
+    if (url.pathname === '/api/config') {
+      if (req.method !== 'GET') throw new RoomError(405,'Invalid request')
+      return json(settings.publicConfig())
+    }
+    if (url.pathname === '/api/hello' || url.pathname === '/api/stat') {
+      if (req.method !== 'POST') throw new RoomError(405,'Invalid request')
+      const body = await bodyOf(req)
+      return json(url.pathname === '/api/hello' ? await telemetry.hello(bearer, body) : telemetry.report(bearer, body))
+    }
+    if (url.pathname.startsWith('/api/admin/') || url.pathname === '/api/admin') {
+      if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid request')
+      const address = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || ''
+      return json(await admin.handle(req.method, url.pathname, bearer, address, () => bodyOf(req, 8192)))
+    }
     if (url.pathname === '/api/matchmaking') {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid matchmaking request')
+      settings.gate('matchmaking')
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(rooms.match(token,await bodyOf(req))))
@@ -111,19 +150,11 @@ const server = createServer(async (req,res) => {
     if (day) {
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid daily request')
+      if (req.method === 'POST') settings.gate('daily')
       const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
+      if (req.method === 'POST') telemetry.game({ kind: 'daily', result: 'done' })
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(board))
-      return
-    }
-    const admin = /^\/api\/admin\/events(?:\/([a-f0-9]{24})\/cancel)?$/.exec(url.pathname)
-    if (admin) {
-      const key = req.headers.authorization?.replace(/^Bearer /, '') || ''
-      const result = admin[1] ? (req.method === 'POST' ? events.cancel(key, admin[1]) : null)
-        : req.method === 'GET' ? events.list(key) : req.method === 'POST' ? events.schedule(key, await bodyOf(req)) : null
-      if (!result) throw new RoomError(405, 'Invalid event request')
-      res.setHeader('Content-Type', 'application/json')
-      res.end(JSON.stringify(result))
       return
     }
     const event = /^\/api\/events\/(next|[a-f0-9]{24})(?:\/(join))?$/.exec(url.pathname)
@@ -131,7 +162,9 @@ const server = createServer(async (req,res) => {
       const [, id, op] = event
       if (req.method !== (op ? 'POST' : 'GET') || (id === 'next' && op)) throw new RoomError(405, 'Invalid event request')
       const token = req.headers.authorization?.replace(/^Bearer /, '') || ''
-      const result = id === 'next' ? events.next(token) : op ? events.join(id, token, await bodyOf(req)) : events.get(id, token)
+      if (op) settings.gate('events')
+      const result = id === 'next' ? (settings.open('events') ? events.next(token) : { event: null })
+        : op ? events.join(id, token, await bodyOf(req)) : events.get(id, token)
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(result))
       return
@@ -141,6 +174,7 @@ const server = createServer(async (req,res) => {
       const [,id,op] = cup
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       let result
+      if (req.method === 'POST' && op !== 'leave') settings.gate('tournaments')
       if (!id) {
         if (req.method !== 'POST') throw new RoomError(405,'Invalid tournament request')
         result = tournaments.create(token,await bodyOf(req))
@@ -179,7 +213,7 @@ const server = createServer(async (req,res) => {
     if (url.pathname === '/api/live') {
       if (req.method !== 'GET') throw new RoomError(405,'Invalid room request')
       res.setHeader('Content-Type','application/json')
-      res.end(JSON.stringify(rooms.live()))
+      res.end(JSON.stringify(settings.open('watch') ? rooms.live() : { games: [] }))
       return
     }
     if (url.pathname.startsWith('/api/')) {
@@ -193,6 +227,7 @@ const server = createServer(async (req,res) => {
         return
       }
       if (op === 'watch') {
+        settings.gate('watch')
         const since = Number(url.searchParams.get('since') ?? -1)
         let result = rooms.watch(id,since)
         if (url.searchParams.get('wait')==='1' && result.revision===since) {
@@ -212,6 +247,8 @@ const server = createServer(async (req,res) => {
       }
       const body=await bodyOf(req)
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+      // Maintenance closes new friend tables; tables already in play go on.
+      if ((op === 'create' || op === 'join') && settings.get().maintenance) throw new RoomError(503,'TOUCH is under maintenance')
       const since = Number(url.searchParams.get('since') ?? -1)
       let result = rooms.request(id,token,op,body,since)
       if (op==='state' && url.searchParams.get('wait')==='1' && result.revision===since) {
@@ -244,4 +281,4 @@ const server = createServer(async (req,res) => {
   }
 })
 server.requestTimeout = 10_000
-server.listen(Number(process.env.PORT || 4184),process.env.HOST || '127.0.0.1')
+void restored.then(() => server.listen(Number(process.env.PORT || 4184),process.env.HOST || '127.0.0.1'))

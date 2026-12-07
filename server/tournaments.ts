@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { MatchError, readProfile, type Profile } from './matchmaking'
-import { RoomError } from './rooms'
+import { RoomError, type RoomOptions } from './rooms'
 
 /** How a private tournament is played: straight knockout, or groups (everyone plays everyone) then a playoff. */
 export type Format = 'knockout' | 'groups'
@@ -29,12 +29,14 @@ export type Match = {
 /** A bot's seat digest starts with this; it never sends requests of its own. */
 export const BOT = 'bot:'
 export const isBot = (digest: string) => digest.startsWith(BOT)
-type Entrant = { digest: string; profile: Profile; rating?: number }
-type State = {
+export type Entrant = { digest: string; profile: Profile; rating?: number }
+export type State = {
   id: string; size: 4 | 8 | 16; format: Format; status: 'lobby' | 'running' | 'done'
   entrants: Entrant[]; matches: Match[]; groups?: number[][]; champion?: number; revision: number
   /** A scheduled public event: drawn by the server, nobody joins or starts it by hand. */
   event?: string
+  /** An event's table settings (turn clock, bots' level), passed to every room it opens. */
+  play?: RoomOptions
 }
 export type Standing = { entrant: number; played: number; won: number; drawn: number; lost: number; points: number }
 /** What every client sees: names only, never another player's credential. */
@@ -84,7 +86,9 @@ export function standings(state: Pick<State, 'groups' | 'matches'>): Standing[][
  */
 export class Tournaments {
   onChange?: (id: string) => void
-  constructor(private db: DatabaseSync, private open: (seats: [string, string], profiles: [Profile, Profile], tournament: string) => string) {
+  /** An event's tournament was saved (the server mirrors it so a restart does not lose the event). */
+  onSave?: (state: State) => void
+  constructor(private db: DatabaseSync, private open: (seats: [string, string], profiles: [Profile, Profile], tournament: string, options?: RoomOptions) => string) {
     db.exec('CREATE TABLE IF NOT EXISTS tournaments (id TEXT PRIMARY KEY, state TEXT, expires INTEGER)')
   }
   sweep() { this.db.prepare('DELETE FROM tournaments WHERE expires<=?').run(Date.now()) }
@@ -97,6 +101,7 @@ export class Tournaments {
   private save(state: State) {
     state.revision++
     this.db.prepare('UPDATE tournaments SET state=?,expires=? WHERE id=?').run(JSON.stringify(state), Date.now() + LIFETIME, state.id)
+    if (state.event) this.onSave?.(state)
     this.onChange?.(state.id)
   }
   private profile(input: unknown, digest: string) {
@@ -120,9 +125,9 @@ export class Tournaments {
    * A scheduled event's tournament, already drawn: `groups` lists entrant indexes, and it starts at once.
    * Bots are entrants whose digest starts with BOT.
    */
-  createEvent(event: string, entrants: Entrant[], groups: number[][], now = Date.now()) {
+  createEvent(event: string, entrants: Entrant[], groups: number[][], now = Date.now(), play?: RoomOptions) {
     const id = randomBytes(16).toString('hex')
-    const state: State = { id, size: entrants.length as 8 | 16, format: 'groups', status: 'running', entrants, matches: [], groups, revision: 0, event }
+    const state: State = { id, size: entrants.length as 8 | 16, format: 'groups', status: 'running', entrants, matches: [], groups, revision: 0, event, ...(play ? { play } : {}) }
     // Each group plays round by round (1–4 and 2–3, then 1–3 and 2–4, then 1–2 and 3–4), so nobody waits a whole group.
     const rounds = [[0, 3], [1, 2], [0, 2], [1, 3], [0, 1], [2, 3]]
     for (const pair of rounds) groups.forEach((group, g) => {
@@ -246,7 +251,7 @@ export class Tournaments {
         busy.add(a).add(b)
         continue
       }
-      match.room = this.open([state.entrants[a].digest, state.entrants[b].digest], [state.entrants[a].profile, state.entrants[b].profile], state.id)
+      match.room = this.open([state.entrants[a].digest, state.entrants[b].digest], [state.entrants[a].profile, state.entrants[b].profile], state.id, state.play)
       busy.add(a).add(b)
     }
   }
@@ -254,6 +259,7 @@ export class Tournaments {
   finished(id: string, room: string, end: { kind: 'win'; player: 0 | 1 } | { kind: 'draw' }) {
     let state: State
     try { state = this.load(id) } catch { return }
+    if (state.status !== 'running') return
     const match = state.matches.find(m => m.room === room && !m.result)
     if (!match) return
     if (end.kind === 'draw' && match.stage === 'knockout') {
@@ -264,6 +270,64 @@ export class Tournaments {
     this.advance(state)
     this.save(state)
   }
+  /**
+   * Brings back an event's tournament after a restart wiped the local copy. Matches whose rooms were lost
+   * start again in new rooms; bot matches keep their time.
+   */
+  restore(saved: State) {
+    if (this.db.prepare('SELECT 1 AS n FROM tournaments WHERE id=?').get(saved.id)) return false
+    const state: State = { ...saved, matches: saved.matches.map(m => m.room && !m.result ? { ...m, room: undefined } : m) }
+    this.db.prepare('INSERT INTO tournaments(id,state,expires) VALUES (?,?,?)').run(state.id, JSON.stringify(state), Date.now() + LIFETIME)
+    if (state.status === 'running') this.advance(state)
+    this.save(state)
+    return true
+  }
+  /**
+   * The owner settles a match: a bot match or a match still waiting is decided here; a match in a room is
+   * returned so the room ends its round (and reports back through `finished`).
+   */
+  decide(id: string, matchId: string, seat: 0 | 1 | 'draw'): { room?: string } {
+    const state = this.load(id)
+    const match = state.matches.find(m => m.id === matchId)
+    if (!match || match.result || state.status !== 'running') throw new RoomError(409, 'The match is not in play')
+    if (match.seats.includes(null)) throw new RoomError(409, 'The match has no players yet')
+    if (seat === 'draw' && match.stage === 'knockout') throw new RoomError(400, 'A playoff match needs a winner')
+    if (match.room) return { room: match.room }
+    match.result = { winner: seat === 'draw' ? null : match.seats[seat] }
+    match.due = undefined
+    this.advance(state)
+    this.save(state)
+    return {}
+  }
+  /** A bot takes over an entrant's place for the rest of the event; returns the seat's old and new credentials and the open rooms. */
+  substitute(id: string, entrant: number) {
+    const state = this.load(id)
+    const player = state.entrants[entrant]
+    if (!player || state.status !== 'running') throw new RoomError(409, 'The event is not in play')
+    if (isBot(player.digest)) throw new RoomError(409, 'Already a bot')
+    const from = player.digest, to = BOT + (state.event ?? state.id) + ':s' + entrant
+    player.digest = to
+    const rooms = state.matches.filter(m => m.room && !m.result && m.seats.includes(entrant)).map(m => m.room!)
+    this.save(state)
+    return { from, to, rooms }
+  }
+  /** Ends a running tournament now: the entrant with the most points (wins 3, draws 1), then the higher rating, is champion. */
+  endNow(id: string) {
+    const state = this.load(id)
+    if (state.status !== 'running') throw new RoomError(409, 'The event is not in play')
+    const points = state.entrants.map((_, i) => state.matches.reduce((sum, m) => !m.result || !m.seats.includes(i) || m.bye ? sum
+      : m.result.winner === i ? sum + 3 : m.result.winner === null ? sum + 1 : sum, 0))
+    const order = state.entrants.map((e, i) => i).sort((a, b) => points[b] - points[a] || (state.entrants[b].rating ?? 0) - (state.entrants[a].rating ?? 0))
+    state.champion = order[0]
+    state.status = 'done'
+    for (const match of state.matches) match.due = undefined
+    this.save(state)
+    return order[0]
+  }
+  /** Whether a tournament belongs to a scheduled event (for the statistics). */
+  isEvent(id: string) { try { return !!this.load(id).event } catch { return false } }
+  /** The open rooms of a tournament (to settle them when the event ends early). */
+  openRooms(id: string) { return this.load(id).matches.filter(m => m.room && !m.result).map(m => m.room!) }
   /** The tournament as a given player sees it, for a scheduled event's page. */
   viewOf(id: string, digest?: string) { return this.view(this.load(id), digest) }
   get(id: string, token: string | undefined, since: number): TournamentView | { revision: number } {

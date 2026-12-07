@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react'
+import { matchToken, roomsApi, roomsEnabled } from './OnlineRoom'
+
+export type Feature = 'matchmaking' | 'tournaments' | 'daily' | 'events' | 'watch' | 'medallion'
+export type LobbyBanner = { id: string; he: string; en: string; style: 'info' | 'event' | 'important'; event?: string; expires?: number }
+export type ServerConfig = { features: Record<Feature, boolean>; banner: LobbyBanner | null; maintenance: { he: string; en: string } | null }
+
+const OPEN: ServerConfig = { features: { matchmaking: true, tournaments: true, daily: true, events: true, watch: true, medallion: true }, banner: null, maintenance: null }
+const KEY = 'touch-config'
+const cached = (): ServerConfig => { try { const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return saved?.features ? { ...OPEN, ...saved, features: { ...OPEN.features, ...saved.features } } : OPEN } catch { return OPEN } }
+
+/**
+ * What the owner set in the admin: the lobby announcement, maintenance and which online features are open.
+ * Read when the lobby opens and every three minutes while visible; until the server answers, the last answer
+ * (or everything open) applies, so a sleeping server never hides the lobby.
+ */
+export function useServerConfig() {
+  const [config, setConfig] = useState<ServerConfig>(cached)
+  useEffect(() => {
+    if (!roomsEnabled) return
+    let live = true
+    const load = () => fetch(roomsApi + '/api/config', { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
+      .then(r => r.ok ? r.json() as Promise<ServerConfig> : Promise.reject(new Error('config')))
+      .then(next => { if (!live || !next?.features) return; setConfig(next); try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* optional */ } }, () => { /* keep the last answer */ })
+    void load()
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 180_000)
+    const visible = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', visible)
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
+  }, [])
+  const open = (feature: Feature) => !config.maintenance && config.features[feature]
+  return { config, open }
+}
+
+function post(path: string, body: object) {
+  if (!roomsEnabled) return
+  let token = ''
+  try { token = matchToken() } catch { return }
+  void fetch(roomsApi + path, { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body) }).catch(() => { /* statistics are best effort */ })
+}
+
+/**
+ * The anonymous presence beacon (the server keeps only a digest of this device's random token): on open and every
+ * four minutes while the app is visible, so the admin sees who is online now, new and returning players.
+ */
+export function useHello(language: string, platform: 'web' | 'android', version: string) {
+  useEffect(() => {
+    const send = () => { if (document.visibilityState === 'visible') post('/api/hello', { lang: language, platform, version }) }
+    send()
+    const timer = setInterval(send, 240_000)
+    document.addEventListener('visibilitychange', send)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', send) }
+  }, [language])
+}
+
+/** One finished game against the computer, for the admin's statistics (difficulty, result, length, correct TOUCH calls). */
+export const reportComputerGame = (level: string, result: 'win' | 'loss' | 'draw', ms: number, calls: number) => post('/api/stat', { level, result, ms: Math.round(ms), calls })

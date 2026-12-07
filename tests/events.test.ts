@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
+import { Durable } from '../server/durable'
 import { ScheduledEvents, botProfiles, drawGroups } from '../server/events'
+import { localStore } from '../server/store'
 import { Tournaments, isBot } from '../server/tournaments'
 
-const KEY = 'owner-secret-key'
 const token = (i: number) => i.toString(16).padStart(64, '0')
 const profile = (name: string) => ({ name, tag: '1234' })
 
@@ -12,8 +13,8 @@ function setup(ratings: Record<string, number> = {}) {
   const db = new DatabaseSync(':memory:')
   const opened: [string, string][] = []
   const cups = new Tournaments(db, seats => { opened.push(seats); return String(opened.length).padStart(32, '0') })
-  const events = new ScheduledEvents(db, cups, async digest => ratings[digest], KEY, () => now)
-  return { events, cups, opened, advance: (ms: number) => { now += ms }, now: () => now }
+  const events = new ScheduledEvents(db, cups, async digest => ratings[digest], undefined, () => now)
+  return { db, events, cups, opened, advance: (ms: number) => { now += ms }, now: () => now }
 }
 
 describe('the group draw', () => {
@@ -45,24 +46,41 @@ describe('the group draw', () => {
 })
 
 describe('scheduled events', () => {
-  it('lets only the owner schedule, list and cancel', () => {
+  it('schedules, lists, changes and cancels events, and checks the owner\'s input', () => {
     const { events, now } = setup()
-    expect(() => events.list('')).toThrow('Wrong admin key')
-    expect(() => events.list('guess')).toThrow('Wrong admin key')
-    expect(() => events.schedule(KEY, { theme: 'midnight', size: 12, starts: now() + 60_000 })).toThrow('Invalid event')
-    expect(() => events.schedule(KEY, { theme: 'midnight', size: 8, starts: now() - 1 })).toThrow('next 60 days')
-    const event = events.schedule(KEY, { theme: 'sapphire', size: 8, starts: now() + 60_000 })
-    expect(events.list(KEY).events.map(e => e.id)).toEqual([event.id])
+    expect(() => events.schedule({ theme: 'midnight', size: 12, starts: now() + 60_000 })).toThrow('Invalid event')
+    expect(() => events.schedule({ theme: 'midnight', size: 8, starts: now() - 1 })).toThrow('next 60 days')
+    expect(() => events.schedule({ theme: 'midnight', size: 8, starts: now() + 60_000, turn: 45 })).toThrow('turn time')
+    const event = events.schedule({ theme: 'sapphire', size: 8, starts: now() + 60_000, title: '  Thursday   Cup ', level: 'expert' })
+    expect(event.title).toBe('Thursday Cup')
+    expect(events.list().events.map(e => e.id)).toEqual([event.id])
+    expect(events.list().events[0].options).toMatchObject({ level: 'expert', botLabel: true, turn: 60 })
     expect(events.next('').event?.id).toBe(event.id)
-    events.cancel(KEY, event.id)
+    events.update(event.id, { size: 16, botLabel: false })
+    expect(events.list().events[0]).toMatchObject({ size: 16, options: { botLabel: false, level: 'expert' } })
+    events.cancel(event.id)
     expect(events.next('').event).toBeNull()
-    const off = new ScheduledEvents(new DatabaseSync(':memory:'), setup().cups, async () => undefined, undefined)
-    expect(() => off.list(KEY)).toThrow('not configured')
+    expect(events.get(event.id, '').cancelled).toBe('owner')
+    // An event hidden until later stays out of the lobby until then.
+    const later = events.schedule({ theme: 'ivory', size: 8, starts: now() + 3_600_000, visibleFrom: now() + 600_000 })
+    expect(events.next('').event).toBeNull()
+    expect(events.list().events.some(e => e.id === later.id)).toBe(true)
+  })
+  it('starts early, extends registration and takes a player off', () => {
+    const { events, now } = setup()
+    const { id } = events.schedule({ theme: 'midnight', size: 8, starts: now() + 60_000 })
+    events.join(id, token(1), { profile: profile('Gil') })
+    events.join(id, token(2), { profile: profile('Dana') })
+    expect(events.extend(id, 10).starts).toBe(now() + 60_000 + 600_000)
+    expect(events.removeRegistrant(id, 0).removed.name).toBe('Gil')
+    expect(events.get(id, token(1)).joined).toBe(false)
+    expect(events.startNow(id).starts).toBe(now())
+    expect(() => events.join(id, token(3), { profile: profile('Late') })).toThrow('Registration closed')
   })
   it('closes registration at the start, draws balanced groups hidden until then and fills the seats with bots', async () => {
     const digests: Record<string, number> = {}
     const { events, advance, now, opened } = setup(digests)
-    const { id } = events.schedule(KEY, { theme: 'midnight', size: 8, starts: now() + 60_000 })
+    const { id } = events.schedule({ theme: 'midnight', size: 8, starts: now() + 60_000 })
     const joined = events.join(id, token(1), { profile: profile('Gil') })
     expect(joined.joined).toBe(true)
     events.join(id, token(1), { profile: profile('Gil') })
@@ -89,12 +107,12 @@ describe('scheduled events', () => {
   })
   it('cancels an event nobody joined, and plays bot matches out on its own', async () => {
     const { events, advance, now } = setup()
-    const empty = events.schedule(KEY, { theme: 'ivory', size: 8, starts: now() + 10_000 })
+    const empty = events.schedule({ theme: 'ivory', size: 8, starts: now() + 10_000 })
     advance(10_000)
     await events.sweep()
     expect(events.get(empty.id, '').status).toBe('cancelled')
 
-    const { id } = events.schedule(KEY, { theme: 'ivory', size: 16, starts: now() + 10_000 })
+    const { id } = events.schedule({ theme: 'ivory', size: 16, starts: now() + 10_000 })
     events.join(id, token(5), { profile: profile('Gil') })
     advance(10_000)
     await events.sweep()
@@ -106,5 +124,66 @@ describe('scheduled events', () => {
     const open = view.matches.filter(m => m.stage === 'group' && !m.result)
     expect(view.matches.filter(m => m.stage === 'group' && m.result).length).toBeGreaterThan(12)
     open.forEach(m => expect(m.seats.some(s => atTable.seats.includes(s))).toBe(true))
+  })
+
+  it('cancels an event with fewer real players than the owner asked for', async () => {
+    const { events, advance, now } = setup()
+    const { id } = events.schedule({ theme: 'midnight', size: 8, starts: now() + 10_000, minHumans: 2 })
+    events.join(id, token(1), { profile: profile('Gil') })
+    advance(10_000)
+    await events.sweep()
+    expect(events.get(id, '')).toMatchObject({ status: 'cancelled', cancelled: 'few' })
+  })
+  it('hides which seats are bots from players when the owner turns the label off', async () => {
+    const { events, advance, now } = setup()
+    const { id } = events.schedule({ theme: 'midnight', size: 8, starts: now() + 10_000, botLabel: false })
+    events.join(id, token(1), { profile: profile('Gil') })
+    advance(10_000)
+    await events.sweep()
+    expect(events.get(id, token(1)).tournament!.bots).toBeUndefined()
+    expect((await events.detail(id)).tournament!.bots).toHaveLength(7)
+  })
+  it('keeps a weekly series scheduled one event ahead, and pauses it', async () => {
+    const { events } = setup()
+    const series = events.createSeries({ theme: 'sapphire', size: 16, weekday: 4, minute: 21 * 60 })
+    const planned = events.list().events
+    expect(planned).toHaveLength(1)
+    expect(planned[0].options.series).toBe(series.id)
+    expect(new Date(planned[0].starts).toLocaleString('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })).toBe('Thu 21:00')
+    await events.sweep()
+    expect(events.list().events).toHaveLength(1)
+    events.setSeries(series.id, 'pause')
+    expect(events.listSeries().series[0].paused).toBe(true)
+    events.setSeries(series.id, 'delete')
+    expect(events.listSeries().series).toHaveLength(0)
+  })
+  it('survives a restart: events, series and a running tournament come back from the durable store', async () => {
+    const shared = new DatabaseSync(':memory:')
+    const durable = new Durable(localStore(shared))
+    let now = 1_000_000_000_000
+    const boot = () => {
+      const db = new DatabaseSync(':memory:'), opened: string[][] = []
+      const cups = new Tournaments(db, seats => { opened.push(seats); return String(opened.length).padStart(32, '0') })
+      return { events: new ScheduledEvents(db, cups, async () => undefined, durable, () => now), opened }
+    }
+    const first = boot()
+    const waiting = first.events.schedule({ theme: 'ivory', size: 8, starts: now + 3_600_000 })
+    const { id } = first.events.schedule({ theme: 'midnight', size: 8, starts: now + 10_000 })
+    first.events.join(id, token(1), { profile: profile('Gil') })
+    first.events.createSeries({ theme: 'sapphire', size: 8, weekday: 2, minute: 600 })
+    now += 10_000
+    await first.events.sweep()
+    expect(first.opened).toHaveLength(1)
+    await durable.flush()
+    // A new server with an empty disk.
+    const second = boot()
+    expect(await second.events.restore()).toEqual({ events: 3, cups: 1 })
+    expect(second.events.get(waiting.id, '').status).toBe('scheduled')
+    const view = second.events.get(id, token(1))
+    expect(view.status).toBe('running')
+    // The match whose room was lost starts again in a new room.
+    expect(second.opened).toHaveLength(1)
+    expect(view.tournament!.yourRoom).toBeDefined()
+    expect(second.events.listSeries().series).toHaveLength(1)
   })
 })

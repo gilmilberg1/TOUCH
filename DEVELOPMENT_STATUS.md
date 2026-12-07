@@ -1,5 +1,92 @@
 # Development status
 
+## The owner's admin, events kept in Turso, lobby control and anonymous statistics (2.0.31)
+
+- **Admin app (`#admin`, `src/ui/admin/`):**
+  - A separate chunk loaded with `React.lazy`; players never download it.
+  - Deep navy with gold, Hebrew and RTL by default, with English.
+  - A bottom tab bar on a phone and a side rail on a computer.
+  - Sheets for forms, toasts with undo, a confirmation sheet for destructive actions, and refresh every 5–20 s while visible. Times are Israel time.
+  - Sign-in: the `TOUCH_ADMIN_KEY` key, kept on the device for 30 days. A key saved by 2.0.30 is kept.
+  - The server allows five wrong keys a minute per address, then answers 429.
+  - Tabs:
+    - **Overview:**
+      - Server health: awake since, version, whether Turso is connected.
+      - Online now (app open in the last 5 minutes), live tables, players searching.
+      - The next event, with a countdown and the registration meter.
+      - Today against yesterday, with trend lines: players, new, returning, online games, games against the computer, daily challenge.
+      - Latest activity and quick actions.
+    - **Events:**
+      - Upcoming / live / ended / cancelled.
+      - Per event: edit, +10 minutes, start now, cancel, duplicate, and the registrant list with removal.
+      - The form:
+        - the theme and an optional name;
+        - quick times ("Tonight 21:00", "Tomorrow 21:00", "In 1 hour", "In 15 min");
+        - the size, 8 or 16;
+        - repeat weekly;
+        - the bot label shown or hidden, the bot level (Medium / Hard / Expert), 30/60/90 s per turn;
+        - the minimum number of real players (fewer, and the event is cancelled at the start);
+        - when the event appears in the lobby;
+        - a live preview of the lobby medallion.
+      - Weekly series can be paused, resumed or deleted. The server keeps the next event of each series scheduled.
+    - **Live:**
+      - Per running event: progress, the tables in play (watch, decide), bot matches, waiting matches and the players.
+      - Actions:
+        - **Decide** a match;
+        - **Bot takes over** a player's seat (the bot continues from the position);
+        - **End now**: the leader by points, then by rating, is crowned.
+    - **Lobby:**
+      - An announcement in Hebrew and English, with a style (info / event / important), an optional link to an event, an expiry time and a preview.
+      - Maintenance mode, with a message.
+      - Switches for Find a player, private tournaments, events, the lobby medallion, the daily challenge and spectating, each with undo.
+    - **Activity:** a log of the owner's actions and the events' milestones (registered, drawn, champion, cancelled), kept across restarts.
+- **Kept across restarts (`server/durable.ts`):**
+  - Render's free disk is wiped on every restart and deploy, so events, series, running event tournaments, the lobby settings and the activity log are mirrored in Turso. The mirror holds a `durable` table and is written within about a second, and on shutdown.
+  - On boot the server restores everything before it listens.
+  - A table that was in play during a restart is replayed: its match is opened again from the start.
+- **Players' side:**
+  - The lobby reads `/api/config` on open and every three minutes:
+    - the announcement shows above the actions; a player can put it away for the visit, and "Open" goes to the linked event;
+    - in maintenance the online buttons disappear and "Play now" plays the computer;
+    - switched-off features are hidden.
+  - The server also refuses what is closed (503).
+  - In an event with the bot label hidden, players see bots as ordinary players; the admin always sees them.
+- **Anonymous statistics (start counting from this version):**
+  - The app sends a presence beacon (`/api/hello`: language, platform, version) on open and every four minutes while visible. The server stores only a SHA-256 digest of the device's random token, and writes at most once an hour per device.
+  - A finished game against the computer sends its difficulty, result, length and correct TOUCH calls (`/api/stat`).
+  - Online, event, tournament and daily games are counted on the server.
+  - Daily totals are written to Turso about once a minute.
+- **Limitations:**
+  - The statistics screens (retention, peak hours, distributions) and player moderation come in the next stage. This version collects the data and shows today and the last 14 days on the overview.
+  - On the free plan the server sleeps after about 15 idle minutes. An event whose start passes while it sleeps starts when the first player opens the app.
+    - A paid plan keeps it awake.
+    - Turso is still needed, because a deploy wipes the disk on any plan.
+  - Times in the admin are Israel time; the browser's date picker shows its own format.
+  - Not checked on the owner's phone or against the production Turso database before the push.
+- **Verification:**
+  - Typecheck passed.
+  - 263 unit tests passed. New tests cover:
+    - the key and the rate limit, and the activity log;
+    - edit, early start, +10 minutes and removing a registrant;
+    - the minimum number of real players and the hidden bot label;
+    - a weekly series (Thursday 21:00, Israel time);
+    - events, series and a running tournament surviving a restart on the same store;
+    - live decide, replace with a bot, end now, and the per-event turn clock;
+    - settings, banner expiry and maintenance;
+    - new, returning and online counts, with only a digest stored.
+  - Rooms e2e: all 11 tests passed.
+    - The event test now drives the new admin: a wrong key, then a form with a quick time, 16 players and the bot label hidden; cancel.
+    - New `room-e2e/admin.spec.ts`, on a server of its own:
+      - an announcement reaches the lobby and can be put away;
+      - maintenance hides the online buttons and the server answers 503;
+      - switching spectating off hides the live games button, and undo restores it;
+      - an event with unmarked bots shows no "BOT" to the player, and the owner replaces the player with a bot from the Live tab.
+  - Main e2e: all 75 tests passed. The last admin-only style fix came after that run; it touches only the admin chunk.
+  - Screenshots of every tab were checked in Hebrew and English at 390 and 1440 px, with the event form and the player's lobby with an announcement. They caught and fixed:
+    - the game's global header, footer and nav styles leaking into the admin;
+    - the event form's button below the screen on a phone;
+    - the announcement card overflowing in RTL.
+
 ## Events by appointment, bots in empty seats, two new card backs (2.0.30)
 
 - **Card backs:**
