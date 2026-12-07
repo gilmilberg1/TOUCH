@@ -1713,3 +1713,7 @@ Verified the registration deadline, second-seat rejection, bot and human wins, r
 ## Collectible card backs
 
 Ten additional vector card backs are available in settings. These are stylized interpretations of the reference images.
+
+## 2.0.35 — Wallet artwork
+
+The lobby wallet uses a green leather card case. Prices, rewards and the wallet balance use the stamped T coin, with additional engraving at 32px and above. The production build and all 274 unit tests passed. Local Chromium checks at 360 × 800 verified the four-digit balance, accessible button name and shop opening in Hebrew and English. The reward artwork was rendered separately using the reward badge markup.
