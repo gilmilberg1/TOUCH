@@ -16,7 +16,6 @@ const REASONS: Record<string, string> = {
   friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH',
 }
 
-/** A coin, drawn in CSS. */
 export const Coin = () => <span className="coin-mark" aria-hidden="true" />
 
 /** The item as it will look: a card back, a TOUCH button or a table. */
@@ -94,7 +93,7 @@ export function Shop({ language, close, focus, using, equip }: {
         <button aria-label={t('Close dialog')} onClick={close}>×</button>
       </div>
       <div className="shop-balance">
-        <span className="shop-balance-coin" aria-hidden="true" />
+        <Coin />
         <div><small>{t('Your coins')}</small><b data-testid="wallet-coins">{coins ?? '–'}</b></div>
         {coins === null && <p>{t('Connect to the internet to see your coins.')}</p>}
       </div>

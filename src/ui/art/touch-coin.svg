@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="rim" x2=".7" y2="1">
+      <stop stop-color="#fff0b4"/><stop offset=".35" stop-color="#d6ae64"/>
+      <stop offset=".68" stop-color="#91612d"/><stop offset="1" stop-color="#edcc87"/>
+    </linearGradient>
+    <linearGradient id="field" x2=".5" y2="1">
+      <stop stop-color="#f5dc94"/><stop offset="1" stop-color="#ba8745"/>
+    </linearGradient>
+    <path id="stamp" d="M16 19h32v10l-5-5h-7v14l3 3-7 7-7-7 3-3V24h-7l-5 5z"/>
+  </defs>
+  <style>.engraving { display:none } @media (min-width:32px) { .engraving { display:inline } }</style>
+  <circle cx="32" cy="32" r="31" fill="url(#rim)" stroke="#694522" stroke-width="2"/>
+  <circle cx="32" cy="32" r="26" fill="url(#field)" stroke="#8e642e" stroke-width="1.5"/>
+  <g class="engraving" fill="none" stroke="#916631" stroke-width="1">
+    <path d="M19 15q13-11 26 0-13-6-26 0zm0 34q13 11 26 0-13 6-26 0z"/>
+    <path d="m11 32 2-3 2 3-2 3zm38 0 2-3 2 3-2 3z"/>
+  </g>
+  <use href="#stamp" y="1.5" fill="#ffe7a0"/>
+  <use href="#stamp" fill="#583918"/>
+</svg>
