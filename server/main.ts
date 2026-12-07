@@ -16,7 +16,9 @@ import { Ratings, START } from './ratings'
 import { Settings } from './settings'
 import { localStore, tursoStore } from './store'
 import { Telemetry } from './telemetry'
-import { Tournaments } from './tournaments'
+import { isBot, Tournaments } from './tournaments'
+import { Wallet } from './wallet'
+import { EARN } from '../src/ui/shopItems'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 // Browser tests can deal a fixed position (TOUCH_DEAL names a JSON game state) to reach the end of a round quickly.
@@ -49,8 +51,27 @@ profileHooks.rename = digest => moderation.nameOf(digest)
 profileHooks.seen = (digest, profile) => telemetry.named(digest, profile)
 const guard = (token: string, area: Area) => { if (/^[a-f0-9]{64}$/.test(token)) moderation.check(createHash('sha256').update(token).digest('hex'), area) }
 const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings })
-rooms.onGameEnd = game => telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
-  result: game.draw ? 'draw' : 'done' })
+// Coins earned by playing, kept by device identity next to the ratings.
+const wallet = new Wallet(store)
+const digestOf = (token: string) => createHash('sha256').update(token).digest('hex')
+rooms.onGameEnd = game => {
+  telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
+    result: game.draw ? 'draw' : 'done' })
+  // Tournament and event tables pay when the tournament ends; a rated round pays both players, a friend table its winner.
+  if (game.tournament || game.bot) return
+  const ref = game.room + ':' + game.round
+  game.seats.forEach((digest, seat) => {
+    if (game.rated) void wallet.credit(digest, 'rated', ref, game.winner === seat ? EARN.ratedWin : EARN.ratedOther)
+    else if (game.winner === seat) void wallet.credit(digest, 'friend', ref, EARN.friendWin)
+  })
+}
+tournaments.onDone = state => {
+  const champion = state.entrants[state.champion!]?.digest
+  if (state.event) {
+    for (const entrant of state.entrants) if (!isBot(entrant.digest)) void wallet.credit(entrant.digest, 'event', state.event, EARN.eventSeat)
+    if (champion) void wallet.credit(champion, 'event-champion', state.event, EARN.eventChampion)
+  } else if (champion) void wallet.credit(champion, 'cup', state.id, EARN.cupChampion)
+}
 setInterval(()=>{ void durable.flush() },1000).unref()
 setInterval(()=>{ void telemetry.flush() },60_000).unref()
 // A restart loses the local disk on the free server: bring back what the owner set up, then start the event clock.
@@ -78,6 +99,14 @@ async function rating<T>(work: () => Promise<T>) {
   try { return await work() } catch (error) {
     console.error('Ratings unavailable:', error instanceof Error ? error.message : error)
     throw new RoomError(503, 'Ratings unavailable')
+  }
+}
+/** The wallet's store: refusals (no coins, owned already) pass through; a store failure is a temporary 503. */
+async function coins<T>(work: () => Promise<T>) {
+  try { return await work() } catch (error) {
+    if (error instanceof RoomError) throw error
+    console.error('Wallet unavailable:', error instanceof Error ? error.message : error)
+    throw new RoomError(503, 'Wallet unavailable')
   }
 }
 /** Holds a long poll until the room changes (true) or 15 s pass or the client goes away (false). */
@@ -162,7 +191,7 @@ const server = createServer(async (req,res) => {
       if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid daily request')
       if (req.method === 'POST') { settings.gate('daily'); guard(token, 'daily') }
       const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
-      if (req.method === 'POST') telemetry.game({ kind: 'daily', result: 'done' })
+      if (req.method === 'POST') { telemetry.game({ kind: 'daily', result: 'done' }); void wallet.credit(digestOf(token), 'daily', day[1], EARN.daily) }
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(board))
       return
@@ -218,6 +247,25 @@ const server = createServer(async (req,res) => {
       }
       res.setHeader('Content-Type','application/json')
       res.end(JSON.stringify(result))
+      return
+    }
+    const purse = /^\/api\/wallet(?:\/(sync|earn|buy))?$/.exec(url.pathname)
+    if (purse) {
+      const [, op] = purse
+      if (req.method !== (op ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid wallet request')
+      const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
+      if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(401, 'Invalid wallet request')
+      const digest = digestOf(token)
+      if (op) guard(token, 'wallet')
+      const body = op ? await bodyOf(req) : {}
+      // The wallet lives in Turso: a failure there is a temporary 503; the game keeps unsent coins and tries again.
+      const result = await coins(async () => {
+        if (op === 'sync') await wallet.sync(digest, body)
+        const added = op === 'earn' ? await wallet.earn(digest, body) : 0
+        const bought = op === 'buy' ? (await wallet.buy(digest, body.item)).id : undefined
+        return { ...await wallet.view(digest), ...(op === 'earn' ? { added } : {}), ...(bought ? { bought } : {}) }
+      })
+      json(result)
       return
     }
     if (url.pathname === '/api/live') {

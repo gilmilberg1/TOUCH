@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { forSale } from '../src/ui/shopItems'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { achievements, addCorrectCalls, available, pendingReveals, revealed, giveRewards, HIDDEN_BACKS, loadAchievements, met, recordAchievements, recordEarned, rewards, unlockedBy } from '../src/ui/achievements'
 import { touchSkins } from '../src/ui/Settings'
 
@@ -40,7 +41,9 @@ describe('achievements', () => {
     expect(addCorrectCalls(20)).toBe(20)
     expect(addCorrectCalls(0)).toBe(20)
     expect(addCorrectCalls(5)).toBe(25)
-    for (const skin of ['leather', 'coin', 'ace', 'crystal', 'crown']) expect(available(skin)).toBe(false)
+    for (const skin of ['leather', 'coin', 'crystal', 'crown']) expect(available(skin)).toBe(false)
+    // The golden ace is everyone's default button; the classic back too.
+    expect(available('ace')).toBe(true)
     expect(available('classic')).toBe(true)
     recordAchievements({ ...game, won: true, difficulty: 'expert', totalWins: 10, totalCalls: 25 })
     expect(['leather', 'coin', 'ace', 'royal'].map(v => available(v))).toEqual([true, true, true, true])
@@ -53,9 +56,22 @@ describe('achievements', () => {
     expect(available('crown')).toBe(false)
     expect(unlockedBy('crown')?.soon).toBe(true)
   })
-  it('gives every preview skin an achievement, and the Expert win two rewards', () => {
-    for (const [skin] of touchSkins) expect(unlockedBy(skin)).toBeDefined()
-    expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal', 'ace'])
+  it('earns every skin but the free golden ace by an achievement, and sells them in the shop too', () => {
+    for (const [skin] of touchSkins) if (skin !== 'ace') { expect(unlockedBy(skin)).toBeDefined(); expect(forSale(skin)).toBeDefined() }
+    expect(unlockedBy('ace')).toBeUndefined()
+    expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal'])
+  })
+  it('opens a shop item once the wallet owns it, and keeps what was in use when the wallet first appears', () => {
+    localStorage.clear()
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ tableColor: 'photo', cardBack: 'classic' }))
+    vi.resetModules()
+    return import('../src/ui/achievements').then(fresh => {
+      expect(fresh.available('photo')).toBe(true)
+      expect(fresh.available('wood')).toBe(false)
+      expect(fresh.available('silk')).toBe(false)
+      expect(fresh.available('emerald')).toBe(true)
+      expect(JSON.parse(localStorage.getItem('touch-wallet-v1')!).kept).toEqual(['table:photo'])
+    })
   })
   it('queues a reveal for each new card back, once', () => {
     expect(pendingReveals()).toEqual([])

@@ -1,7 +1,9 @@
 import type { AiDifficulty } from '../ai'
 import { today } from './progress'
+import { forSale } from './shopItems'
+import { earnAchievements, owns } from './wallet'
 
-/** Local achievements. Some unlock a table color, a card back or a TOUCH button skin. */
+/** Local achievements. Some unlock a table color, a card back or a TOUCH button skin, and each pays coins into the wallet. */
 
 const KEY = 'touch-achievements-v1'
 const CALLS = 'touch-correct-calls-v1'
@@ -13,14 +15,13 @@ export type AchievementId = 'first-win' | 'expert-win' | 'touch-call' | 'daily-s
   | 'hard-win' | 'daily-three' | 'online-win' | 'sapphire-cup' | 'ivory-classic'
 export type Unlock = ({ kind: 'table'; value: 'royal' | 'midnight' }
   | { kind: 'back'; value: 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' }
-  | { kind: 'skin'; value: 'leather' | 'coin' | 'ace' | 'crystal' | 'crown' }) & { label: string }
+  | { kind: 'skin'; value: 'leather' | 'coin' | 'crystal' | 'crown' }) & { label: string }
 /** `soon` marks an achievement no game can award yet; it is shown but stays locked. */
 export type Achievement = { id: AchievementId; title: string; detail: string; unlock?: Unlock; skin?: Unlock; soon?: boolean }
 
 export const achievements: readonly Achievement[] = [
   { id: 'first-win', title: 'First win', detail: 'Win a game against the computer.' },
-  { id: 'expert-win', title: 'Expert beaten', detail: 'Win against the Expert computer.', unlock: { kind: 'table', value: 'royal', label: 'Royal purple table' },
-    skin: { kind: 'skin', value: 'ace', label: 'Golden ace TOUCH button' } },
+  { id: 'expert-win', title: 'Expert beaten', detail: 'Win against the Expert computer.', unlock: { kind: 'table', value: 'royal', label: 'Royal purple table' } },
   { id: 'touch-call', title: 'Sharp eye', detail: 'Make a correct TOUCH call.', unlock: { kind: 'back', value: 'jade', label: 'Jade card back' } },
   { id: 'daily-seven', title: 'Seven-day streak', detail: 'Win the daily deal seven days in a row.', unlock: { kind: 'table', value: 'midnight', label: 'Midnight table' } },
   { id: 'fast-win', title: 'Quick hands', detail: 'Win a game in under five minutes.', unlock: { kind: 'back', value: 'onyx', label: 'Onyx card back' } },
@@ -87,6 +88,8 @@ export function recordEarned(ids: AchievementId[], date = today()): AchievementI
   if (fresh.length) {
     for (const id of fresh) earned[id] = date
     try { localStorage.setItem(KEY, JSON.stringify(earned)) } catch { /* Storage is optional. */ }
+    // Every achievement also pays coins into the wallet (once, by the server).
+    earnAchievements(fresh)
     const backs = fresh.flatMap(id => rewards(achievements.find(a => a.id === id)!).filter(u => u.kind === 'back').map(u => u.value))
     if (backs.length) queueReveals(backs)
   }
@@ -120,8 +123,9 @@ export function giveRewards(values: string[]) {
 }
 /** The card backs opened by tapping the game version seven times in About. */
 export const HIDDEN_BACKS = ['jade', 'onyx']
-/** Whether a table color, card back or TOUCH skin may be chosen. */
+/** Whether a table color, card back or TOUCH skin may be chosen: free, earned, gifted or bought with coins. */
 export function available(value: string, earned: Earned = loadAchievements()) {
-  const by = unlockedBy(value)
-  return !by || !!earned[by.id] || loadGifts().includes(value)
+  const by = unlockedBy(value), price = forSale(value)
+  if (!by && !price) return true
+  return (!!by && !by.soon && !!earned[by.id]) || loadGifts().includes(value) || (!!price && owns(value))
 }

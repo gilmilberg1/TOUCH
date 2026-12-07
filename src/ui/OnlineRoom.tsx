@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canMove, movePublic, type Move, type Player } from '../engine'
 import { recordEarned } from './achievements'
+import { Coin } from './Shop'
+import { EARN } from './shopItems'
+import { refreshWallet } from './wallet'
 import { Board } from './Board'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
@@ -334,6 +337,10 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
   useEffect(()=>{ if (rating?.tier==='A') recordEarned(['tier-a']) },[rating?.tier])
   // A round won against a real player unlocks the Aurora card back.
   useEffect(()=>{ if (end.kind==='win' && end.player===self && !data.bot) recordEarned(['online-win']) },[data.round])
+  // The server pays coins for a rated round (both players) and for a win at a friend's table; the lobby shows the new balance.
+  const won=end.kind==='win' && end.player===self
+  const coins=data.tournament || data.bot ? 0 : data.rated ? (won ? EARN.ratedWin : EARN.ratedOther) : won ? EARN.friendWin : 0
+  useEffect(()=>{ const timer=setTimeout(()=>{ void refreshWallet() },2500); return ()=>clearTimeout(timer) },[data.round])
   const status=data.tournament ? t('The result is in the tournament.') : departed[other] ? named('{name} left the table') : rematch[self] ? t('A new deal starts when you both agree.') : rematch[other] ? named('{name} wants another round') : t(data.message || '')
   return <section className="round-end" dir={language==='he'?'rtl':'ltr'} aria-labelledby="round-end-title">
     <small>{t('ROUND')} {data.round ?? 1}</small>
@@ -345,6 +352,7 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
     {data.rated && (rating || !waited) && <p className="round-rating" aria-live="polite">{rating ? <>
       {t('Rating')} <b dir="ltr">{rating.rating}</b> <span dir="ltr" className={rating.delta>0?'up':rating.delta<0?'down':''}>{signed(rating.delta)}</span>
       {rating.tier && <small>{t('Tier '+rating.tier)}</small>}</> : t('Updating rating…')}</p>}
+    {coins>0 && <p className="round-coins"><Coin />+{coins} {t('coins')}</p>}
     <p className="round-status" role="status">{status}</p>
     <div className="waiting-actions">
       {data.tournament ? <button className="waiting-primary" onClick={toTournament ?? leave}>{t('Back to the tournament')}</button>

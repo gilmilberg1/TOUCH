@@ -5,6 +5,8 @@ import { achievements, available, loadAchievements, rewards, unlockedBy } from '
 import { Back } from './Card'
 import { cardBacks, type CardBack } from './Settings'
 import { RatingPanel } from './Ratings'
+import { Coin } from './Shop'
+import { forSale } from './shopItems'
 
 const levels = ['easy', 'normal', 'hard', 'expert'] as const
 
@@ -49,14 +51,14 @@ export function ProgressSheet({ language, close, online, cardBack, equip }: { la
       <h3 className="progress-title">{t('Card backs')}<small dir="ltr"><b>{owned.length}</b> / {cardBacks.length}</small></h3>
       <ul className="progress-backs">
         {cardBacks.map(([value, label]) => {
-          const mine = owned.includes(value), by = unlockedBy(value)
+          const mine = owned.includes(value), by = unlockedBy(value), sale = forSale(value)
           return <li key={value} className={(mine ? 'owned' : 'locked') + (cardBack === value ? ' current' : '')}>
             <button disabled={!mine || !equip} aria-pressed={cardBack === value} onClick={() => equip?.(value)}
-              aria-label={mine ? t(label) : `${t(label)} · ${t('Locked')}: ${by ? t(by.detail) : ''}`}>
+              aria-label={mine ? t(label) : `${t(label)} · ${t('Locked')}: ${by ? t(by.detail) : sale ? `${sale.price} ${t('coins')}` : ''}`}>
               <Back player={0} design={value} />{!mine && <span className="progress-lock" aria-hidden="true">🔒</span>}
               {cardBack === value && <span className="progress-in-use" aria-hidden="true">{t('In use')}</span>}
             </button>
-            <strong>{t(label)}</strong>{!mine && by && <small>{t(by.title)}</small>}
+            <strong>{t(label)}</strong>{!mine && (by ? <small>{t(by.title)}</small> : sale && <small className="progress-price"><Coin />{sale.price}</small>)}
           </li>
         })}
       </ul>

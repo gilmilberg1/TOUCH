@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AiDifficulty } from '../ai'
 import { available, giveRewards, HIDDEN_BACKS, loadAchievements, loadGifts, unlockedBy } from './achievements'
 import { Back } from './Card'
+import { forSale } from './shopItems'
+import { useWallet } from './wallet'
 import type { Graphics } from './graphics'
 import { translate, type Language } from './language'
 
@@ -79,6 +81,8 @@ export type SettingsProps = {
   privacyUrl: string
   downloadUrl: string
   version: string
+  /** Opens the coin shop at an item (a locked swatch that is for sale). */
+  openShop?: (item: string) => void
 }
 
 /**
@@ -91,7 +95,9 @@ export function SettingsPanel(props: SettingsProps) {
   const [page, setPage] = useState<Page>('main')
   const [came, setCame] = useState<Page>('main')
   // A locked swatch explains how it is earned instead of silently refusing the tap.
-  const [locked, setLocked] = useState<{ label: string; detail: string; shop?: boolean }>()
+  const [locked, setLocked] = useState<{ label: string; detail: string; item?: string; price?: number }>()
+  // Re-render when a purchase lands, so a bought swatch opens at once.
+  useWallet()
   const panel = useRef<HTMLDivElement>(null)
   // Seven taps on the game version open the hidden card backs on this device.
   const taps = useRef(0)
@@ -123,11 +129,13 @@ export function SettingsPanel(props: SettingsProps) {
     </button>
 
   const choice = (kind: 'color' | 'back' | 'skin', value: string, label: string, pressed: boolean, pick: () => void, swatch: ReactNode) => {
-    const free = kind === 'skin' || available(value, earned), by = unlockedBy(value)
+    const free = available(value, earned), by = unlockedBy(value), sale = forSale(value)
+    // A locked item says how to earn it, how to buy it, or both.
+    const detail = [by && !by.soon ? t(by.detail) : '', sale ? t(by && !by.soon ? 'Or buy it with coins in the shop.' : 'Buy it with coins in the shop.') : ''].filter(Boolean).join(' ')
     return <button key={value} className={`color-choice${kind === 'color' ? '' : ' ' + kind + '-choice'}${free ? '' : ' locked'}`}
       data-color={kind === 'color' ? value : undefined} data-back={kind === 'back' ? value : undefined} data-skin={kind === 'skin' ? value : undefined}
-      aria-label={t(label) + (free || !by ? '' : ` · ${t('Locked')}: ${t(by.detail)}`)} aria-pressed={pressed}
-      onClick={() => free || !by ? pick() : setLocked({ label: t(label), detail: t(by.detail) })}>
+      aria-label={t(label) + (free ? '' : ` · ${t('Locked')}: ${detail}`)} aria-pressed={pressed}
+      onClick={() => free ? pick() : setLocked({ label: t(label), detail, item: sale?.id, price: sale?.price })}>
       {swatch}<span>{t(label)}</span></button>
   }
 
@@ -192,7 +200,7 @@ export function SettingsPanel(props: SettingsProps) {
         <div className="settings-color-field"><span>{t('TOUCH button')}</span>
           <div className="color-options skin-options" role="group" aria-label={t('TOUCH button')}>
             {touchSkins.map(([value, label]) => choice('skin', value, label, props.touchSkin === value, () => props.setTouchSkin(value),
-              <span className={'touch-swatch skin-' + value} aria-hidden="true" />))}
+              <span className={'touch-swatch skin-' + value} aria-hidden="true">{!available(value, earned) && <i>🔒</i>}</span>))}
           </div>
         </div>
         <div className="preference-field"><span>{t('Graphics')}</span>
@@ -222,12 +230,13 @@ export function SettingsPanel(props: SettingsProps) {
         {gifted && taps.current >= 7 && <p className="settings-gift" role="status">{t('Hidden card backs unlocked')}</p>}
       </div>}
     </div>}
-    {locked && <LockNote label={locked.label} detail={locked.detail} shop={locked.shop} t={t} close={() => setLocked(undefined)} />}
+    {locked && <LockNote label={locked.label} detail={locked.detail} price={props.openShop ? locked.price : undefined} t={t} close={() => setLocked(undefined)}
+      buy={() => { const item = locked.item; setLocked(undefined); if (item) props.openShop?.(item) }} />}
   </div>
 }
 
-/** A small modal card over the settings: what a locked swatch is and how to earn it. */
-function LockNote({ label, detail, shop, t, close }: { label: string; detail: string; shop?: boolean; t: (text: string) => string; close: () => void }) {
+/** A small modal card over the settings: what a locked swatch is, how to earn it, and its price in the shop. */
+function LockNote({ label, detail, price, buy, t, close }: { label: string; detail: string; price?: number; buy: () => void; t: (text: string) => string; close: () => void }) {
   const note = useRef<HTMLDialogElement>(null)
   useEffect(() => { const dialog = note.current; if (dialog && !dialog.open) dialog.showModal() }, [])
   // Escape (cancel) and the button close only this card; a tap outside it closes it too.
@@ -237,8 +246,7 @@ function LockNote({ label, detail, shop, t, close }: { label: string; detail: st
     <small>{t('Locked')}</small>
     <h4 id="lock-note-title">{label}</h4>
     <p>{detail}</p>
-    {/* Skins will also be for sale; there is no payment yet, so the option is shown disabled. */}
-    {shop && <button className="lock-note-buy" disabled>{t('Buy – coming soon')}</button>}
+    {price !== undefined && <button className="lock-note-buy" onClick={buy}>{t('Buy')} · <span className="coin-mark" aria-hidden="true" />{price}</button>}
     <button autoFocus onClick={() => note.current?.close()}>{t('Got it')}</button>
   </dialog>
 }

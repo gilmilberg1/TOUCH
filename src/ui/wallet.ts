@@ -1,0 +1,140 @@
+import { useSyncExternalStore } from 'react'
+import { EARN, forSale, shopItems, type Level, type LedgerEntry, type WalletView } from './shopItems'
+import { today } from './progress'
+
+/**
+ * The coin wallet on this device: a copy of what the server keeps (coins and owned shop items) for showing
+ * offline, and an outbox of earnings the server has not received yet (no network, or the server was asleep).
+ * The server decides every balance; this copy never adds coins by itself.
+ */
+
+const KEY = 'touch-wallet-v1'
+const OUTBOX = 'touch-wallet-outbox-v1'
+export type WalletState = {
+  /** Null until the server has answered once. */
+  coins: number | null
+  owned: string[]
+  recent: LedgerEntry[]
+  /** Games against the computer paid today (local date), to show what the next game can earn. */
+  computerToday: number
+  day: string
+  /** Whether the server took this device's earlier achievements and the items it had in use. */
+  synced: boolean
+  /** Shop items in use when the wallet first appeared on this device: kept, and sent with the first sync. */
+  kept: string[]
+}
+type Earning = { id?: string; level?: Level; result?: 'win' | 'loss' | 'draw'; ms?: number; achievement?: string }
+
+const read = <T>(key: string, fallback: T): T => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback } catch { return fallback } }
+const write = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* Storage is optional. */ } }
+
+/** The shop items this device already had in use before the wallet existed (its saved preferences). */
+function inUse(): string[] {
+  const prefs = read<Record<string, unknown>>('touch-preferences-v1', {})
+  return [prefs.cardBack, prefs.tableColor, prefs.touchSkin].flatMap(value => {
+    const item = typeof value === 'string' ? forSale(value) : undefined
+    return item ? [item.id] : []
+  })
+}
+
+let state: WalletState | undefined
+const listeners = new Set<() => void>()
+function current(): WalletState {
+  if (!state) {
+    const saved = read<Partial<WalletState> | null>(KEY, null)
+    if (saved && Array.isArray(saved.owned)) state = { coins: null, recent: [], computerToday: 0, day: today(), synced: false, kept: [], ...saved } as WalletState
+    else {
+      // The first time the wallet opens here, what is already in use stays this player's.
+      const kept = inUse()
+      state = { coins: null, owned: kept, recent: [], computerToday: 0, day: today(), synced: false, kept }
+      write(KEY, state)
+    }
+  }
+  return state
+}
+function update(change: Partial<WalletState>) {
+  state = { ...current(), ...change }
+  write(KEY, state)
+  for (const listener of listeners) listener()
+}
+
+/** Whether this device owns a shop item, by its card back, table color or TOUCH skin value. */
+export function owns(value: string) {
+  const item = forSale(value)
+  return !!item && current().owned.includes(item.id)
+}
+
+let api: string | null = null
+let token: () => string = () => ''
+let flushing: Promise<void> | undefined
+/** Where the server is (null without one: the wallet then shows its saved copy only), and this device's token. */
+export function configureWallet(base: string | null, deviceToken: () => string) { api = base; token = deviceToken }
+
+async function call(path: string, body?: object): Promise<WalletView & { added?: number }> {
+  if (api === null) throw new Error('offline')
+  const res = await fetch(api + '/api/wallet' + path, {
+    method: body ? 'POST' : 'GET', cache: 'no-store', signal: AbortSignal.timeout(12_000),
+    headers: { Authorization: 'Bearer ' + token(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
+  const reply = await res.json().catch(() => ({})) as WalletView & { error?: string }
+  if (!res.ok) throw Object.assign(new Error(reply.error || 'Wallet unavailable'), { status: res.status })
+  return reply
+}
+function apply(view: WalletView) {
+  update({ coins: view.coins, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today() })
+}
+
+/** Sends what is waiting (the first sync, then earnings in order) and reads the balance; safe to call often. */
+export function refreshWallet(achievements: string[] = []): Promise<void> {
+  if (api === null) return Promise.resolve()
+  flushing ??= (async () => {
+    try {
+      if (!current().synced) {
+        apply(await call('/sync', { achievements, using: current().kept }))
+        update({ synced: true })
+      }
+      for (let queue = read<Earning[]>(OUTBOX, []); queue.length; queue = read<Earning[]>(OUTBOX, [])) {
+        try { apply(await call('/earn', queue[0])) } catch (error) {
+          // A refused report (invalid, or a blocked wallet) is dropped; a network or server failure waits for next time.
+          const status = (error as { status?: number }).status
+          if (!status || status >= 500 || status === 401) throw error
+        }
+        write(OUTBOX, read<Earning[]>(OUTBOX, []).slice(1))
+      }
+      apply(await call(''))
+    } catch { /* The saved copy stays; the next refresh tries again. */ } finally { flushing = undefined }
+  })()
+  return flushing
+}
+
+function send(earning: Earning) {
+  write(OUTBOX, [...read<Earning[]>(OUTBOX, []), earning].slice(-60))
+  void refreshWallet()
+}
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('')
+
+/** Reports a finished game against the computer and returns the coins it should earn (the server has the last word). */
+export function earnComputerGame(level: Level, result: 'win' | 'loss' | 'draw', ms: number) {
+  const wallet = current()
+  const done = wallet.day === today() ? wallet.computerToday : 0
+  const coins = ms < EARN.computerMinMs || done >= EARN.computerCap ? 0 : result === 'win' ? EARN.computer[level] : EARN.computerLoss
+  send({ id: randomId(), level, result, ms: Math.round(ms) })
+  return coins
+}
+/** Reports achievements earned on this device (the server pays each once). */
+export function earnAchievements(ids: string[]) { for (const achievement of ids) send({ achievement }) }
+
+/** Buys a shop item; resolves with an error message when the server refuses. */
+export async function buy(id: string): Promise<string | undefined> {
+  try { apply(await call('/buy', { item: id })); return undefined } catch (error) {
+    return (error as Error).message === 'offline' ? 'Connect to the internet to buy' : (error as Error).message
+  }
+}
+
+export function useWallet() {
+  return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, current)
+}
+
+/** Shop items in catalogue order, grouped for the shop. */
+export const catalogue = (exclusive: boolean) => shopItems.filter(i => !!i.exclusive === exclusive)

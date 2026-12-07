@@ -65,7 +65,7 @@ export class Rooms {
   /** A rated table opened; the server looks up both players' ratings and passes them to `seated`. */
   onRatedOpen?: (id:string, seats:[string,string])=>void
   /** Any table's round ended (statistics). */
-  onGameEnd?: (game:{tournament?:string;rated:boolean;bot:boolean;draw:boolean})=>void
+  onGameEnd?: (game:{room:string;round:number;seats:[string,string];winner?:Player;tournament?:string;rated:boolean;bot:boolean;draw:boolean})=>void
   /** Both players' current ratings at rated tables (host first), kept in memory for a day. */
   private seats = new Map<string,{at:number;value:[Seat,Seat]}>()
   /** How long a player has to start a turn at an online table. */
@@ -358,7 +358,8 @@ export class Rooms {
   }
   private roundEnd(id:string,row:Row,end:{kind:'win';player:Player}|{kind:'draw'}) {
     const rated=row.public===1 && !row.tournament
-    this.onGameEnd?.({tournament:row.tournament ?? undefined,rated,bot:isBot(row.host) || (!!row.guest && isBot(row.guest)),draw:end.kind==='draw'})
+    this.onGameEnd?.({room:id,round:row.round ?? 1,seats:[row.host,row.guest ?? ''],winner:end.kind==='win' ? end.player : undefined,
+      tournament:row.tournament ?? undefined,rated,bot:isBot(row.host) || (!!row.guest && isBot(row.guest)),draw:end.kind==='draw'})
     if (!rated && !row.tournament) return
     this.onRoundEnd?.(id,{tournament:row.tournament ?? undefined,rated,seats:[row.host,row.guest!],
       profiles:[parse(row.hostProfile),parse(row.guestProfile)],round:row.round ?? 1},end)

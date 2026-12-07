@@ -5,13 +5,13 @@ import { RoomError } from './rooms'
 export const SCOPES = ['rated', 'competitions', 'all'] as const
 export type Scope = (typeof SCOPES)[number]
 /** The online areas the server guards. */
-export type Area = 'rated' | 'events' | 'tournaments' | 'rooms' | 'daily'
+export type Area = 'rated' | 'events' | 'tournaments' | 'rooms' | 'daily' | 'wallet'
 export type Block = { scope: Scope; reason: string; at: number; until?: number; name?: string; tag?: string }
 
-const CLOSES: Record<Scope, Area[]> = { rated: ['rated'], competitions: ['events', 'tournaments'], all: ['rated', 'events', 'tournaments', 'rooms', 'daily'] }
+const CLOSES: Record<Scope, Area[]> = { rated: ['rated'], competitions: ['events', 'tournaments'], all: ['rated', 'events', 'tournaments', 'rooms', 'daily', 'wallet'] }
 const MESSAGES: Record<Area, string> = {
   rated: 'You cannot play rated matches right now', events: 'You cannot join events right now', tournaments: 'You cannot join tournaments right now',
-  rooms: 'You cannot play online right now', daily: 'You cannot submit daily results right now',
+  rooms: 'You cannot play online right now', daily: 'You cannot submit daily results right now', wallet: 'Your wallet is closed right now',
 }
 
 /**

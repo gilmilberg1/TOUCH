@@ -1,5 +1,62 @@
 # Development status
 
+## A coin wallet and a shop (2.0.34)
+
+- **Coins are earned only by playing.** There is no purchase with money: no Google Play billing and no payment code. The ledger reserves a source value for future coin packs, with no code behind it.
+- **Earning,** all values in `src/ui/shopItems.ts`, which the server and the game share:
+  - **Welcome:** 100 coins.
+  - **Against the computer:** a win pays 5 / 10 / 20 / 35 by difficulty, and a loss pays 2. At most 30 paid games a day, each at least 45 seconds long.
+  - **Daily deal:** 25 once a day.
+  - **Online:** a rated round pays 30 for a win and 5 otherwise; a win at a friend's table pays 10, up to 10 a day.
+  - **Events:** 20 for each player and 300 for the champion. A private tournament champion gets 60, up to twice a day.
+  - **Achievements:** 50–250 each, paid once per device.
+- **The shop,** opened from the coin chip in the lobby:
+  - **Card backs:** the 10 collectible backs, 150–400 coins each.
+  - **TOUCH buttons:** leather, gold coin, amethyst and the crown, 300–600 coins. Achievements still unlock the first three. The golden ace is now everyone's free default; it used to be the Expert achievement reward.
+  - **Tables:** burgundy, slate, wood, Club room and Mahogany room, 200–500 coins. Emerald and navy stay free.
+  - Each item shows a preview, its price, "Owned" or "In use", and how many coins are still missing. Buying asks for confirmation. A back opens with the reveal card, and "Use now" equips it.
+  - A locked item in the settings explains how to earn it and shows "Buy · price", which opens the shop at that item.
+  - The shop also lists how to earn coins and the latest wallet entries.
+  - A game against the computer shows "+N coins" on its result, and an online round shows its coins on the round's end.
+- **Server (`server/wallet.ts`):**
+  - Tables `wallets`, `owned` and `ledger` live in Turso, next to the ratings, keyed by the device digest.
+  - Every credit is a ledger row keyed by (device, reason, reference), so a game, day, event or achievement is never paid twice.
+  - A purchase checks the balance and records the item in one transaction.
+  - Routes: `GET /api/wallet`, and `POST /api/wallet/sync`, `/earn` and `/buy`.
+  - The server pays rated and friend games, the daily deal, events and tournaments by itself. The game reports games against the computer and achievements.
+  - A block from "everything" also closes the wallet.
+- **Players who were already playing:**
+  - On the wallet's first sync, a device's achievements already earned are paid.
+  - The shop items in use (at most one back, one table and one skin) stay that player's for free.
+- **Game (`src/ui/wallet.ts`):**
+  - The game keeps a copy of the wallet for showing it offline.
+  - It also keeps an outbox of coins not sent yet (no network, or the server asleep). The outbox is sent when the lobby shows.
+- **Limitations:**
+  - The wallet belongs to the device: reinstalling the app or clearing its data starts a new one.
+  - Games against the computer and achievements are reported by the game. The daily limit and the minimum game length limit faking but cannot prevent it.
+  - Owned items are also cached on the device. Editing the browser's storage can show an item on that device, but it gives no coins.
+  - A new device can claim the items it has in use once, through its saved preferences.
+  - Without the game server (local development, and the Android app's offline copy), the shop is hidden and only items already owned on that origin open.
+  - The store-only items and the wallet in the owner's admin are not done yet: they are the next stage.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck passed. 274 unit tests passed.
+    - New `tests/wallet.test.ts` (5 tests):
+      - welcome coins, and a game paid once even when it is sent again;
+      - no pay for short games, the daily limit, and the next day;
+      - buying without enough coins, buying twice, and the balance and items surviving a restart on the same store;
+      - achievements paid once, and the first sync keeping one item in use per kind;
+      - server credits with daily limits, and bots ignored.
+    - The achievement tests now cover the free golden ace and an item kept from the preferences.
+  - Rooms e2e: all 13 tests passed. New `room-e2e/wallet.spec.ts`:
+    - the lobby shows 100 coins;
+    - the shop says how many coins are missing;
+    - an achievement is paid once;
+    - a back is bought, equipped and open in the settings;
+    - the wood table shows "Buy · 300".
+  - Main e2e: all 75 tests passed. The table color and TOUCH skin tests now own the shop items through a saved wallet. The skin test checks that four skins are locked on a fresh profile.
+  - Screenshots in Hebrew and English at 390 and 1440 px, on a local server with test coins: the lobby chip, the shop, an item's sheet and a purchase. They led to square table previews.
+
 ## Players, moderation and the statistics screens in the admin (2.0.33)
 
 - **Players tab:**

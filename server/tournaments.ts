@@ -88,6 +88,9 @@ export class Tournaments {
   onChange?: (id: string) => void
   /** An event's tournament was saved (the server mirrors it so a restart does not lose the event). */
   onSave?: (state: State) => void
+  /** A tournament crowned its champion (once per tournament on this server; payments are idempotent anyway). */
+  onDone?: (state: State) => void
+  private crowned = new Set<string>()
   constructor(private db: DatabaseSync, private open: (seats: [string, string], profiles: [Profile, Profile], tournament: string, options?: RoomOptions) => string) {
     db.exec('CREATE TABLE IF NOT EXISTS tournaments (id TEXT PRIMARY KEY, state TEXT, expires INTEGER)')
   }
@@ -102,6 +105,7 @@ export class Tournaments {
     state.revision++
     this.db.prepare('UPDATE tournaments SET state=?,expires=? WHERE id=?').run(JSON.stringify(state), Date.now() + LIFETIME, state.id)
     if (state.event) this.onSave?.(state)
+    if (state.status === 'done' && state.champion !== undefined && !this.crowned.has(state.id)) { this.crowned.add(state.id); this.onDone?.(state) }
     this.onChange?.(state.id)
   }
   private profile(input: unknown, digest: string) {

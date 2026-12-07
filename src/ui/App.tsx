@@ -16,6 +16,9 @@ import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
 import { reportComputerGame, useHello, useServerConfig, type LobbyBanner } from './serverConfig'
 import { Stopwatch } from './stopwatch'
 import { ProgressSheet } from './ProgressSheet'
+import { Coin, Shop } from './Shop'
+import type { ShopItem } from './shopItems'
+import { configureWallet, earnComputerGame, refreshWallet, useWallet } from './wallet'
 import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
@@ -85,6 +88,8 @@ function storedPreferences(): Preferences {
     return { ...defaultPreferences, ...saved, language: localStorage.getItem('touch-language') === 'he' ? 'he' : saved.language === 'he' ? 'he' : 'en' }
   } catch { return defaultPreferences }
 }
+// The coin wallet lives on the game server; without one it only shows its saved copy.
+configureWallet(roomsEnabled ? roomsApi : null, matchToken)
 function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
 /** The event a match table was opened from, so leaving the table returns to that event's page. */
 function eventReturn() {
@@ -100,6 +105,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   // A spectator at someone's table (a shared watch link or the lobby's list of live games).
   const [watching, setWatching] = useState(() => roomsEnabled ? location.hash.match(/^#watch=([0-9a-f]{32})$/)?.[1] ?? null : null)
   const [liveOpen, setLiveOpen] = useState(false)
+  // The coin shop, open at an item when a locked swatch in the settings was for sale.
+  const [shopOpen, setShopOpen] = useState<string | true>()
+  const wallet = useWallet()
+  const [earnedCoins, setEarnedCoins] = useState(0)
   // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
   const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
   // A scheduled event's page (the lobby medallion), and the hidden owner screen for scheduling events.
@@ -170,6 +179,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const actionBudget = useRef(10_000)
   const settings = useRef({ difficulty: 'normal' as AiDifficulty, speed: 500 })
   const [playing, setPlaying] = useState(!!initial)
+  // The wallet catches up (first sync, unsent coins, the balance) whenever the lobby shows.
+  useEffect(() => { if (roomsEnabled && !playing) void refreshWallet(Object.keys(loadAchievements())) }, [playing])
   // What the next computer round starts from: a saved round to resume and/or the daily deal's seed.
   const launch = useRef<{ state?: GameState; elapsed?: number; seed?: number }>({})
   const [daily, setDaily] = useState<string>()
@@ -202,7 +213,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     for (const [value] of cardBacks) root.classList.toggle('back-' + value, value === cardBack)
   }, [cardBack])
   useLayoutEffect(() => setBackDesign(cardBack), [cardBack])
-  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) ? preferences.touchSkin : 'ace')
+  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'ace')
   useEffect(() => {
     const root = document.documentElement
     for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin)
@@ -287,6 +298,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     recorded.current = false
     setHighlights(undefined)
     setNewAchievements([])
+    setEarnedCoins(0)
     setDailyRank(undefined)
     setShared(false)
     last.current = undefined
@@ -461,6 +473,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       } else {
         setHighlights(recordResult(settings.current.difficulty, outcome, seconds))
         reportComputerGame(settings.current.difficulty, outcome, gameClock.current.elapsed, correctCalls)
+        if (roomsEnabled) setEarnedCoins(earnComputerGame(settings.current.difficulty, outcome, gameClock.current.elapsed))
       }
       facts.totalWins = totals().wins
       setNewAchievements(recordAchievements(facts))
@@ -594,7 +607,14 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove}
     largeIndices={largeIndices} setLargeIndices={setLargeIndices} orientation={orientation} setOrientation={setOrientation}
     sound={sound} setSound={value => { setSound(value); setSoundEnabled(value); if (value) cue('place') }}
-    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
+    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__}
+    openShop={roomsEnabled && !playing ? item => go(() => { setLobbySettings(false); setShopOpen(item) }, 'open') : undefined} />
+  /** Puts a bought (or owned) shop item to use. */
+  const equip = (item: ShopItem) => {
+    if (item.kind === 'back') setCardBack(item.value as CardBack)
+    else if (item.kind === 'table') setTableColor(item.value as TableColor)
+    else setTouchSkin(item.value as TouchSkin)
+  }
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
@@ -656,6 +676,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
+          {roomsEnabled && <button className="entry-icon entry-coins" aria-label={`${t('Shop')} · ${wallet.coins ?? '–'} ${t('coins')}`} onClick={()=>go(()=>setShopOpen(true), 'open')}><Coin /><small aria-hidden="true" dir="ltr">{wallet.coins ?? '–'}</small></button>}
           <button className="entry-icon entry-progress" aria-label={`${t('My progress')} ${earned}/${achievements.length}`} onClick={()=>go(()=>setProgressOpen(true), 'open')}><span aria-hidden="true">★</span><small aria-hidden="true" dir="ltr">{earned}/{achievements.length}</small></button>
           {roomsEnabled && featureOpen('tournaments') && <button className="entry-icon entry-cup" aria-label={t('Private tournament')} onClick={()=>go(()=>setCupSheet(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M9.5 17h5"/></svg></button>}
           {roomsEnabled && featureOpen('watch') && <button className="entry-icon entry-live" aria-label={t('Live games')} onClick={()=>go(()=>setLiveOpen(true), 'open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>}
@@ -670,6 +691,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           <small aria-hidden="true">{t('Daily')}</small>
         </button>}
         {roomsEnabled && featureOpen('events') && featureOpen('medallion') && <EventMedallion language={language} open={id=>go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')} />}
+        {shopOpen && <Shop language={language} focus={shopOpen === true ? undefined : shopOpen} using={[cardBack, tableColor, touchSkin]} equip={equip}
+          close={()=>go(()=>setShopOpen(undefined), 'close')} />}
         {progressOpen && <ProgressSheet language={language} online={roomsEnabled} cardBack={cardBack} equip={setCardBack} close={()=>go(()=>setProgressOpen(false), 'close')} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
@@ -815,6 +838,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                 {highlights.streak > 1 && <span className="result-badge">{highlights.streak} {t('wins in a row')}</span>}
                 {!!dailyRank && <span className="result-badge">#{dailyRank} {t('today')}</span>}
                 {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
+                {earnedCoins > 0 && <span className="result-badge coin-badge"><Coin />+{earnedCoins} {t('coins')}</span>}
                 {newAchievements.map(id => {
                   const a = achievements.find(item => item.id === id)!
                   return <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(a.title)}{rewards(a).map(u => <span key={u.value}> · 🎁 {t(u.label)}</span>)}</span>

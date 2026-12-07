@@ -148,8 +148,13 @@ for (const [w, h] of [
   })
 }
 
+/** A wallet that owns these shop items (the server is not running in these tests). */
+const ownItems = (page: Page, items: string[]) => page.addInitScript(owned => {
+  if (!localStorage.getItem('touch-wallet-v1')) localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 0, owned, recent: [], computerToday: 0, day: '', synced: true, kept: [] }))
+}, items)
 test('table color changes without restarting and remains selected for a new round', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await ownItems(page, ['table:burgundy', 'table:slate', 'table:photo', 'table:club'])
   await open(page, createGame(3))
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
   await tableMenu(page, 'Settings')
@@ -1079,13 +1084,21 @@ test('seven taps on the game version open the hidden card backs without earning 
   await expect(page.locator('html')).toHaveClass(/back-jade/)
   expect(await page.evaluate(() => localStorage.getItem('touch-achievements-v1'))).toBeNull()
 })
-test('TOUCH button skins are selectable on a fresh profile and persist in play', async ({ page }) => {
+test('TOUCH button skins: the golden ace is free, the others are locked until owned, and an owned one persists in play', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Settings' }).click()
   await settingsPage(page, 'Table & cards')
-  const skins = page.getByRole('group', { name: 'TOUCH button' })
-  await expect(skins.locator('.touch-swatch')).toHaveCount(5)
+  let skins = page.getByRole('group', { name: 'TOUCH button' })
   await expect(skins.getByRole('button', { name: 'Golden ace' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(skins.locator('.color-choice.locked')).toHaveCount(4)
+  await ownItems(page, ['skin:leather', 'skin:coin', 'skin:crystal', 'skin:crown'])
+  await page.evaluate(() => localStorage.removeItem('touch-wallet-v1'))
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await settingsPage(page, 'Table & cards')
+  skins = page.getByRole('group', { name: 'TOUCH button' })
+  await expect(skins.locator('.touch-swatch')).toHaveCount(5)
+  await expect(skins.locator('.color-choice.locked')).toHaveCount(0)
   for (const option of await skins.getByRole('button').all()) {
     await option.click()
     await expect(option).toHaveAttribute('aria-pressed', 'true')
