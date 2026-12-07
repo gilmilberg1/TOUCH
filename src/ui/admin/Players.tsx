@@ -1,0 +1,144 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { ErrorLine, eventName } from './common'
+import { Empty, Segmented, Sheet, useKit, usePoll } from './kit'
+import { dayLabel, relative, when } from './time'
+import type { PlayerCard, PlayerRow, Players as Data, Scope } from './types'
+
+const tierLabel = (tier: string | null | undefined, say: (en: string, he: string) => string) => tier ? say('Tier ' + tier, 'דרג ' + tier) : say('New', 'חדש')
+const scopeLabel = (scope: Scope, say: (en: string, he: string) => string) =>
+  scope === 'rated' ? say('Rated matches', 'משחקים מדורגים') : scope === 'competitions' ? say('Events and tournaments', 'אירועים וטורנירים') : say('Everything online', 'כל המשחק אונליין')
+
+/** Find a player by name or name#tag; the top players and the blocked list when not searching. */
+export function Players() {
+  const kit = useKit()
+  const { say, call } = kit
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<PlayerRow[]>()
+  const [searching, setSearching] = useState(false)
+  const [open, setOpen] = useState<string>()
+  const [bump, setBump] = useState(0)
+  const lists = usePoll(() => call<Data>('players'), 30_000)
+  useEffect(() => {
+    const text = query.trim()
+    if (text.replace('#', '').length < 2) { setResults(undefined); return }
+    setSearching(true)
+    const timer = setTimeout(() => call<{ players: PlayerRow[] }>('players/search/' + encodeURIComponent(text))
+      .then(r => setResults(r.players), () => setResults([])).finally(() => setSearching(false)), 300)
+    return () => clearTimeout(timer)
+  }, [query, bump])
+  return <div className="adm-stack">
+    <label className="adm-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+      <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={say('Name or name#tag', 'שם או שם#תג')} aria-label={say('Search players', 'חיפוש שחקנים')} />
+    </label>
+    {results !== undefined ? <section className="adm-card">
+      <header className="adm-card-head"><h3>{say('Results', 'תוצאות')}</h3>{searching && <small className="adm-muted">{say('Searching…', 'מחפש…')}</small>}</header>
+      {results.length ? <PlayerList rows={results} open={setOpen} /> : <p className="adm-muted">{say('No player by that name. Names are known once a player plays online.', 'אין שחקן בשם הזה. שמות ידועים אחרי שהשחקן משחק אונליין.')}</p>}
+    </section> : <>
+      <ErrorLine error={lists.error} retry={lists.reload} kit={kit} />
+      {lists.data && <>
+        <section className="adm-card">
+          <header className="adm-card-head"><h3>{say('Blocked', 'חסומים')} · {lists.data.blocked.length}</h3></header>
+          {lists.data.blocked.length ? <ul className="adm-people">{lists.data.blocked.map(b => <li key={b.digest} className="adm-click" onClick={() => setOpen(b.digest)}>
+            <span className="adm-avatar blocked" aria-hidden="true">⦸</span><b><bdi>{b.name ?? say('Player', 'שחקן')}</bdi>{b.tag && <small>#{b.tag}</small>}</b>
+            <span className="adm-muted">{scopeLabel(b.scope, say)}{b.until ? ' · ' + say('until ', 'עד ') + when(b.until, kit.language) : ''}</span>
+            <button className="adm-btn small" onClick={e => { e.stopPropagation(); setOpen(b.digest) }}>{say('Open', 'פתח')}</button></li>)}</ul>
+            : <p className="adm-muted">{say('Nobody is blocked.', 'אף אחד לא חסום.')}</p>}
+        </section>
+        <section className="adm-card">
+          <header className="adm-card-head"><h3>{say('Top players', 'השחקנים המובילים')}</h3></header>
+          {lists.data.top.length ? <PlayerList rows={lists.data.top} open={setOpen} ranked /> : <Empty title={say('No rated players yet', 'אין שחקנים מדורגים עדיין')} />}
+        </section>
+      </>}
+      {!lists.data && !lists.error && <div className="adm-skeleton" />}
+    </>}
+    {open && <PlayerSheet digest={open} close={() => setOpen(undefined)} changed={() => { void lists.reload(); setBump(b => b + 1) }} />}
+  </div>
+}
+
+function PlayerList({ rows, open, ranked }: { rows: PlayerRow[]; open: (digest: string) => void; ranked?: boolean }) {
+  const { say, language } = useKit()
+  return <ul className="adm-people">{rows.map((p, i) => <li key={p.digest} className="adm-click" onClick={() => open(p.digest)}>
+    <span className={'adm-avatar' + (p.blocked ? ' blocked' : '')} aria-hidden="true">{ranked ? i + 1 : (p.name ?? '?')[0]}</span>
+    <b><bdi>{p.name ?? say('Unnamed', 'ללא שם')}</bdi>{p.tag && <small>#{p.tag}</small>}{p.blocked && <em className="adm-tag-bad">{say('blocked', 'חסום')}</em>}</b>
+    <span className="adm-muted">{p.rating !== undefined ? <><bdi>{tierLabel(p.tier, say)}</bdi> · <bdi>{p.rating}</bdi></> : p.lastDay ? dayLabel(p.lastDay, language) : ''}</span>
+    <button className="adm-btn small" onClick={e => { e.stopPropagation(); open(p.digest) }}>{say('Open', 'פתח')}</button>
+  </li>)}</ul>
+}
+
+/** The player card: who, how they play, where, and the owner's actions. */
+function PlayerSheet({ digest, close, changed }: { digest: string; close: () => void; changed: () => void }) {
+  const kit = useKit()
+  const { say, he, language, call, toast, confirm } = kit
+  const { data, error, reload } = usePoll(() => call<PlayerCard>('players/' + digest), 20_000)
+  const [rename, setRename] = useState<string>()
+  const [blocking, setBlocking] = useState<{ scope: Scope; reason: string; days: number }>()
+  const name = data ? data.forcedName ?? data.rating?.name ?? data.device?.name ?? say('Player', 'שחקן') : ''
+  const tag = data?.rating?.tag ?? data?.device?.tag
+  async function act(op: string, body: object, message: string) {
+    try { await call(`players/${digest}/${op}`, body); toast(message); void reload(); changed() } catch (e) { toast((e as Error).message, { tone: 'error' }) }
+  }
+  const fact = (label: string, value: ReactNode) => <div><small>{label}</small><b>{value}</b></div>
+  return <Sheet title={data ? name + (tag ? '#' + tag : '') : say('Player', 'שחקן')} close={close}>
+    <ErrorLine error={error} retry={reload} kit={kit} />
+    {data && <div className="adm-stack">
+      <div className="adm-row adm-wrap">
+        {data.device?.online && <span className="adm-chip on">● {say('Online now', 'מחובר עכשיו')}</span>}
+        {data.block && <span className="adm-chip warn">⦸ {say('Blocked', 'חסום')}: {scopeLabel(data.block.scope, say)}</span>}
+        {data.forcedName && <span className="adm-chip">{say('Name set by you', 'שם שקבעת')}</span>}
+        {data.rating && <span className="adm-chip">{tierLabel(data.rating.tier, say)}</span>}
+      </div>
+      <div className="adm-facts">
+        {fact(say('Rating', 'דירוג'), data.rating ? `${data.rating.rating} · #${data.rating.rank}` : '–')}
+        {fact(say('Rated games', 'משחקים מדורגים'), data.rating ? say(`${data.rating.games} (${data.rating.wins}W ${data.rating.losses}L ${data.rating.draws}D)`, `${data.rating.games} (${data.rating.wins} נ׳ ${data.rating.losses} ה׳ ${data.rating.draws} ת׳)`) : '–')}
+        {fact(say('First seen', 'נראה לראשונה'), data.device?.firstDay ? dayLabel(data.device.firstDay, language) : '–')}
+        {fact(say('Last seen', 'נראה לאחרונה'), data.device?.lastSeen ? relative(data.device.lastSeen, Date.now(), he) : data.device?.lastDay ? dayLabel(data.device.lastDay, language) : '–')}
+        {fact(say('Days played', 'ימי משחק'), data.device ? String(data.device.days) : '–')}
+        {fact(say('Device', 'מכשיר'), data.device?.platform ? `${data.device.platform === 'android' ? 'Android' : data.device.platform === 'ios' ? 'iOS' : say('Web', 'דפדפן')} · ${data.device.lang === 'he' ? say('Hebrew', 'עברית') : say('English', 'אנגלית')}${data.device.version ? ' · v' + data.device.version : ''}` : '–')}
+      </div>
+      {!!data.events.length && <><h3 className="adm-h3">{say('Events', 'אירועים')}</h3>
+        <ul className="adm-people">{data.events.map(e => <li key={e.id}><span className="adm-avatar" aria-hidden="true">{e.champion ? '🏆' : '•'}</span>
+          <b><bdi>{eventName(e, language)}</bdi></b><span className="adm-muted">{when(e.starts, language)}</span>
+          <span className="adm-muted">{e.champion ? say('Champion', 'אלוף') : e.status === 'cancelled' ? say('cancelled', 'בוטל') : e.status === 'scheduled' ? say('registered', 'נרשם') : ''}</span></li>)}</ul></>}
+
+      <h3 className="adm-h3">{say('Actions', 'פעולות')}</h3>
+      {data.block ? <div className="adm-card alert">
+        <b>{say('Blocked from', 'חסום מ')}{he ? '' : ' '}{scopeLabel(data.block.scope, say).toLowerCase()}</b>
+        <p className="adm-muted">{data.block.reason || say('No reason given', 'לא צוינה סיבה')} · {data.block.until ? say('until ', 'עד ') + when(data.block.until, language) : say('no end', 'ללא סיום')}</p>
+        <button className="adm-btn" onClick={() => void act('unblock', {}, say('Unblocked', 'החסימה הוסרה'))}>{say('Unblock', 'הסר חסימה')}</button>
+      </div> : blocking ? <div className="adm-card">
+        <div className="adm-field"><span>{say('Block from', 'חסימה מ')}</span>
+          <Segmented label={say('Block from', 'חסימה מ')} value={blocking.scope} onChange={scope => setBlocking({ ...blocking, scope })}
+            options={[['rated', say('Rated', 'מדורגים')], ['competitions', say('Events', 'אירועים')], ['all', say('Everything', 'הכול')]]} /></div>
+        <small className="adm-muted">{blocking.scope === 'rated' ? say('Find a player refuses them; friends, events and the computer stay open.', 'מצא שחקן יסרב להם; חברים, אירועים והמחשב נשארים פתוחים.')
+          : blocking.scope === 'competitions' ? say('Events and private tournaments refuse them.', 'אירועים וטורנירים פרטיים יסרבו להם.') : say('Every online feature refuses them; play against the computer stays open.', 'כל המשחק אונליין יסרב להם; המשחק מול המחשב נשאר פתוח.')}</small>
+        <label className="adm-field">{say('Reason (only you see it)', 'סיבה (רק אתה רואה)')}<input maxLength={200} value={blocking.reason} onChange={e => setBlocking({ ...blocking, reason: e.target.value })} /></label>
+        <div className="adm-field"><span>{say('For', 'למשך')}</span>
+          <Segmented label={say('For', 'למשך')} value={blocking.days} onChange={days => setBlocking({ ...blocking, days })}
+            options={[[1, say('1 day', 'יום')], [7, say('7 days', '7 ימים')], [30, say('30 days', '30 ימים')], [0, say('No end', 'ללא סיום')]]} /></div>
+        <div className="adm-row adm-end">
+          <button className="adm-btn" onClick={() => setBlocking(undefined)}>{say('Back', 'חזרה')}</button>
+          <button className="adm-btn danger" onClick={() => void act('block', { scope: blocking.scope, reason: blocking.reason, until: blocking.days ? Date.now() + blocking.days * 86_400_000 : null },
+            say('Player blocked', 'השחקן נחסם')).then(() => setBlocking(undefined))}>{say('Block', 'חסום')}</button>
+        </div>
+      </div> : null}
+      {rename !== undefined && <div className="adm-card">
+        <label className="adm-field">{say('New name (players see it everywhere)', 'שם חדש (השחקנים יראו אותו בכל מקום)')}<input maxLength={20} value={rename} onChange={e => setRename(e.target.value)} autoFocus /></label>
+        <div className="adm-row adm-end">
+          <button className="adm-btn" onClick={() => setRename(undefined)}>{say('Back', 'חזרה')}</button>
+          <button className="adm-btn gold" disabled={!rename.trim()} onClick={() => void act('rename', { name: rename }, say('Name changed', 'השם שונה')).then(() => setRename(undefined))}>{say('Save name', 'שמור שם')}</button>
+        </div>
+      </div>}
+      {!blocking && rename === undefined && <div className="adm-quick">
+        {!data.block && <button className="adm-btn danger-text" onClick={() => setBlocking({ scope: 'rated', reason: '', days: 7 })}>⦸ {say('Block…', 'חסימה…')}</button>}
+        <button className="adm-btn" onClick={() => setRename(data.forcedName ?? '')}>✎ {say('Change name…', 'שינוי שם…')}</button>
+        {data.forcedName && <button className="adm-btn" onClick={() => void act('rename', { name: null }, say('Their own name is back', 'השם שלהם חזר'))}>↺ {say('Let them use their own name', 'החזר את השם שלהם')}</button>}
+        {data.rating && data.rating.games > 0 && <button className="adm-btn danger-text" onClick={async () => {
+          if (await confirm({ title: say(`Reset ${name}'s rating?`, `לאפס את הדירוג של ${name}?`), danger: true, action: say('Reset rating', 'אפס דירוג'),
+            body: say(`${data.rating!.rating} and ${data.rating!.games} games go back to 1200 and no games. This cannot be undone.`, `${data.rating!.rating} ו־${data.rating!.games} משחקים יחזרו ל־1200 וללא משחקים. אי אפשר לבטל.`) }))
+            void act('reset', {}, say('Rating reset', 'הדירוג אופס'))
+        }}>↺ {say('Reset rating…', 'איפוס דירוג…')}</button>}
+      </div>}
+    </div>}
+  </Sheet>
+}

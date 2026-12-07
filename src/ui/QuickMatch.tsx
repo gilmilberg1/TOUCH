@@ -68,6 +68,14 @@ export function QuickMatch({ language, picker, profile, setProfile, search, last
       </div>
     </WaitingRoom>
   }
+  if (search.status === 'stopped' && search.refused) {
+    return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Rated play is closed for you')} near={near} far={{ waiting: t('Free seat'), state: 'empty' }}
+      notice={t('You cannot play rated matches right now. The computer and friends are still open.')}>
+      <div className="waiting-actions">
+        <RoundAction primary icon="home" label={t('Back to home')} onClick={exit} />
+      </div>
+    </WaitingRoom>
+  }
   if (search.status === 'stopped') {
     return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Search paused')} near={near} far={{ waiting: t('Free seat'), state: 'empty' }}
       notice={t('Search again whenever you are ready.')}>
@@ -106,13 +114,13 @@ export function PracticeSearch({ language, search, lastOpponent, answer, cancel,
   const offer = search.status === 'offer' ? search.offer : undefined
   const text = offer ? t('Waiting for {name}…').replace('{name}', offer.opponent.name)
     : search.status === 'matched' ? t('Taking your seat…')
-    : search.status === 'stopped' ? t('Search paused')
+    : search.status === 'stopped' ? t(search.refused ? 'Rated play is closed for you' : 'Search paused')
     : search.status === 'searching' && search.notice ? noticeText(t, search.notice, lastOpponent?.name ?? t('Partner'))
     : t('Looking for a player…')
   return <section className="practice-search" dir={dir} role="status">
     {search.status !== 'stopped' && <i aria-hidden="true" />}<span>{text}</span>
     {search.status === 'stopped'
-      ? <button onClick={again}>{t('Search again')}</button>
+      ? search.refused ? <button onClick={cancel}>{t('Close')}</button> : <button onClick={again}>{t('Search again')}</button>
       : search.status !== 'matched' && <button onClick={cancel}>{t('Cancel search')}</button>}
   </section>
 }

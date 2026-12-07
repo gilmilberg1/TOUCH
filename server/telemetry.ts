@@ -10,6 +10,9 @@ export type GameRecord = { kind: GameKind; level?: string; result: 'win' | 'loss
 type Day = { active: number; fresh: number; returning: number; games: Partial<Record<GameKind, number>> }
 
 const PLATFORMS = ['web', 'android', 'ios'] as const
+const device = (row: Record<string, unknown>) => ({ digest: String(row.digest), name: row.name ? String(row.name) : undefined, tag: row.tag ? String(row.tag) : undefined,
+  firstDay: row.first_day ? String(row.first_day) : undefined, lastDay: row.last_day ? String(row.last_day) : undefined, days: Number(row.days ?? 0),
+  platform: row.platform ? String(row.platform) : undefined, lang: row.lang ? String(row.lang) : undefined })
 const LEVELS = ['easy', 'normal', 'hard', 'expert']
 
 /**
@@ -31,7 +34,72 @@ export class Telemetry {
       { sql: 'CREATE TABLE IF NOT EXISTS device_days (day TEXT, digest TEXT, PRIMARY KEY(day, digest))' },
       { sql: 'CREATE TABLE IF NOT EXISTS usage_hours (day TEXT, hour INTEGER, n INTEGER, PRIMARY KEY(day, hour))' },
       { sql: 'CREATE TABLE IF NOT EXISTS games (day TEXT, kind TEXT, level TEXT, result TEXT, n INTEGER, ms INTEGER, calls INTEGER, PRIMARY KEY(day, kind, level, result))' },
-    ]).catch(error => { console.error('Statistics unavailable:', error instanceof Error ? error.message : error) })
+    ]).then(async () => {
+      // 2.0.32: the name a device plays under, for the owner's player search. Adding a column that exists fails harmlessly.
+      for (const column of ['name', 'tag']) await store.query(`ALTER TABLE devices ADD COLUMN ${column} TEXT`).catch(() => undefined)
+    }).catch(error => { console.error('Statistics unavailable:', error instanceof Error ? error.message : error) })
+  }
+  private names = new Map<string, string>()
+  /** The name a device plays under (seen when the server reads a profile); written only when it changes. */
+  named(digest: string, profile: { name: string; tag: string }) {
+    const label = profile.name + '#' + profile.tag
+    if (this.names.get(digest) === label) return
+    this.names.set(digest, label)
+    if (this.names.size > 50_000) this.names.clear()
+    void this.ready.then(() => this.store.query(`INSERT INTO devices(digest,days,name,tag) VALUES (?,0,?,?) ON CONFLICT(digest) DO UPDATE SET name=excluded.name, tag=excluded.tag`,
+      [digest, profile.name, profile.tag])).catch(error => console.error('Statistics write failed:', error instanceof Error ? error.message : error))
+  }
+  /** For the owner: devices that played under a matching name or tag. */
+  async find(text: string, limit = 30) {
+    await this.ready
+    const [name, tag] = text.split('#')
+    const rows = await this.store.query('SELECT digest,name,tag,first_day,last_day,days,platform,lang FROM devices WHERE name LIKE ? ' + (tag ? 'AND tag LIKE ? ' : '') + 'ORDER BY last_seen DESC LIMIT ?',
+      tag ? ['%' + name.trim() + '%', tag.trim().toUpperCase() + '%', limit] : ['%' + name.trim() + '%', limit])
+    return rows.map(device)
+  }
+  async device(digest: string) {
+    await this.ready
+    const [row] = await this.store.query('SELECT digest,name,tag,first_day,last_day,days,platform,lang,version,last_seen FROM devices WHERE digest=?', [digest])
+    return row ? { ...device(row), version: row.version ? String(row.version) : undefined, lastSeen: row.last_seen ? Number(row.last_seen) : undefined,
+      online: (this.seen.get(digest) ?? 0) >= this.now() - 5 * 60_000 } : null
+  }
+  /**
+   * The statistics screens for the last `range` days: daily players (new and returning), how many came back within
+   * 1, 7 and 30 days, busy hours by weekday, games by kind and level, and the audience (platform, language, version).
+   */
+  async stats(range: number) {
+    await this.ready
+    const today = zoneDay(this.now()), days = daysBack(today, range), from = days[0]
+    const back = (n: number) => `SUM(CASE WHEN EXISTS(SELECT 1 FROM device_days x WHERE x.digest=d.digest AND x.day>d.first_day AND x.day<=date(d.first_day,'+${n} day')) THEN 1 ELSE 0 END)`
+    const [active, fresh, games, hours, cohorts, platforms, languages, versions] = await Promise.all([
+      this.store.query('SELECT day, COUNT(*) AS n FROM device_days WHERE day>=? GROUP BY day', [from]),
+      this.store.query('SELECT first_day AS day, COUNT(*) AS n FROM devices WHERE first_day>=? GROUP BY first_day', [from]),
+      this.store.query('SELECT day, kind, level, result, SUM(n) AS n, SUM(ms) AS ms, SUM(calls) AS calls FROM games WHERE day>=? GROUP BY day, kind, level, result', [from]),
+      this.store.query('SELECT day, hour, n FROM usage_hours WHERE day>=?', [from]),
+      this.store.query(`SELECT first_day AS day, COUNT(*) AS n, ${back(1)} AS d1, ${back(7)} AS d7, ${back(30)} AS d30 FROM devices d WHERE first_day>=? GROUP BY first_day ORDER BY first_day`, [from]),
+      this.store.query('SELECT platform AS k, COUNT(*) AS n FROM devices WHERE last_day>=? GROUP BY platform', [from]),
+      this.store.query('SELECT lang AS k, COUNT(*) AS n FROM devices WHERE last_day>=? GROUP BY lang', [from]),
+      this.store.query('SELECT version AS k, COUNT(*) AS n FROM devices WHERE last_day>=? GROUP BY version ORDER BY n DESC LIMIT 8', [from]),
+    ])
+    const byDay: Record<string, { day: string; active: number; fresh: number; returning: number }> = Object.fromEntries(days.map(day => [day, { day, active: 0, fresh: 0, returning: 0 }]))
+    for (const r of active) if (byDay[String(r.day)]) byDay[String(r.day)].active = Number(r.n)
+    for (const r of fresh) if (byDay[String(r.day)]) byDay[String(r.day)].fresh = Number(r.n)
+    for (const d of Object.values(byDay)) d.returning = Math.max(0, d.active - d.fresh)
+    // Busy hours: device-hours by weekday (0 = Sunday) and hour, Israel time.
+    const heat = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
+    for (const r of hours) heat[new Date(String(r.day) + 'T12:00:00Z').getUTCDay()][Number(r.hour)] += Number(r.n)
+    // Retention counts only cohorts old enough for each window.
+    const age = (day: string) => Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(day + 'T12:00:00Z')) / 86_400_000)
+    const retention = { d1: { cohort: 0, back: 0 }, d7: { cohort: 0, back: 0 }, d30: { cohort: 0, back: 0 } }
+    for (const r of cohorts) for (const [key, n] of [['d1', 1], ['d7', 7], ['d30', 30]] as const) if (age(String(r.day)) >= n) {
+      retention[key].cohort += Number(r.n); retention[key].back += Number(r[key])
+    }
+    const pending = [...this.games.values()].filter(r => r.day >= from)
+    const gameRows = [...games.map(r => ({ day: String(r.day), kind: String(r.kind), level: String(r.level ?? ''), result: String(r.result), n: Number(r.n), ms: Number(r.ms), calls: Number(r.calls) })), ...pending]
+    const counts = (rows: Record<string, unknown>[]) => rows.map(r => ({ key: r.k ? String(r.k) : '', n: Number(r.n) }))
+    return { range, today, days: days.map(day => byDay[day]), heat, retention,
+      cohorts: cohorts.map(r => ({ day: String(r.day), n: Number(r.n), d1: Number(r.d1), d7: Number(r.d7), d30: Number(r.d30) })),
+      games: gameRows, audience: { platforms: counts(platforms), languages: counts(languages), versions: counts(versions) } }
   }
   /** The app is open on a device: counted once an hour in the store, and as online for five minutes. */
   async hello(token: string, body: Record<string, unknown>) {
@@ -53,7 +121,7 @@ export class Telemetry {
     await this.ready
     await this.store.transaction([
       { sql: `INSERT INTO devices(digest,first_day,last_day,days,platform,lang,version,last_seen) VALUES (?,?,?,1,?,?,?,?)
-        ON CONFLICT(digest) DO UPDATE SET days=days+(CASE WHEN last_day<>excluded.last_day THEN 1 ELSE 0 END), last_day=excluded.last_day,
+        ON CONFLICT(digest) DO UPDATE SET days=days+(CASE WHEN COALESCE(last_day,'')<>excluded.last_day THEN 1 ELSE 0 END), last_day=excluded.last_day, first_day=COALESCE(first_day,excluded.first_day),
         platform=excluded.platform, lang=excluded.lang, version=excluded.version, last_seen=excluded.last_seen`, args: [digest, day, day, platform, lang, version, now] },
       { sql: 'INSERT OR IGNORE INTO device_days(day,digest) VALUES (?,?)', args: [day, digest] },
       { sql: 'INSERT INTO usage_hours(day,hour,n) VALUES (?,?,1) ON CONFLICT(day,hour) DO UPDATE SET n=n+1', args: [day, zoneHour(now)] },

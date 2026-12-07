@@ -42,16 +42,18 @@ function post(path: string, body: object) {
 
 /**
  * The anonymous presence beacon (the server keeps only a digest of this device's random token): on open and every
- * four minutes while the app is visible, so the admin sees who is online now, new and returning players.
+ * four minutes while the app is visible, so the admin sees who is online now, new and returning players. Off while the
+ * owner is in the admin, so their own visits are not counted as play.
  */
-export function useHello(language: string, platform: 'web' | 'android', version: string) {
+export function useHello(language: string, platform: 'web' | 'android', version: string, enabled = true) {
   useEffect(() => {
+    if (!enabled) return
     const send = () => { if (document.visibilityState === 'visible') post('/api/hello', { lang: language, platform, version }) }
     send()
     const timer = setInterval(send, 240_000)
     document.addEventListener('visibilitychange', send)
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', send) }
-  }, [language])
+  }, [language, enabled])
 }
 
 /** One finished game against the computer, for the admin's statistics (difficulty, result, length, correct TOUCH calls). */

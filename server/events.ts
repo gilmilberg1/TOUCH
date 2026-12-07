@@ -193,6 +193,14 @@ export class ScheduledEvents {
     return { ...this.view(row), tournament: undefined, options: this.optionsOf(row), ...(champion ? { champion } : {}),
       ...(tournament ? { humans: tournament.entrants.length - (tournament.bots?.length ?? 0) } : {}) }
   }
+  /** For the owner's player card: the events a device registered for (the last 90 days), and the ones it won. */
+  historyOf(digest: string) {
+    const rows = this.db.prepare('SELECT * FROM scheduled_events WHERE starts>? AND registrants LIKE ? ORDER BY starts DESC LIMIT 50')
+      .all(this.now() - 90 * 86_400_000, '%' + digest + '%') as Row[]
+    return rows.filter(row => (JSON.parse(row.registrants) as Registrant[]).some(r => r.digest === digest)).map(row => ({
+      id: row.id, theme: row.theme, title: this.optionsOf(row).title, starts: row.starts, status: row.status,
+      champion: !!row.tournament && this.tournaments.championOf(row.tournament) === digest }))
+  }
   async detail(id: string): Promise<AdminEventView> {
     const row = this.load(id)
     const registrants = JSON.parse(row.registrants) as Registrant[]

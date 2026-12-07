@@ -141,7 +141,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
   const [language,setLanguage] = useState<Language>(preferences.language)
-  useHello(language, inAndroidApp ? 'android' : 'web', __APP_VERSION__)
+  useHello(language, inAndroidApp ? 'android' : 'web', __APP_VERSION__, !admin)
   const t = (text:string) => translate(language,text)
   useEffect(()=>{document.documentElement.lang=language
     try {localStorage.setItem('touch-language',language)} catch { /* Storage is optional. */ }

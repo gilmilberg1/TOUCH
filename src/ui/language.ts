@@ -446,6 +446,8 @@ const hebrew: Record<string,string> = {
   "Not now": "לא עכשיו",
   "Answer within": "יש לענות תוך",
   "Search paused": "החיפוש הושהה",
+  "Rated play is closed for you": "משחק מדורג סגור בשבילך",
+  "You cannot play rated matches right now. The computer and friends are still open.": "אי אפשר לשחק משחקים מדורגים כרגע. המחשב וחברים עדיין פתוחים.",
   "Search again whenever you are ready.": "אפשר לחפש שוב מתי שתרצו.",
   "Search again": "חיפוש חוזר",
   "Looking for a player…": "מחפשים שחקן…",

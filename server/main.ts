@@ -6,6 +6,8 @@ import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { Admin } from './admin'
+import { Moderation, type Area } from './moderation'
+import { profileHooks } from './matchmaking'
 import { Daily } from './daily'
 import { Durable } from './durable'
 import { ScheduledEvents } from './events'
@@ -41,13 +43,18 @@ const telemetry = new Telemetry(store)
 // Public events the owner schedules (TOUCH_ADMIN_KEY); seeding reads each player's rating.
 const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating, durable)
 const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version
-const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now() })
+// The owner's moderation: blocks are enforced below, forced names wherever a player's profile is read.
+const moderation = new Moderation(durable)
+profileHooks.rename = digest => moderation.nameOf(digest)
+profileHooks.seen = (digest, profile) => telemetry.named(digest, profile)
+const guard = (token: string, area: Area) => { if (/^[a-f0-9]{64}$/.test(token)) moderation.check(createHash('sha256').update(token).digest('hex'), area) }
+const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings })
 rooms.onGameEnd = game => telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
   result: game.draw ? 'draw' : 'done' })
 setInterval(()=>{ void durable.flush() },1000).unref()
 setInterval(()=>{ void telemetry.flush() },60_000).unref()
 // A restart loses the local disk on the free server: bring back what the owner set up, then start the event clock.
-const restored = Promise.all([events.restore(), settings.restore(), admin.restore()])
+const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore()])
   .then(([counts]) => console.log(`Restored ${counts.events} events and ${counts.cups} running tournaments`),
     error => console.error('Restore failed:', error instanceof Error ? error.message : error))
 let sweeping = false
@@ -143,14 +150,17 @@ const server = createServer(async (req,res) => {
       settings.gate('matchmaking')
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       res.setHeader('Content-Type','application/json')
-      res.end(JSON.stringify(rooms.match(token,await bodyOf(req))))
+      const body = await bodyOf(req)
+      // A heartbeat without an action is a search too.
+      if ((body.action ?? 'search') === 'search') guard(token, 'rated')
+      res.end(JSON.stringify(rooms.match(token,body)))
       return
     }
     const day = /^\/api\/daily\/(\d{4}-\d{2}-\d{2})$/.exec(url.pathname)
     if (day) {
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid daily request')
-      if (req.method === 'POST') settings.gate('daily')
+      if (req.method === 'POST') { settings.gate('daily'); guard(token, 'daily') }
       const board = req.method === 'POST' ? daily.submit(day[1],token,await bodyOf(req)) : daily.board(day[1],token)
       if (req.method === 'POST') telemetry.game({ kind: 'daily', result: 'done' })
       res.setHeader('Content-Type','application/json')
@@ -164,7 +174,7 @@ const server = createServer(async (req,res) => {
       const token = req.headers.authorization?.replace(/^Bearer /, '') || ''
       if (op) settings.gate('events')
       const result = id === 'next' ? (settings.open('events') ? events.next(token) : { event: null })
-        : op ? events.join(id, token, await bodyOf(req)) : events.get(id, token)
+        : op ? events.join(id, token, await bodyOf(req), digest => moderation.check(digest, 'events')) : events.get(id, token)
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(result))
       return
@@ -174,7 +184,7 @@ const server = createServer(async (req,res) => {
       const [,id,op] = cup
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       let result
-      if (req.method === 'POST' && op !== 'leave') settings.gate('tournaments')
+      if (req.method === 'POST' && op !== 'leave') { settings.gate('tournaments'); if (op !== 'start') guard(token, 'tournaments') }
       if (!id) {
         if (req.method !== 'POST') throw new RoomError(405,'Invalid tournament request')
         result = tournaments.create(token,await bodyOf(req))
@@ -249,6 +259,7 @@ const server = createServer(async (req,res) => {
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       // Maintenance closes new friend tables; tables already in play go on.
       if ((op === 'create' || op === 'join') && settings.get().maintenance) throw new RoomError(503,'TOUCH is under maintenance')
+      if (op === 'create' || op === 'join') guard(token, 'rooms')
       const since = Number(url.searchParams.get('since') ?? -1)
       let result = rooms.request(id,token,op,body,since)
       if (op==='state' && url.searchParams.get('wait')==='1' && result.revision===since) {

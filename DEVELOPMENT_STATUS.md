@@ -1,5 +1,66 @@
 # Development status
 
+## Players, moderation and the statistics screens in the admin (2.0.33)
+
+- **Players tab:**
+  - Search by name or name#tag. The top 20 rated players and the blocked list show when not searching.
+  - The player card shows:
+    - rating, tier, rank and rated games;
+    - first seen, last seen and days played;
+    - platform, language and app version;
+    - online now;
+    - events in the last 90 days, with titles won.
+  - Actions:
+    - **Block** from rated play, from events and private tournaments, or from everything online. Each block takes a private reason and lasts 1 day, 7 days, 30 days or has no end.
+    - **Unblock.**
+    - **Change name:** players see the new name everywhere. "Let them use their own name" undoes it.
+    - **Reset rating** to 1200 with no games, after a confirmation sheet.
+  - The server enforces blocks:
+    - Find a player answers 403, and the player sees "Rated play is closed for you" with no retry;
+    - events, private tournaments, friend tables and the daily challenge each refuse by scope;
+    - play against the computer is never blocked.
+  - Blocks and forced names are mirrored in Turso and survive restarts. Every action is in the activity log.
+- **Statistics tab:** 7, 30 or 90 days.
+  - Tiles:
+    - average players a day, with the peak day;
+    - new players;
+    - returning visits;
+    - online now.
+  - Players each day: a stacked chart of returning players (gold) and new players (blue), with a legend. Hover or tap a day for its numbers.
+  - Retention: how many new players came back within 1, 7 and 30 days, plus a table by first day. A window shows "–" until enough days have passed.
+  - Busy hours: a weekday × hour map in Israel time, with the busiest hour.
+  - Games by kind (computer, rated, friends, private tournaments, events, daily challenge).
+  - Against the computer, by level: games, the player's win rate, average length and correct TOUCH calls per game.
+  - Rating tiers, event seats (players vs. bots per event), platform, language and app version.
+  - Chart colors were checked with a palette validator against the admin background: lightness, chroma, color-blind separation and contrast.
+- **Phone layout:** the admin's bottom bar shows Overview, Events, Live and Players, with Statistics, Lobby and Activity under "More". The computer's side rail shows all seven.
+- **Fixes:**
+  - The owner's own visits to `#admin` no longer count as a player in the statistics.
+  - Rated-play blocks also catch the search heartbeat, which sends no action field. The e2e test caught this.
+- **Limitations:**
+  - A player's name is known only after they play online (search, a friend table, an event or a tournament). Players who only play the computer appear without a name and can't be found by name.
+  - Statistics count devices, not people: one person on two devices counts twice. Counting started in 2.0.31, so there is no history before it.
+  - Retention means "came back within N days", not "on day N".
+  - The registration-to-arrival rate for events is not measured yet.
+  - The server's refusal messages for blocks are in English. Only the Find a player screen shows a translated message.
+  - Not checked on the owner's phone.
+- **Verification:**
+  - Typecheck passed.
+  - 268 unit tests passed. The 5 new tests in `tests/players.test.ts` cover:
+    - search by name and name#tag, and the player card;
+    - block scopes, expiry and unblock;
+    - an event refusing a blocked player;
+    - a forced name reaching other players, a rating reset, and clearing the name;
+    - the statistics: days, retention within 1/7/30 days, the heat map, games against the computer, audience, rating tiers, and an invalid range.
+  - Rooms e2e: all 12 tests passed.
+    - New: the owner finds a player by name on a phone and blocks rated play. The player's search shows "Rated play is closed for you", and after an unblock the search runs again.
+    - The lobby test now opens Lobby from "More" on a phone.
+  - Main e2e: all 75 tests passed.
+  - Screenshots of Players (list, search, card, block form), Statistics (with a tapped day) and the More menu were checked in Hebrew and English at 390 and 1440 px. They used demo data seeded into a local database, never real data. They caught and fixed:
+    - the rating hidden on a phone's player list;
+    - the device language not following the admin's language;
+    - the rating and tier order in RTL.
+
 ## The owner's admin, events kept in Turso, lobby control and anonymous statistics (2.0.31)
 
 - **Admin app (`#admin`, `src/ui/admin/`):**

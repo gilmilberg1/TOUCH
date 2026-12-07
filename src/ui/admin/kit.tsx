@@ -13,7 +13,7 @@ export type Kit = {
   version: number; changed: () => void
   go: (tab: Tab, focus?: string) => void
 }
-export type Tab = 'overview' | 'events' | 'live' | 'lobby' | 'feed'
+export type Tab = 'overview' | 'events' | 'live' | 'players' | 'stats' | 'lobby' | 'feed'
 const KitContext = createContext<Kit | null>(null)
 export const useKit = () => useContext(KitContext)!
 

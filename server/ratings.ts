@@ -86,6 +86,50 @@ export class Ratings {
     const [row] = await this.store.query('SELECT name,tag,rating,games,wins,losses,draws,(SELECT COUNT(*) FROM ratings o WHERE o.rating>r.rating)+1 AS rank FROM ratings r WHERE digest=?', [digest])
     return row ? { ...standing(row), rank: num(row.rank) } : null
   }
+  /** For the owner: rated players by device identity, matching a name or tag. */
+  async find(text: string, limit = 30) {
+    await this.ready()
+    const [name, tag] = text.split('#')
+    const rows = await this.store.query('SELECT digest,name,tag,rating,games,wins,losses,draws FROM ratings WHERE name LIKE ? ' + (tag ? 'AND tag LIKE ? ' : '') + 'ORDER BY rating DESC LIMIT ?',
+      tag ? ['%' + name.trim() + '%', tag.trim().toUpperCase() + '%', limit] : ['%' + name.trim() + '%', limit])
+    return rows.map(row => ({ digest: String(row.digest), ...standing(row) }))
+  }
+  async byDigest(digest: string) {
+    await this.ready()
+    const [row] = await this.store.query('SELECT digest,name,tag,rating,games,wins,losses,draws,(SELECT COUNT(*) FROM ratings o WHERE o.rating>r.rating)+1 AS rank FROM ratings r WHERE digest=?', [digest])
+    return row ? { ...standing(row), rank: num(row.rank) } : null
+  }
+  /** For the owner: the top players with their device identity. */
+  async top(limit = 20) {
+    await this.ready()
+    const rows = await this.store.query('SELECT digest,name,tag,rating,games,wins,losses,draws FROM ratings ORDER BY rating DESC,games DESC LIMIT ?', [limit])
+    return rows.map(row => ({ digest: String(row.digest), ...standing(row) }))
+  }
+  /** Players per tier (and still provisional), and a histogram of ratings in steps of 50. */
+  async distribution() {
+    await this.ready()
+    const rows = await this.store.query('SELECT rating, games FROM ratings')
+    const tiers: Record<string, number> = { A: 0, B: 0, C: 0, D: 0, new: 0 }
+    const buckets: Record<number, number> = {}
+    for (const row of rows) {
+      const tier = tierOf(num(row.rating), num(row.games))
+      tiers[tier ?? 'new']++
+      const bucket = Math.floor(num(row.rating) / 50) * 50
+      buckets[bucket] = (buckets[bucket] ?? 0) + 1
+    }
+    return { total: rows.length, tiers, buckets: Object.entries(buckets).map(([from, n]) => ({ from: Number(from), n })).sort((a, b) => a.from - b.from) }
+  }
+  /** The owner's reset: back to the start rating with no games. */
+  async reset(digest: string) {
+    await this.ready()
+    await this.serial(() => this.store.query('UPDATE ratings SET rating=?, games=0, wins=0, losses=0, draws=0, updated=? WHERE digest=?', [START, Date.now(), digest]))
+    this.board = undefined
+  }
+  async rename(digest: string, name: string) {
+    await this.ready()
+    await this.serial(() => this.store.query('UPDATE ratings SET name=? WHERE digest=?', [name, digest]))
+    this.board = undefined
+  }
   /** The top players, refreshed at most every 15 seconds. */
   async leaderboard(limit = 50) {
     if (this.board && Date.now() - this.board.at < 15_000) return { players: this.board.players, total: this.board.total }

@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { Durable } from './durable'
+import type { Moderation } from './moderation'
+import type { Ratings } from './ratings'
 import type { ScheduledEvents } from './events'
 import { RoomError, type Rooms } from './rooms'
 import type { Settings } from './settings'
@@ -8,7 +10,9 @@ import type { Tournaments } from './tournaments'
 
 /** One line of the owner's activity feed. */
 export type Activity = { at: number; kind: string; by: 'owner' | 'server'; detail: Record<string, unknown> }
-type Deps = { events: ScheduledEvents; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number }
+type Deps = { events: ScheduledEvents; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
+  moderation?: Moderation; ratings?: Ratings }
+const RANGES = [7, 30, 90]
 type Body = () => Promise<Record<string, unknown>>
 
 const FEED = 300
@@ -137,6 +141,71 @@ export class Admin {
         }
       }
     }
+    if (area === 'players') return this.players(method, id, op, body)
+    if (area === 'stats' && get) return this.stats(Number(id ?? 30))
     throw new RoomError(404, 'Unknown request')
+  }
+  /** Player search, the player card and moderation: block, unblock, rename, reset the rating. */
+  private async players(method: string, id: string | undefined, op: string | undefined, body: Body) {
+    const { moderation, ratings, telemetry, events } = this.deps
+    if (!moderation || !ratings) throw new RoomError(503, 'Players are not available')
+    if (!id && method === 'GET') {
+      const top = await ratings.top(20).catch(() => [])
+      return { top, blocked: moderation.blocked() }
+    }
+    if (id === 'search' && method === 'GET') {
+      const text = decodeURIComponent(op ?? '').trim().slice(0, 30)
+      if (text.replace('#', '').length < 2) return { players: [] }
+      const [devices, rated] = await Promise.all([telemetry?.find(text).catch(() => []) ?? [], ratings.find(text).catch(() => [])])
+      const found = new Map<string, Record<string, unknown>>()
+      for (const d of devices) found.set(d.digest, { ...d })
+      for (const r of rated) found.set(r.digest, { ...found.get(r.digest), ...r })
+      return { players: [...found.values()].slice(0, 30).map(p => ({ ...p, blocked: !!moderation.blockOf(String(p.digest)) })) }
+    }
+    if (!id || !/^[a-f0-9]{64}$/.test(id)) throw new RoomError(400, 'Invalid player')
+    const digest = id
+    if (!op && method === 'GET') {
+      const [device, rating] = await Promise.all([telemetry?.device(digest).catch(() => null) ?? null, ratings.byDigest(digest).catch(() => null)])
+      return { digest, device, rating, block: moderation.blockOf(digest) ?? null, forcedName: moderation.nameOf(digest) ?? null, events: events.historyOf(digest) }
+    }
+    if (method !== 'POST') throw new RoomError(404, 'Unknown request')
+    const input = await body()
+    const [rating, device] = await Promise.all([ratings.byDigest(digest).catch(() => null), telemetry?.device(digest).catch(() => null) ?? null])
+    const who = { name: moderation.nameOf(digest) ?? rating?.name ?? device?.name ?? 'Player', tag: rating?.tag ?? device?.tag ?? digest.slice(0, 4).toUpperCase() }
+    if (op === 'block') {
+      const block = moderation.block(digest, input, who)
+      this.log('blocked', { name: who.name, tag: who.tag, scope: block.scope, reason: block.reason, until: block.until })
+      return { block }
+    }
+    if (op === 'unblock') {
+      moderation.unblock(digest)
+      this.log('unblocked', { name: who.name, tag: who.tag })
+      return { ok: true }
+    }
+    if (op === 'rename') {
+      const name = input.name === null ? null : typeof input.name === 'string' ? input.name.normalize('NFKC').trim() : ''
+      if (name !== null && (!name || Array.from(name).length > 20 || /[\p{C}]/u.test(name))) throw new RoomError(400, 'Invalid player name')
+      moderation.rename(digest, name)
+      if (name) await ratings.rename(digest, name).catch(() => undefined)
+      this.log('renamed', { from: who.name, tag: who.tag, to: name })
+      return { ok: true }
+    }
+    if (op === 'reset') {
+      await ratings.reset(digest)
+      this.log('rating-reset', { name: who.name, tag: who.tag })
+      return { ok: true }
+    }
+    throw new RoomError(404, 'Unknown request')
+  }
+  /** Everything the statistics screens show, for the last 7, 30 or 90 days. */
+  private async stats(range: number) {
+    const { telemetry, ratings, events } = this.deps
+    if (!RANGES.includes(range)) throw new RoomError(400, 'Choose 7, 30 or 90 days')
+    if (!telemetry) throw new RoomError(503, 'Statistics are not available')
+    const since = this.now() - range * 86_400_000
+    const [usage, ratingSpread] = await Promise.all([telemetry.stats(range), ratings?.distribution().catch(() => null) ?? null])
+    const fill = events.list().events.filter(e => e.starts >= since && (e.status === 'done' || e.status === 'running' || e.status === 'cancelled'))
+      .map(e => ({ id: e.id, theme: e.theme, title: e.title, starts: e.starts, size: e.size, status: e.status, cancelled: e.cancelled, registered: e.registered, humans: e.humans }))
+    return { ...usage, online: telemetry.online(), ratings: ratingSpread, events: fill }
   }
 }

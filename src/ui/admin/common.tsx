@@ -36,6 +36,10 @@ export function describe(a: Activity, say: Say): { icon: string; text: string } 
     case 'series-pause': return { icon: '❚❚', text: say('You paused a weekly event', 'השהית אירוע שבועי') }
     case 'series-resume': return { icon: '↻', text: say('You resumed a weekly event', 'חידשת אירוע שבועי') }
     case 'series-delete': return { icon: '✕', text: say('You deleted a weekly event', 'מחקת אירוע שבועי') }
+    case 'blocked': return { icon: '⦸', text: say(`You blocked ${who}${d.reason ? ': ' + d.reason : ''}`, `חסמת את ${who}${d.reason ? ': ' + d.reason : ''}`) }
+    case 'unblocked': return { icon: '○', text: say(`You unblocked ${who}`, `הסרת את החסימה של ${who}`) }
+    case 'renamed': return { icon: '✎', text: d.to ? say(`You renamed ${d.from}#${d.tag} to ${d.to}`, `שינית את השם של ${d.from}#${d.tag} ל־${d.to}`) : say(`${d.from}#${d.tag} uses their own name again`, `${d.from}#${d.tag} חזר לשם שלו`) }
+    case 'rating-reset': return { icon: '↺', text: say(`You reset ${who}'s rating`, `איפסת את הדירוג של ${who}`) }
     case 'settings': {
       const words = (d.changed as string[]).map(c => settingWord(c, say)).join(' · ')
       return { icon: '⚙', text: say('Lobby settings: ', 'הגדרות לובי: ') + words }

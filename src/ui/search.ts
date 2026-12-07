@@ -9,9 +9,12 @@ export type Search =
   | { status: 'searching'; notice?: SearchNotice; offline?: boolean }
   | { status: 'offer'; offer: Offer; receivedAt: number }
   | { status: 'matched'; room: string; operation: 'create' | 'join'; opponent?: Profile }
-  | { status: 'stopped' }
+  | { status: 'stopped'; refused?: boolean }
 
 type Reply = { status?: string; room: string | null; operation?: 'create' | 'join'; notice?: SearchNotice; from?: Profile; offer?: Offer; error?: string }
+
+/** The server refused this device (a block by the owner), as opposed to a network failure. */
+class Refused extends Error {}
 
 /**
  * Random matchmaking with a stable device token. While `active`, it sends a heartbeat every 1.2 s;
@@ -30,6 +33,7 @@ export function useSearch(api: string, token: string, profile: Profile | null, a
       body: JSON.stringify({ confirm: true, ...body }), signal: AbortSignal.timeout(9000), cache: 'no-store',
     })
     const reply = await response.json() as Reply
+    if (response.status === 403) throw new Refused(reply.error || 'Refused')
     if (!response.ok) throw new Error(reply.error || 'Room service unavailable')
     return reply
   }, [api, token])
@@ -57,8 +61,10 @@ export function useSearch(api: string, token: string, profile: Profile | null, a
         if (run !== generation.current) return
         restart.current = false
         apply(reply)
-      } catch {
+      } catch (error) {
         if (run !== generation.current) return
+        // The owner closed rated play for this device: stop, and do not retry.
+        if (error instanceof Refused) { setSearch({ status: 'stopped', refused: true }); return }
         setSearch(current => current.status === 'offer' ? current : { status: 'searching', offline: true })
       }
       timer = setTimeout(beat, 1200)

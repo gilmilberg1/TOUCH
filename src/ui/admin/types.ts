@@ -14,3 +14,28 @@ export type Overview = {
   usage: { online: number; days: UsageDay[] } | null
 }
 export type LiveEvent = EventView & { options: EventOptions; tournament: TournamentView }
+export type { Block, Scope } from '../../../server/moderation'
+import type { Block } from '../../../server/moderation'
+import type { Tier } from '../../../server/ratings'
+type Rating = { name: string; tag: string; rating: number; games: number; wins: number; losses: number; draws: number; tier: Tier | null }
+export type PlayerRow = { digest: string; name?: string; tag?: string; rating?: number; games?: number; tier?: Tier | null; platform?: string; lang?: string; lastDay?: string; blocked?: boolean }
+export type PlayerCard = {
+  digest: string
+  device: { name?: string; tag?: string; firstDay?: string; lastDay?: string; days: number; platform?: string; lang?: string; version?: string; lastSeen?: number; online: boolean } | null
+  rating: (Rating & { rank: number }) | null
+  block: Block | null; forcedName: string | null
+  events: { id: string; theme: string; title?: string; starts: number; status: string; champion: boolean }[]
+}
+export type Players = { top: (Rating & { digest: string })[]; blocked: (Block & { digest: string })[] }
+export type GameRow = { day: string; kind: string; level: string; result: string; n: number; ms: number; calls: number }
+export type Stats = {
+  range: number; today: string; online: number
+  days: { day: string; active: number; fresh: number; returning: number }[]
+  heat: number[][]
+  retention: Record<'d1' | 'd7' | 'd30', { cohort: number; back: number }>
+  cohorts: { day: string; n: number; d1: number; d7: number; d30: number }[]
+  games: GameRow[]
+  audience: Record<'platforms' | 'languages' | 'versions', { key: string; n: number }[]>
+  ratings: { total: number; tiers: Record<'A' | 'B' | 'C' | 'D' | 'new', number>; buckets: { from: number; n: number }[] } | null
+  events: { id: string; theme: string; title?: string; starts: number; size: number; status: string; cancelled?: string; registered: number; humans?: number }[]
+}

@@ -18,7 +18,9 @@ async function pages(browser: Browser) {
 test('the lobby announcement, maintenance and a feature switch reach the players', async ({ browser }) => {
   const { owner, player, close } = await pages(browser)
   try {
-    await owner.getByRole('button', { name: 'Lobby', exact: true }).click()
+    // On a phone, the lobby is under "More".
+    await owner.getByRole('button', { name: 'More', exact: true }).click()
+    await owner.getByRole('menuitem', { name: 'Lobby' }).click()
     await owner.getByLabel('Hebrew', { exact: true }).fill('גביע הערב ב־21:00')
     await owner.getByLabel('English', { exact: true }).fill('Cup tonight at 21:00')
     await owner.getByRole('radio', { name: 'Event' }).click()
@@ -82,5 +84,40 @@ test('unmarked bots look like players; the owner hands a seat to a bot from the 
     await owner.getByRole('dialog').getByRole('button', { name: 'Replace' }).click()
     await expect(owner.locator('.adm-toast').last()).toContainText('A bot took the seat')
     await expect(card).toContainText('0 players · 8 bots')
+  } finally { await close() }
+})
+
+test('the owner finds a player by name and blocks rated play; the server refuses their search', async ({ browser }) => {
+  const { owner, player, close } = await pages(browser)
+  try {
+    // A search teaches the server this device's name.
+    await player.goto(site)
+    await player.getByRole('button', { name: 'Find a player' }).click()
+    await player.getByLabel('Player name').fill('Rami')
+    await player.getByRole('button', { name: 'Start searching' }).click()
+    await expect(player.getByRole('heading', { name: 'Finding a player' })).toBeVisible()
+    await player.getByRole('button', { name: 'Cancel search' }).click()
+
+    await owner.getByRole('button', { name: 'Players', exact: true }).click()
+    await owner.getByLabel('Search players').fill('rami')
+    await owner.locator('.adm-people li', { hasText: 'Rami' }).first().click()
+    const sheet = owner.getByRole('dialog')
+    await sheet.getByRole('button', { name: /Block…/ }).click()
+    await sheet.getByLabel('Reason (only you see it)').fill('e2e')
+    await sheet.getByRole('button', { name: 'Block', exact: true }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('Player blocked')
+    await expect(sheet).toContainText('Blocked from rated')
+
+    // The name is remembered, so the search starts at once.
+    await player.goto(site)
+    await player.getByRole('button', { name: 'Find a player' }).click()
+    await expect(player.getByRole('heading', { name: 'Rated play is closed for you' })).toBeVisible()
+
+    // Unblocking opens the search again.
+    await sheet.getByRole('button', { name: 'Unblock' }).click()
+    await expect(owner.locator('.adm-toast').last()).toContainText('Unblocked')
+    await player.getByRole('button', { name: 'Back to home' }).click()
+    await player.getByRole('button', { name: 'Find a player' }).click()
+    await expect(player.getByRole('heading', { name: 'Finding a player' })).toBeVisible()
   } finally { await close() }
 })

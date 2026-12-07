@@ -326,6 +326,8 @@ export class Tournaments {
   }
   /** Whether a tournament belongs to a scheduled event (for the statistics). */
   isEvent(id: string) { try { return !!this.load(id).event } catch { return false } }
+  /** The champion's device identity, for the owner's player card. */
+  championOf(id: string) { try { const state = this.load(id); return state.champion === undefined ? undefined : state.entrants[state.champion].digest } catch { return undefined } }
   /** The open rooms of a tournament (to settle them when the event ends early). */
   openRooms(id: string) { return this.load(id).matches.filter(m => m.room && !m.result).map(m => m.room!) }
   /** The tournament as a given player sees it, for a scheduled event's page. */

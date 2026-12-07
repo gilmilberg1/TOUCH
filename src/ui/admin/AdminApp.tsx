@@ -7,12 +7,16 @@ import { KitProvider, useKit, type Tab } from './kit'
 import { Live } from './Live'
 import { Lobby } from './Lobby'
 import { Overview } from './Overview'
+import { Players } from './Players'
+import { Stats } from './Stats'
 import './admin.css'
 
 const ICONS: Record<Tab, ReactNode> = {
   overview: <path d="M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z" />,
   events: <path d="M7 3v3m10-3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm4 7h2v2H9z" />,
   live: <><circle cx="12" cy="12" r="3" /><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 3.5a12 12 0 0 1 0 17" /></>,
+  players: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7" /></>,
+  stats: <path d="M4 20V10m6 10V4m6 16v-7m5 7H3" />,
   lobby: <path d="M4 10v4h3l5 4V6L7 10zm12-1.5a4 4 0 0 1 0 7M18.5 6a7.5 7.5 0 0 1 0 12" />,
   feed: <path d="M5 6h14M5 12h14M5 18h9" />,
 }
@@ -23,13 +27,18 @@ export default function AdminApp({ language: initial, close }: { language: 'he' 
   const [language, setLanguage] = useState<'he' | 'en'>(() => { try { return (localStorage.getItem('touch-admin-language') as 'he' | 'en') || initial } catch { return initial } })
   const [tab, setTab] = useState<Tab>(() => (location.hash.match(/^#admin\/(\w+)/)?.[1] as Tab) || 'overview')
   const [focus, setFocus] = useState<string>()
+  const [more, setMore] = useState(false)
   useEffect(() => { try { localStorage.setItem('touch-admin-language', language) } catch { /* optional */ } }, [language])
   useEffect(() => { history.replaceState(null, '', '#admin' + (tab === 'overview' ? '' : '/' + tab)) }, [tab])
   useEffect(() => { document.title = 'TOUCH · Admin' }, [])
   const he = language === 'he'
   const say = (en: string, heb: string) => he ? heb : en
   if (!key) return <SignIn language={language} setLanguage={setLanguage} close={close} done={value => { storeKey(value); setKey(value) }} />
-  const tabs: [Tab, string][] = [['overview', say('Overview', 'סקירה')], ['events', say('Events', 'אירועים')], ['live', say('Live', 'חי')], ['lobby', say('Lobby', 'לובי')], ['feed', say('Activity', 'פעילות')]]
+  const tabs: [Tab, string][] = [['overview', say('Overview', 'סקירה')], ['events', say('Events', 'אירועים')], ['live', say('Live', 'חי')], ['players', say('Players', 'שחקנים')],
+    ['stats', say('Statistics', 'סטטיסטיקה')], ['lobby', say('Lobby', 'לובי')], ['feed', say('Activity', 'פעילות')]]
+  // A phone shows four tabs and "More" for the rest.
+  const extra = tabs.slice(4)
+  const inExtra = extra.some(([id]) => id === tab)
   const go = (next: Tab, target?: string) => { setTab(next); setFocus(target ? target + ':' + Date.now() : undefined); window.scrollTo({ top: 0 }) }
   const focused = focus?.split(':')[0]
   return <div className="adm" dir={he ? 'rtl' : 'ltr'} lang={language}>
@@ -50,15 +59,22 @@ export default function AdminApp({ language: initial, close }: { language: 'he' 
         </header>
         <Screen tab={tab} focus={focused} />
       </main>
-      <nav className="adm-tabs" aria-label={say('Sections', 'אזורים')}>{tabs.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[id]}</svg><span>{label}</span></button>)}</nav>
+      <nav className="adm-tabs" aria-label={say('Sections', 'אזורים')}>{tabs.slice(0, 4).map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[id]}</svg><span>{label}</span></button>)}
+        <button className={inExtra ? 'on' : ''} aria-expanded={more} onClick={() => setMore(!more)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{inExtra ? ICONS[tab] : <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />}</svg><span>{inExtra ? tabs.find(([id]) => id === tab)![1] : say('More', 'עוד')}</span></button></nav>
+      {more && <div className="adm-more-scrim" onClick={() => setMore(false)}><div className="adm-more" role="menu" onClick={e => e.stopPropagation()}>
+        {extra.map(([id, label]) => <button key={id} role="menuitem" className={tab === id ? 'on' : ''} onClick={() => { setMore(false); go(id) }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[id]}</svg><span>{label}</span></button>)}
+      </div></div>}
     </KitProvider>
   </div>
 }
 
 function Screen({ tab, focus }: { tab: Tab; focus?: string }) {
   useKit()
-  return tab === 'overview' ? <Overview /> : tab === 'events' ? <Events focus={focus} /> : tab === 'live' ? <Live /> : tab === 'lobby' ? <Lobby focus={focus} /> : <Feed />
+  return tab === 'overview' ? <Overview /> : tab === 'events' ? <Events focus={focus} /> : tab === 'live' ? <Live /> : tab === 'players' ? <Players />
+    : tab === 'stats' ? <Stats /> : tab === 'lobby' ? <Lobby focus={focus} /> : <Feed />
 }
 
 function Footer({ language, setLanguage, close, signOut }: { language: 'he' | 'en'; setLanguage: (l: 'he' | 'en') => void; close: () => void; signOut: () => void }) {

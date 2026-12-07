@@ -40,13 +40,18 @@ export class MatchError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
 }
 
+/** The owner's forced names (moderation), and an observer of the names players use (the admin's player search). */
+export const profileHooks: { rename?: (digest: string) => string | undefined; seen?: (digest: string, profile: Profile) => void } = {}
+
 export function readProfile(input: unknown, digest: string, fallback = true): Profile | null {
   const supplied = typeof input === 'object' && input !== null ? input as Record<string, unknown> : undefined
   if (!supplied && !fallback) return null
   const name = typeof supplied?.name === 'string' ? supplied.name.normalize('NFKC').trim() : 'Player'
   const tag = typeof supplied?.tag === 'string' ? supplied.tag.toUpperCase() : digest.slice(0, 4).toUpperCase()
   if (!name || Array.from(name).length > 20 || /[\p{C}]/u.test(name) || !/^[A-Z0-9]{4}$/.test(tag)) throw new MatchError(400, 'Invalid player name')
-  return { name, tag }
+  const profile = { name: profileHooks.rename?.(digest) ?? name, tag }
+  if (supplied) profileHooks.seen?.(digest, profile)
+  return profile
 }
 
 /**
