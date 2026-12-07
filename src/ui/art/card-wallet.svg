@@ -14,6 +14,8 @@
   </g>
   <path d="M4 15q0-2 2-2l35 1q6 0 6 5v14q0 4-5 4H9q-5 0-5-5z" fill="url(#leather)" stroke="#b5aa78" stroke-width="1.5"/>
   <path d="M8 17v14q0 2 3 2h30" fill="none" stroke="#acb099" stroke-dasharray="2 2" opacity=".7"/>
+  <!-- Foil-stamped TOUCH monogram, matched to the coin die. -->
+  <path d="M13 17h17v5l-3-2h-3v6l2 2-4.5 4-4.5-4 2-2v-6h-3l-3 2z" fill="#f5d68c"/>
   <rect x="35" y="19" width="14" height="9" rx="3" fill="url(#brass)" stroke="#65471f"/>
   <circle cx="39.5" cy="23.5" r="1.5" fill="#745025"/>
 </svg>

@@ -1721,3 +1721,7 @@ The lobby wallet uses a green leather card case. Prices, rewards and the wallet 
 ## 2.0.36 — Lobby wallet silhouette
 
 Removed the circular surround from the lobby wallet button. Verified the production build and the wallet button at 360 × 800 in Hebrew and English, including a four-digit balance and opening the shop.
+
+## 2.0.37 — TOUCH stamp on the wallet
+
+Added a gold T with the coin's diamond tip to the front of the lobby card case. Verified the production build and the wallet opening at 360 × 800 in Hebrew and English.
