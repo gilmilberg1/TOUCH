@@ -1,5 +1,10 @@
 # Development status
 
+## Home-screen app does not bounce (2.0.58)
+- The owner's iPhone video: opened from the home screen, the lobby scrolled and bounced up and down.
+- Fix (only in `display-mode: standalone` / `fullscreen`): `html` and `body` are fixed at full height with no scrolling or overscroll; only `#root` scrolls, and only when a screen is taller than the phone, with `overscroll-behavior: none`.
+- Verified: build; in Chromium emulating an iPhone 13 with the same rules, the lobby fits (664 of 664 px) and a scroll leaves the page at 0. Not verified on a real iPhone, where Safari's home-screen viewport can differ.
+
 ## No full screen on tap (2.0.57)
 - The owner found the tap-to-full-screen from 2.0.55 doubled the home-screen app's full screen, so it is removed. Full screen now comes only from opening the game from the home screen (2.0.56).
 - Verified: tsc; unit tests 291/291.

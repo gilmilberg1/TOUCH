@@ -4460,3 +4460,10 @@ button.touch { position: relative; overflow: visible; }
 .settings-account button.settings-link { width: 100%; background: none; border: 0; border-radius: 0; padding: 0; font: inherit; font-weight: 650; text-align: start; cursor: pointer; }
 .settings-account .account-delete-link, .settings-account .account-delete { color: #a3362b; }
 .settings-account button.account-delete { background: #a3362b; color: #fff; border: 0; }
+
+/* Opened from the home screen (an app with no browser bar), the page itself never scrolls or bounces:
+   only #root scrolls, and only when a screen is taller than the phone, without the rubber-band pull. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  #root { height: 100%; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: auto; }
+}
