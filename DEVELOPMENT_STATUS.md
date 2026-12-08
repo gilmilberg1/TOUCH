@@ -1,5 +1,9 @@
 # Development status
 
+## Card back emblem in the seal (2.0.47)
+
+The round seal on each plate now shows only the emblem at the centre of that player's card back (for example the T medallion, or the moon on Celestial), not the whole card (`BackEmblem` in `Card.tsx`). Unit tests 285/285, main e2e 76/76.
+
 ## Gold lamps, plates as in the reference, Mahogany room in landscape 3D (2.0.46)
 
 - **TOUCH calls:** three small gold spade lamps above the TOUCH button. A lamp glows while its call is available and goes dark after a wrong call.

@@ -65,6 +65,19 @@ export const Back = memo(function Back({ player, design }: { player: Player; des
     </svg>
   )
 })
+/**
+ * The emblem at the centre of a player's card back alone, for the round seal on their plate: the back's own art,
+ * framed on its centre (50, 70) so that only the medallion or motif in the middle shows.
+ */
+export const BackEmblem = memo(function BackEmblem({ player }: { player: Player }) {
+  const mine = useBackDesign()
+  const art: BackArtDesign = player ? 'opponent' : mine
+  return (
+    <svg className="back-emblem" viewBox="26 46 48 48" aria-hidden="true" data-design={art}>
+      <BackArt design={art} />
+    </svg>
+  )
+})
 export const Face = memo(function Face({ id }: { id: ID }) {
   const faceRank = ranks[rank(id) - 1]
   const faceSuit = suit(id)

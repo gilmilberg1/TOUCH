@@ -2,7 +2,7 @@ import {translate,type Language} from './language'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { isLight } from './graphics'
 import { canMove, findChainTransfer, listMoves, rank, reserveObligations, type Player, type Slot } from '../engine'
-import { Back, Face, nameOf } from './Card'
+import { Back, BackEmblem, Face, nameOf } from './Card'
 import { cue } from './sound'
 import { animateTable, carrySizes, cssMatrix, flyCard, onPlane, placementOf, repaintTable, resized, scaledAbout, SETTLE_MS, shifted, type Drop, type Frame, type Placement } from './animateTable'
 import type { Command, Screen } from './session'
@@ -630,7 +630,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
           {turnClock?.who === who ? <TurnRing seconds={turnClock.seconds} total={turnClock.total} missed={turnClock.missed} seat={who}
             label={t('Time to start the turn') + ': ' + turnClock.seconds + (turnClock.missed ? ' · ' + t('Missed {n}/3').replace('{n}', String(turnClock.missed)) : '')} />
             : <span className={'seal seat-' + who} aria-hidden="true">
-            <Back player={who} />
+            <BackEmblem player={who} />
           </span>}
           <div>
             <strong>{seatName(who)}</strong>

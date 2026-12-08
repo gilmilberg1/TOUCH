@@ -574,7 +574,7 @@ test('wrong proof restores interruption and a correct shared proof is retained',
   // The calls left show as aces over the TOUCH button, and each plate wears its deck's back.
   await expect(p.locator('button.touch .touch-calls svg')).toHaveCount(3)
   await expect(p.locator('button.touch .touch-calls svg.on')).toHaveCount(2)
-  await expect(p.locator('.seat-name .seal svg.card.back')).toHaveCount(2)
+  await expect(p.locator('.seat-name .seal svg.back-emblem')).toHaveCount(2)
   await p.getByText('Call TOUCH', { exact: true }).click()
   await transfer(p, 'tableau-0', 'tableau-1')
   await transfer(p, 'tableau-0', 'foundation-0')
