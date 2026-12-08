@@ -1,5 +1,11 @@
 # Development status
 
+## Home-screen app, full screen (2.0.56)
+- Requested by the owner: like a site added to the iPhone home screen, the game should open without the browser bar.
+- `public/manifest.webmanifest`: name, `/TOUCH/` start and scope, `display: fullscreen` (`standalone` as fallback), theme colors, 192 and 512 icons. In `index.html`: the manifest link, `mobile-web-app-capable`, `apple-mobile-web-app-capable`, status bar style `black`, and the title.
+- Home-screen install only: no service worker and no offline mode.
+- Verified: the build emits the manifest (valid JSON) and links it as `/TOUCH/manifest.webmanifest`; unit tests 291/291. Not verified on an iPhone or Android home screen.
+
 ## Full screen in phone browsers during a game (2.0.55)
 - The owner found the browser's address bar distracting during play. In a phone or tablet browser (coarse pointer, not the Android app), the first tap during a game (computer, online, tutorial or intro) now puts the page in full screen (`requestFullscreen`, navigation UI hidden). Browsers allow this only from a tap; iPhone Safari does not support it and keeps its bar.
 - Exiting full screen with the system back gesture is respected until the next tap in a game.
