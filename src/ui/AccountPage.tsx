@@ -10,6 +10,9 @@ type Step = { kind: 'idle' } | { kind: 'busy' } | { kind: 'exists'; credential: 
  * with the same Google account on another device continues there. Only a digest of Google's account id is kept,
  * never the email or name. The player can sign this device out, or delete their player and all its data.
  */
+/** The browser sign-in page for the Android app (served with the game, same origin as the Google client's allowed origin). */
+const LINK_PAGE = 'https://touch.gilmilberg1.workers.dev/TOUCH/link-google.html'
+
 export function AccountPage({ language, inApp }: { language: Language; inApp: boolean }) {
   const t = (text: string) => translate(language, text)
   const { config } = useServerConfig()
@@ -34,6 +37,16 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
       setStatus({ linked: true, provider: 'google' }); setStep({ kind: 'idle' }); setMessage(t('Your progress is saved with Google.'))
     } catch (error) { setStep({ kind: 'idle' }); setMessage(t((error as Error).message || 'Google sign-in failed')) }
   }
+
+  // In the Android app Google does not allow sign-in inside the app's own page, so the sign-in opens in the browser
+  // and the answer comes back to this screen (see the Android wrapper and public/link-google.html).
+  useEffect(() => {
+    window.touchGoogleCredential = credential => { void answer(credential) }
+    const waiting = window.touchPendingCredential
+    if (waiting) { window.touchPendingCredential = undefined; void answer(waiting) }
+    return () => { delete window.touchGoogleCredential }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Google draws its own button once the page is open, the server offers accounts and the player is a guest.
   useEffect(() => {
@@ -60,7 +73,7 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
       <small>{t(linked ? 'Sign in with the same Google account on another device to continue there with your coins, items and rating.'
         : 'Your coins, items and rating are kept on this device only. Save them with Google to keep them if you change phones.')}</small>
     </p>
-    {!linked && status && (inApp ? <p className="account-note">{t('Saving progress is coming to the app soon.')}</p>
+    {!linked && status && (inApp ? <button className="gold account-browser" onClick={() => { location.href = LINK_PAGE }}>{t('Continue with Google')}</button>
       : !client ? <p className="account-note">{t('Saving progress is coming soon.')}</p>
         : step.kind === 'exists' ? <div className="account-confirm" role="alertdialog" aria-label={t('Switch to your saved player?')}>
           <b>{t('Switch to your saved player?')}</b>

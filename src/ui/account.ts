@@ -6,7 +6,7 @@ type GoogleId = {
   initialize(options: { client_id: string; callback: (answer: { credential: string }) => void; ux_mode?: 'popup'; use_fedcm_for_prompt?: boolean }): void
   renderButton(element: HTMLElement, options: Record<string, string | number>): void
 }
-declare global { interface Window { google?: { accounts: { id: GoogleId } } } }
+declare global { interface Window { google?: { accounts: { id: GoogleId } }; touchGoogleCredential?: (credential: string) => void; touchPendingCredential?: string } }
 
 async function call<T>(path: string, body?: object): Promise<T> {
   // Loaded on use: the online module reads the page when it loads.

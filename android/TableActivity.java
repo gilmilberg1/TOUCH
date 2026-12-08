@@ -21,6 +21,7 @@ import android.webkit.*;
 import android.webkit.JavascriptInterface;
 import android.widget.FrameLayout;
 import java.io.IOException;
+import org.json.JSONObject;
 import java.util.Locale;
 
 /** Opens the online table and keeps the bundled table as an offline fallback. */
@@ -66,6 +67,7 @@ public final class TableActivity extends Activity {
         table.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith(REMOTE_URL)) moved();
+                if (pendingCredential != null) { deliverGoogle(); }
                 if (!insetsScript.isEmpty()) view.evaluateJavascript(insetsScript, null);
                 view.postDelayed(() -> revealTable(), 180);
             }
@@ -122,6 +124,7 @@ public final class TableActivity extends Activity {
         // app's saved progress, settings and online name. Later starts open the new address directly.
         boolean handedOver = getSharedPreferences("touch", MODE_PRIVATE).getBoolean(MOVED, false);
         table.loadUrl(handedOver ? REMOTE_URL : OLD_URL + "?move=1");
+        handleGoogle(getIntent());
     }
 
     private void moved() {
@@ -241,6 +244,31 @@ public final class TableActivity extends Activity {
             case "png": return "image/png";
             default: return "application/octet-stream";
         }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleGoogle(intent);
+    }
+
+    /** Google's signed answer comes back from the browser sign-in page as touchgoogle://link?credential=... */
+    private String pendingCredential;
+
+    private void handleGoogle(Intent intent) {
+        Uri uri = intent == null ? null : intent.getData();
+        if (uri == null || !"touchgoogle".equals(uri.getScheme()) || !"link".equals(uri.getHost())) return;
+        String credential = uri.getQueryParameter("credential");
+        // A Google ID token is three base64url parts; anything else is refused.
+        if (credential == null || !credential.matches("[A-Za-z0-9._-]{20,4096}")) return;
+        pendingCredential = credential;
+        deliverGoogle();
+    }
+
+    private void deliverGoogle() {
+        String js = "(function(c){if(window.touchGoogleCredential){window.touchGoogleCredential(c)}else{window.touchPendingCredential=c}})("
+            + JSONObject.quote(pendingCredential) + ")";
+        pendingCredential = null;
+        table.evaluateJavascript(js, null);
     }
 
     @Override public void onDestroy() {

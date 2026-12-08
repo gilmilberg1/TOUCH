@@ -20,3 +20,16 @@ test('account page: a guest sees the Google option, and can delete their player 
   const status=await page.request.get('http://127.0.0.1:4185/api/account',{headers:{Authorization:'Bearer '+before}})
   expect(await status.json()).toEqual({linked:false,provider:null})
 })
+
+test('in the Android app the sign-in opens in the browser page, and the page is served with the game',async({page})=>{
+  await page.addInitScript(()=>{ (window as unknown as {TouchAndroid:object}).TouchAndroid={} })
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  await page.getByRole('button',{name:'Settings'}).click()
+  await page.getByRole('button',{name:/Account/}).click()
+  const account=page.getByTestId('account-page')
+  await expect(account.getByRole('button',{name:'Continue with Google'})).toBeVisible()
+  await expect(account.locator('.account-google')).toHaveCount(0)
+  const link=await page.request.get('http://127.0.0.1:4185/TOUCH/link-google.html')
+  expect(link.status()).toBe(200)
+  expect(await link.text()).toContain('touchgoogle://link')
+})

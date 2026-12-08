@@ -1,5 +1,12 @@
 # Development status
 
+## Google sign-in in the Android app (2.0.51)
+- Google does not allow sign-in inside an app's own web view, so the app now opens the sign-in in the phone's browser: Settings › Account › "Continue with Google" opens `public/link-google.html` (served with the game).
+- That page shows Google's button. After the answer, it opens `touchgoogle://link?credential=…` (a Google ID token, which expires within an hour). The app's `TableActivity` accepts only that scheme and host, checks the token's shape, and hands it to the page as `window.touchGoogleCredential`. The page then signs in as the app's own player, so the app's wallet, items and rating follow the save.
+- Manifest: a BROWSABLE intent filter for `touchgoogle://link`, and `singleTop` launch mode, so the browser's return reaches the open app.
+- Verified: tsc; unit tests 291/291; rooms e2e account specs 2/2 (in-app button opens the browser page; the page is served with the game). The Java and manifest changes were checked only for syntax (manifest XML parses; the Java file compiles except for the Android SDK classes, which are not installed here).
+- Not verified: building and signing the APK (the owner's private step, `android/build.sh` and `bundle.sh`), the return link on a real phone, and a real Google sign-in end to end. Until a new APK is published, the installed app still shows "coming to the app soon".
+
 ## Admin: every player listed, guest or saved (2.0.50)
 - Admin › Players shows "Newest players": every player who opened the app, newest first, straight away, rated or not, named or not. Each row shows "Guest" or "Saved · Google".
 - Source: the existing device statistics (every app open is recorded hourly), ordered by insertion. The list is capped at 40.
