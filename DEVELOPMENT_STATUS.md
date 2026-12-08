@@ -1,5 +1,10 @@
 # Development status
 
+## Sign-in tracing and a longer wait (2.0.54)
+- Reported: after the return button the app opened but was not saved. Render keeps no request logs on this plan, so the server now logs one line per attempt: "Account sign-in: saved/exists/switched", or "Account sign-in failed: <reason>". No ids or tokens are logged.
+- The sign-in request now waits up to 60 seconds (other account requests 20), since a sleeping Render instance can take most of a minute to wake.
+- Verified: tsc; accounts unit tests 6/6. The real phone flow is still not verified.
+
 ## Browser sign-in page: return button (2.0.53)
 - Reported on a phone: after "Continue as …", the page stayed on "Returning to the game…". Chrome does not open an app from a script without a tap.
 - Fix: after Google's answer the page shows a "Return to the game" button. It is an Android intent link (`intent://link?credential=…#Intent;scheme=touchgoogle;package=…;end`), which the player taps. The web page changed; the APK did not.

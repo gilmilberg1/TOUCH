@@ -288,8 +288,16 @@ const server = createServer(async (req,res) => {
       if (!accounts) throw new RoomError(503, 'Saving progress is not available')
       guard(bearer, 'wallet')
       const body = await bodyOf(req)
-      const claims = await verifyGoogle(String(body.credential ?? ''), googleClient, signingKeys)
-      const result = await coins(() => accounts.signIn(bearer, claims, body.adopt === true))
+      // One line per attempt (no ids or tokens), so a failed sign-in on a phone can be traced in the server log.
+      let result: Awaited<ReturnType<Accounts['signIn']>>
+      try {
+        const claims = await verifyGoogle(String(body.credential ?? ''), googleClient, signingKeys)
+        result = await coins(() => accounts.signIn(bearer, claims, body.adopt === true))
+      } catch (error) {
+        console.log('Account sign-in failed: ' + (error instanceof Error ? error.message : String(error)))
+        throw error
+      }
+      console.log('Account sign-in: ' + result.status)
       // A device that takes over a saved player also gets that player's name, so the lobby shows it at once.
       if (result.status === 'switched') {
         const mine = await ratings.mine(digestOf(result.token)).catch(() => null)

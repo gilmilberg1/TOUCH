@@ -8,12 +8,12 @@ type GoogleId = {
 }
 declare global { interface Window { google?: { accounts: { id: GoogleId } }; touchGoogleCredential?: (credential: string) => void; touchPendingCredential?: string; touchCredentialArrived?: () => void } }
 
-async function call<T>(path: string, body?: object): Promise<T> {
+async function call<T>(path: string, body?: object, wait = 20_000): Promise<T> {
   // Loaded on use: the online module reads the page when it loads.
   const { matchToken, roomsApi, roomsEnabled } = await import('./OnlineRoom')
   if (!roomsEnabled) throw new Error('offline')
   const res = await fetch(roomsApi + path, {
-    method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(20_000),
+    method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(wait),
     headers: { Authorization: 'Bearer ' + matchToken(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
@@ -24,7 +24,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
 
 export const accountStatus = () => call<AccountStatus>('/api/account')
 /** Sends Google's signed answer; with `adopt` the device takes over a player already saved with that account. */
-export const signInWithGoogle = (credential: string, adopt = false) => call<SignInResult>('/api/account/google', { credential, adopt })
+export const signInWithGoogle = (credential: string, adopt = false) => call<SignInResult>('/api/account/google', { credential, adopt }, 60_000)
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account/delete', {})
 
 /** Makes this device the given saved player (their token and name), then reloads so every screen reads it. */
