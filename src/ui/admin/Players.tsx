@@ -49,6 +49,10 @@ export function Players() {
           <header className="adm-card-head"><h3>{say('Top players', 'השחקנים המובילים')}</h3></header>
           {lists.data.top.length ? <PlayerList rows={lists.data.top} open={setOpen} ranked /> : <Empty title={say('No rated players yet', 'אין שחקנים מדורגים עדיין')} />}
         </section>
+        <section className="adm-card">
+          <header className="adm-card-head"><h3>{say('Newest players', 'השחקנים החדשים')}</h3><small className="adm-muted">{say('Every player who opened the app, guest or saved', 'כל מי שפתח את האפליקציה, אורח או שמור')}</small></header>
+          {lists.data.recent.length ? <PlayerList rows={lists.data.recent} open={setOpen} /> : <Empty title={say('No players yet', 'עדיין אין שחקנים')} />}
+        </section>
       </>}
       {!lists.data && !lists.error && <div className="adm-skeleton" />}
     </>}
@@ -60,7 +64,7 @@ function PlayerList({ rows, open, ranked }: { rows: PlayerRow[]; open: (digest: 
   const { say, language } = useKit()
   return <ul className="adm-people">{rows.map((p, i) => <li key={p.digest} className="adm-click" onClick={() => open(p.digest)}>
     <span className={'adm-avatar' + (p.blocked ? ' blocked' : '')} aria-hidden="true">{ranked ? i + 1 : (p.name ?? '?')[0]}</span>
-    <b><bdi>{p.name ?? say('Unnamed', 'ללא שם')}</bdi>{p.tag && <small>#{p.tag}</small>}{p.blocked && <em className="adm-tag-bad">{say('blocked', 'חסום')}</em>}{p.account && <em className="adm-chip on">{say('Google', 'Google')}</em>}</b>
+    <b><bdi>{p.name ?? say('Unnamed', 'ללא שם')}</bdi>{p.tag && <small>#{p.tag}</small>}{p.blocked && <em className="adm-tag-bad">{say('blocked', 'חסום')}</em>}{p.account ? <em className="adm-chip on">{say('Saved · Google', 'שמור · Google')}</em> : <em className="adm-chip">{say('Guest', 'אורח')}</em>}</b>
     <span className="adm-muted">{p.rating !== undefined ? <><bdi>{tierLabel(p.tier, say)}</bdi> · <bdi>{p.rating}</bdi></> : p.lastDay ? dayLabel(p.lastDay, language) : ''}</span>
     <button className="adm-btn small" onClick={e => { e.stopPropagation(); open(p.digest) }}>{say('Open', 'פתח')}</button>
   </li>)}</ul>

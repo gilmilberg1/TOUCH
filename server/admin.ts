@@ -154,9 +154,11 @@ export class Admin {
     const { moderation, ratings, telemetry, events, wallet } = this.deps
     if (!moderation || !ratings) throw new RoomError(503, 'Players are not available')
     if (!id && method === 'GET') {
-      const top = await ratings.top(20).catch(() => [])
-      const saved = await this.deps.accounts?.linked(top.map(p => String(p.digest))).catch(() => new Set<string>()) ?? new Set<string>()
-      return { top: top.map(p => ({ ...p, account: saved.has(String(p.digest)) })), blocked: moderation.blocked() }
+      const [top, recent] = await Promise.all([ratings.top(20).catch(() => []), telemetry?.recent(40).catch(() => []) ?? []])
+      const digests = [...top, ...recent].map(p => String(p.digest))
+      const saved = await this.deps.accounts?.linked(digests).catch(() => new Set<string>()) ?? new Set<string>()
+      const flag = <T extends { digest: string }>(rows: T[]) => rows.map(p => ({ ...p, account: saved.has(String(p.digest)) }))
+      return { top: flag(top), recent: flag(recent), blocked: moderation.blocked() }
     }
     if (id === 'search' && method === 'GET') {
       const text = decodeURIComponent(op ?? '').trim().slice(0, 30)

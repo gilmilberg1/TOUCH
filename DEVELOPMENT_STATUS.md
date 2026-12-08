@@ -1,5 +1,11 @@
 # Development status
 
+## Admin: every player listed, guest or saved (2.0.50)
+- Admin › Players shows "Newest players": every player who opened the app, newest first, straight away, rated or not, named or not. Each row shows "Guest" or "Saved · Google".
+- Source: the existing device statistics (every app open is recorded hourly), ordered by insertion. The list is capped at 40.
+- Verified: tsc; unit tests 291/291; rooms e2e admin and account specs 4/4; a local server recorded a new guest and `GET /api/admin/players` returned it with `account:false`.
+- Limitation: a guest without a name shows as "Unnamed" until they play online. The live admin and a real Google sign-in were not checked end to end here.
+
 ## Save progress with Google (2.0.49)
 - Optional sign-in: Settings › Account shows "Guest player" or "Saved with Google". "Continue with Google" (Google Identity Services, popup) sends Google's signed ID token to `POST /api/account/google`.
 - The server (`server/accounts.ts`) verifies the token against Google's published keys, the client id, the issuer and the expiry. It keeps only `sha256('google:'+sub)`, the player's digest and the device token sealed with AES-256-GCM under `ACCOUNT_SECRET`. No email, name or picture is read or kept.

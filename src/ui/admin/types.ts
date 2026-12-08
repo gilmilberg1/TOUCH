@@ -31,7 +31,7 @@ export type PlayerCard = {
   wallet: { coins: number; ace?: number; champion?: number; earned: number; spent: number; created: number; owned: { item: string; how: string; at: number }[]
     recent: { reason: string; ref: string; delta: number; at: number; note?: string; currency?: 'ace' | 'champion' }[] } | null
 }
-export type Players = { top: (Rating & { digest: string; account?: boolean })[]; blocked: (Block & { digest: string })[] }
+export type Players = { top: (Rating & { digest: string; account?: boolean })[]; recent: PlayerRow[]; blocked: (Block & { digest: string })[] }
 export type GameRow = { day: string; kind: string; level: string; result: string; n: number; ms: number; calls: number }
 export type Stats = {
   range: number; today: string; online: number
