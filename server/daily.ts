@@ -33,6 +33,8 @@ export class Daily {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400, 'Invalid daily request')
     return createHash('sha256').update('daily:' + token).digest('hex')
   }
+  /** Removes the player's daily results (their account was deleted). */
+  erase(token: string) { this.db.prepare('DELETE FROM daily WHERE player = ?').run(this.player(token)) }
   submit(date: string, token: string, input: Record<string, unknown>): DailyBoard {
     this.checkDate(date, true)
     const player = this.player(token)

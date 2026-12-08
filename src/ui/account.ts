@@ -1,0 +1,62 @@
+/** Whether this device's player saved their progress with an account (from the server). */
+export type AccountStatus = { linked: boolean; provider: string | null }
+export type SignInResult = { status: 'saved' } | { status: 'exists' } | { status: 'switched'; token: string; profile: { name: string; tag: string } | null }
+
+type GoogleId = {
+  initialize(options: { client_id: string; callback: (answer: { credential: string }) => void; ux_mode?: 'popup'; use_fedcm_for_prompt?: boolean }): void
+  renderButton(element: HTMLElement, options: Record<string, string | number>): void
+}
+declare global { interface Window { google?: { accounts: { id: GoogleId } } } }
+
+async function call<T>(path: string, body?: object): Promise<T> {
+  // Loaded on use: the online module reads the page when it loads.
+  const { matchToken, roomsApi, roomsEnabled } = await import('./OnlineRoom')
+  if (!roomsEnabled) throw new Error('offline')
+  const res = await fetch(roomsApi + path, {
+    method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(20_000),
+    headers: { Authorization: 'Bearer ' + matchToken(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = await res.json().catch(() => ({})) as T & { error?: string }
+  if (!res.ok) throw new Error(data.error || 'Request failed')
+  return data
+}
+
+export const accountStatus = () => call<AccountStatus>('/api/account')
+/** Sends Google's signed answer; with `adopt` the device takes over a player already saved with that account. */
+export const signInWithGoogle = (credential: string, adopt = false) => call<SignInResult>('/api/account/google', { credential, adopt })
+export const deleteAccount = () => call<{ deleted: boolean }>('/api/account/delete', {})
+
+/** Makes this device the given saved player (their token and name), then reloads so every screen reads it. */
+export function becomePlayer(token: string, profile: { name: string; tag: string } | null) {
+  try {
+    localStorage.setItem('touch-match-token', token)
+    if (profile) localStorage.setItem('touch-profile', JSON.stringify(profile))
+    else localStorage.removeItem('touch-profile')
+  } catch { /* storage is required to switch */ }
+  location.reload()
+}
+
+/** Leaves the saved player on this device: a fresh guest player, keeping only the preferences. */
+export function forgetPlayer() {
+  try {
+    const keep = localStorage.getItem('touch-preferences-v1')
+    localStorage.clear()
+    if (keep) localStorage.setItem('touch-preferences-v1', keep)
+  } catch { /* nothing to forget */ }
+  location.reload()
+}
+
+let loading: Promise<GoogleId> | null = null
+/** Google's sign-in library, loaded only when the account page opens. */
+export function googleId(): Promise<GoogleId> {
+  return loading ??= new Promise<GoogleId>((resolve, reject) => {
+    if (window.google?.accounts?.id) { resolve(window.google.accounts.id); return }
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.onload = () => window.google?.accounts?.id ? resolve(window.google.accounts.id) : reject(new Error('Google sign-in is not available'))
+    script.onerror = () => reject(new Error('Google sign-in is not available'))
+    document.head.appendChild(script)
+  }).catch(error => { loading = null; throw error })
+}

@@ -18,18 +18,20 @@ export type { Block, Scope } from '../../../server/moderation'
 import type { Block } from '../../../server/moderation'
 import type { Tier } from '../../../server/ratings'
 type Rating = { name: string; tag: string; rating: number; games: number; wins: number; losses: number; draws: number; tier: Tier | null }
-export type PlayerRow = { digest: string; name?: string; tag?: string; rating?: number; games?: number; tier?: Tier | null; platform?: string; lang?: string; lastDay?: string; blocked?: boolean }
+export type PlayerRow = { digest: string; name?: string; tag?: string; rating?: number; games?: number; tier?: Tier | null; platform?: string; lang?: string; lastDay?: string; blocked?: boolean; account?: boolean }
 export type PlayerCard = {
   digest: string
   device: { name?: string; tag?: string; firstDay?: string; lastDay?: string; days: number; platform?: string; lang?: string; version?: string; lastSeen?: number; online: boolean } | null
   rating: (Rating & { rank: number }) | null
   block: Block | null; forcedName: string | null
+  /** The player saved their progress with Google (no email or name from Google is kept). */
+  account?: boolean
   events: { id: string; theme: string; title?: string; starts: number; status: string; champion: boolean }[]
   /** Null until the device first opened its wallet. */
   wallet: { coins: number; ace?: number; champion?: number; earned: number; spent: number; created: number; owned: { item: string; how: string; at: number }[]
     recent: { reason: string; ref: string; delta: number; at: number; note?: string; currency?: 'ace' | 'champion' }[] } | null
 }
-export type Players = { top: (Rating & { digest: string })[]; blocked: (Block & { digest: string })[] }
+export type Players = { top: (Rating & { digest: string; account?: boolean })[]; blocked: (Block & { digest: string })[] }
 export type GameRow = { day: string; kind: string; level: string; result: string; n: number; ms: number; calls: number }
 export type Stats = {
   range: number; today: string; online: number

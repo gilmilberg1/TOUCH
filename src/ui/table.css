@@ -4443,3 +4443,20 @@ button.touch { position: relative; overflow: visible; }
 /* A skinned button draws its art inside a taller box (more so on the photo table in portrait), draws its art inside a taller box, so the lamps sit lower to stay close to it. */
 :root[class*='touch-skin-'] .touch-calls { bottom: calc(100% - 3px); }
 :root[class*='touch-skin-'] .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .touch .touch-calls { bottom: calc(100% - 8px); }
+
+/* Settings › Account: the player's state, Google's own sign-in button, and quiet sign-out and delete links. */
+.settings-account { display: grid; gap: 12px; }
+.settings-account .account-state { display: grid; gap: 4px; margin: 0; }
+.settings-account .account-state b { font: 400 1.25rem/1.2 var(--serif, Georgia, serif); }
+.settings-account .account-state[data-state='saved'] b::before { content: '✓ '; color: #4f8a5b; }
+.settings-account small, .settings-account .account-note { font-size: .8rem; line-height: 1.45; opacity: .78; margin: 0; }
+.settings-account .account-google { min-height: 44px; display: flex; justify-content: center; }
+.settings-account .account-google[aria-busy='true'] { opacity: .5; pointer-events: none; }
+.settings-account .account-message { margin: 0; font-weight: 650; }
+.settings-account .account-confirm { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: #c9a35b1f; box-shadow: inset 0 0 0 1px #c9a35b4d; }
+.settings-account .account-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.settings-account .account-actions button { min-height: 40px; padding: 0 16px; }
+.settings-account .account-danger { display: grid; margin-top: 6px; }
+.settings-account button.settings-link { width: 100%; background: none; border: 0; border-radius: 0; padding: 0; font: inherit; font-weight: 650; text-align: start; cursor: pointer; }
+.settings-account .account-delete-link, .settings-account .account-delete { color: #a3362b; }
+.settings-account button.account-delete { background: #a3362b; color: #fff; border: 0; }

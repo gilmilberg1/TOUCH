@@ -7,6 +7,7 @@ import { RoomError, type Rooms } from './rooms'
 import type { Settings } from './settings'
 import type { Telemetry } from './telemetry'
 import type { Tournaments } from './tournaments'
+import type { Accounts } from './accounts'
 import type { Wallet } from './wallet'
 import { isCurrency } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
@@ -14,7 +15,7 @@ import { zoneDay } from './clock'
 /** One line of the owner's activity feed. */
 export type Activity = { at: number; kind: string; by: 'owner' | 'server'; detail: Record<string, unknown> }
 type Deps = { events: ScheduledEvents; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
-  moderation?: Moderation; ratings?: Ratings; wallet?: Wallet }
+  moderation?: Moderation; ratings?: Ratings; wallet?: Wallet; accounts?: Accounts | null }
 const RANGES = [7, 30, 90]
 type Body = () => Promise<Record<string, unknown>>
 
@@ -154,7 +155,8 @@ export class Admin {
     if (!moderation || !ratings) throw new RoomError(503, 'Players are not available')
     if (!id && method === 'GET') {
       const top = await ratings.top(20).catch(() => [])
-      return { top, blocked: moderation.blocked() }
+      const saved = await this.deps.accounts?.linked(top.map(p => String(p.digest))).catch(() => new Set<string>()) ?? new Set<string>()
+      return { top: top.map(p => ({ ...p, account: saved.has(String(p.digest)) })), blocked: moderation.blocked() }
     }
     if (id === 'search' && method === 'GET') {
       const text = decodeURIComponent(op ?? '').trim().slice(0, 30)
@@ -163,14 +165,17 @@ export class Admin {
       const found = new Map<string, Record<string, unknown>>()
       for (const d of devices) found.set(d.digest, { ...d })
       for (const r of rated) found.set(r.digest, { ...found.get(r.digest), ...r })
-      return { players: [...found.values()].slice(0, 30).map(p => ({ ...p, blocked: !!moderation.blockOf(String(p.digest)) })) }
+      const players = [...found.values()].slice(0, 30)
+      const saved = await this.deps.accounts?.linked(players.map(p => String(p.digest))).catch(() => new Set<string>()) ?? new Set<string>()
+      return { players: players.map(p => ({ ...p, blocked: !!moderation.blockOf(String(p.digest)), account: saved.has(String(p.digest)) })) }
     }
     if (!id || !/^[a-f0-9]{64}$/.test(id)) throw new RoomError(400, 'Invalid player')
     const digest = id
     if (!op && method === 'GET') {
       const [device, rating] = await Promise.all([telemetry?.device(digest).catch(() => null) ?? null, ratings.byDigest(digest).catch(() => null)])
       return { digest, device, rating, block: moderation.blockOf(digest) ?? null, forcedName: moderation.nameOf(digest) ?? null, events: events.historyOf(digest),
-        wallet: wallet ? await wallet.card(digest).catch(() => null) : null }
+        wallet: wallet ? await wallet.card(digest).catch(() => null) : null,
+        account: this.deps.accounts ? (await this.deps.accounts.linked([digest]).catch(() => new Set<string>())).has(digest) : false }
     }
     if (method !== 'POST') throw new RoomError(404, 'Unknown request')
     const input = await body()

@@ -1,5 +1,16 @@
 # Development status
 
+## Save progress with Google (2.0.49)
+- Optional sign-in: Settings › Account shows "Guest player" or "Saved with Google". "Continue with Google" (Google Identity Services, popup) sends Google's signed ID token to `POST /api/account/google`.
+- The server (`server/accounts.ts`) verifies the token against Google's published keys, the client id, the issuer and the expiry. It keeps only `sha256('google:'+sub)`, the player's digest and the device token sealed with AES-256-GCM under `ACCOUNT_SECRET`. No email, name or picture is read or kept.
+- Another device that signs in with the same account is asked first, then takes over the saved player (same token, so wallet, items, rating and name follow with no other server change).
+- Sign out of this device (a fresh guest) and "Delete my player and data" (`POST /api/account/delete`: account link, wallet, items, ledger, rating and name, device statistics and daily results).
+- Admin: a "Google" chip in the player lists and "Saved with Google" / "Guest on one device" on the player card. Players are identified by name#tag only.
+- Off unless the server has `GOOGLE_CLIENT_ID` and an `ACCOUNT_SECRET` of at least 32 characters; then the page says "coming soon". The Android app shows "coming to the app soon".
+- Privacy page: new section on the optional Google sign-in (English and Hebrew).
+- Verified: tsc; unit tests 291/291 (6 new in `tests/accounts.test.ts`); main e2e 76/77 in the full run, and the one failure (deal timing under a second) passed 3/3 when rerun alone; rooms e2e 14/14 (new `room-e2e/account.spec.ts`: guest state, Google button, delete for good). Account page screenshot checked at 390 px in Hebrew.
+- Limitation: real Google sign-in is not tested end to end here; signature checking is tested with a local RSA key.
+
 ## Mahogany room in 3D on a phone held sideways (2.0.48)
 
 On a short landscape screen (up to 540px tall) the Mahogany room now lies in 3D as well:

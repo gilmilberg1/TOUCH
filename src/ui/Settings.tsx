@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AiDifficulty } from '../ai'
 import { giveRewards, HIDDEN_BACKS, loadGifts } from './achievements'
 import type { Graphics } from './graphics'
@@ -31,11 +31,15 @@ export function useTableClass(color: string, base = tableClass(color)) {
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const
 export type Orientation = 'auto' | 'portrait' | 'landscape'
 
-type Page = 'main' | 'about'
+// Loaded when opened: it talks to the server.
+const AccountPage = lazy(() => import('./AccountPage').then(m => ({ default: m.AccountPage })))
+
+type Page = 'main' | 'about' | 'account'
 export const levels = ['easy', 'normal', 'hard', 'expert'] as const
 export const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
-const icons: Record<'sound' | 'language' | 'about' | 'graphics' | 'marks' | 'layout', ReactNode> = {
+const icons: Record<'sound' | 'language' | 'about' | 'graphics' | 'marks' | 'layout' | 'account', ReactNode> = {
+  account: <><circle cx="12" cy="8.5" r="3.6" /><path d="M5 19.5c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" /></>,
   sound: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
   language: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" /></>,
   about: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
@@ -121,11 +125,12 @@ export function SettingsPanel(props: SettingsProps) {
     setGifted(true)
   }
   const visited = useRef(false)
+  const lastPage = useRef<Page>('about')
   // Keep keyboard focus with the navigation: on the back button inside About, on its row after coming back.
   useEffect(() => {
-    if (page === 'about') visited.current = true
+    if (page !== 'main') { visited.current = true; lastPage.current = page }
     if (!visited.current) return
-    panel.current?.querySelector<HTMLElement>(page === 'main' ? '[data-page="about"]' : '.settings-back')?.focus({ preventScroll: true })
+    panel.current?.querySelector<HTMLElement>(page === 'main' ? `[data-page="${lastPage.current}"]` : '.settings-back')?.focus({ preventScroll: true })
   }, [page])
 
   return <div className="settings-panel" ref={panel} data-page={page}>
@@ -143,6 +148,11 @@ export function SettingsPanel(props: SettingsProps) {
             <option value="auto">{t('Auto')}</option><option value="portrait">{t('Portrait')}</option><option value="landscape">{t('Landscape (compact)')}</option>
           </select>
         </PreferenceRow>
+        <button className="settings-row" data-page="account" onClick={() => setPage('account')}>
+          <Icon name="account" />
+          <span className="settings-row-text"><b>{t('Account')}</b><small>{t('Save your progress with Google')}</small></span>
+          <span className="settings-chevron" aria-hidden="true" />
+        </button>
         <button className="settings-row" data-page="about" onClick={() => setPage('about')}>
           <Icon name="about" />
           <span className="settings-row-text"><b>{t('About & privacy')}</b><small>{props.androidVersion ? `${t('App version')} ${props.androidVersion}` : `${t('Game version')} ${props.version}`}</small></span>
@@ -153,9 +163,9 @@ export function SettingsPanel(props: SettingsProps) {
       <div className="settings-page-head">
         <button className="settings-back" onClick={() => setPage('main')}>
           <span className="settings-chevron" aria-hidden="true" /><span>{t('Back')}</span></button>
-        <h3>{t('About & privacy')}</h3>
+        <h3>{t(page === 'account' ? 'Account' : 'About & privacy')}</h3>
       </div>
-      <div className="preference-group settings-page-body settings-about">
+      {page === 'account' ? <Suspense fallback={null}><AccountPage language={language} inApp={props.inApp} /></Suspense> : <div className="preference-group settings-page-body settings-about">
         <p className="settings-about-brand"><span aria-hidden="true">♠</span> TOUCH</p>
         <p>{t('Private rooms · No account needed')}</p>
         <a className="settings-link entry-privacy" href={props.privacyUrl}>{t('Privacy')}<span className="settings-chevron" aria-hidden="true" /></a>
@@ -163,7 +173,7 @@ export function SettingsPanel(props: SettingsProps) {
         {props.inApp && <p className="settings-version"><span>{t('App version')}</span><small>{props.androidVersion || t('See Android app info')}</small></p>}
         <p className="settings-version" onClick={tapVersion}><span>{t('Game version')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
         {gifted && taps.current >= 7 && <p className="settings-gift" role="status">{t('Hidden card backs unlocked')}</p>}
-      </div>
+      </div>}
     </div>}
   </div>
 }

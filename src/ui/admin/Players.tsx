@@ -60,7 +60,7 @@ function PlayerList({ rows, open, ranked }: { rows: PlayerRow[]; open: (digest: 
   const { say, language } = useKit()
   return <ul className="adm-people">{rows.map((p, i) => <li key={p.digest} className="adm-click" onClick={() => open(p.digest)}>
     <span className={'adm-avatar' + (p.blocked ? ' blocked' : '')} aria-hidden="true">{ranked ? i + 1 : (p.name ?? '?')[0]}</span>
-    <b><bdi>{p.name ?? say('Unnamed', 'ללא שם')}</bdi>{p.tag && <small>#{p.tag}</small>}{p.blocked && <em className="adm-tag-bad">{say('blocked', 'חסום')}</em>}</b>
+    <b><bdi>{p.name ?? say('Unnamed', 'ללא שם')}</bdi>{p.tag && <small>#{p.tag}</small>}{p.blocked && <em className="adm-tag-bad">{say('blocked', 'חסום')}</em>}{p.account && <em className="adm-chip on">{say('Google', 'Google')}</em>}</b>
     <span className="adm-muted">{p.rating !== undefined ? <><bdi>{tierLabel(p.tier, say)}</bdi> · <bdi>{p.rating}</bdi></> : p.lastDay ? dayLabel(p.lastDay, language) : ''}</span>
     <button className="adm-btn small" onClick={e => { e.stopPropagation(); open(p.digest) }}>{say('Open', 'פתח')}</button>
   </li>)}</ul>
@@ -87,6 +87,7 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
         {data.device?.online && <span className="adm-chip on">● {say('Online now', 'מחובר עכשיו')}</span>}
         {data.block && <span className="adm-chip warn">⦸ {say('Blocked', 'חסום')}: {scopeLabel(data.block.scope, say)}</span>}
         {data.forcedName && <span className="adm-chip">{say('Name set by you', 'שם שקבעת')}</span>}
+        <span className="adm-chip" data-testid="player-account">{data.account ? say('Saved with Google', 'שמר התקדמות עם Google') : say('Guest on one device', 'אורח במכשיר אחד')}</span>
         {data.rating && <span className="adm-chip">{tierLabel(data.rating.tier, say)}</span>}
       </div>
       <div className="adm-facts">

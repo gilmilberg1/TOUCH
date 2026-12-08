@@ -3,7 +3,9 @@ import { matchToken, roomsApi, roomsEnabled } from './OnlineRoom'
 
 export type Feature = 'matchmaking' | 'tournaments' | 'daily' | 'events' | 'watch' | 'medallion'
 export type LobbyBanner = { id: string; he: string; en: string; style: 'info' | 'event' | 'important'; event?: string; expires?: number }
-export type ServerConfig = { features: Record<Feature, boolean>; banner: LobbyBanner | null; maintenance: { he: string; en: string } | null }
+export type ServerConfig = { features: Record<Feature, boolean>; banner: LobbyBanner | null; maintenance: { he: string; en: string } | null
+  /** Saving progress with an account: Google's client id when the server offers it. */
+  account?: { google: string } | null }
 
 const OPEN: ServerConfig = { features: { matchmaking: true, tournaments: true, daily: true, events: true, watch: true, medallion: true }, banner: null, maintenance: null }
 const KEY = 'touch-config'

@@ -5,6 +5,7 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { Accounts, erasePlayer, googleKeys, verifyGoogle } from './accounts'
 import { Admin } from './admin'
 import { Moderation, type Area } from './moderation'
 import { profileHooks } from './matchmaking'
@@ -52,7 +53,12 @@ profileHooks.seen = (digest, profile) => telemetry.named(digest, profile)
 const guard = (token: string, area: Area) => { if (/^[a-f0-9]{64}$/.test(token)) moderation.check(createHash('sha256').update(token).digest('hex'), area) }
 // Coins earned by playing, kept by device identity next to the ratings.
 const wallet = new Wallet(store)
-const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet })
+// Optional accounts ("Save progress with Google") when GOOGLE_CLIENT_ID and ACCOUNT_SECRET (32+ characters) are set.
+const googleClient = process.env.GOOGLE_CLIENT_ID?.trim() || ''
+const accounts = googleClient && (process.env.ACCOUNT_SECRET ?? '').length >= 32 ? new Accounts(store, process.env.ACCOUNT_SECRET!) : null
+const signingKeys = googleKeys()
+console.log('Accounts are ' + (accounts ? 'on (Google)' : 'off'))
+const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts })
 const digestOf = (token: string) => createHash('sha256').update(token).digest('hex')
 rooms.onGameEnd = game => {
   telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
@@ -162,7 +168,7 @@ const server = createServer(async (req,res) => {
     const bearer = req.headers.authorization?.replace(/^Bearer /,'') || ''
     if (url.pathname === '/api/config') {
       if (req.method !== 'GET') throw new RoomError(405,'Invalid request')
-      return json(settings.publicConfig())
+      return json({ ...settings.publicConfig(), account: accounts ? { google: googleClient } : null })
     }
     if (url.pathname === '/api/hello' || url.pathname === '/api/stat') {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid request')
@@ -268,6 +274,28 @@ const server = createServer(async (req,res) => {
       })
       json(result)
       return
+    }
+    const account = /^\/api\/account(?:\/(google|delete))?$/.exec(url.pathname)
+    if (account) {
+      const [, op] = account
+      if (req.method !== (op ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid request')
+      if (!/^[a-f0-9]{64}$/.test(bearer)) throw new RoomError(401, 'Invalid player')
+      if (op === 'delete') {
+        daily.erase(bearer)
+        return json(await coins(() => accounts ? accounts.erase(bearer) : erasePlayer(store, digestOf(bearer))))
+      }
+      if (!op) return json(accounts ? await coins(() => accounts.status(bearer)) : { linked: false, provider: null })
+      if (!accounts) throw new RoomError(503, 'Saving progress is not available')
+      guard(bearer, 'wallet')
+      const body = await bodyOf(req)
+      const claims = await verifyGoogle(String(body.credential ?? ''), googleClient, signingKeys)
+      const result = await coins(() => accounts.signIn(bearer, claims, body.adopt === true))
+      // A device that takes over a saved player also gets that player's name, so the lobby shows it at once.
+      if (result.status === 'switched') {
+        const mine = await ratings.mine(digestOf(result.token)).catch(() => null)
+        return json({ ...result, profile: mine ? { name: mine.name, tag: mine.tag } : null })
+      }
+      return json(result)
     }
     if (url.pathname === '/api/live') {
       if (req.method !== 'GET') throw new RoomError(405,'Invalid room request')
