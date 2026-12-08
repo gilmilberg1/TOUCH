@@ -3478,7 +3478,10 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-plane:has(> .surface) > footer { position: absolute; inset: auto 0 0; z-index: 5; border: 0; box-shadow: none; background: linear-gradient(#0c070500, #0c0705e6 26%); }
   .room.table-plane .surface {
     position: absolute; inset: 0; z-index: 0; display: block; min-height: 0; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden !important;
-    background: #0c0705 url('./photo-table.webp') no-repeat var(--photo, 0 0 / 100% auto);
+    /* Longhands, not the shorthand with a variable inside: Safari on iPhone dropped the whole background (a black
+       table) when a table's own rule then replaced only the image. */
+    background-color: #0c0705; background-image: url('./photo-table.webp'); background-repeat: no-repeat;
+    background-position: var(--photo-at, 0 0); background-size: var(--photo-size, 100% auto);
   }
   /* Pile areas are laid out in table units at their place on the table plane. Each pile box (a lane, a foundation,
      a personal pile) then gets the photo's perspective at its centre from the board, as a flat transform. */

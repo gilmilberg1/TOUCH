@@ -1,5 +1,11 @@
 # Development status
 
+## 3D tables on iPhone: photo background (2.0.59)
+- An iPhone user's video (home-screen app): on a 3D table the piles were laid out in perspective, but the photograph was missing, leaving the table black.
+- Likely cause: the table background was one `background` shorthand with a CSS variable inside (`var(--photo, …)` for position and size), and each table's own rule then replaced only `background-image`. Safari is known to drop such a declaration.
+- Fix: longhands (`background-color`, `-image`, `-repeat`, `-position: var(--photo-at)`, `-size: var(--photo-size)`), and the board sets the two variables separately.
+- Verified in Chromium: unit tests 291/291; main e2e 76/77 in the full run, where the failing test (landscape Mahogany on a phone) passed alone; the 3D tab test covers each photo table's picture. Not verified in Safari or on an iPhone (no WebKit here), so the cause is not confirmed.
+
 ## Home-screen app does not bounce (2.0.58)
 - The owner's iPhone video: opened from the home screen, the lobby scrolled and bounced up and down.
 - Fix (only in `display-mode: standalone` / `fullscreen`): `html` and `body` are fixed at full height with no scrolling or overscroll; only `#root` scrolls, and only when a screen is taller than the phone, with `overscroll-behavior: none`.
