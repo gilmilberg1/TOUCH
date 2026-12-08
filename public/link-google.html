@@ -15,6 +15,9 @@
   p { color: var(--muted); line-height: 1.5; margin: 8px 0; }
   #button { display: flex; justify-content: center; min-height: 44px; margin: 20px 0; }
   a.back { display: inline-block; margin-top: 16px; color: var(--gold); font-weight: 600; }
+  a.return { display: none; margin: 8px auto 0; padding: 14px 28px; border-radius: 999px; background: var(--gold); color: #1d2a24;
+    font-size: 18px; font-weight: 700; text-decoration: none; }
+  a.return.on { display: inline-block; }
   .note { font-size: 13px; }
 </style>
 </head>
@@ -25,6 +28,7 @@
   <p class="note">Sign in with Google to save your progress, then return to the game.</p>
   <div id="button"></div>
   <p id="message" role="status"></p>
+  <a class="return" id="return" href="#">חזרה למשחק ושמירה · Return to the game</a>
   <a class="back" id="back" href="./">חזרה למשחק · Back to the game</a>
 </main>
 <script>
@@ -34,9 +38,15 @@
   var message = document.getElementById('message');
   function say(text) { message.textContent = text; }
   function finish(credential) {
-    // Hands the signed answer to the Android app; a browser without the app just shows the note.
-    say('מחזירים אתכם למשחק… · Returning to the game…');
-    location.href = 'touchgoogle://link?credential=' + encodeURIComponent(credential);
+    // Chrome opens an app only from a tap, so the answer goes back through a button (an Android intent link).
+    var link = 'intent://link?credential=' + encodeURIComponent(credential) + '#Intent;scheme=touchgoogle;package=io.github.gilmilberg1.touch;end';
+    var back = document.getElementById('return');
+    back.href = link;
+    back.className = 'return on';
+    document.getElementById('button').style.display = 'none';
+    document.getElementById('back').style.display = 'none';
+    say('מחוברים. לחצו כדי לחזור למשחק ולשמור · Signed in. Tap to return to the game and save');
+    back.focus();
   }
   fetch(API + '/api/config').then(function (r) { return r.json(); }).then(function (config) {
     var client = config && config.account && config.account.google;

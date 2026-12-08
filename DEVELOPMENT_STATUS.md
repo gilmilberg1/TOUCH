@@ -1,5 +1,10 @@
 # Development status
 
+## Browser sign-in page: return button (2.0.53)
+- Reported on a phone: after "Continue as …", the page stayed on "Returning to the game…". Chrome does not open an app from a script without a tap.
+- Fix: after Google's answer the page shows a "Return to the game" button. It is an Android intent link (`intent://link?credential=…#Intent;scheme=touchgoogle;package=…;end`), which the player taps. The web page changed; the APK did not.
+- Verified: in Chromium with Google's library and the config stubbed, the answer shows the button with the intent link and the signed-in message. Not verified on a real phone.
+
 ## Android: Google's answer now finishes the sign-in (2.0.52)
 - Reported on a phone: after Google, the browser asked to open TOUCH and the app opened, but nothing was saved. Render had no request to `/api/account/google`, so the answer never reached the server.
 - Causes: the app handed the answer to the page before the page had loaded, and the page took it only while Settings › Account was open.
