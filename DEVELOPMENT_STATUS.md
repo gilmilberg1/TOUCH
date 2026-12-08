@@ -1,5 +1,9 @@
 # Development status
 
+## No full screen on tap (2.0.57)
+- The owner found the tap-to-full-screen from 2.0.55 doubled the home-screen app's full screen, so it is removed. Full screen now comes only from opening the game from the home screen (2.0.56).
+- Verified: tsc; unit tests 291/291.
+
 ## Home-screen app, full screen (2.0.56)
 - Requested by the owner: like a site added to the iPhone home screen, the game should open without the browser bar.
 - `public/manifest.webmanifest`: name, `/TOUCH/` start and scope, `display: fullscreen` (`standalone` as fallback), theme colors, 192 and 512 icons. In `index.html`: the manifest link, `mobile-web-app-capable`, `apple-mobile-web-app-capable`, status bar style `black`, and the title.
