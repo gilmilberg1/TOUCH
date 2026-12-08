@@ -627,6 +627,17 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     document.addEventListener('visibilitychange', store)
     return () => document.removeEventListener('visibilitychange', store)
   }, [mode, playing, daily])
+  // In a phone browser the game takes the whole screen once a game is on: the address bar hides on the next tap.
+  // Browsers allow full screen only from a tap, and iPhone Safari not at all (it keeps its bar).
+  const inGame = playing || !!online || tutorial || intro
+  useEffect(() => {
+    if (inAndroidApp || !inGame || !matchMedia('(pointer: coarse)').matches || !document.documentElement.requestFullscreen) return
+    const enter = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined)
+    }
+    document.addEventListener('pointerup', enter, true)
+    return () => document.removeEventListener('pointerup', enter, true)
+  }, [inGame])
   // Google's answer from the browser sign-in returns to the app: open Settings › Account, which finishes the sign-in.
   const [accountReturn, setAccountReturn] = useState(false)
   useEffect(() => {

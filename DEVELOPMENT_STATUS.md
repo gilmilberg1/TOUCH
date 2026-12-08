@@ -1,5 +1,11 @@
 # Development status
 
+## Full screen in phone browsers during a game (2.0.55)
+- The owner found the browser's address bar distracting during play. In a phone or tablet browser (coarse pointer, not the Android app), the first tap during a game (computer, online, tutorial or intro) now puts the page in full screen (`requestFullscreen`, navigation UI hidden). Browsers allow this only from a tap; iPhone Safari does not support it and keeps its bar.
+- Exiting full screen with the system back gesture is respected until the next tap in a game.
+- Verified: Chromium emulating a Pixel 7: not full screen in the lobby, full screen after a tap in a game. tsc; unit tests 291/291; main e2e 76/77, where the failure was the known deal-timing test (1131 ms against 1100 ms on a loaded container, desktop, where this code does not run), which passed 4 of 5 alone.
+- Account trace from the phone: the server log showed "Account sign-in: exists" (the Google account already holds another player), so the sign-in reached the server and was verified.
+
 ## Sign-in tracing and a longer wait (2.0.54)
 - Reported: after the return button the app opened but was not saved. Render keeps no request logs on this plan, so the server now logs one line per attempt: "Account sign-in: saved/exists/switched", or "Account sign-in failed: <reason>". No ids or tokens are logged.
 - The sign-in request now waits up to 60 seconds (other account requests 20), since a sleeping Render instance can take most of a minute to wake.
