@@ -1,5 +1,12 @@
 # Development status
 
+## Android: Google's answer now finishes the sign-in (2.0.52)
+- Reported on a phone: after Google, the browser asked to open TOUCH and the app opened, but nothing was saved. Render had no request to `/api/account/google`, so the answer never reached the server.
+- Causes: the app handed the answer to the page before the page had loaded, and the page took it only while Settings › Account was open.
+- Fixes: the wrapper keeps the answer until the page has loaded (`pageReady`). The launch mode is now `singleTask`, so the browser returns to the open app. The game opens Settings › Account by itself when the answer arrives, and that page sends it to the server.
+- Verified: tsc; unit tests 291/291; main e2e 77/77; rooms e2e account specs 3/3 (new: the wrapper's script, run in the lobby, opens the account page and posts the answer to the server, which refuses a made-up token).
+- Not verified: the return on a real phone and a real Google sign-in (needs the new APK from the release workflow).
+
 ## Google sign-in in the Android app (2.0.51)
 - Google does not allow sign-in inside an app's own web view, so the app now opens the sign-in in the phone's browser: Settings › Account › "Continue with Google" opens `public/link-google.html` (served with the game).
 - That page shows Google's button. After the answer, it opens `touchgoogle://link?credential=…` (a Google ID token, which expires within an hour). The app's `TableActivity` accepts only that scheme and host, checks the token's shape, and hands it to the page as `window.touchGoogleCredential`. The page then signs in as the app's own player, so the app's wallet, items and rating follow the save.

@@ -627,11 +627,22 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     document.addEventListener('visibilitychange', store)
     return () => document.removeEventListener('visibilitychange', store)
   }, [mode, playing, daily])
+  // Google's answer from the browser sign-in returns to the app: open Settings › Account, which finishes the sign-in.
+  const [accountReturn, setAccountReturn] = useState(false)
+  useEffect(() => {
+    if (!inAndroidApp) return
+    const arrive = () => { setAccountReturn(true); setLobbySettings(true) }
+    window.touchCredentialArrived = arrive
+    if (window.touchPendingCredential) arrive()
+    return () => { delete window.touchCredentialArrived }
+  }, [])
+  // Only the sheet opened for the answer starts on the account page.
+  useEffect(() => { if (accountReturn) setAccountReturn(false) }, [accountReturn])
   /** Sound, card marks and graphics, shared by the lobby's settings and the table menu. */
   const tablePreferences = { language, sound, setSound: (value: boolean) => { setSound(value); setSoundEnabled(value); if (value) cue('place') },
     graphics, setGraphics, lightNow: lightOn(graphics), largeIndices, setLargeIndices }
   const settingsPanel = () => <SettingsPanel {...tablePreferences} setLanguage={setLanguage} orientation={orientation} setOrientation={setOrientation}
-    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} />
+    inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} startPage={accountReturn ? 'account' : undefined} />
   /** Puts an owned cosmetic to use. */
   const equip = (item: Cosmetic) => {
     if (item.kind === 'back') setCardBack(item.value as CardBack)

@@ -8,7 +8,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".TableActivity" android:exported="true"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <!-- The browser hands Google's sign-in back here: touchgoogle://link?credential=... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

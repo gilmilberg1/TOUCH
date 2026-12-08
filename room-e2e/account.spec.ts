@@ -33,3 +33,17 @@ test('in the Android app the sign-in opens in the browser page, and the page is 
   expect(link.status()).toBe(200)
   expect(await link.text()).toContain('touchgoogle://link')
 })
+
+test('in the Android app, Google\'s answer from the browser opens the account page and reaches the server',async({page})=>{
+  await page.addInitScript(()=>{ (window as unknown as {TouchAndroid:object}).TouchAndroid={} })
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  await expect(page.getByRole('button',{name:'Settings'})).toBeVisible()
+  const sent=page.waitForRequest(r=>r.url().endsWith('/api/account/google')&&r.method()==='POST')
+  // The same script the Android wrapper runs when the browser hands the answer back.
+  await page.evaluate(c=>{ const w=window as unknown as {touchGoogleCredential?:(c:string)=>void;touchPendingCredential?:string;touchCredentialArrived?:()=>void}
+    if(w.touchGoogleCredential){w.touchGoogleCredential(c)}else{w.touchPendingCredential=c;if(w.touchCredentialArrived)w.touchCredentialArrived()} },'aaaa.bbbb.cccc')
+  await expect(page.getByTestId('account-page')).toBeVisible()
+  expect(JSON.parse((await sent).postData()!)).toEqual({credential:'aaaa.bbbb.cccc',adopt:false})
+  // A made-up token is refused by the server, and the page says so.
+  await expect(page.getByTestId('account-page').locator('.account-message')).toContainText('Google sign-in failed')
+})

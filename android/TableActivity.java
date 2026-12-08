@@ -67,7 +67,8 @@ public final class TableActivity extends Activity {
         table.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith(REMOTE_URL)) moved();
-                if (pendingCredential != null) { deliverGoogle(); }
+                pageReady = true;
+                if (pendingCredential != null) deliverGoogle();
                 if (!insetsScript.isEmpty()) view.evaluateJavascript(insetsScript, null);
                 view.postDelayed(() -> revealTable(), 180);
             }
@@ -253,6 +254,7 @@ public final class TableActivity extends Activity {
 
     /** Google's signed answer comes back from the browser sign-in page as touchgoogle://link?credential=... */
     private String pendingCredential;
+    private boolean pageReady;
 
     private void handleGoogle(Intent intent) {
         Uri uri = intent == null ? null : intent.getData();
@@ -261,11 +263,12 @@ public final class TableActivity extends Activity {
         // A Google ID token is three base64url parts; anything else is refused.
         if (credential == null || !credential.matches("[A-Za-z0-9._-]{20,4096}")) return;
         pendingCredential = credential;
-        deliverGoogle();
+        // Before the page has loaded, the answer waits for onPageFinished.
+        if (pageReady) deliverGoogle();
     }
 
     private void deliverGoogle() {
-        String js = "(function(c){if(window.touchGoogleCredential){window.touchGoogleCredential(c)}else{window.touchPendingCredential=c}})("
+        String js = "(function(c){if(window.touchGoogleCredential){window.touchGoogleCredential(c)}else{window.touchPendingCredential=c;if(window.touchCredentialArrived)window.touchCredentialArrived()}})("
             + JSONObject.quote(pendingCredential) + ")";
         pendingCredential = null;
         table.evaluateJavascript(js, null);

@@ -73,6 +73,8 @@ export type SettingsProps = TablePreferences & {
   privacyUrl: string
   downloadUrl: string
   version: string
+  /** Opens straight on a page (the account page, when Google's answer returns to the app). */
+  startPage?: 'account'
 }
 
 /** One preference row: an icon, a title and the control at the end; a note may follow under it. */
@@ -114,7 +116,7 @@ export function TablePreferenceRows(props: TablePreferences) {
 export function SettingsPanel(props: SettingsProps) {
   const { language } = props
   const t = (text: string) => translate(language, text)
-  const [page, setPage] = useState<Page>('main')
+  const [page, setPage] = useState<Page>(props.startPage ?? 'main')
   const panel = useRef<HTMLDivElement>(null)
   // Seven taps on the game version open the hidden card backs on this device.
   const taps = useRef(0)
