@@ -1,5 +1,16 @@
 # Development status
 
+## Mahogany room in 3D on a phone held sideways (2.0.48)
+
+On a short landscape screen (up to 540px tall) the Mahogany room now lies in 3D as well:
+- The photo takes the whole height (`--photo-wide: 2`).
+- The joined plates sit small at the top, between the brand and the menu.
+- The TOUCH button (with its lamps), Hint and the other buttons stand in a column at the right, beside the lanes.
+
+Verification:
+- Unit tests 285/285; main e2e 77/77 (new: a phone on its side); rooms e2e 13/13.
+- I checked screenshots by eye at 844x390, 915x412 (Hebrew) and 667x375.
+
 ## Card back emblem in the seal (2.0.47)
 
 The round seal on each plate now shows only the emblem at the centre of that player's card back (for example the T medallion, or the moon on Celestial), not the whole card (`BackEmblem` in `Card.tsx`). Unit tests 285/285, main e2e 76/76.
@@ -15,7 +26,7 @@ The round seal on each plate now shows only the emblem at the centre of that pla
 - **Mahogany room in landscape:**
   - Its landscape photograph (`photo-table-wide.webp`) with its own perspective (`TABLE_TO_WIDE` in `photoTable.ts`, a ground plane that vanishes where the table's sides meet).
   - The opponent's piles sit above the foundations and the player's below, and the joined plates sit at the top over the empty chair.
-  - It needs a screen at least 501px tall; phones in landscape keep the flat layout, as do the other photo tables in landscape.
+  - Other photo tables stay flat in landscape.
   - The 3D class (`table-plane`) is now set by `useTableClass` and no longer by an orientation media query.
 
 Verification:

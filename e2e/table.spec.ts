@@ -1774,3 +1774,20 @@ test('the Mahogany room lies in 3D in landscape on its landscape photograph, and
     await page.close()
   }
 })
+test('on a phone on its side the Mahogany room lies in 3D, with the buttons in a column beside the table', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 }, baseURL: 'http://127.0.0.1:4183' })
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('touch-preferences-v1', JSON.stringify({ language: 'en', difficulty: 'normal', speed: 500, orientation: 'auto', tableColor: 'photo', sound: false })); sessionStorage.setItem('seeded', '1') } })
+  await page.goto('/')
+  await playNow(page)
+  await expect(page.locator('.room')).toHaveClass(/\btable-plane\b/)
+  await expect(page.locator('.surface')).toHaveCSS('background-image', /photo-table-wide/)
+  // The TOUCH button stands at the right, clear of the table's middle, and fully on screen.
+  const touch = (await page.locator('button.touch').boundingBox())!
+  expect(touch.x).toBeGreaterThan(844 * 0.75)
+  expect(touch.x + touch.width).toBeLessThanOrEqual(844)
+  expect(touch.width).toBeGreaterThan(120)
+  // The far piles stay below the plates.
+  const plate = (await page.locator('.seat-name').first().boundingBox())!
+  expect(plate.y + plate.height).toBeLessThan(60)
+  await page.close()
+})

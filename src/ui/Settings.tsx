@@ -13,7 +13,7 @@ export const wideTables: readonly string[] = ['photo']
 const watch = (query: string) => typeof matchMedia === 'function' && matchMedia(query).matches
 /**
  * The room's classes for a table, with `table-plane` while the piles lie on the photographed table: on any photo
- * table held upright, and on a table with a landscape photograph (`table-wide`) on a screen at least 501px tall.
+ * table held upright, and on a table with a landscape photograph (`table-wide`) in landscape too.
  */
 export function useTableClass(color: string, base = tableClass(color)) {
   const [shape, setShape] = useState(() => ({ portrait: watch('(orientation: portrait)'), tall: watch('(min-height: 501px)') }))
@@ -25,7 +25,7 @@ export function useTableClass(color: string, base = tableClass(color)) {
     return () => queries.forEach(q => q.removeEventListener('change', update))
   }, [])
   const wide = wideTables.includes(color)
-  const plane = photoTables.includes(color) && (shape.portrait || (wide && shape.tall))
+  const plane = photoTables.includes(color) && (shape.portrait || wide)
   return base + (wide ? ' table-wide' : '') + (plane ? ' table-plane' : '')
 }
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const

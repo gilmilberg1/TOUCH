@@ -211,8 +211,11 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const fit = () => {
       const plane = getComputedStyle(surface).getPropertyValue('--photo-plane').trim() === '1'
       // The Mahogany room has a landscape photograph too; its CSS flags when that one is up (--photo-wide).
-      const wide = getComputedStyle(surface).getPropertyValue('--photo-wide').trim() === '1'
-      const layout = photoLayout(surface.clientWidth, surface.clientHeight, 50, wide, footer ? footer.offsetHeight + 6 : 90)
+      // On a short landscape screen (--photo-wide: 2) the buttons stand at the side and the plates by the header,
+      // so the photo takes the whole height.
+      const flag = getComputedStyle(surface).getPropertyValue('--photo-wide').trim()
+      const wide = flag === '1' || flag === '2', compact = flag === '2'
+      const layout = photoLayout(surface.clientWidth, surface.clientHeight, compact ? 4 : 50, wide, compact ? 4 : footer ? footer.offsetHeight + 6 : 90)
       // A/B check: `?skew=0` lays the piles with scale only, no skew. Light graphics keep the skew:
       // upright cards on a table in perspective looked staggered along the lanes.
       const skew = new URLSearchParams(location.search).get('skew') !== '0'
