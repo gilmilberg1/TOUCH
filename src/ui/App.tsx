@@ -667,6 +667,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   // Read while the table's address is still in place: leaving the table clears it.
   const backToEvent = online ? eventReturn() : null
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}
+    tableColor={tableColor} preferences={<TablePreferenceRows {...tablePreferences} />}
+    customize={<Skins language={language} equipped={equipped} equip={equip} ownedOnly online={roomsEnabled} />}
     tournament={id => go(() => { const event = backToEvent
       if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else { history.replaceState(null, '', '#tournament=' + id); setCup(id) }
       setOnline(false); setLastRoom(storedRoom()) }, 'back')}

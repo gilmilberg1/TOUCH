@@ -31,7 +31,7 @@ test('in the Android app the sign-in opens in the browser page, and the page is 
   await expect(account.locator('.account-google')).toHaveCount(0)
   const link=await page.request.get('http://127.0.0.1:4185/TOUCH/link-google.html')
   expect(link.status()).toBe(200)
-  expect(await link.text()).toContain('touchgoogle://link')
+  expect(await link.text()).toContain('#Intent;scheme=touchgoogle;package=io.github.gilmilberg1.touch;end')
 })
 
 test('in the Android app, Google\'s answer from the browser opens the account page and reaches the server',async({page})=>{

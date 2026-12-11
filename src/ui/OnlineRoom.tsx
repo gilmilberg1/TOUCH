@@ -12,6 +12,7 @@ import { makeProfile, saveProfile } from './QuickMatch'
 import { signed, type RatingChange } from './Ratings'
 import type { Command, Screen } from './session'
 import { RoundAction, WaitingRoom, type SeatPlate } from './WaitingRoom'
+import { useTableClass } from './Settings'
 
 const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
 export const roomsEnabled = hostedRooms || ['gilmilberg1.github.io', 'touch.gilmilberg1.workers.dev'].includes(location.hostname)
@@ -58,10 +59,24 @@ export const watchLink=(id:string)=>new URL('#watch='+id,location.href).href
 const shareBridge=()=>(window as Window & {TouchAndroid?: {share:(url:string)=>void}}).TouchAndroid
 const canShare=()=>!!shareBridge() || typeof navigator.share==='function'
 
-export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightLastMove,tournament}:{language:Language;picker:ReactNode;exit:()=>void;findAnother?:()=>void;arriving?:boolean;highlightLastMove:boolean
+export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightLastMove,tournament,tableColor,preferences,customize}:{language:Language;picker:ReactNode;exit:()=>void;findAnother?:()=>void;arriving?:boolean;highlightLastMove:boolean
+  /** The player's chosen table, as at a game against the computer. */
+  tableColor:string
+  /** The table menu's preference rows (sound, card marks, graphics) and the "Customize table" skins list, from the app. */
+  preferences:ReactNode;customize:ReactNode
   /** Goes back to the private tournament this table's match belongs to. */
   tournament?:(id:string)=>void}) {
   const t = (key:string) => translate(language,key)
+  const roomTable = useTableClass(tableColor)
+  // The table menu (a modal dialog, as at a game against the computer).
+  const [menu,setMenu] = useState<'controls'|'customize'>()
+  const menuDialog = useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+    const dialog=menuDialog.current
+    if (!dialog) return
+    if (menu && !dialog.open) dialog.showModal()
+    else if (!menu && dialog.open) dialog.close()
+  },[menu])
   const [id] = useState(()=>location.hash.match(/^#room=([a-f0-9]{32})$/)?.[1] ?? hex(16))
   const [profile,setProfile]=useState<Profile|null>(storedProfile)
   const [seat,setSeat] = useState<Seat|null>(() => {
@@ -292,10 +307,24 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
   const active=view.position.active
   const turnClock=clock ? {who:active,total:TURN_SECONDS,missed:clock.missed[active],
     seconds:Math.max(0,Math.ceil((data!.received!+clock.remaining-now)/1000))} : undefined
-  return <main className="room orientation-auto table-emerald">
-    <Symbols/><header><div className="brand">♠ TOUCH</div>{picker}<nav>
-      <button className="watch-invite" aria-label={t('Invite to watch')} onClick={()=>void inviteWatchers()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button onClick={end ? ()=>depart() : leave}>{t(end ? 'Leave table' : 'Menu')}</button></nav></header>
+  return <main className={'room orientation-auto ' + roomTable}>
+    {/* The same header as a game against the computer: the brand and the round table-menu icon. */}
+    <Symbols/><header><div className="brand"><span aria-hidden="true">♠</span> TOUCH</div><nav>
+      <button className="table-menu" aria-haspopup="dialog" aria-label={t('Table menu')} onClick={()=>setMenu('controls')}><span aria-hidden="true">⚙</span></button></nav></header>
+    <dialog className={`game-dialog${menu ? ` game-dialog-${menu}` : ''}`} dir={dir} ref={menuDialog} onCancel={e=>{ e.preventDefault(); setMenu(undefined) }} aria-labelledby="online-menu-title">
+      <div className="dialog-heading"><div><p className="dialog-kicker">{t(menu==='customize' ? 'Your skins' : 'Round options')}</p>
+        <h2 id="online-menu-title">{t(menu==='customize' ? 'Customize table' : 'Table menu')}</h2></div>
+        <button className="dialog-close" type="button" aria-label={t('Close dialog')} onClick={()=>setMenu(undefined)}>×</button></div>
+      {menu==='customize' ? customize : menu==='controls' ? <div className="table-menu-body">
+        <button className="menu-resume gold" onClick={()=>setMenu(undefined)}>{t('Resume game')}</button>
+        <div className="settings-list table-menu-list">{preferences}</div>
+        <div className="menu-options">
+          <button onClick={()=>setMenu('customize')}>{t('Customize table')}</button>
+          <button onClick={()=>{ setMenu(undefined); void inviteWatchers() }}>{t('Invite to watch')}</button>
+          <button onClick={()=>{ setMenu(undefined); if (end) depart(); else leave() }}>{t('Leave table')}</button>
+        </div></div> : null}
+      {menu==='customize' && <div className="controls"><button onClick={()=>setMenu('controls')}>{t('Back')}</button></div>}
+    </dialog>
     <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} notes={notes} turnClock={turnClock} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}

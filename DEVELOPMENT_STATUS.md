@@ -1,5 +1,15 @@
 # Development status
 
+## Online and tournament tables like the computer game (2.0.60)
+- Reported from a tournament game on a phone: the table could not be changed, the header was cut off (language picker, an eye button and "Menu"), and the TOUCH button sat below the screen.
+- Cause: online games (friends, quick match, tournaments, events) still used the old table screen: green felt only, with the old header.
+- Fix (`OnlineRoom`):
+  - The player's own table (`useTableClass`), including the 3D tables.
+  - The same header as a game against the computer: the brand and the round ⚙ table menu.
+  - The menu offers: resume, sound / card marks / graphics, Customize table (the owned skins list), Invite to watch, and Leave table.
+  - Without the overflowing header, the footer and TOUCH are back on screen.
+- Verified: screenshots at 360×800 of a friend game on green felt and on the Mahogany room, with the menu and Customize table open. Unit tests 291/291. Rooms e2e 16/16, after updating the stale assertion for the 2.0.53 return link. Main e2e 76/77: the landscape Mahogany phone test is flaky (it also failed before this change, and passed 2 of 3 alone).
+
 ## 3D tables on iPhone: photo background (2.0.59)
 - An iPhone user's video (home-screen app): on a 3D table the piles were laid out in perspective, but the photograph was missing, leaving the table black.
 - Likely cause: the table background was one `background` shorthand with a CSS variable inside (`var(--photo, …)` for position and size), and each table's own rule then replaced only `background-image`. Safari is known to drop such a declaration.
