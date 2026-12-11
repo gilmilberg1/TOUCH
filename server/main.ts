@@ -20,6 +20,7 @@ import { Telemetry } from './telemetry'
 import { isBot, Tournaments } from './tournaments'
 import { Wallet } from './wallet'
 import { EARN } from '../src/ui/shopItems'
+import { ClientErrors } from './clientErrors'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 // Browser tests can deal a fixed position (TOUCH_DEAL names a JSON game state) to reach the end of a round quickly.
@@ -43,6 +44,7 @@ console.log('Ratings are stored ' + (ratings.kind === 'turso' ? 'in Turso' : 'in
 const durable = new Durable(store)
 const settings = new Settings(durable)
 const telemetry = new Telemetry(store)
+const clientErrors = new ClientErrors()
 // Public events the owner schedules (TOUCH_ADMIN_KEY); seeding reads each player's rating.
 const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating, durable)
 const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version
@@ -174,6 +176,10 @@ const server = createServer(async (req,res) => {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid request')
       const body = await bodyOf(req)
       return json(url.pathname === '/api/hello' ? await telemetry.hello(bearer, body) : telemetry.report(bearer, body))
+    }
+    if (url.pathname === '/api/error') {
+      if (req.method !== 'POST') throw new RoomError(405,'Invalid request')
+      return json(clientErrors.report(await bodyOf(req, 1024)))
     }
     if (url.pathname.startsWith('/api/admin/') || url.pathname === '/api/admin') {
       if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid request')

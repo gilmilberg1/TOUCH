@@ -14,7 +14,7 @@ import { NEW_SITE } from './move'
 import { ComputerOptions, SettingsPanel, TablePreferenceRows, cardBacks, tableClass, useTableClass, touchSkins, type CardBack, type Orientation, type TableColor, type TouchSkin } from './Settings'
 import { useSearch } from './search'
 import { DailyBoard, DailyClock, clock, submitDaily } from './DailyBoard'
-import { reportComputerGame, useHello, useServerConfig, type LobbyBanner } from './serverConfig'
+import { reportComputerGame, useErrorReports, useHello, useServerConfig, type LobbyBanner } from './serverConfig'
 import { Stopwatch } from './stopwatch'
 import { ProgressPage } from './ProgressPage'
 import { WalletSheet } from './WalletSheet'
@@ -178,6 +178,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [lastRoom,setLastRoom] = useState(storedRoom)
   const [language,setLanguage] = useState<Language>(preferences.language)
   useHello(language, inAndroidApp ? 'android' : 'web', __APP_VERSION__, !admin)
+  useErrorReports(inAndroidApp ? 'android' : 'web', __APP_VERSION__, !admin)
   const t = (text:string) => translate(language,text)
   useEffect(()=>{document.documentElement.lang=language
     try {localStorage.setItem('touch-language',language)} catch { /* Storage is optional. */ }

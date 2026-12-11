@@ -60,3 +60,28 @@ export function useHello(language: string, platform: 'web' | 'android', version:
 
 /** One finished game against the computer, for the admin's statistics (difficulty, result, length, correct TOUCH calls). */
 export const reportComputerGame = (level: string, result: 'win' | 'loss' | 'draw', ms: number, calls: number) => post('/api/stat', { level, result, ms: Math.round(ms), calls })
+
+/**
+ * Sends uncaught errors to the server log (message and where, no player data), at most five per visit, so problems
+ * on players' devices are seen. The server strips addresses of their query and fragment.
+ */
+export function useErrorReports(platform: 'web' | 'android', version: string, enabled = true) {
+  useEffect(() => {
+    if (!enabled || !roomsEnabled) return
+    let sent = 0
+    const send = (message: string, at: string) => {
+      if (!message || sent >= 5) return
+      sent++
+      void fetch(roomsApi + '/api/error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, at, version, platform }) }).catch(() => { /* reports are best effort */ })
+    }
+    const onError = (e: ErrorEvent) => send(String(e.message || e.error?.message || ''), e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : '')
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const reason = e.reason as { message?: unknown; stack?: unknown } | undefined
+      send('Unhandled: ' + String(reason?.message ?? reason ?? ''), typeof reason?.stack === 'string' ? reason.stack.split('\n')[1]?.trim() ?? '' : '')
+    }
+    addEventListener('error', onError)
+    addEventListener('unhandledrejection', onRejection)
+    return () => { removeEventListener('error', onError); removeEventListener('unhandledrejection', onRejection) }
+  }, [enabled])
+}

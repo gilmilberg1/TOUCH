@@ -400,6 +400,7 @@ const hebrew: Record<string,string> = {
   "Your coins, items, rating, name and saved account are deleted for good. This cannot be undone.": "המטבעות, הפריטים, הדירוג, השם והחשבון השמור יימחקו לצמיתות. אי אפשר לבטל.",
   "Delete for good": "מחיקה לצמיתות",
   "Delete my player and data": "מחיקת השחקן והנתונים שלי",
+  "Terms of use": "תנאי שימוש",
   "Request failed": "הבקשה נכשלה",
   "Club room": "חדר המועדון",
   "Draws": "תיקו",

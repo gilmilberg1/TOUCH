@@ -1,6 +1,13 @@
 # Development status
 
 
+
+## 2.0.63 — Launch pages and error reports
+- New public pages: `delete-account.html` (how to delete the player and all server data, as Google Play requires) and `terms.html`, both English and Hebrew. Settings › About links to the terms.
+- Privacy policy brought up to date: optional account, coins/items/rating on the server, anonymous presence and computer-game statistics, and error reports.
+- Error reports: uncaught errors and rejections (at most five per visit) are posted to `/api/error`; the server cleans them (no query or fragment in addresses, short text), logs each repeat once per 10 minutes, caps 30 a minute, and stores nothing.
+- Verified: unit 296/296 (2 new); main e2e 77/77; local server logged a cleaned report and served the three pages; delete page checked at 390px.
+
 ## 2.0.62 — Watching event matches
 - Playoff: a live match cell that is not the viewer's own is a button that opens the spectator view; leaving returns to the event.
 - Groups: each group lists its six matches in playing order with live (Watch), result and next states; the viewer's own match is outlined in gold.

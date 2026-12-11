@@ -171,6 +171,7 @@ export function SettingsPanel(props: SettingsProps) {
         <p className="settings-about-brand"><span aria-hidden="true">♠</span> TOUCH</p>
         <p>{t('Private rooms · No account needed')}</p>
         <a className="settings-link entry-privacy" href={props.privacyUrl}>{t('Privacy')}<span className="settings-chevron" aria-hidden="true" /></a>
+        <a className="settings-link entry-terms" href={props.privacyUrl.replace('privacy.html', 'terms.html')}>{t('Terms of use')}<span className="settings-chevron" aria-hidden="true" /></a>
         {!props.inApp && <a className="settings-link entry-download" href={props.downloadUrl} download>{t('Download for Android')}<span className="settings-chevron" aria-hidden="true" /></a>}
         {props.inApp && <p className="settings-version"><span>{t('App version')}</span><small>{props.androidVersion || t('See Android app info')}</small></p>}
         <p className="settings-version" onClick={tapVersion}><span>{t('Game version')}</span><small className="build-version" dir="ltr">{props.version}</small></p>
