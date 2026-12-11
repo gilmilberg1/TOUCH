@@ -21,7 +21,8 @@ import { WalletSheet } from './WalletSheet'
 import { ClubPage } from './ClubPage'
 import { Coin, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
-import { configureWallet, earnComputerGame, refreshWallet, useWallet } from './wallet'
+import { configureWallet, earnComputerGame, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
+import { TodaySheet } from './TodaySheet'
 import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
@@ -135,6 +136,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     setTab(next)
   }
   const wallet = useWallet()
+  // Today's login reward and missions, read again whenever the balance changes (a game just paid, a claim).
+  const [rewardsToday, setRewardsToday] = useState<TodayView | null>(null)
+  const [todayOpen, setTodayOpen] = useState(false)
+  useEffect(() => { if (roomsEnabled) void todayRewards().then(view => { if (view) setRewardsToday(view) }) }, [wallet.coins])
   const [earnedCoins, setEarnedCoins] = useState(0)
   // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
   const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
@@ -731,6 +736,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
             <small aria-hidden="true">{t(dailyDone ? 'Done' : 'Daily')}</small>
           </button>}
+          {roomsEnabled && rewardsToday && <button className={'daily-medal today-medal' + (waiting(rewardsToday) ? '' : ' done')} onClick={()=>go(()=>setTodayOpen(true), 'open')}
+            aria-label={`${t("Today's rewards")}${waiting(rewardsToday) ? ` · ${waiting(rewardsToday)} ${t('to claim')}` : ''}`}>
+            <span className="daily-medal-face" aria-hidden="true">✦</span>
+            {waiting(rewardsToday) > 0 && <span className="daily-medal-streak" aria-hidden="true">{waiting(rewardsToday)}</span>}
+            <small aria-hidden="true">{t('Rewards')}</small>
+          </button>}
           {features.events && featureOpen('medallion') && <EventMedallion language={language} open={openEvent} />}
           {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
               then the computer and, quietest, the lessons as small round buttons. */}
@@ -756,6 +767,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <button key={id} data-tab={id} aria-label={t(label)} aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg><span aria-hidden="true">{t(label)}</span></button>)}
         </nav>
+        {todayOpen && rewardsToday && <TodaySheet language={language} today={rewardsToday} change={setRewardsToday} close={()=>go(()=>setTodayOpen(false), 'close')} />}
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}

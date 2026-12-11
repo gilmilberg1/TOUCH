@@ -4492,3 +4492,25 @@ button.bracket-match.watchable:focus-visible { outline: 2px solid var(--ev-gold,
 .gg-mid { color: var(--ev-soft); font-size: .7rem; text-align: center; }
 li.done .gg-mid { color: #8ff0b8; }
 .club-event .group-games .gg-watch { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border: 1px solid #6fe3a0aa; border-radius: 999px; background: #0d2a1a; color: #8ff0b8; font: 700 .72rem/1 'Instrument Sans', sans-serif; min-width: 0; width: auto; margin: 0; box-shadow: none; cursor: pointer; }
+
+/* Today's rewards: a medallion under the daily deal, and its sheet (login calendar and missions). */
+.daily-medal.today-medal { top: calc(max(14px, env(safe-area-inset-top)) + 142px); }
+.today-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 0 0 12px; padding: 0; list-style: none; }
+.today-calendar li { position: relative; display: grid; justify-items: center; gap: 3px; padding: 7px 2px 6px; border: 1px solid #ffffff1f; border-radius: 10px; background: #ffffff0a; font: 600 .7rem/1 'Instrument Sans', sans-serif; }
+.today-calendar li small { font-size: .58rem; opacity: .7; white-space: nowrap; }
+.today-calendar li b { font-size: .82rem; }
+.today-calendar li.now { border-color: #f3d58a; background: #f3d58a1f; box-shadow: 0 0 12px #f3d58a44; }
+.today-calendar li.got { opacity: .55; }
+.today-calendar li.got i { position: absolute; top: 2px; inset-inline-end: 4px; color: #8ff0b8; font-style: normal; font-size: .7rem; }
+.today-calendar li.prize { border-color: #e8bd6288; background: linear-gradient(180deg, #e8bd6230, #ffffff08); }
+.today-claim:disabled { opacity: .55; }
+.today-missions { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.today-missions li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid #ffffff1a; border-radius: 12px; background: #ffffff0a; }
+.today-missions li > span { display: grid; gap: 4px; }
+.today-missions li small { display: flex; align-items: center; gap: 4px; opacity: .8; }
+.today-missions li button { min-height: 40px; min-width: 84px; padding: 0 14px; border: 1px solid #ffffff33; border-radius: 999px; background: #ffffff12; color: inherit; font: 700 .8rem/1 'Instrument Sans', sans-serif; }
+.today-missions li.done button { border-color: #f3d58a; background: linear-gradient(180deg, #fff0bf, #e8bd62 55%, #c08f3f); color: #2a1a08; }
+.today-missions li button:disabled { opacity: .5; }
+.today-missions li.claimed { opacity: .6; }
+.today-missions li.claimed i { color: #8ff0b8; font-style: normal; font-weight: 800; }
+.today-note { margin: 12px 0 0; text-align: center; opacity: .75; font-size: .8rem; }

@@ -138,3 +138,20 @@ export async function buy(id: string): Promise<string | undefined> {
 export function useWallet() {
   return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, current)
 }
+
+export type TodayView = { day: string; login: { day: number; rewards: number[]; claimed: boolean }
+  missions: { id: string; reward: number; done: boolean; claimed: boolean }[] }
+/** Today's login reward and missions, as the server sees them; null when offline. */
+export async function todayRewards(): Promise<TodayView | null> {
+  try { return await call('/today') as unknown as TodayView } catch { return null }
+}
+/** Claims today's login reward ('login') or a finished mission; returns the coins added and the new state. */
+export async function claimReward(id: string): Promise<{ added: number; today: TodayView } | null> {
+  try {
+    const reply = await call('/claim', { id }) as WalletView & { added: number; today: TodayView }
+    apply(reply)
+    return { added: reply.added, today: reply.today }
+  } catch { return null }
+}
+/** How many rewards wait to be claimed. */
+export const waiting = (today: TodayView | null) => !today ? 0 : (today.login.claimed ? 0 : 1) + today.missions.filter(m => m.done && !m.claimed).length

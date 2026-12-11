@@ -13,7 +13,17 @@ const COLUMN: Record<Currency, string> = { coins: 'coins', ace: 'ace', champion:
 type Balances = Record<Currency, number>
 
 /** Why coins moved. `source` is `play` or `grant` today; `iap` is reserved for coin packs, which do not exist. */
-export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'champion' | 'cup' | 'buy' | 'grant'
+export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'champion' | 'cup' | 'buy' | 'grant' | 'login' | 'mission'
+/** Coins for each day of a login run; day 7 is the week's prize, then the run starts again. */
+export const LOGIN_REWARDS = [2, 3, 4, 5, 6, 8, 15]
+/** The day's missions, each checked against what the server itself paid today. */
+const MISSIONS: { id: string; reward: number; done: (reason: string, delta: number) => boolean }[] = [
+  { id: 'daily', reward: 3, done: reason => reason === 'daily' },
+  { id: 'online', reward: 5, done: reason => reason === 'rated' || reason === 'event' },
+  { id: 'win', reward: 8, done: (reason, delta) => reason === 'rated' && delta >= EARN.ratedWin },
+]
+export type TodayView = { day: string; login: { day: number; rewards: number[]; claimed: boolean }
+  missions: { id: string; reward: number; done: boolean; claimed: boolean }[] }
 const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap, rated: EARN.ratedCap }
 
 /**
@@ -78,6 +88,38 @@ export class Wallet {
     if (!DIGEST.test(digest)) return Promise.resolve(0)
     return this.serial(async () => { await this.ready(); return this.add(digest, reason, ref, delta, 'play', undefined, currency) })
       .catch(error => { console.error('Wallet credit failed:', error instanceof Error ? error.message : error); return 0 })
+  }
+  /**
+   * Today's return rewards, worked out from the ledger alone: the login calendar (a run of consecutive days, its
+   * reward growing to day 7, then starting again) and three missions the server itself saw done today.
+   */
+  async today(digest: string): Promise<TodayView> {
+    await this.ready()
+    const now = this.now(), day = zoneDay(now)
+    const days = Array.from({ length: 8 }, (_, k) => zoneDay(now - k * 86_400_000))
+    const rows = await this.store.query(`SELECT reason, ref, delta FROM ledger WHERE digest=? AND ((reason='login' AND ref IN (${days.map(() => '?').join(',')})) OR day=?)`, [digest, ...days, day])
+    const logged = new Set(rows.filter(r => r.reason === 'login').map(r => String(r.ref)))
+    // The run before today: yesterday, the day before, ... while each has a login.
+    let run = 0
+    while (run < 7 && logged.has(days[run + 1])) run++
+    const claimedToday = logged.has(day)
+    // Today's place in the calendar: after a claimed run of n days, today is day n+1 (1 after a full week).
+    const position = (run % 7) + 1
+    const missions = MISSIONS.map(m => ({ id: m.id, reward: m.reward,
+      done: rows.some(r => m.done(String(r.reason), num(r.delta))),
+      claimed: rows.some(r => r.reason === 'mission' && String(r.ref) === day + ':' + m.id) }))
+    return { day, login: { day: position, rewards: LOGIN_REWARDS, claimed: claimedToday }, missions }
+  }
+  /** Pays today's login reward or a finished mission, once. Returns what was added (0 if not due). */
+  claim(digest: string, id: unknown) {
+    return this.serial(async () => {
+      await this.ready()
+      const view = await this.today(digest)
+      if (id === 'login') return view.login.claimed ? 0 : this.add(digest, 'login', view.day, LOGIN_REWARDS[view.login.day - 1])
+      const mission = view.missions.find(m => m.id === id)
+      if (!mission || !mission.done || mission.claimed) return 0
+      return this.add(digest, 'mission', view.day + ':' + mission.id, mission.reward)
+    })
   }
   /** The balance, what is owned, the latest entries, and how many games against the computer were paid today. */
   async view(digest: string): Promise<WalletView> {

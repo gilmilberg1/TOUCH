@@ -262,17 +262,19 @@ const server = createServer(async (req,res) => {
       res.end(JSON.stringify(result))
       return
     }
-    const purse = /^\/api\/wallet(?:\/(sync|earn|buy))?$/.exec(url.pathname)
+    const purse = /^\/api\/wallet(?:\/(sync|earn|buy|today|claim))?$/.exec(url.pathname)
     if (purse) {
       const [, op] = purse
-      if (req.method !== (op ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid wallet request')
+      if (req.method !== (op && op !== 'today' ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid wallet request')
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(401, 'Invalid wallet request')
       const digest = digestOf(token)
       if (op) guard(token, 'wallet')
-      const body = op ? await bodyOf(req) : {}
+      const body = op && op !== 'today' ? await bodyOf(req) : {}
       // The wallet lives in Turso: a failure there is a temporary 503; the game keeps unsent coins and tries again.
       const result = await coins(async () => {
+        if (op === 'today') return wallet.today(digest)
+        if (op === 'claim') { const added = await wallet.claim(digest, body.id); return { ...await wallet.view(digest), added, today: await wallet.today(digest) } }
         if (op === 'sync') await wallet.sync(digest, body)
         const added = op === 'earn' ? await wallet.earn(digest, body) : 0
         const bought = op === 'buy' ? (await wallet.buy(digest, body.item)).id : undefined

@@ -3,6 +3,17 @@
 
 
 
+
+## 2.0.65 — Today's rewards: login calendar and daily missions
+- Server (`server/wallet.ts`): `today(digest)` and `claim(digest, id)`, worked out from the ledger alone.
+  - Login calendar: a run of consecutive days pays 2, 3, 4, 5, 6, 8, then 15 on day 7, and starts again; a missed day starts it again too. Paid once a day (ledger reason `login`, ref = the day).
+  - Three missions the server saw done today: play the daily deal (3), play an online game (5, rated or event), win an online game (8). Paid once a day each (reason `mission`).
+  - Routes: `GET /api/wallet/today`, `POST /api/wallet/claim {id}`.
+- Client: a Rewards medallion under the Daily one, with a count of what waits; `TodaySheet` shows the calendar, the claim button and the missions. English and Hebrew.
+- GitHub Pages build: `scripts/check-pages.mjs` predates the computer setup sheet and waited for a game that never started; it now presses Start game. Passes locally.
+- Verified: unit 299/299 (3 new); rooms e2e 17/17 (new `today.spec.ts`: claim day 1, +2 coins, missions wait); main e2e 77/77; sheet and lobby checked in 390px screenshots.
+- Not verified: the keep-alive calls on Render. Render's metrics API returned no data for this free service, and request logs are not kept on this plan.
+
 ## 2.0.64 — Keep the game server awake in active hours (free)
 - GitHub runs scheduled workflows only from the default branch, so the keep-alive uses Cloudflare Cron Triggers (free plan) on the site Worker instead.
 - `cloudflare-worker.js`: requests go to the static assets exactly as before; the scheduled handler calls `touch-game-eu.onrender.com/api/config`.

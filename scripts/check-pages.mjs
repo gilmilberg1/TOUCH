@@ -20,6 +20,8 @@ try {
   await page.getByRole('button', { name: 'Play now' }).waitFor()
   const workerReady = page.waitForEvent('worker')
   await page.getByRole('button', { name: 'Play now' }).click()
+  // Play now opens the computer setup; its Start game button deals.
+  await page.getByRole('button', { name: 'Start game' }).click()
   await page.getByRole('button', { name: 'Call TOUCH' }).waitFor()
   assert.equal(await page.getByLabel('Version ' + version).innerText(), version)
   assert.ok((await workerReady).url().startsWith(origin + '/TOUCH/assets/'))
