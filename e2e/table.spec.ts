@@ -1786,8 +1786,9 @@ test('on a phone on its side the Mahogany room lies in 3D, with the buttons in a
   expect(touch.x).toBeGreaterThan(844 * 0.75)
   expect(touch.x + touch.width).toBeLessThanOrEqual(844)
   expect(touch.width).toBeGreaterThan(120)
-  // The far piles stay below the plates.
+  // The far piles stay below the plates: the plates end above the highest pile on the table.
   const plate = (await page.locator('.seat-name').first().boundingBox())!
-  expect(plate.y + plate.height).toBeLessThan(60)
+  const farthest = await page.locator('.surface :is(.lane, .personal-pile)').evaluateAll(els => Math.min(...els.map(el => el.getBoundingClientRect().top)))
+  expect(plate.y + plate.height).toBeLessThanOrEqual(farthest + 1)
   await page.close()
 })
