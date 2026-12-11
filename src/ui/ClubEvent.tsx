@@ -120,7 +120,7 @@ type Seat = { name: string; me: boolean; bot: boolean }
 const crest = (e: Seat) => <span className={'event-crest' + (e.me ? ' me' : '')} style={{ '--hue': hue(e.name) } as CSSProperties} aria-hidden="true">{e.me ? '♠' : e.name[0]}</span>
 
 /** A World Cup style group table: the top two go through. Before the draw the seats are empty. */
-function GroupTable({ name, rows, say, drawn }: { name: string; say: Say; drawn: boolean
+function GroupTable({ name, rows, say, drawn, games }: { name: string; say: Say; drawn: boolean; games?: ReactNode
   rows: (Seat & { played: number; won: number; drawn: number; lost: number; points: number })[] }) {
   return <figure className={'event-group' + (drawn ? ' played' : ' undrawn')}>
     <figcaption><b>{say('Group', 'בית')} {name}</b><small>{drawn ? say('Standings', 'טבלה') : say('Drawn at closing', 'ההגרלה בסגירה')}</small></figcaption>
@@ -144,11 +144,34 @@ function GroupTable({ name, rows, say, drawn }: { name: string; say: Say; drawn:
           <td>–</td><td>–</td><td>–</td><td>–</td><td className="pts">–</td></tr>)}</tbody>
     </table>
     <p className="event-group-key"><i aria-hidden="true" />{say('Top two reach the playoff', 'שני הראשונים עולים לפלייאוף')}</p>
+    {games}
   </figure>
 }
 
+/** A group's matches in playing order: live ones can be watched, finished ones show the winner. */
+function GroupMatches({ tournament, group, say, watch }: { tournament: TournamentView; group: number; say: Say; watch: (room: string) => void }) {
+  const list = tournament.matches.filter(m => m.stage === 'group' && m.group === group)
+  if (!list.length) return null
+  const seat = (i: number | null): Seat => ({ name: i === null ? '?' : tournament.entrants[i].name, me: tournament.you === i, bot: i !== null && !!tournament.bots?.includes(i) })
+  return <div className="group-games">
+    <small>{say('Group matches', 'משחקי הבית')}</small>
+    <ul>{list.map(m => {
+      const [a, b] = m.seats, mine = tournament.you !== undefined && m.seats.includes(tournament.you)
+      const live = !m.result && !!m.room
+      const side = (i: number | null) => { const who = seat(i); const won = m.result && m.result.winner === i
+        return <span className={'gg-side' + (won ? ' won' : m.result && m.result.winner !== null ? ' lost' : '')}>{crest(who)}<bdi>{who.name}</bdi>{who.bot && <em>{say('BOT', 'בוט')}</em>}</span> }
+      return <li key={m.id} className={(mine ? 'me ' : '') + (live ? 'live' : m.result ? 'done' : 'next')}>
+        {side(a)}
+        <span className="gg-mid">{m.result ? (m.result.winner === null ? say('Draw', 'תיקו') : '✓')
+          : live && m.room !== tournament.yourRoom ? <button type="button" className="gg-watch" aria-label={say('Watch: ', 'צפייה: ') + seat(a).name + say(' v ', ' נגד ') + seat(b).name} onClick={() => watch(m.room!)}><i className="live-dot" />{say('Watch', 'צפייה')}</button>
+          : live ? <i className="live-dot">{say('LIVE', 'חי')}</i> : say('Next', 'בהמשך')}</span>
+        {side(b)}
+      </li>})}</ul>
+  </div>
+}
+
 /** The playoff map, from the tournament's knockout matches (placeholders before the groups end). */
-function Bracket({ size, tournament, say }: { size: 8 | 16; tournament?: TournamentView; say: Say }) {
+function Bracket({ size, tournament, say, watch }: { size: 8 | 16; tournament?: TournamentView; say: Say; watch: (room: string) => void }) {
   const sixteen = size === 16
   const knockout = tournament?.matches.filter(m => m.stage === 'knockout') ?? []
   const byId = (id: string) => knockout.find(m => m.id === id)
@@ -175,10 +198,14 @@ function Bracket({ size, tournament, say }: { size: 8 | 16; tournament?: Tournam
         {state === 'won' && <b className="tick" title={say('Winner', 'מנצח')}>✓</b>}
       </li>
     }
-    return <div className={'bracket-match ' + className + (playing ? ' playing' : '')}>
-      <small>{label[id]}{playing && <i className="live-dot">{say('LIVE', 'חי')}</i>}</small>
+    const room = m && !m.result && m.room && m.room !== tournament?.yourRoom ? m.room : undefined
+    const names = m ? m.seats.map(s => seat(s)?.name ?? '?').join(say(' v ', ' נגד ')) : ''
+    const body = <><small>{label[id]}{playing && <i className="live-dot">{say('LIVE', 'חי')}</i>}</small>
       <ol>{slot(0)}{slot(1)}</ol>
-    </div>
+      {room && <span className="bracket-watch" aria-hidden="true">👁 {say('Tap to watch', 'לחצו לצפייה')}</span>}</>
+    return room
+      ? <button type="button" className={'bracket-match watchable ' + className + ' playing'} aria-label={say('Watch: ', 'צפייה: ') + names} onClick={() => watch(room)}>{body}</button>
+      : <div className={'bracket-match ' + className + (playing ? ' playing' : '')}>{body}</div>
   }
   const lit = (...ids: string[]) => ids.every(id => byId(id)?.result) ? 'lit' : ''
   const final = byId(finalId)
@@ -213,8 +240,8 @@ function Bracket({ size, tournament, say }: { size: 8 | 16; tournament?: Tournam
  * A public event the owner scheduled. Players register until the start; then the server draws balanced groups,
  * fills the empty seats with bots and runs the groups and the playoff. Each player's match opens in a room.
  */
-export function ClubEvent({ language, id, close, equip, play }: { language: Language; id: string; close: () => void
-  equip: (back: BackDesign) => void; play: (room: string) => void }) {
+export function ClubEvent({ language, id, close, equip, play, watch }: { language: Language; id: string; close: () => void
+  equip: (back: BackDesign) => void; play: (room: string) => void; watch: (room: string) => void }) {
   const he = language === 'he'
   const say: Say = (en, heb) => he ? heb : en
   const t = (value: string) => translate(language, value)
@@ -367,10 +394,11 @@ export function ClubEvent({ language, id, close, equip, play }: { language: Lang
     <section className="event-tables" aria-label={say('Groups and playoff', 'בתים ופלייאוף')}>
       <h3>{say('The groups', 'הבתים')}</h3>
       <div className={'event-groups' + ((data?.size ?? 8) === 16 ? ' four' : '')}>
-        {groups.map(group => <GroupTable key={group.name} name={group.name} rows={group.rows} say={say} drawn={!!tournament} />)}
+        {groups.map((group, g) => <GroupTable key={group.name} name={group.name} rows={group.rows} say={say} drawn={!!tournament}
+          games={tournament && <GroupMatches tournament={tournament} group={g} say={say} watch={watch} />} />)}
       </div>
       <h3>{say('Playoff', 'פלייאוף')}</h3>
-      <Bracket size={data?.size ?? 8} tournament={tournament} say={say} />
+      <Bracket size={data?.size ?? 8} tournament={tournament} say={say} watch={watch} />
     </section>
   </main>
 }

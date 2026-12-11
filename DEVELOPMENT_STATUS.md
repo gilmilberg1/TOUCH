@@ -1,5 +1,11 @@
 # Development status
 
+
+## 2.0.62 — Watching event matches
+- Playoff: a live match cell that is not the viewer's own is a button that opens the spectator view; leaving returns to the event.
+- Groups: each group lists its six matches in playing order with live (Watch), result and next states; the viewer's own match is outlined in gold.
+- Verified: unit 294/294; rooms e2e 16/16 (club-event now watches a live group match and returns); main e2e 77/77. Group list checked in a 390px screenshot. A live playoff cell was not exercised in e2e (the test event does not reach the playoff).
+
 ## All 3D tables sold; bots paced like people (2.0.61)
 - Owner's decision: every 3D table is sold.
   - Home sweet home 600 coins, Vacation 700, Gold vein 800 (free since 2.0.43). Club room (900), Mahogany room (1000) and Black velvet (3 Champion coins) are unchanged.

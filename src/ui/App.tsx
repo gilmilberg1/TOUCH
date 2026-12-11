@@ -652,7 +652,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const equipped = { skin: touchSkin, back: cardBack, table: tableColor }
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
-  if (eventId) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
+  if (eventId && !watching) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
+    watch={room => go(() => { history.replaceState(null, '', '#watch=' + room); setWatching(room) }, 'push')}
     close={() => go(() => { home(); rememberEvent(null); setEventId(null) }, 'back')}
     play={room => go(() => {
       try { localStorage.setItem('touch-seat-' + room, JSON.stringify({ token, operation: 'state' })) } catch { /* the room asks again */ }
@@ -663,7 +664,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       setOnline(true)
     }, 'push')} />
   if (watching) return <WatchRoom id={watching} language={language} picker={languagePicker}
-    exit={() => go(() => { history.replaceState(null, '', cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
+    exit={() => go(() => { history.replaceState(null, '', eventId ? '#event=' + eventId : cup ? '#tournament=' + cup : location.pathname + location.search); setWatching(null) }, 'back')} />
   // Read while the table's address is still in place: leaving the table clears it.
   const backToEvent = online ? eventReturn() : null
   if (online) return <OnlineRoom highlightLastMove={highlightLastMove} language={language} picker={languagePicker} arriving={arriving}

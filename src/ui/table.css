@@ -4470,3 +4470,25 @@ button.touch { position: relative; overflow: visible; }
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   #root { height: 100%; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: auto; }
 }
+
+/* Watching event matches: a live playoff cell is a button, and each group lists its matches. */
+.club-event button.bracket-match.watchable { display: block; width: calc(100% - 10px); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+button.bracket-match.watchable ol { border-color: #6fe3a0aa; box-shadow: 0 0 0 1px #6fe3a033, 0 6px 18px #0006; transition: transform .2s; }
+button.bracket-match.watchable:active ol { transform: scale(.98); }
+button.bracket-match.watchable:focus-visible { outline: 2px solid var(--ev-gold, #e8c66a); outline-offset: 3px; border-radius: 12px; }
+.bracket-watch { display: block; margin: 5px 3px 0; color: #8ff0b8; font: 700 .7rem/1 'Instrument Sans', sans-serif; letter-spacing: .04em; text-align: center; }
+.group-games { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--ev-line); }
+.group-games > small { display: block; margin: 0 2px 6px; color: var(--ev-soft); font: 700 .68rem/1 'Instrument Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.group-games ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.group-games li { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; min-height: 36px; padding: 4px 8px; border-radius: 10px; background: #0004; color: #fff; font: 600 .78rem/1.1 'Instrument Sans', sans-serif; }
+.group-games li.me { box-shadow: inset 0 0 0 1px var(--ev-gold, #e8c66a); }
+.group-games li.live { background: #12382366; }
+.gg-side { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.gg-side:last-child { flex-direction: row-reverse; text-align: end; }
+.gg-side bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gg-side em { font-style: normal; font-size: .62rem; opacity: .6; }
+.gg-side.won bdi { font-weight: 800; }
+.gg-side.lost { opacity: .5; }
+.gg-mid { color: var(--ev-soft); font-size: .7rem; text-align: center; }
+li.done .gg-mid { color: #8ff0b8; }
+.club-event .group-games .gg-watch { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border: 1px solid #6fe3a0aa; border-radius: 999px; background: #0d2a1a; color: #8ff0b8; font: 700 .72rem/1 'Instrument Sans', sans-serif; min-width: 0; width: auto; margin: 0; box-shadow: none; cursor: pointer; }

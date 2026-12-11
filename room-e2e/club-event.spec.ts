@@ -68,6 +68,13 @@ test('the owner schedules an event; two players register, are drawn into differe
     const gilGroup = await groups.nth(0).textContent().then(text => text!.includes('Gil') ? 0 : 1)
     await expect(groups.nth(1 - gilGroup)).toContainText('Dana')
     await expect(groups.nth(1 - gilGroup)).not.toContainText('Gil')
+    // Each group lists its matches; Gil watches Dana's live match from her group and returns to the event.
+    await expect(groups.nth(gilGroup).locator('.group-games li')).toHaveCount(6)
+    await groups.nth(1 - gilGroup).getByRole('button', { name: /^Watch: .*Dana/ }).click()
+    await gil.waitForURL(/#watch=[a-f0-9]{32}$/)
+    await expect(gil.getByText(/Watching/).first()).toBeVisible()
+    await gil.getByRole('button', { name: 'Leave' }).click()
+    await gil.waitForURL(/#event=[a-f0-9]{24}$/)
     // Gil plays a bot and wins with the one move the test deal leaves; the table returns to the event.
     await gil.getByRole('button', { name: 'Play your match' }).click()
     await gil.waitForURL(/#room=[a-f0-9]{32}$/)
