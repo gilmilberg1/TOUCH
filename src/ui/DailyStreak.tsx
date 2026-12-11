@@ -61,15 +61,15 @@ function firstRevealToday(date: string) {
 }
 
 /** One almond leaf from `p`, pointing at angle `a` (radians). */
-function leaf(x: number, y: number, a: number, length: number) {
+function leaf(x: number, y: number, a: number, length: number, width = 0.3) {
   const tx = x + Math.cos(a) * length, ty = y + Math.sin(a) * length
-  const mx = (x + tx) / 2, my = (y + ty) / 2, nx = -Math.sin(a) * length * 0.3, ny = Math.cos(a) * length * 0.3
+  const mx = (x + tx) / 2, my = (y + ty) / 2, nx = -Math.sin(a) * length * width, ny = Math.cos(a) * length * width
   const f = (n: number) => n.toFixed(2)
   return `M${f(x)} ${f(y)}Q${f(mx + nx)} ${f(my + ny)} ${f(tx)} ${f(ty)}Q${f(mx - nx)} ${f(my - ny)} ${f(x)} ${f(y)}Z`
 }
 
 /** A laurel branch along a circular arc from angle `from` to `to` (degrees), with paired leaves pointing toward the tip. */
-function laurelArc(cx: number, cy: number, r: number, from: number, to: number, count: number, size: number) {
+function laurelArc(cx: number, cy: number, r: number, from: number, to: number, count: number, size: number, width = 0.3) {
   const rad = (d: number) => (d * Math.PI) / 180
   const at = (d: number) => ({ x: cx + r * Math.cos(rad(d)), y: cy + r * Math.sin(rad(d)) })
   const turn = to > from ? 1 : -1, start = at(from), end = at(to)
@@ -77,13 +77,13 @@ function laurelArc(cx: number, cy: number, r: number, from: number, to: number, 
   for (let i = 0; i < count; i++) {
     const t = (i + 0.35) / count, d = from + (to - from) * t, p = at(d)
     const heading = rad(d) + turn * Math.PI / 2, length = size * (1 - 0.38 * t)
-    leaves.push(leaf(p.x, p.y, heading - 0.55, length), leaf(p.x, p.y, heading + 0.55, length))
+    leaves.push(leaf(p.x, p.y, heading - 0.55, length, width), leaf(p.x, p.y, heading + 0.55, length, width))
   }
-  leaves.push(leaf(end.x, end.y, rad(to) + turn * Math.PI / 2, size * 0.62))
+  leaves.push(leaf(end.x, end.y, rad(to) + turn * Math.PI / 2, size * 0.72, width))
   return { stem: `M${start.x.toFixed(2)} ${start.y.toFixed(2)}A${r} ${r} 0 0 ${turn > 0 ? 1 : 0} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`, leaves: leaves.join('') }
 }
 const TITLE_BRANCH = laurelArc(30, 20, 18, 116, 238, 6, 10.5)
-const WREATH_BRANCH = laurelArc(20, 4, 16.5, 92, 198, 5, 8)
+const WREATH_BRANCH = laurelArc(20, 9, 16, 100, 212, 6, 7.6, 0.45)
 
 /** The title's laurel: a half wreath leaning outward; the right one is mirrored in CSS. */
 const laurel = <svg className="laurel" viewBox="2 -2 32 40" aria-hidden="true">
@@ -91,13 +91,26 @@ const laurel = <svg className="laurel" viewBox="2 -2 32 40" aria-hidden="true">
 </svg>
 
 /** The seventh card's wreath: two branches meeting under the number. */
-const wreath = <svg className="streak-wreath" viewBox="0 -4 40 30" aria-hidden="true">
+const wreath = <svg className="streak-wreath" viewBox="-1 -4 42 36" aria-hidden="true">
   {[1, -1].map(side => <g key={side} transform={side < 0 ? 'translate(40 0) scale(-1 1)' : undefined}>
     <path className="laurel-stem" d={WREATH_BRANCH.stem} /><path className="laurel-leaves" d={WREATH_BRANCH.leaves} /></g>)}
+  <path className="wreath-knot" d="M20 26.2c-1.6-1.8-4-1.6-3.6.2s3.6.4 3.6-.2zM20 26.2c1.6-1.8 4-1.6 3.6.2s-3.6.4-3.6-.2zM19.4 26.6l-2.2 3.2M20.6 26.6l2.2 3.2" />
 </svg>
 
+/** Filigree for one corner (top-left, on the card's 50×70 grid); the other three corners mirror it. */
+const CORNER = 'M4.6 11.6C4.6 7.6 7.6 4.6 11.6 4.6M11.6 4.6c1.6 0 2.2 1.2 1.6 1.9-.6.6-1.6.3-1.4-.6M4.6 11.6c0 1.6 1.2 2.2 1.9 1.6.6-.6.3-1.6-.6-1.4M6.8 6.8c2 .2 3 1.2 3.2 3.2-2-.2-3-1.2-3.2-3.2z'
+
+/** The card's printed decoration: corner filigree, and on the darker cards a fine inner frame. */
+function ornament(framed: boolean) {
+  return <svg className="card-ornament" viewBox="0 0 50 70" preserveAspectRatio="none" aria-hidden="true">
+    {framed && <rect x="3.2" y="3.2" width="43.6" height="63.6" rx="2.2" />}
+    {['', 'translate(50 0) scale(-1 1)', 'translate(0 70) scale(1 -1)', 'translate(50 70) scale(-1 -1)'].map(t =>
+      <path key={t} d={CORNER} transform={t || undefined} />)}
+  </svg>
+}
+
 const spade = (className: string) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d={SPADE} /></svg>
-const crown = <svg className="streak-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 15 0.6 4.2l6.2 4.6L12 1l5.2 7.8 6.2-4.6L22 15z" /></svg>
+const crown = <svg className="streak-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2.6 15.4 1 4.6l5.8 4.2L12 .8l5.2 8 5.8-4.2-1.6 10.8z" /></svg>
 const tick = <svg className="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 8.3l2.4 2.4 4.9-5.2" /></svg>
 
 /** Club's Daily Streak: seven cards for the week's cycle, the current day lit, the seventh a crowned milestone. */
@@ -119,8 +132,9 @@ export function DailyStreakPanel({ language, daily, play }: { language: Language
         const classes = ['streak-day', finished && 'done', playing && 'current', milestone && 'milestone',
           reveal && i === cycle.done - 1 && 'reveal'].filter(Boolean).join(' ')
         return <li key={i} className={classes} aria-label={`${t('Day')} ${i + 1}${finished ? ' ✓' : ''}`}>
+          {ornament(milestone || !(finished || playing))}
           {milestone && crown}
-          {!milestone && spade('corner')}
+          {!milestone && finished && <i className="corner" aria-hidden="true">{i + 1}</i>}
           <b>{i + 1}</b>
           {milestone ? wreath : spade('suit')}
           {finished && tick}

@@ -8,6 +8,13 @@
 
 
 
+## 2.0.70 — Daily Streak cards redrawn after the owner's mockup
+
+- Each card now has printed corner filigree in all four corners (brown-gold on the gold cards and the seventh card), an inner fine frame on the emerald and seventh cards, a small italic index on completed days, bold serif numerals and a larger spade.
+- The current day is a gold card with a thick bright frame and a stronger glow; completed days have a deeper champagne face and a smaller check badge.
+- The seventh card: dark lacquered face, thin glowing gold edge, the crown straddling the top edge, the 7 above a fuller laurel wreath tied with a small ribbon.
+- Verified by side-by-side crops against the mockup at 4× zoom; unit 304/304; the Club, Hebrew and lobby e2e tests pass. Not checked on a real phone.
+
 ## 2.0.69 — Five-slot navigation, Daily Streak panel and the seven-segment Daily ring
 
 - Bottom navigation: exactly five fixed slots, Club | Skins | Play | Progress | Rewards. Play is the centred, slightly larger gold medallion; every slot shows its label; the selected slot changes colour only (no expanding pill). Rewards (gift icon) opens today's rewards sheet; the floating Rewards button on Play is removed.
