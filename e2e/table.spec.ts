@@ -167,7 +167,7 @@ const ownItems = (page: Page, items: string[]) => page.addInitScript(owned => {
 }, items)
 test('table color changes without restarting and remains selected for a new round', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await ownItems(page, ['table:burgundy', 'table:slate', 'table:photo', 'table:club', 'table:velvet'])
+  await ownItems(page, ['table:burgundy', 'table:slate', 'table:photo', 'table:club', 'table:velvet', 'table:home', 'table:vacation', 'table:marble'])
   await open(page, createGame(3))
   const cards = await page.locator('[data-card]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-card')))
   // The table menu's Customize table shows only what this player owns, and a tap puts it on the table.
@@ -184,7 +184,7 @@ test('table color changes without restarting and remains selected for a new roun
     await page.screenshot({ path: info.outputPath(color + '.png'), animations: 'disabled' })
   }
   expect(colors.size).toBe(4)
-  // The 3D tab holds the six photo tables (three of them free): all use the photo layout, each with its own picture.
+  // The 3D tab holds the six photo tables (all sold, all owned here): all use the photo layout, each with its own picture.
   await skins.getByRole('tab', { name: /3D tables/ }).click()
   await expect(skins.locator('.skins-item strong')).toHaveText(['Mahogany room', 'Club room', 'Black velvet', 'Home sweet home', 'Vacation', 'Gold vein'])
   const photos = new Set<string>()

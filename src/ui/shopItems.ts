@@ -30,6 +30,8 @@ export const shopItems: readonly ShopItem[] = [
   item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1, false, 'champion'),
   // Tables: emerald and navy stay free.
   item('table', 'burgundy', 400), item('table', 'slate', 400), item('table', 'wood', 600), item('table', 'club', 900), item('table', 'photo', 1000),
+  // Every 3D table is sold (the owner's call); these three were free until 2.0.61.
+  item('table', 'home', 600), item('table', 'vacation', 700), item('table', 'marble', 800),
   // Shop exclusives, only for Champion coins (one per official event won): the long goals.
   item('back', 'sunburst', 2, true, 'champion'), item('back', 'celestial', 2, true, 'champion'), item('table', 'velvet', 3, true, 'champion'),
 ]

@@ -19,6 +19,24 @@ type Clock = { turn: string; at: number; missed: Pair<number> }
 type Snapshot = { state: GameState; interruption?: GameState; clock?: Clock }
 /** Turns in a row a player may let run out; the next one loses the round. */
 export const MISSED_TURNS = 3
+/**
+ * How long a bot waits before its next action, paced like a person rather than a metronome: a longer, uneven look
+ * at the table when its turn starts, uneven gaps between moves, an occasional hesitation, and a quicker hand once
+ * half the turn clock is gone, so it never runs out of time.
+ */
+export function botWait(fresh: boolean, elapsed: number, turnMs: number, pause: { turn: [number, number]; step: number }, random: () => number) {
+  const [low, high] = pause.turn
+  if (fresh) {
+    // Now and then a longer think before the first move.
+    const think = low + random() * (high - low)
+    return Math.round(random() < 0.15 ? think + random() * (high - low) : think)
+  }
+  if (elapsed > turnMs / 2) return Math.round(pause.step * (0.4 + random() * 0.3))
+  const gap = pause.step * (0.7 + random() * 1.2)
+  // About one move in eight gets a pause, as if weighing another option.
+  return Math.round(random() < 0.12 ? gap + pause.step * (1.5 + random() * 2) : gap)
+}
+
 /** An event table's own settings: its turn clock and its bots' level. */
 export type RoomOptions = { turnMs?: number; level?: AiDifficulty }
 /** Rounds won by each seat at this table, and drawn rounds. */
@@ -127,9 +145,11 @@ export class Rooms {
     if (end) this.roundEnd(id,row,end.kind==='win' ? {kind:'win',player:end.player} : {kind:'draw'})
     else this.wakeBot(id,row,true)
   }
-  /** How long a bot waits before its first action of a turn, and between actions. */
-  botPause = { turn: [1500, 3000] as [number, number], step: 650 }
+  /** How long a bot waits before its first action of a turn, and between actions (see botWait). */
+  botPause = { turn: [2200, 4800] as [number, number], step: 1100 }
   private bots = new Map<string, ReturnType<typeof setTimeout>>()
+  /** When each bot's current turn began, so its pace can quicken before the turn clock runs out. */
+  private botTurns = new Map<string, number>()
   private lastBotCheck = 0
   /** Plans the bot's next action at a table where a bot holds a seat. */
   private wakeBot(id: string, row: Pick<Row, 'host' | 'guest' | 'snapshot' | 'winner'>, fresh: boolean) {
@@ -137,8 +157,9 @@ export class Rooms {
     if (seat === undefined || !row.snapshot || row.winner !== null || this.bots.has(id)) return
     const { state } = JSON.parse(row.snapshot) as Snapshot
     if (state.end || state.proof || state.position.active !== seat) return
-    const [low, high] = this.botPause.turn
-    const wait = fresh ? low + randomInt(Math.max(1, high - low)) : this.botPause.step
+    const now = Date.now()
+    if (fresh || !this.botTurns.has(id)) this.botTurns.set(id, now)
+    const wait = botWait(fresh, now - this.botTurns.get(id)!, this.turnOf(id), this.botPause, () => randomInt(1_000_000) / 1_000_000)
     const timer = setTimeout(() => { this.bots.delete(id); this.botAct(id, seat) }, wait)
     timer.unref?.()
     this.bots.set(id, timer)
@@ -165,6 +186,7 @@ export class Rooms {
       else score.draws++
     }
     const turnEnded = next.state.position.active !== seat
+    if (turnEnded || end) this.botTurns.delete(id)
     row.snapshot = JSON.stringify(this.stamp(id, next, snap.clock, now, seat))
     row.message = reply.message
     row.revision++

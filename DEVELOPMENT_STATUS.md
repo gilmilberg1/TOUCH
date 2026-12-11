@@ -1,5 +1,15 @@
 # Development status
 
+## All 3D tables sold; bots paced like people (2.0.61)
+- Owner's decision: every 3D table is sold.
+  - Home sweet home 600 coins, Vacation 700, Gold vein 800 (free since 2.0.43). Club room (900), Mahogany room (1000) and Black velvet (3 Champion coins) are unchanged.
+  - A player who had one of the three selected no longer owns it, so their table falls back to a free one.
+- Tournament and event bots felt like a computer: 1.5–3 s before a turn, then a fixed 0.65 s between moves. `botWait` (server/rooms.ts) now paces them:
+  - before the first move: 2.2–4.8 s, and about one turn in seven up to 2.6 s longer;
+  - between moves: 0.77–2.1 s, with about one move in eight hesitating a further 1.6–3.9 s;
+  - once half the turn clock is gone, 0.44–0.77 s, so a bot never runs out of time.
+- Verified: unit tests 294/294 (3 new for the pace: the spread, the hesitations, the quicker hand); rooms e2e 16/16 (including the event with bots). Main e2e 75/77 in the full run; both failures passed when rerun: the table test after owning the three tables, and the flaky landscape Mahogany phone test.
+
 ## Online and tournament tables like the computer game (2.0.60)
 - Reported from a tournament game on a phone: the table could not be changed, the header was cut off (language picker, an eye button and "Menu"), and the TOUCH button sat below the screen.
 - Cause: online games (friends, quick match, tournaments, events) still used the old table screen: green felt only, with the old header.

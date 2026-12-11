@@ -3630,7 +3630,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 /* Black velvet: the club room with the felt dyed black, sold only in the shop. */
 .room.table-photo.table-velvet .surface { background-image: url('./velvet-table.webp'); }
 :is(.color-choice, .shop-preview)[data-color='velvet'] .color-swatch { background: url('./velvet-table.webp') center 70% / 300% auto, #0d0b0b; }
-/* Free photo tables, framed like the club room (the table top where the club's is), so the same perspective fits. */
+/* Photo tables framed like the club room (the table top where the club's is), so the same perspective fits. */
 .room.table-photo.table-home .surface { background-image: url('./home-table.webp'); }
 .room.table-photo.table-vacation .surface { background-image: url('./vacation-table.webp'); }
 .room.table-photo.table-marble .surface { background-image: url('./marble-table.webp'); }
