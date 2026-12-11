@@ -62,6 +62,9 @@ export const EARN = {
   eventChampion: 100,
   /** Champion coins for winning an official event (private tournaments give none). */
   championCoin: 1,
+  /** A friend who joins through an invitation and plays a first online game: both get this, up to the limit for the inviter. */
+  invite: 20,
+  inviteLimit: 10,
 } as const
 
 /** Coins for each achievement, paid once per device. */

@@ -21,7 +21,7 @@ import { WalletSheet } from './WalletSheet'
 import { ClubPage } from './ClubPage'
 import { Coin, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
-import { configureWallet, earnComputerGame, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
+import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { TodaySheet } from './TodaySheet'
 import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
 import { Tutorial } from './Tutorial'
@@ -94,6 +94,9 @@ function storedPreferences(): Preferences {
 }
 // The coin wallet lives on the game server; without one it only shows its saved copy.
 configureWallet(roomsEnabled ? roomsApi : null, matchToken)
+// A friend's invitation link (?invite=CODE): kept, then sent once the wallet can talk to the server.
+catchInvite()
+if (roomsEnabled) void sendInvite()
 function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
 /** The event a match table was opened from, so leaving the table returns to that event's page. */
 function eventReturn() {
@@ -767,7 +770,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <button key={id} data-tab={id} aria-label={t(label)} aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg><span aria-hidden="true">{t(label)}</span></button>)}
         </nav>
-        {todayOpen && rewardsToday && <TodaySheet language={language} today={rewardsToday} change={setRewardsToday} close={()=>go(()=>setTodayOpen(false), 'close')} />}
+        {todayOpen && rewardsToday && <TodaySheet language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} close={()=>go(()=>setTodayOpen(false), 'close')} />}
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}

@@ -155,3 +155,34 @@ export async function claimReward(id: string): Promise<{ added: number; today: T
 }
 /** How many rewards wait to be claimed. */
 export const waiting = (today: TodayView | null) => !today ? 0 : (today.login.claimed ? 0 : 1) + today.missions.filter(m => m.done && !m.claimed).length
+
+export type InviteView = { code: string; joined: number; paid: number; reward: number; limit: number }
+/** This player's invitation code and how many friends it brought; null when offline. */
+export async function myInvite(): Promise<InviteView | null> {
+  try { return await call('/invite') as unknown as InviteView } catch { return null }
+}
+const INVITED = 'touch-invited-by'
+/** Keeps an invitation code from the address (?invite=CODE) and removes it from the address bar. */
+export function catchInvite() {
+  try {
+    const url = new URL(location.href)
+    const code = url.searchParams.get('invite')?.toUpperCase()
+    if (!code) return
+    if (/^[A-Z2-9]{8}$/.test(code)) localStorage.setItem(INVITED, code)
+    url.searchParams.delete('invite')
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+  } catch { /* An invitation is a bonus; the game works without it. */ }
+}
+/** Tells the server which friend invited this player, once; a definite answer (yes or no) ends it. */
+export async function sendInvite() {
+  let code: string | null = null
+  try { code = localStorage.getItem(INVITED) } catch { return }
+  if (!code || api === null) return
+  try {
+    await call('/invited', { code })
+    localStorage.removeItem(INVITED)
+  } catch (error) {
+    const status = (error as { status?: number }).status
+    if (status && status < 500 && status !== 401 && status !== 429) try { localStorage.removeItem(INVITED) } catch { /* optional */ }
+  }
+}

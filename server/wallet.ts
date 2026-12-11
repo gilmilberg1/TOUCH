@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { ACHIEVEMENT_COINS, EARN, currencyOf, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
 import { RoomError } from './rooms'
@@ -13,7 +14,7 @@ const COLUMN: Record<Currency, string> = { coins: 'coins', ace: 'ace', champion:
 type Balances = Record<Currency, number>
 
 /** Why coins moved. `source` is `play` or `grant` today; `iap` is reserved for coin packs, which do not exist. */
-export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'champion' | 'cup' | 'buy' | 'grant' | 'login' | 'mission'
+export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'champion' | 'cup' | 'buy' | 'grant' | 'login' | 'mission' | 'invite'
 /** Coins for each day of a login run; day 7 is the week's prize, then the run starts again. */
 export const LOGIN_REWARDS = [2, 3, 4, 5, 6, 8, 15]
 /** The day's missions, each checked against what the server itself paid today. */
@@ -22,6 +23,9 @@ const MISSIONS: { id: string; reward: number; done: (reason: string, delta: numb
   { id: 'online', reward: 5, done: reason => reason === 'rated' || reason === 'event' },
   { id: 'win', reward: 8, done: (reason, delta) => reason === 'rated' && delta >= EARN.ratedWin },
 ]
+export type InviteView = { code: string; joined: number; paid: number; reward: number; limit: number }
+/** Invitation codes: no 0/O or 1/I, easy to read aloud. */
+const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export type TodayView = { day: string; login: { day: number; rewards: number[]; claimed: boolean }
   missions: { id: string; reward: number; done: boolean; claimed: boolean }[] }
 const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap, rated: EARN.ratedCap }
@@ -41,6 +45,8 @@ export class Wallet {
       await this.store.query('CREATE TABLE IF NOT EXISTS owned (digest TEXT NOT NULL, item TEXT NOT NULL, how TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (digest, item))')
       await this.store.query('CREATE TABLE IF NOT EXISTS ledger (digest TEXT NOT NULL, reason TEXT NOT NULL, ref TEXT NOT NULL, delta INTEGER NOT NULL, source TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, note TEXT, PRIMARY KEY (digest, reason, ref))')
       await this.store.query('CREATE INDEX IF NOT EXISTS ledger_day ON ledger(digest, day)')
+      await this.store.query('CREATE TABLE IF NOT EXISTS invites (code TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)')
+      await this.store.query('CREATE TABLE IF NOT EXISTS referrals (invitee TEXT PRIMARY KEY, inviter TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0)')
       // The champion and ace coins came later: wallets and entries made before them read as 0 and as coins.
       for (const sql of ['ALTER TABLE wallets ADD COLUMN ace INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE wallets ADD COLUMN champion INTEGER NOT NULL DEFAULT 0',
         "ALTER TABLE ledger ADD COLUMN currency TEXT NOT NULL DEFAULT 'coins'"])
@@ -120,6 +126,58 @@ export class Wallet {
       if (!mission || !mission.done || mission.claimed) return 0
       return this.add(digest, 'mission', view.day + ':' + mission.id, mission.reward)
     })
+  }
+  /** This player's invitation code (made on first use), how many friends joined with it and how many were paid. */
+  async invite(digest: string): Promise<InviteView> {
+    await this.ready()
+    return this.serial(async () => {
+      let [row] = await this.store.query('SELECT code FROM invites WHERE digest=?', [digest])
+      if (!row) {
+        for (let tries = 0; !row && tries < 5; tries++) {
+          const code = Array.from(randomBytes(8), b => INVITE_ALPHABET[b % INVITE_ALPHABET.length]).join('')
+          await this.store.query('INSERT OR IGNORE INTO invites(code,digest,at) VALUES (?,?,?)', [code, digest, this.now()])
+          ;[row] = await this.store.query('SELECT code FROM invites WHERE digest=?', [digest])
+        }
+        if (!row) throw new RoomError(503, 'Try again')
+      }
+      const [count] = await this.store.query('SELECT COUNT(*) AS n, SUM(paid) AS paid FROM referrals WHERE inviter=?', [digest])
+      return { code: String(row.code), joined: num(count?.n), paid: num(count?.paid), reward: EARN.invite, limit: EARN.inviteLimit }
+    })
+  }
+  /**
+   * A new player arrived through a friend's invitation. Only a player new to TOUCH counts (a wallet opened in the
+   * last two days, no online game paid yet, not invited before), and nobody invites themselves.
+   */
+  async accept(invitee: string, code: unknown): Promise<boolean> {
+    if (typeof code !== 'string' || !/^[A-Z2-9]{8}$/.test(code)) return false
+    await this.ready()
+    return this.serial(async () => {
+      const [inviter] = await this.store.query('SELECT digest FROM invites WHERE code=?', [code])
+      if (!inviter || String(inviter.digest) === invitee) return false
+      await this.open(invitee)
+      const [wallet] = await this.store.query('SELECT created FROM wallets WHERE digest=?', [invitee])
+      if (this.now() - num(wallet?.created) > 2 * 86_400_000) return false
+      const [played] = await this.store.query("SELECT 1 AS yes FROM ledger WHERE digest=? AND reason IN ('rated','event') LIMIT 1", [invitee])
+      if (played) return false
+      const id = randomBytes(8).toString('hex')
+      await this.store.query('INSERT OR IGNORE INTO referrals(invitee,inviter,id,at) VALUES (?,?,?,?)', [invitee, String(inviter.digest), id, this.now()])
+      const [row] = await this.store.query('SELECT inviter FROM referrals WHERE invitee=?', [invitee])
+      return String(row?.inviter) === String(inviter.digest)
+    })
+  }
+  /** A player finished an online game with a person: an invitation that brought them in pays both sides, once. */
+  async played(digest: string) {
+    if (!DIGEST.test(digest)) return
+    try {
+      await this.ready()
+      const [ref] = await this.store.query('SELECT inviter, id FROM referrals WHERE invitee=? AND paid=0', [digest])
+      if (!ref) return
+      await this.store.query('UPDATE referrals SET paid=1 WHERE invitee=?', [digest])
+      const inviter = String(ref.inviter), id = String(ref.id)
+      await this.credit(digest, 'invite', 'joined', EARN.invite)
+      const [count] = await this.store.query('SELECT COUNT(*) AS n FROM referrals WHERE inviter=? AND paid=1', [inviter])
+      if (num(count?.n) <= EARN.inviteLimit) await this.credit(inviter, 'invite', id, EARN.invite)
+    } catch (error) { console.error('Invitation reward failed:', error instanceof Error ? error.message : error) }
   }
   /** The balance, what is owned, the latest entries, and how many games against the computer were paid today. */
   async view(digest: string): Promise<WalletView> {

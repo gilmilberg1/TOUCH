@@ -23,3 +23,28 @@ test("today's rewards: the login reward is claimed once, and missions wait until
   await expect(page.getByRole('button', { name: "Today's rewards" })).toBeVisible()
   if (process.env.SHOT) { await page.waitForTimeout(1500); await page.screenshot({ path: process.env.SHOT + '/lobby.png' }) }
 })
+
+test('an invitation link: the inviter shares a code, and a new player who opens the link is counted as joined', async ({ browser }) => {
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()])
+  try {
+    const [host, friend] = await Promise.all(contexts.map(c => c.newPage()))
+    for (const page of [host, friend]) {
+      await page.addInitScript(() => { localStorage.setItem('touch-tutorial-complete', '1'); localStorage.setItem('touch-intro-seen', '1') })
+      await page.setViewportSize({ width: 390, height: 844 })
+    }
+    await host.goto(site)
+    await host.getByRole('button', { name: /^Today's rewards/ }).click()
+    const sheet = host.getByRole('dialog', { name: "Today's rewards" })
+    const code = (await sheet.locator('.today-invite code').textContent())!.match(/\?invite=([A-Z2-9]{8})$/)![1]
+    await expect(sheet.getByText('Friends joined: 0 · rewarded: 0 of 10')).toBeVisible()
+    if (process.env.SHOT) { await sheet.locator('.today-invite').scrollIntoViewIfNeeded(); await host.screenshot({ path: process.env.SHOT + '/invite.png' }) }
+    // The friend opens the link: the code leaves the address bar and reaches the server.
+    await friend.goto(site + '?invite=' + code)
+    await expect.poll(() => friend.evaluate(() => location.search)).toBe('')
+    await expect.poll(() => friend.evaluate(() => localStorage.getItem('touch-invited-by'))).toBeNull()
+    await sheet.getByRole('button', { name: 'Close dialog' }).click()
+    await host.reload()
+    await host.getByRole('button', { name: /^Today's rewards/ }).click()
+    await expect(host.getByText('Friends joined: 1 · rewarded: 0 of 10')).toBeVisible()
+  } finally { await Promise.all(contexts.map(c => c.close())) }
+})

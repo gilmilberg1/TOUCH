@@ -65,6 +65,8 @@ const digestOf = (token: string) => createHash('sha256').update(token).digest('h
 rooms.onGameEnd = game => {
   telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',
     result: game.draw ? 'draw' : 'done' })
+  // A first game with a person completes an invitation (friend tables included); bots do not count.
+  if (!game.bot) for (const digest of game.seats) void wallet.played(digest)
   // Only rated rounds pay here (both players); events pay when they end. Friend tables and private cups pay nothing.
   if (game.tournament || game.bot || !game.rated) return
   const ref = game.room + ':' + game.round
@@ -262,18 +264,20 @@ const server = createServer(async (req,res) => {
       res.end(JSON.stringify(result))
       return
     }
-    const purse = /^\/api\/wallet(?:\/(sync|earn|buy|today|claim))?$/.exec(url.pathname)
+    const purse = /^\/api\/wallet(?:\/(sync|earn|buy|today|claim|invite|invited))?$/.exec(url.pathname)
     if (purse) {
       const [, op] = purse
-      if (req.method !== (op && op !== 'today' ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid wallet request')
+      if (req.method !== (op && op !== 'today' && op !== 'invite' ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid wallet request')
       const token = req.headers.authorization?.replace(/^Bearer /,'') || ''
       if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(401, 'Invalid wallet request')
       const digest = digestOf(token)
       if (op) guard(token, 'wallet')
-      const body = op && op !== 'today' ? await bodyOf(req) : {}
+      const body = op && op !== 'today' && op !== 'invite' ? await bodyOf(req) : {}
       // The wallet lives in Turso: a failure there is a temporary 503; the game keeps unsent coins and tries again.
       const result = await coins(async () => {
         if (op === 'today') return wallet.today(digest)
+        if (op === 'invite') return wallet.invite(digest)
+        if (op === 'invited') return { accepted: await wallet.accept(digest, body.code) }
         if (op === 'claim') { const added = await wallet.claim(digest, body.id); return { ...await wallet.view(digest), added, today: await wallet.today(digest) } }
         if (op === 'sync') await wallet.sync(digest, body)
         const added = op === 'earn' ? await wallet.earn(digest, body) : 0

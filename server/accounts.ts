@@ -126,7 +126,8 @@ export class Accounts {
  */
 export async function erasePlayer(store: Store, digest: string) {
   for (const sql of ['DELETE FROM accounts WHERE digest = ?', 'DELETE FROM wallets WHERE digest = ?', 'DELETE FROM owned WHERE digest = ?',
-    'DELETE FROM ledger WHERE digest = ?', 'DELETE FROM ratings WHERE digest = ?', 'DELETE FROM devices WHERE digest = ?', 'DELETE FROM device_days WHERE digest = ?']) {
+    'DELETE FROM ledger WHERE digest = ?', 'DELETE FROM ratings WHERE digest = ?', 'DELETE FROM devices WHERE digest = ?', 'DELETE FROM device_days WHERE digest = ?',
+    'DELETE FROM invites WHERE digest = ?', 'DELETE FROM referrals WHERE invitee = ?', 'DELETE FROM referrals WHERE inviter = ?']) {
     try { await store.query(sql, [digest]) } catch (error) { if (!/no such table/i.test(String(error))) throw error }
   }
   return { deleted: true }

@@ -4514,3 +4514,7 @@ li.done .gg-mid { color: #8ff0b8; }
 .today-missions li.claimed { opacity: .6; }
 .today-missions li.claimed i { color: #8ff0b8; font-style: normal; font-weight: 800; }
 .today-note { margin: 12px 0 0; text-align: center; opacity: .75; font-size: .8rem; }
+.today-invite { display: grid; gap: 8px; justify-items: stretch; text-align: center; }
+.today-invite p { margin: 0; font-size: .86rem; opacity: .85; }
+.today-invite code { overflow: hidden; padding: 8px 10px; border: 1px dashed #c9a35b99; border-radius: 10px; font: 600 .78rem/1.2 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.today-invite small { opacity: .7; }

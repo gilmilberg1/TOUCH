@@ -4,6 +4,15 @@
 
 
 
+
+## 2.0.66 — Invite a friend
+- Each player gets an eight-letter invitation code (no 0/O/1/I) and a link `…/TOUCH/?invite=CODE`, shared from the Rewards sheet (Android share bridge, system share, or copy).
+- A player who opens the link keeps the code and sends it once (`POST /api/wallet/invited`). The server accepts it only for a new player (wallet opened in the last two days, no online game paid, not invited before) and never for the inviter themselves.
+- When that friend finishes a first online game with a person (friend tables count; bot games do not), both get 20 coins, once. The inviter is paid for up to 10 friends.
+- Tables `invites` and `referrals`; the inviter's ledger entry uses a random id, not the friend's key. Deleting a player removes their code and every invitation link they are part of. Privacy policy updated.
+- Verified: unit 302/302 (3 new: payment once, refusals, inviter limit and erase); rooms e2e 18/18 (new: the host's code, the friend opens the link, the address is cleaned, the host sees "Friends joined: 1"); main e2e 76/77, the one failure the known deal-timing test, which passed on rerun; Pages check passes; invite section checked at 390px.
+- Not verified end to end: the 20-coin payment after a real friend game (covered by unit tests and the game-end hook). The link opens the web game, not the Android app.
+
 ## 2.0.65 — Today's rewards: login calendar and daily missions
 - Server (`server/wallet.ts`): `today(digest)` and `claim(digest, id)`, worked out from the ledger alone.
   - Login calendar: a run of consecutive days pays 2, 3, 4, 5, 6, 8, then 15 on day 7, and starts again; a missed day starts it again too. Paid once a day (ledger reason `login`, ref = the day).
