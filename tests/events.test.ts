@@ -66,6 +66,17 @@ describe('scheduled events', () => {
     expect(events.next('').event).toBeNull()
     expect(events.list().events.some(e => e.id === later.id)).toBe(true)
   })
+  it('shows a finished event for half an hour after its end, then nothing', () => {
+    const { events, now, advance } = setup()
+    const event = events.schedule({ theme: 'sapphire', size: 8, starts: now() + 60_000 })
+    advance(3 * 3_600_000)
+    events.finish(event.id)
+    expect(events.next('').event).toMatchObject({ id: event.id, status: 'done' })
+    advance(29 * 60_000)
+    expect(events.next('').event?.id).toBe(event.id)
+    advance(2 * 60_000)
+    expect(events.next('').event).toBeNull()
+  })
   it('starts early, extends registration and takes a player off', () => {
     const { events, now } = setup()
     const { id } = events.schedule({ theme: 'midnight', size: 8, starts: now() + 60_000 })

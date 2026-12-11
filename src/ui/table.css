@@ -4518,3 +4518,8 @@ li.done .gg-mid { color: #8ff0b8; }
 .today-invite p { margin: 0; font-size: .86rem; opacity: .85; }
 .today-invite code { overflow: hidden; padding: 8px 10px; border: 1px dashed #c9a35b99; border-radius: 10px; font: 600 .78rem/1.2 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
 .today-invite small { opacity: .7; }
+/* A finished event's poster names the champion (shown for half an hour after the end). */
+.event-poster-winner { display: grid; justify-items: center; gap: 4px; margin: 4px 0 10px; }
+.event-poster-winner small { font: 700 .66rem/1 'Instrument Sans', sans-serif; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+.event-poster-winner b { font: 400 1.6rem/1.1 'Instrument Serif', Georgia, serif; color: #f3d58a; }
+.event-poster-winner b::before { content: '🏆 '; }

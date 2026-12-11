@@ -7,6 +7,12 @@
 
 
 
+
+## 2.0.68 — Finished events leave the lobby; new store screenshots
+- A finished event no longer stays in the lobby medallion: the medallion shows only scheduled and live events. The Club poster shows a finished event, with the champion's name, for 30 minutes after it ended (the server now records `ended` when an event finishes; events that ended before this version are not shown again).
+- New store screenshots (English and Hebrew, 1080×1920) rendered from the real game by `scripts/store/shots.spec.ts` with its own config and game server: lobby, Mahogany room game, a second 3D room, event groups with their matches, today's rewards, skins. The old tutorial, result, wood and settings shots were removed. `LISTING.md` updated.
+- Verified: unit 304/304 (new: a finished event shows for 30 minutes, then nothing); rooms e2e 18/18; main e2e 77/77; the screenshots were looked at.
+
 ## Google Play kit updated (docs only, no version change)
 - `docs/store/LISTING.md`: privacy, deletion and terms links on the Cloudflare address; English and Hebrew descriptions now mention ratings, events and tournaments, daily rewards, cosmetics earned by play, 3D rooms and optional Google save.
 - Data safety answers rewritten for the current app: user IDs (hashed device key, hashed Google id), display name, app interactions, crash logs (server log only), diagnostics; nothing shared; deletion in the app and on the web page.

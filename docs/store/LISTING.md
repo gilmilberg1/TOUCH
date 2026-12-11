@@ -6,7 +6,7 @@ Ready-to-paste texts and graphics for Google Play (they also work for other stor
 |---|---|---|
 | App icon | `icon-512.png` | 512×512 PNG |
 | Feature graphic | `feature-graphic-1024x500.jpg` | 1024×500 JPEG/PNG |
-| Phone screenshots (English) | `screenshot-en-*.jpg` | 1080×1920, 2–8 images |
+| Phone screenshots (English) | `screenshot-en-*.jpg`: lobby, Mahogany room game, a second 3D room, event groups, daily rewards, skins | 1080×1920, 2–8 images |
 | Phone screenshots (Hebrew) | `screenshot-he-*.jpg` | 1080×1920, for the Hebrew listing |
 | Privacy policy | https://touch.gilmilberg1.workers.dev/TOUCH/privacy.html | Public URL |
 | Account and data deletion | https://touch.gilmilberg1.workers.dev/TOUCH/delete-account.html | Public URL (Data safety form) |
@@ -149,4 +149,4 @@ The owner does these steps; nothing here is bought or submitted automatically.
 4. **Play App Signing.** Decide before the first upload, because it cannot be changed later. To keep one certificate for direct APK users and Play users, upload the existing release key as the app signing key; otherwise Play generates its own and the existing key becomes the upload key (direct APK and Play installs then cannot update each other).
 5. **Store listing.** Paste the texts above (English and Hebrew), upload the icon, feature graphic and screenshots from this folder, set category Card, and add a support email (not included here on purpose).
 6. **Policy forms.** Data safety (above), content rating questionnaire (above), target audience (not designed for children), ads: no, app access: all features available without special access (Google sign-in is optional).
-7. **Screenshots.** The current ones predate the 3D rooms, events and rewards; consider new ones before production (they are rendered by Playwright from the real game).
+7. **Screenshots.** Rendered from the real game (2.0.68) by `scripts/store/shots.spec.ts`: run `npm run build && npm run rooms:build`, then `npx playwright test -c scripts/store/store.config.ts`. They overwrite the files in this folder.

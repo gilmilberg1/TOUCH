@@ -76,6 +76,8 @@ export function EventPoster({ language, open }: { language: Language; open: (id:
     <small className="event-poster-kicker">{scheduled ? `${t('EVENT')} · ${event.size} ${t('players')}` : event.status === 'done' ? t('Results') : t('LIVE NOW')}</small>
     <h3>{event.title || t(theme.name)}</h3>
     <p className="event-poster-tagline">{t(theme.tagline)}</p>
+    {event.status === 'done' && event.tournament?.champion !== undefined && <div className="event-poster-winner">
+      <small>{t('Champion')}</small><b><bdi>{event.tournament.entrants[event.tournament.champion].name}</bdi></b></div>}
     {scheduled && <div className="event-poster-clock" role="timer" aria-label={`${t('Registration closes in')} ${countdown(left)}`}>
       <b dir="ltr" aria-hidden="true">{countdown(left)}</b><small aria-hidden="true">{t('Registration closes in')}</small></div>}
     <div className="event-poster-prize">
@@ -97,10 +99,11 @@ export function EventMedallion({ language, open, empty = null }: { language: Lan
   empty?: ReactNode }) {
   const t = (text: string) => translate(language, text)
   const { event, now } = useNextEvent()
-  if (!event) return <>{empty}</>
+  // A finished event leaves the lobby at once; its result stays a short while in the Club.
+  if (!event || event.status === 'done') return <>{empty}</>
   const theme = themeOf(event.theme), left = event.starts - now
   const scheduled = event.status === 'scheduled' && left > 0
-  const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : event.status === 'done' ? t('Results') : t('Live')
+  const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : t('Live')
   return <button className={'event-medal theme-' + theme.id + (scheduled && left <= 10_000 ? ' closing' : '') + (scheduled ? '' : ' live')}
     onClick={() => open(event.id)} aria-label={`${t('Event')} · ${t(theme.name)} · ${state}`}>
     <span className="event-medal-face" aria-hidden="true">
@@ -109,7 +112,7 @@ export function EventMedallion({ language, open, empty = null }: { language: Lan
         <circle className="fill" cx="32" cy="32" r="31" pathLength="100" strokeDasharray="100" strokeDashoffset={scheduled ? 100 - 100 * Math.min(1, left / ringSpan(left)) : 0} />
       </svg>
       <EventGlyph theme={theme.id} />
-      <b dir="ltr" className={scheduled && countdown(left).length > 5 ? 'long' : ''}>{scheduled ? countdown(left) : event.status === 'done' ? '🏆' : t('LIVE')}</b>
+      <b dir="ltr" className={scheduled && countdown(left).length > 5 ? 'long' : ''}>{scheduled ? countdown(left) : t('LIVE')}</b>
     </span>
     <small aria-hidden="true">{t(theme.short)}</small>
   </button>

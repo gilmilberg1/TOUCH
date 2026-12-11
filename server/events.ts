@@ -26,6 +26,8 @@ export type EventOptions = {
   minHumans: number
   /** When the lobby starts showing the event (default: as soon as it is scheduled). */
   visibleFrom?: number
+  /** When the event ended (set by the server), so its result is shown only for a short while. */
+  ended?: number
   /** The weekly series that created it. */
   series?: string
   /** Why the event was cancelled, for its page. */
@@ -43,6 +45,8 @@ export type EventView = {
 /** What the owner sees: the player view plus the settings, the registrants and the bots. */
 export type AdminEventView = EventView & { options: EventOptions; registrants: (Profile & { rating?: number })[] }
 
+/** How long a finished event's result stays in the Club. */
+export const RESULT_SHOWN_MS = 30 * 60_000
 /** The rating of a player with none yet, and of the Hard bots that fill an event. */
 export const NEW_RATING = 1200
 export const BOT_RATING = 1300
@@ -297,6 +301,7 @@ export class ScheduledEvents {
   finish(id: string) {
     const row = this.load(id)
     row.status = 'done'
+    row.options = JSON.stringify({ ...(row.options ? JSON.parse(row.options) as Partial<EventOptions> : {}), ended: this.now() })
     this.write(row)
     if (row.tournament) this.durable?.remove('cup', row.tournament)
   }
@@ -350,7 +355,7 @@ export class ScheduledEvents {
   }
 
   // ——— Players ———
-  /** The event the lobby shows: one in play, else the next one scheduled (once visible), else one that ended in the last 6 hours. */
+  /** The event the lobby shows: one in play, else the next one scheduled (once visible), else one that ended in the last half hour. */
   next(token: string) {
     const digest = /^[a-f0-9]{64}$/.test(token) ? digestOf(token) : undefined
     const now = this.now()
@@ -358,7 +363,8 @@ export class ScheduledEvents {
       .find(row => (this.optionsOf(row).visibleFrom ?? 0) <= now)
     const row = (this.db.prepare("SELECT * FROM scheduled_events WHERE status='running' ORDER BY starts LIMIT 1").get() as Row | undefined)
       ?? scheduled
-      ?? this.db.prepare("SELECT * FROM scheduled_events WHERE status='done' AND starts>? ORDER BY starts DESC LIMIT 1").get(now - 6 * 3_600_000) as Row | undefined
+      ?? (this.db.prepare("SELECT * FROM scheduled_events WHERE status='done' AND starts>? ORDER BY starts DESC LIMIT 5").all(now - 2 * 86_400_000) as Row[])
+        .find(done => (this.optionsOf(done).ended ?? 0) > now - RESULT_SHOWN_MS)
     return { event: row ? this.view(row, digest) : null }
   }
   get(id: string, token: string) {
