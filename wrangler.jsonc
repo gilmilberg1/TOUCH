@@ -1,7 +1,11 @@
 // Cloudflare deploy of the static site (Workers static assets). Built by `npm run build:cloudflare`,
 // which also writes _headers (no-cache pages, immutable assets) and _redirects (/ -> /TOUCH/).
+// The Worker script only passes requests to the assets and, on the cron schedule, keeps the game server awake
+// every 10 minutes from 06:00 to 22:59 UTC (08:00–00:59 in Israel in winter).
 {
   "name": "touch",
+  "main": "cloudflare-worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./cloudflare" }
+  "assets": { "directory": "./cloudflare", "binding": "ASSETS" },
+  "triggers": { "crons": ["*/10 6-22 * * *"] }
 }

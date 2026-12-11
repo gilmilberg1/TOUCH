@@ -2,6 +2,13 @@
 
 
 
+
+## 2.0.64 — Keep the game server awake in active hours (free)
+- GitHub runs scheduled workflows only from the default branch, so the keep-alive uses Cloudflare Cron Triggers (free plan) on the site Worker instead.
+- `cloudflare-worker.js`: requests go to the static assets exactly as before; the scheduled handler calls `touch-game-eu.onrender.com/api/config`.
+- `wrangler.jsonc`: `main`, an `ASSETS` binding and the cron `*/10 6-22 * * *` (every 10 minutes, 06:00–22:59 UTC). Not around the clock: Render's 750 free hours a month are shared by both game servers, and one awake all month would use about 744 of them; this window uses about 530.
+- Verified here: `wrangler deploy --dry-run` builds; `wrangler dev --test-scheduled` serves `/` (302), `/TOUCH/` (200), a missing page (404) and runs the scheduled handler. The outbound call to Render could not be checked from this sandbox; to be confirmed on Render's request metrics after deploy.
+
 ## 2.0.63 — Launch pages and error reports
 - New public pages: `delete-account.html` (how to delete the player and all server data, as Google Play requires) and `terms.html`, both English and Hebrew. Settings › About links to the terms.
 - Privacy policy brought up to date: optional account, coins/items/rating on the server, anonymous presence and computer-game statistics, and error reports.
