@@ -263,6 +263,23 @@ export class Rooms {
     const live=this.db.prepare('SELECT 1 AS n FROM rooms WHERE id=?')
     for (const [id,clock] of this.clocks) if (!Number.isFinite(clock.deadline) && !live.get(id)) this.clocks.delete(id)
   }
+  /** The live tables, row by row, to keep through a restart (the free server's disk is wiped on every deploy). */
+  saveLive(): Record<string, unknown>[] {
+    return this.db.prepare('SELECT * FROM rooms WHERE expires>?').all(Date.now()) as Record<string, unknown>[]
+  }
+  /** Puts saved tables back after a restart; a table that exists already or has expired is skipped. */
+  restoreLive(rows: Record<string, unknown>[]) {
+    const columns = new Set((this.db.prepare('PRAGMA table_info(rooms)').all() as { name: string }[]).map(c => c.name))
+    let restored = 0
+    for (const row of rows) {
+      if (typeof row.id !== 'string' || !(Number(row.expires) > Date.now())) continue
+      const keys = Object.keys(row).filter(k => columns.has(k))
+      const result = this.db.prepare(`INSERT OR IGNORE INTO rooms(${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`)
+        .run(...keys.map(k => row[k] as string | number | null))
+      restored += Number(result.changes)
+    }
+    return restored
+  }
   match(token: string, input:Record<string,unknown>={}) {
     try { return this.matchmaking.handle(token,input) } catch (error) {
       if (error instanceof MatchError) throw new RoomError(error.status,error.message)

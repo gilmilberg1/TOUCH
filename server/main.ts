@@ -85,12 +85,24 @@ tournaments.onDone = state => {
 setInterval(()=>{ void durable.flush() },1000).unref()
 setInterval(()=>{ void telemetry.flush() },60_000).unref()
 // A restart loses the local disk on the free server: bring back what the owner set up, then start the event clock.
-const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore()])
+// Tables in play when the server stopped come back too (saved at shutdown), then leave the durable store.
+const restoreRooms = durable.all<Record<string, unknown>>('room').then(saved => {
+  const count = rooms.restoreLive(saved.map(row => row.value))
+  for (const row of saved) durable.remove('room', row.id)
+  if (saved.length) console.log(`Restored ${count} of ${saved.length} live tables`)
+}).catch(error => console.error('Table restore failed:', error instanceof Error ? error.message : error))
+const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore(), restoreRooms])
   .then(([counts]) => console.log(`Restored ${counts.events} events and ${counts.cups} running tournaments`),
     error => console.error('Restore failed:', error instanceof Error ? error.message : error))
 let sweeping = false
 void restored.then(() => setInterval(()=>{ if (sweeping) return; sweeping = true; events.sweep().finally(()=>{ sweeping = false }) },1000).unref())
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {
+  // Keep the tables in play: a deploy or a restart should not end anyone's game.
+  try {
+    const live = rooms.saveLive()
+    for (const row of live) durable.put('room', String(row.id), row)
+    if (live.length) console.log(`Saving ${live.length} live tables`)
+  } catch (error) { console.error('Table save failed:', error instanceof Error ? error.message : error) }
   Promise.all([durable.flush(), telemetry.flush()]).finally(() => process.exit(0))
   setTimeout(() => process.exit(0), 5000).unref()
 })
@@ -324,6 +336,8 @@ const server = createServer(async (req,res) => {
       return
     }
     if (url.pathname.startsWith('/api/')) {
+      // Right after a restart, wait until the saved tables are back, so a player is not told their table expired.
+      await restoreRooms
       const match = /^\/api\/rooms\/([a-f0-9]{32})\/(create|join|state|command|info|rematch|leave|watch)$/.exec(url.pathname)
       if (!match) throw new RoomError(404,'Room expired')
       const [,id,op] = match

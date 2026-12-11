@@ -5,6 +5,13 @@
 
 
 
+
+## 2.0.67 — Tables in play survive a server restart
+- Decision (owner): stay on Render's free plan for now. Cloudflare's free plan (checked in the official docs source: 100,000 Durable Object requests, 100,000 SQLite rows written and 13,000 GB-s per day, errors until 00:00 UTC when exceeded) would hold roughly 500–1,000 online games a day at the measured ~375 moves per game (`npm run simulate`, 30 hard-vs-hard games), with a hard daily cap. Revisit when the player count grows.
+- On SIGTERM/SIGINT the server copies every live table row into the durable store (Turso in production, scope `room`) before exiting. On start it puts them back (`Rooms.restoreLive`: skips expired or existing tables) and removes the saved copies. Room requests wait for that restore, so nobody is told their table expired during startup. Bots resume through the existing restart check; per-table options come from the row.
+- Verified: unit 303/303 (new `roomRestore.test.ts`: save, JSON round trip, restore onto an empty database, same view, idempotent, expired skipped); rooms e2e 18/18; a real server process: create and join a table, SIGTERM ("Saving 1 live tables"), wipe the rooms table, start again ("Restored 1 of 1 live tables"), and the guest's state is served.
+- Limits: a crash (no SIGTERM) still loses the tables; the night sleep (01:00–08:00 Israel time) and Render's small CPU remain.
+
 ## 2.0.66 — Invite a friend
 - Each player gets an eight-letter invitation code (no 0/O/1/I) and a link `…/TOUCH/?invite=CODE`, shared from the Rewards sheet (Android share bridge, system share, or copy).
 - A player who opens the link keeps the code and sends it once (`POST /api/wallet/invited`). The server accepts it only for a new player (wallet opened in the last two days, no online game paid, not invited before) and never for the inviter themselves.
