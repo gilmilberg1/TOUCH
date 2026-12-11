@@ -8,7 +8,9 @@ Ready-to-paste texts and graphics for Google Play (they also work for other stor
 | Feature graphic | `feature-graphic-1024x500.jpg` | 1024×500 JPEG/PNG |
 | Phone screenshots (English) | `screenshot-en-*.jpg` | 1080×1920, 2–8 images |
 | Phone screenshots (Hebrew) | `screenshot-he-*.jpg` | 1080×1920, for the Hebrew listing |
-| Privacy policy | https://gilmilberg1.github.io/TOUCH/privacy.html | Public URL |
+| Privacy policy | https://touch.gilmilberg1.workers.dev/TOUCH/privacy.html | Public URL |
+| Account and data deletion | https://touch.gilmilberg1.workers.dev/TOUCH/delete-account.html | Public URL (Data safety form) |
+| Terms of use | https://touch.gilmilberg1.workers.dev/TOUCH/terms.html | Optional |
 | Promo video (English) | `promo-en-30s.mp4` | 1080×1920, 30 s, 30 fps, H.264 + AAC (Reels, TikTok, Shorts) |
 | Promo video (Arabic captions) | `promo-ar-30s.mp4` | Same video with Arabic captions and end card |
 
@@ -55,14 +57,16 @@ Missed a foundation route? Call TOUCH, prove the shorter route card by card, and
 PLAY YOUR WAY
 • Against the computer, at four levels from Easy to Expert
 • Against a friend in a private online room, with no account needed
-• Quick match with another player online
+• Quick match with another player online, with a rating and a leaderboard
+• Scheduled events: groups, a playoff and a champion's prize, and private tournaments with friends
 • A new Daily Deal every day, the same deal for everyone, with a day streak and a shared leaderboard
+• Daily rewards and missions, and coins to unlock tables, card backs and more (earned by playing, never sold)
 
 LEARN IN MINUTES
 Ten short lessons teach every rule on a real table. You make every move yourself.
 
 MADE TO FEEL GOOD
-A polished mahogany card table, brass details, five table colors, quiet table sounds and gentle vibration. Your game is saved automatically, so you can continue anytime.
+A polished mahogany card table, 3D card rooms, brass details, quiet table sounds and gentle vibration. Your game is saved automatically, and you can keep your progress across devices with Google if you wish.
 
 Free. No ads. No tracking. English and Hebrew.
 ```
@@ -92,34 +96,57 @@ TOUCH הוא מרוץ קלפים מהיר וטקטי לשני שחקנים על 
 שחקו איך שנוח לכם
 • מול המחשב, בארבע רמות קושי, מקל ועד מומחה
 • מול חבר בחדר פרטי ברשת, בלי חשבון משתמש
-• משחק מהיר מול שחקן אחר ברשת
+• משחק מהיר מול שחקן אחר ברשת, עם דירוג וטבלת שיאים
+• אירועים מתוזמנים: בתים, פלייאוף ופרס לאלוף, וטורנירים פרטיים עם חברים
 • חלוקה יומית חדשה בכל יום, זהה לכולם, עם רצף ימים וטבלת שיאים משותפת
+• פרסים ומשימות יומיות, ומטבעות לפתיחת שולחנות, גבי קלפים ועוד (מרוויחים במשחק, לא קונים)
 
 לומדים בכמה דקות
 עשרה שיעורים קצרים מלמדים את כל החוקים על שולחן אמיתי. כל מהלך אתם מבצעים בעצמכם.
 
 נעים לשחק
-שולחן קלפים מעץ מהגוני מלוטש, פרטי פליז, חמישה צבעי שולחן, צלילים עדינים ורטט קל. המשחק נשמר אוטומטית ואפשר להמשיך מתי שרוצים.
+שולחן קלפים מעץ מהגוני מלוטש, חדרי קלפים בתלת־ממד, פרטי פליז, צלילים עדינים ורטט קל. המשחק נשמר אוטומטית, ואפשר לשמור את ההתקדמות בין מכשירים עם Google, אם רוצים.
 
 חינם. בלי פרסומות. בלי מעקב. בעברית ובאנגלית.
 ```
 
 ## Data safety form (Google Play)
 
-Answers that match the current app (see the privacy policy):
+Answers that match the app as of 2.0.67 (see the privacy policy). Re-check them whenever data handling changes.
 
-- **Does the app collect or share user data?** Collected: *App activity → Other user-generated content*. This is the display name chosen for online rooms. It is used for *App functionality* only, is not shared with third parties, is processed ephemerally on the room server, deleted automatically within about 24 hours, and is optional (needed only for online play and the daily leaderboard). Daily leaderboard results (name, tag, time) are kept for about 30 days.
-- **Data encrypted in transit:** Yes (HTTPS only, cleartext disabled).
-- **Users can request deletion:** Rooms expire automatically; local data is removed by clearing app data.
-- **No** location, contacts, identifiers, advertising ID, analytics, crash reporting or financial data.
+**Overview**
+- Does the app collect or share user data? **Yes, collects.** Nothing is **shared** with third parties (hosting providers that process data on our behalf, Render and Turso, do not count as sharing).
+- Is all collected data encrypted in transit? **Yes** (HTTPS only, cleartext disabled in the app).
+- Can users request deletion? **Yes.** In the app: Settings › Account › Delete my player and data. Web link for the form: https://touch.gilmilberg1.workers.dev/TOUCH/delete-account.html
+
+**Data types collected** (all: purpose *App functionality*; collection *required* only for online features, the game against the computer works without them; *not* processed ephemerally unless noted):
+
+| Play category › type | What it is in TOUCH | Purposes |
+|---|---|---|
+| Personal info › User IDs | A random player key made on the device (stored only as a hash), and, if the player chooses Save with Google, a one-way hash of the Google account id. No email, name or picture. | App functionality, Account management |
+| App activity › Other user-generated content | The display name and tag chosen for online play | App functionality |
+| App activity › App interactions | Games played (online results, rating, daily deal result, computer-game difficulty and result), coins and items, invitation links | App functionality, Analytics |
+| App info and performance › Crash logs | Error message and code location of unexpected errors, written to the server log only (no player data) | App functionality (fixing problems) |
+| App info and performance › Diagnostics | Language, platform and game version sent while the game is open (online player count) | Analytics |
+
+**Not collected:** location, contacts, email, phone, photos, files, calendar, messages, health, financial info, web history, advertising ID or device hardware IDs.
+
+**Other answers**
+- Ads: **No**. In-app purchases: **No** (coins are earned only by playing and cannot be bought).
+- Account creation: optional (Sign in with Google, only to keep progress across devices). Play asks for the deletion link above.
 
 ## Content rating questionnaire
 
-A card game with no real-money gambling, no simulated gambling (no betting or casino mechanics), no violence, no user-to-user chat (only display names) and no purchases. It should rate **Everyone / PEGI 3**.
+A card game with no real-money gambling, no simulated gambling (no betting, wagering or casino mechanics; coins are earned by playing and only unlock cosmetics), no violence, no user-to-user chat (only display names) and no purchases. Users can interact online only through play. It should rate **Everyone / PEGI 3**.
 
 ## Before submitting to Google Play
 
-1. Create a Google Play developer account (one-time fee) and the app `io.github.gilmilberg1.touch`.
-2. Google Play requires an Android App Bundle (`.aab`) for new apps. The release workflow now also attaches a signed `TOUCH.aab` to each Android release, next to the APK. Its first CI run has not been verified yet. If the asset is missing, check that step's log.
-3. Use Play App Signing. The existing release key can serve as the upload key, so direct-download APK users and Play users keep the same certificate only if you upload this key as the app signing key. Decide this before the first upload, because it cannot be changed later.
-4. Fill in a support email address on the store listing (not included here on purpose).
+The owner does these steps; nothing here is bought or submitted automatically.
+
+1. **Developer account.** Create a Google Play developer account (one-time fee, paid by the owner) and the app `io.github.gilmilberg1.touch`. Choose personal or organization; Google verifies identity.
+2. **Closed testing first (new personal accounts).** Google requires new personal developer accounts to run a closed test with a minimum number of testers who stay opted in for a minimum number of days before production access is granted (at the time of writing, 12 testers for 14 days; confirm the current numbers in Play Console). Recruit the testers early (Google accounts on Android phones).
+3. **The bundle.** Each Android release on GitHub carries a signed `TOUCH.aab` (checked: present on `android-v2.0.124`, about 8 MB). Upload that file.
+4. **Play App Signing.** Decide before the first upload, because it cannot be changed later. To keep one certificate for direct APK users and Play users, upload the existing release key as the app signing key; otherwise Play generates its own and the existing key becomes the upload key (direct APK and Play installs then cannot update each other).
+5. **Store listing.** Paste the texts above (English and Hebrew), upload the icon, feature graphic and screenshots from this folder, set category Card, and add a support email (not included here on purpose).
+6. **Policy forms.** Data safety (above), content rating questionnaire (above), target audience (not designed for children), ads: no, app access: all features available without special access (Google sign-in is optional).
+7. **Screenshots.** The current ones predate the 3D rooms, events and rewards; consider new ones before production (they are rendered by Playwright from the real game).

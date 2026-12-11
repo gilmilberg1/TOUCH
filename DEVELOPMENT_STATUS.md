@@ -6,6 +6,12 @@
 
 
 
+
+## Google Play kit updated (docs only, no version change)
+- `docs/store/LISTING.md`: privacy, deletion and terms links on the Cloudflare address; English and Hebrew descriptions now mention ratings, events and tournaments, daily rewards, cosmetics earned by play, 3D rooms and optional Google save.
+- Data safety answers rewritten for the current app: user IDs (hashed device key, hashed Google id), display name, app interactions, crash logs (server log only), diagnostics; nothing shared; deletion in the app and on the web page.
+- Submission checklist: owner-paid developer account, closed testing for new personal accounts (numbers to confirm in Play Console), the AAB (checked present on `android-v2.0.124`), the Play App Signing decision, listing, policy forms, and a note that the screenshots predate the 3D rooms, events and rewards.
+
 ## 2.0.67 — Tables in play survive a server restart
 - Decision (owner): stay on Render's free plan for now. Cloudflare's free plan (checked in the official docs source: 100,000 Durable Object requests, 100,000 SQLite rows written and 13,000 GB-s per day, errors until 00:00 UTC when exceeded) would hold roughly 500–1,000 online games a day at the measured ~375 moves per game (`npm run simulate`, 30 hard-vs-hard games), with a hard daily cap. Revisit when the player count grows.
 - On SIGTERM/SIGINT the server copies every live table row into the durable store (Turso in production, scope `room`) before exiting. On start it puts them back (`Rooms.restoreLive`: skips expired or existing tables) and removes the saved copies. Room requests wait for that restore, so nobody is told their table expired during startup. Bots resume through the existing restart check; per-table options come from the row.
