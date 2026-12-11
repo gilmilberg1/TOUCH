@@ -8,6 +8,16 @@
 
 
 
+## 2.0.69 — Five-slot navigation, Daily Streak panel and the seven-segment Daily ring
+
+- Bottom navigation: exactly five fixed slots, Club | Skins | Play | Progress | Rewards. Play is the centred, slightly larger gold medallion; every slot shows its label; the selected slot changes colour only (no expanding pill). Rewards (gift icon) opens today's rewards sheet; the floating Rewards button on Play is removed.
+- Badges: a champagne-gold count on Progress for achievements earned since the Progress page was last opened (new local key `touch-achievements-seen`), and on Rewards for rewards waiting to be claimed. Hidden at zero.
+- Club: the old Daily Deal tile and its dotted circle are replaced by a full-width Daily Streak panel under Events (seven miniature cards: gold with a check for completed days, a glowing gold card for today, emerald for upcoming days, a crowned seventh card with a laurel wreath), with "Day N of 7", current and best streak and the existing Play/Results action. A one-time card-flip reveal plays on the first Club visit after the day is completed.
+- Play: the Daily shortcut is a 56 px seven-segment ring (48 px in short landscape and under 360 px width) with a dark emerald centre and a golden spade; segments fill clockwise with a colour transition.
+- Both Daily components read the same `streakCycle()` derived from the existing daily record; no rules, rewards or persistence changed.
+- Verified: unit 304/304; rooms e2e 18/18; main e2e 76/77 in the full run, the one failure was the Hebrew nav label test expecting the old four labels, updated and passing on rerun. Screenshots compared side by side with the owner's mockup at 390×844, plus 320×640 and 844×390 (no horizontal scroll).
+- Deliberate differences from the mockup: the ring fills clockwise as the written spec asks (the mockup fills counter-clockwise); the panel adds a "Streak · Best" line and a Play button because the spec asks for them; the navigation follows the written spec, not the mockup's older bar. Not checked on a real phone; Hebrew wording of the new panel title is new.
+
 ## 2.0.68 — Finished events leave the lobby; new store screenshots
 - A finished event no longer stays in the lobby medallion: the medallion shows only scheduled and live events. The Club poster shows a finished event, with the champion's name, for 30 minutes after it ended (the server now records `ended` when an event finishes; events that ended before this version are not shown again).
 - New store screenshots (English and Hebrew, 1080×1920) rendered from the real game by `scripts/store/shots.spec.ts` with its own config and game server: lobby, Mahogany room game, a second 3D room, event groups with their matches, today's rewards, skins. The old tutorial, result, wood and settings shots were removed. `LISTING.md` updated.

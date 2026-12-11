@@ -28,11 +28,11 @@ for (const language of ['en', 'he'] as const) {
     {
       const { context, page } = await phone(browser, language, 'photo', name)
       await page.goto(site)
-      await page.locator('.daily-medal.today-medal').waitFor()
+      await page.locator('.lobby-nav [data-tab="rewards"]:enabled').waitFor()
       await settle(page, 2500)
       await shot(page, `screenshot-${language}-1-lobby.jpg`)
       // 5. Today's rewards.
-      await page.locator('.daily-medal.today-medal').click()
+      await page.locator('.lobby-nav [data-tab="rewards"]').click()
       await page.getByRole('dialog').waitFor()
       await settle(page, 900)
       await shot(page, `screenshot-${language}-5-rewards.jpg`)

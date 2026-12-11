@@ -23,7 +23,7 @@ import { Coin, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { TodaySheet } from './TodaySheet'
-import { achievements, addCorrectCalls, available, loadAchievements, recordAchievements, rewards, type AchievementId, type Facts } from './achievements'
+import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
@@ -35,6 +35,7 @@ import type { Command, Mode, Reply, Request } from './session'
 import {translate,type Language} from './language'
 import { cue, cueFor, setSoundEnabled } from './sound'
 import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, totals, type Highlights } from './progress'
+import { DailyRing, streakCycle } from './DailyStreak'
 import '@fontsource/instrument-sans/400.css'
 import '@fontsource/instrument-sans/600.css'
 import '@fontsource/instrument-sans/700.css'
@@ -113,6 +114,9 @@ const NAV_ICONS: Record<LobbyTab, ReactNode> = {
   skins: <><rect x="8.5" y="3.5" width="9" height="13" rx="1.6" transform="rotate(14 13 10)" /><rect x="7.5" y="4" width="9" height="13" rx="1.6" /><rect x="6.5" y="4.5" width="9" height="13" rx="1.6" transform="rotate(-14 11 11)" /></>,
   progress: <><circle cx="12" cy="9.5" r="5" /><path d="M12 7.2l.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z" /><path d="M8.6 13.4L6.5 20l3-1.3L12 21l2.5-2.3 3 1.3-2.1-6.6" /></>,
 }
+const NAV_LABELS = { club: 'Club', skins: 'Skins', play: 'Play', progress: 'Progress' } as const
+/** A gift box with a bow, in the same thin engraved strokes as the other tabs. */
+const REWARD_ICON = <><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3 9h18v3H3z" /><path d="M12 9v11" /><path d="M12 9c-1.6-3.2-5.2-4-5.2-1.4S9.2 9 12 9zM12 9c1.6-3.2 5.2-4 5.2-1.4S14.8 9 12 9z" /></>
 function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
@@ -131,6 +135,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
+  // Achievements earned since the Progress page was last open: a badge on its tab until then.
+  const [unseen, setUnseen] = useState(() => unseenAchievements())
+  useEffect(() => {
+    if (tab === 'progress') { markAchievementsSeen(); setUnseen(0) } else setUnseen(unseenAchievements())
+  }, [tab])
   const showTab = (next: LobbyTab) => {
     const away = (history.state as { touchTab?: LobbyTab } | null)?.touchTab
     if (next === 'play') { if (away) history.back(); setTab('play'); return }
@@ -735,15 +744,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
             : newPlayer && offerIntro ? <div className="entry-chip entry-intro"><button onClick={()=>go(()=>setIntro(true), 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('New here? Try a one-minute round')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{introSeen();setOfferIntro(false)}}>×</button></div> : null}
           {features.daily && <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')} · ${t(dailyDone ? 'Completed' : 'Available')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
-            <span className="daily-medal-face" aria-hidden="true">{dailyDone ? '✓' : '◆'}</span>
-            {dailyStreak > 0 && <span className="daily-medal-streak" aria-hidden="true">{dailyStreak}</span>}
-            <small aria-hidden="true">{t(dailyDone ? 'Done' : 'Daily')}</small>
-          </button>}
-          {roomsEnabled && rewardsToday && <button className={'daily-medal today-medal' + (waiting(rewardsToday) ? '' : ' done')} onClick={()=>go(()=>setTodayOpen(true), 'open')}
-            aria-label={`${t("Today's rewards")}${waiting(rewardsToday) ? ` · ${waiting(rewardsToday)} ${t('to claim')}` : ''}`}>
-            <span className="daily-medal-face" aria-hidden="true">✦</span>
-            {waiting(rewardsToday) > 0 && <span className="daily-medal-streak" aria-hidden="true">{waiting(rewardsToday)}</span>}
-            <small aria-hidden="true">{t('Rewards')}</small>
+            <span className="daily-medal-face daily-ring-face" aria-hidden="true"><DailyRing done={streakCycle(dailyState).done} /></span>
+            <small className="daily-ring-label" aria-hidden="true">{t('Daily')}</small>
           </button>}
           {features.events && featureOpen('medallion') && <EventMedallion language={language} open={openEvent} />}
           {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
@@ -766,9 +768,19 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {tab === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
         </section>}
         <nav className="lobby-nav" aria-label={t('Main')}>
-          {([['play', 'Play'], ['club', 'Club'], ['skins', 'Skins'], ['progress', 'Progress']] as const).map(([id, label]) =>
-            <button key={id} data-tab={id} aria-label={t(label)} aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg><span aria-hidden="true">{t(label)}</span></button>)}
+          {(['club', 'skins', 'play', 'progress'] as const).map(id => {
+            const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
+            return <button key={id} data-tab={id} className={id === 'play' ? 'nav-play' : undefined} aria-label={t(label) + (badge ? ` (${badge})` : '')}
+              aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
+              <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
+                {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>
+              <span className="nav-label" aria-hidden="true">{t(label)}</span></button>
+          })}
+          <button data-tab="rewards" className="nav-rewards" aria-label={t("Today's rewards") + (rewardsToday && waiting(rewardsToday) ? ` · ${waiting(rewardsToday)} ${t('to claim')}` : '')}
+            disabled={!rewardsToday} onClick={()=>go(()=>setTodayOpen(true), 'open')}>
+            <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{REWARD_ICON}</svg>
+              {rewardsToday && waiting(rewardsToday) > 0 && <b className="nav-badge" aria-hidden="true">{waiting(rewardsToday)}</b>}</span>
+            <span className="nav-label" aria-hidden="true">{t('Rewards')}</span></button>
         </nav>
         {todayOpen && rewardsToday && <TodaySheet language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} close={()=>go(()=>setTodayOpen(false), 'close')} />}
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}

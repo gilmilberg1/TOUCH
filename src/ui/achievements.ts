@@ -154,3 +154,15 @@ export function achievementProgress(id: AchievementId): { now: number; goal: num
     default: return undefined
   }
 }
+
+const SEEN_KEY = 'touch-achievements-seen'
+/** Achievements earned but not yet opened on the Progress page: the badge on that tab. */
+export function unseenAchievements(earned: Earned = loadAchievements()): number {
+  let seen: string[] = []
+  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[] } catch { /* Storage is optional. */ }
+  return Object.keys(earned).filter(id => !seen.includes(id)).length
+}
+/** Called when the Progress page opens: everything earned so far counts as seen. */
+export function markAchievementsSeen(earned: Earned = loadAchievements()) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(Object.keys(earned))) } catch { /* Storage is optional. */ }
+}

@@ -739,7 +739,7 @@ test('Hebrew persists on reload and the table menu follows it',async({page})=>{
   await page.getByRole('button',{name:'סגירת החלון'}).click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang','he')
-  await expect(page.locator('.lobby-nav button')).toHaveText(['משחק','מועדון','סקינים','התקדמות'])
+  await expect(page.locator('.lobby-nav button')).toHaveText(['מועדון','סקינים','משחק','התקדמות','פרסים'])
   await page.getByRole('button',{name:'שחקו עכשיו'}).click()
   await page.getByRole('button',{name:'התחלת משחק'}).click()
   await expect(page.locator('.seat-name strong')).toHaveText(['שותף', 'אני'])
@@ -1058,12 +1058,17 @@ test('the club holds the daily calendar, progress holds records and achievements
     sessionStorage.setItem('seeded', '1')
   })
   await page.goto('/')
-  // Club: the daily deal card, and its board with the streak and the calendar.
+  // The bar: five fixed slots, Play in the centre, a badge on Progress for the two unseen achievements.
+  expect(await page.locator('.lobby-nav > button').evaluateAll(b => b.map(x => x.getAttribute('data-tab')))).toEqual(['club', 'skins', 'play', 'progress', 'rewards'])
+  await expect(page.locator('.lobby-nav [data-tab="progress"] .nav-badge')).toHaveText('2')
+  // Club: the Daily Streak panel (three days done, today included), and its board with the streak and the calendar.
   await lobbyTab(page, 'club')
   await expect(page.getByRole('heading', { name: 'Club', level: 1 })).toBeVisible()
-  const daily = page.locator('.club-daily')
-  await expect(daily).toContainText('Completed today: you won')
-  await expect(daily).toContainText('Day streak 3 · Best 4')
+  const daily = page.locator('.streak-panel')
+  await expect(daily.locator('.streak-day.done')).toHaveCount(3)
+  await expect(daily.locator('.streak-day.current')).toHaveCount(0)
+  await expect(daily).toContainText('Day 3 of 7')
+  await expect(daily).toContainText('Streak 3 · Best 4')
   await daily.getByRole('button', { name: 'Results' }).click()
   const board = page.getByRole('dialog', { name: 'Daily deal' })
   await expect(board.locator('.day-won')).toHaveCount(3)
@@ -1073,6 +1078,7 @@ test('the club holds the daily calendar, progress holds records and achievements
   await expect(board).toHaveCount(0)
   // Progress: no cosmetics and no calendar here.
   await lobbyTab(page, 'progress')
+  await expect(page.locator('.lobby-nav [data-tab="progress"] .nav-badge')).toHaveCount(0)
   const progress = page.locator('.progress-page')
   await expect(progress.locator('.progress-summary li').first()).toContainText('2/15')
   await expect(progress.locator('.progress-calendar')).toHaveCount(0)
