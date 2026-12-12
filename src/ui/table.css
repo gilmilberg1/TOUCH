@@ -4826,3 +4826,28 @@ li.done .gg-mid { color: #8ff0b8; }
 :root.high-contrast .settings-row-text small { color: #4a3826; }
 :root.high-contrast .entry-coins small, :root.high-contrast .lobby-nav button { color: #fff; }
 .settings-group .settings-row-text small { white-space: normal; }
+
+/* One footer on every table, flat or photographed (owner, 2.0.87): Hint at the start, the TOUCH button in the
+   middle at the same size, the rest at the end. A short landscape screen keeps its side column, with the same pill. */
+@media (orientation: portrait), (min-height: 541px), (max-width: 699px) {
+  .room:has(> .surface) > footer:not(.proof) > .controls {
+    position: static; transform: none; display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center;
+    gap: 10px; width: 100%; margin: 0; padding: 0;
+  }
+  .room:has(> .surface) > footer:not(.proof) > .controls > button.touch:is(:enabled, :disabled) {
+    grid-column: 2; grid-row: 1; order: 0; justify-self: stretch; width: auto; min-width: 0; max-width: none; height: auto;
+    min-height: 58px; aspect-ratio: auto; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em;
+    /* It reaches into the footer's padding instead of making the footer taller, so every table keeps its height. */
+    margin-block: -7px;
+  }
+  .room:has(> .surface) > footer:not(.proof) > .controls > .hint-button { grid-column: 1; grid-row: 1; justify-self: start; width: auto; }
+  .room:has(> .surface) > footer:not(.proof) > .controls > :not(.touch, .hint-button) { grid-column: 3; justify-self: end; width: auto; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
+  .room:has(.surface):not(.tutorial-stage):not(:has(footer.proof)) > footer .controls > button.touch:is(:enabled, :disabled) {
+    width: 138px; height: 56px; aspect-ratio: auto; min-width: 0; min-height: 56px; padding: 0 6px; border-radius: 28px; font-size: .95rem;
+  }
+}
+/* The three call marks over the button, a little smaller. */
+.touch-calls { gap: 4px; }
+.touch-calls svg { width: 12px; height: 14px; }

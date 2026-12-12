@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.87 — The same footer on every table
+
+- The flat tables had their own footer: a small TOUCH button at the end (portrait), a round 92px one in short landscape, and a right-hand cluster on a desktop. The photographed tables had Hint at the start, a large TOUCH pill in the middle and the rest at the end.
+- Now every table, and every game that shows one (computer, online, lessons), uses the photographed tables' footer: Hint, a 58px TOUCH pill centred, then Undo or Discard. A short landscape screen keeps its side column, with the same 138x56 pill on flat tables as on the 3D ones. The pill reaches 7px into the footer's padding, so no table grows taller (the geometry tests check that the page never scrolls).
+- The three call marks over the button are smaller: 12x14 instead of 15x17.
+- Verified: unit 317/317; main e2e 83/83; rooms e2e 19/19; production build. Screenshots at 360x800, 390x844, 844x390 and 1440x900 on the emerald and Mahogany tables (`docs/screenshots/footer-same-on-every-table-2.0.87.png`).
+- Not checked: a real phone; the lessons' footer only through their tests.
+
 ## 2.0.86 — Ivory ace card back
 
 - The owner's ivory and gold card back (crown over a gold spade with an "A" and a TOUCH ribbon), cut just outside its outer gold frame and laid over the card field (`src/ui/art/backs/ivoryace.webp`, 368 x 528; the art is about 7% narrower than the field, so it is stretched that much). Sold for 900 coins; Hebrew name "אס השנהב".
