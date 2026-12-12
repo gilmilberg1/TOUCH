@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.79. Local checks passed. Verify deployment.
+- Version 2.0.79. Code published. Cloudflare verification blocked by workspace proxy.
 
 ## Next Task
 
-Teach discovery and proof through the existing alarm, then test an independent challenge.
+Coach TOUCH proof one step at a time and add an independent scenario.
 
 ## Development Rules
 
@@ -56,14 +56,14 @@ Teach discovery and proof through the existing alarm, then test an independent c
 - BLOCKED 2.7 Show progress, back, continue and skip without covering relevant cards.
 
 ### 3. Hands-on play
-- IN_PROGRESS 3.1 Use deterministic engine positions isolated from results and rewards.
-- IN_PROGRESS 3.2 Practice descending alternating colors.
-- IN_PROGRESS 3.3 Practice ascending suited foundations.
-- IN_PROGRESS 3.4 Release a reserve card.
-- IN_PROGRESS 3.5 Teach mandatory shortest foundation routes and reserve priority.
-- IN_PROGRESS 3.6 Draw, discard and end a turn.
-- IN_PROGRESS 3.7 Explain mistakes and allow free retries.
-- IN_PROGRESS 3.8 Check understanding without giving away the answer.
+- BLOCKED 3.1 Use deterministic engine positions isolated from results and rewards.
+- BLOCKED 3.2 Practice descending alternating colors.
+- BLOCKED 3.3 Practice ascending suited foundations.
+- BLOCKED 3.4 Release a reserve card.
+- BLOCKED 3.5 Teach mandatory shortest foundation routes and reserve priority.
+- BLOCKED 3.6 Draw, discard and end a turn.
+- BLOCKED 3.7 Explain mistakes and allow free retries.
+- BLOCKED 3.8 Check understanding without giving away the answer.
 
 ### 4. Calling TOUCH
 - TODO 4.1 Stage a missed route by the computer.
@@ -137,6 +137,8 @@ Teach discovery and proof through the existing alarm, then test an independent c
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 635f19d published. 2.0.77 Pages passed, 2.0.78 Android passed and Pages started. Check 2.0.79 Actions.
 
 - 2.0.79 lessons.ts, Tutorial.tsx, language.ts, table.css, lessons tests and table browser test. 26 focused unit cases and the full guided browser flow passed. Production build passed. Checked retry and completion at all four sizes. The six existing engine exercises cover the other moves.
 
