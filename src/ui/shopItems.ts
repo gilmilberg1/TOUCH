@@ -27,7 +27,7 @@ export const shopItems: readonly ShopItem[] = [
   item('back', 'emeraldroyal', 500), item('back', 'amethystwave', 500), item('back', 'obsidian', 600), item('back', 'platinumdeco', 600),
   item('back', 'pearl', 700), item('back', 'hologram', 800),
   item('back', 'rosegold', 300), item('back', 'peacock', 500), item('back', 'sapphirecut', 600), item('back', 'goldmarble', 700), item('back', 'filigree', 800),
-  item('back', 'royalspade', 600), item('back', 'clockwork', 700), item('back', 'vault', 800),
+  item('back', 'royalspade', 600), item('back', 'clockwork', 700), item('back', 'vault', 800), item('back', 'ivoryace', 900),
   // TOUCH button skins: leather, coin and amethyst can also still be earned by their achievement.
   item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1, false, 'champion'),
   // The golden ace was the free button until 2.0.84; now it is earned online or bought.

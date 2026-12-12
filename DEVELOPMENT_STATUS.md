@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.86 — Ivory ace card back
+
+- The owner's ivory and gold card back (crown over a gold spade with an "A" and a TOUCH ribbon), cut just outside its outer gold frame and laid over the card field (`src/ui/art/backs/ivoryace.webp`, 368 x 528; the art is about 7% narrower than the field, so it is stretched that much). Sold for 900 coins; Hebrew name "אס השנהב".
+- Verified: unit 317/317; main e2e 83/83; production build; the back checked on the stock on the flat and Mahogany tables at 390x844. Rooms e2e not re-run (no server change since 2.0.85, where it passed 19/19).
+- Not checked: a real phone.
+
 ## 2.0.85 — Casino chip button and three painted card backs
 
 - From the owner's design canvas (designed in another chat; the images were uploaded there):
