@@ -10,13 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Baseline 2.0.75 (9066129). Stage 0 documentation prepared.
-- Active task: 1.1. No player-facing changes yet.
+- Version 2.0.76. Local checks passed, waiting for release verification.
 
 ## Next Task
 
-Implement first-visit detection in the existing lobby and persist local tutorial state.
-Keep invitations, saves, returning players and the current Learn entry working.
+Check release, then build the welcome and resume actions.
 
 ## Development Rules
 
@@ -41,7 +39,7 @@ Keep invitations, saves, returning players and the current Learn entry working.
 - DONE 0.1 Create this checklist and link it from AGENTS.md. Publish before any code.
 
 ### 1. First visit
-- TODO 1.1 Detect first visit and store local progress.
+- IN_PROGRESS 1.1 Detect first visit and store local progress.
 - TODO 1.2 Present a welcome in the existing visual language.
 - TODO 1.3 Offer learn and skip actions. Preserve invitations and saves.
 - TODO 1.4 Resume interrupted learning.
@@ -128,9 +126,13 @@ Keep invitations, saves, returning players and the current Learn entry working.
 
 ## Completed Work
 
+- 2.0.76 (1.1) Remember the active tutorial lesson and identify first visits
+
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 2.0.76 Tutorial.tsx, learning.ts and learning.test.ts. 306 unit tests and two tutorial browser tests passed. Production Cloudflare build passed. Optional APK download in the local packaging step failed. No layout change.
 
 - Read branch 9066129 and checked checklist structure. Documentation only.
 

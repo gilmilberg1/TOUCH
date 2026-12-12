@@ -1,5 +1,9 @@
 # Development status
 
+## 2.0.76 (1.1) Remember the active tutorial lesson and identify first visits
+
+Tutorial.tsx, learning.ts and learning.test.ts. 306 unit tests and two tutorial browser tests passed. Production Cloudflare build passed. Optional APK download in the local packaging step failed. No layout change.
+
 ## Release preparation
 
 - Added the English release checklist and handoff in RELEASE_PLAN.md, linked from AGENTS.md. Documentation only.
