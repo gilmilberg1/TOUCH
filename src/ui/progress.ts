@@ -7,7 +7,8 @@ const SAVE_KEY = 'touch-saved-game-v1'
 const STATS_KEY = 'touch-stats-v1'
 const DAILY_KEY = 'touch-daily-v1'
 
-export type SavedGame = { state: GameState; difficulty: AiDifficulty; elapsed: number; daily?: string; savedAt: number }
+/** `learner` marks the assisted first game (Easy without changing the saved preference); `coaching` keeps its help on. */
+export type SavedGame = { state: GameState; difficulty: AiDifficulty; elapsed: number; daily?: string; learner?: boolean; coaching?: boolean; savedAt: number }
 export type Record = { played: number; wins: number; draws: number; streak: number; bestStreak: number; bestTime: number | null }
 export type Stats = { [K in AiDifficulty]?: Record }
 export type Daily = { last: string | null; streak: number; bestStreak: number; results: { [date: string]: { won: boolean; seconds: number } } }

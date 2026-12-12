@@ -12,10 +12,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 - Version 2.0.80. Code published. Cloudflare verification blocked by workspace proxy.
 - Version 2.0.81 (owner request outside this checklist): club deck with large indices on the 3D tables; see DEVELOPMENT_STATUS.md.
+- Version 2.0.82: section 5 done, the coached first Easy game (`src/ui/Coach.tsx`). Local checks passed; not yet checked on a real phone.
 
 ## Next Task
 
-Assist the first Easy game without affecting the saved difficulty or competitive tables.
+6.1 Improve active seat visibility on the playing table.
 
 ## Development Rules
 
@@ -76,14 +77,14 @@ Assist the first Easy game without affecting the saved difficulty or competitive
 - BLOCKED 4.7 Test a different mistake independently.
 
 ### 5. First assisted game
-- TODO 5.1 Start one Easy computer game without replacing saved difficulty.
-- TODO 5.2 Offer help after ten idle seconds on the learner's turn.
-- TODO 5.3 Explain rejected actions.
-- TODO 5.4 Remind about mandatory moves.
-- TODO 5.5 Explain a computer challenge.
-- TODO 5.6 Fade assistance after successful actions.
-- TODO 5.7 Allow immediate opt-out.
-- TODO 5.8 Return to ordinary play. No extra coaching in other modes.
+- DONE 5.1 Start one Easy computer game without replacing saved difficulty.
+- DONE 5.2 Offer help after ten idle seconds on the learner's turn.
+- DONE 5.3 Explain rejected actions.
+- DONE 5.4 Remind about mandatory moves.
+- DONE 5.5 Explain a computer challenge.
+- DONE 5.6 Fade assistance after successful actions.
+- DONE 5.7 Allow immediate opt-out.
+- DONE 5.8 Return to ordinary play. No extra coaching in other modes.
 
 ### 6. Playing table
 - TODO 6.1 Improve active seat visibility.

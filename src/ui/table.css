@@ -4679,3 +4679,33 @@ li.done .gg-mid { color: #8ff0b8; }
   .room.guided-lessons > .tutorial-card { max-height: calc(100svh - 144px); }
   .guided-lessons .tutorial-card .tutorial-task { font-size: .78rem; padding: 6px; margin-top: 6px; }
 }
+
+/* The coach of the first assisted game: one quiet line under the header, never over the player's own cards. */
+.coach {
+  position: fixed;
+  z-index: 45;
+  top: calc(env(safe-area-inset-top) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(460px, calc(100vw - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 7px 10px;
+  border: 1px solid #c9a35b8c;
+  border-radius: 14px;
+  background: #0f1a16eb;
+  box-shadow: 0 8px 22px #000a;
+  color: #f3ead6;
+  animation: coach-in .35s ease-out;
+}
+.coach p { flex: 1 1 150px; margin: 0; font-size: .78rem; line-height: 1.3; }
+.coach-mark { color: var(--gold, #ddc18c); font-size: 1rem; }
+.coach button { flex: none; min-height: 32px; padding: 4px 10px; font-size: .74rem; border-radius: 9px; }
+.coach .coach-show { background: #dfc08a; color: #232a22; border: 1px solid #e6ce9e; font-weight: 650; }
+.coach .coach-stop { background: none; border: 1px solid #c9a35b55; color: #d9cfb8; }
+@keyframes coach-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+@media (prefers-reduced-motion: reduce) { .coach { animation: none; } }

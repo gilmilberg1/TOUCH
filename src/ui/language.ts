@@ -638,6 +638,17 @@ const hebrew: Record<string,string> = {
   "The 10♦ fits nowhere. Discard it to end your turn.": "ל־10♦ אין מקום. זרקו אותו כדי לסיים את התור.",
   "It is the computer’s turn. Tap Call TOUCH first.": "זה התור של המחשב. הקישו קודם על \"קריאת TOUCH\".",
   "Not quite: the route is the computer’s 2♥ onto the A♥. Call TOUCH again.": "לא בדיוק: המסלול הוא ה־2♥ של המחשב אל ה־A♥. קראו TOUCH שוב.",
-  "New here? Try a one-minute round": "חדשים כאן? נסו סיבוב של דקה"
+  "New here? Try a one-minute round": "חדשים כאן? נסו סיבוב של דקה",
+  "Your reserve card fits on a tableau pile, so it has to be played before you draw.": "קלף הרזרבה שלכם מתאים לאחת מערימות המשחק, ולכן צריך לשחק אותו לפני שמושכים.",
+  "Tableau cards go down one rank in alternating colours. Foundations build up from the Ace in one suit.": "בערימות המשחק יורדים בדרגה אחת בצבעים מתחלפים. ביסודות בונים מהאס ומעלה, באותה צורה.",
+  "Wait for the computer to finish its turn.": "חכו שהמחשב יסיים את התור שלו.",
+  "Call TOUCH when the computer has just missed a card that could reach a foundation.": "קוראים TOUCH כשהמחשב פספס עכשיו קלף שיכול היה לעלות ליסוד.",
+  "You can pass only when your stock and waste are both empty.": "אפשר להעביר תור רק כשהקופה וערימת הזריקה שלכם ריקות.",
+  "After drawing, only the drawn card can be placed or discarded.": "אחרי משיכה אפשר רק להניח את הקלף שנמשך או לזרוק אותו.",
+  "The computer found a card you could have sent to a foundation. Follow its proof; the turn passes to it.": "המחשב מצא קלף שיכולתם להעלות ליסוד. עקבו אחרי ההוכחה שלו; התור עובר אליו.",
+  "Need a hand? See one good move.": "צריכים עזרה? הנה מהלך טוב אחד.",
+  "Before you draw: send any card that can reach a foundation, then play your reserve if it fits.": "לפני משיכה: העלו ליסוד כל קלף שיכול לעלות, ואז שחקו את הרזרבה אם היא מתאימה.",
+  "Show me": "הראו לי",
+  "Stop help": "בלי עזרה"
 }
 export const translate = (language:Language, text:string) => language === 'he' ? hebrew[text] ?? text : text

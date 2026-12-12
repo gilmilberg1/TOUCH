@@ -1,5 +1,23 @@
 # Development status
 
+## 2.0.82 (5.1–5.8) Coach the first Easy game after the lessons
+
+- "Play a real game" at the end of the lessons or the one-minute intro starts a coached Easy game for players with fewer than three recorded computer games. The saved difficulty preference is not changed; the save carries `learner`/`coaching`, so a resumed game stays Easy and coached, and its header and table notes say Easy.
+- `src/ui/Coach.tsx`: one line above the foundations, between the inner tableau lanes, on every layout:
+  - before the learner draws: a reminder of the order (foundation first, then the reserve if it fits);
+  - after ten still seconds on the learner's turn: "Need a hand?" with "Show me", which uses the existing hint;
+  - a rejection explained in plain words (reserve gate, structure, phase, pass, early TOUCH);
+  - the computer's TOUCH call explained while its proof runs.
+- Reminders and offers fade after ten accepted learner actions; a rejection brings them back a little. "Stop help" ends it at once and is saved. A rematch after this game, and any later game, is ordinary play at the saved difficulty. Daily, online, tournaments and local games never show the coach.
+- English and Hebrew; RTL bubble; reduced motion drops the entrance animation.
+- Verified:
+  - unit tests 312/312 (new `tests/coach.test.ts`);
+  - main e2e 81/81 (new coached-game test: reserve-gate explanation, idle offer after 10 s, Show me, Stop help saved, preference stays Hard; the intro test checks the coach after "Play a real game");
+  - production build;
+  - screenshots at 360x800, 390x844, 844x390 and 1440x900 in English and Hebrew (`docs/screenshots/coach-*.png`).
+- Not checked: a real phone; the computer-TOUCH explanation only by the unit test.
+- Next: 6.1 active seat visibility.
+
 ## 2.0.81 — Club deck: readable cards on the 3D tables
 
 - A player found the far cards on the 3D tables hard to read. The classic deck's corner index is about 13% of the card's height in a thin font and muted colours, so on the far piles (about 40 CSS px wide) it was tiny.

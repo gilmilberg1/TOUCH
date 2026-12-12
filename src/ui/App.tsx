@@ -28,6 +28,7 @@ import { useNavPill } from './navPill'
 import { firstVisit, checkpoint, rememberLesson } from './learning'
 import { lessons } from './lessons'
 import { Tutorial } from './Tutorial'
+import { Coach } from './Coach'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
@@ -122,6 +123,9 @@ const NAV_ICONS: Record<LobbyTab, ReactNode> = {
 }
 const NAV_LABELS = { club: 'Club', skins: 'Skins', play: 'Play', progress: 'Progress', rewards: 'Rewards' } as const
 function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
+/** Players with fewer than three recorded computer games get the coached first game after the lessons. */
+const firstGames = () => totals().played < 3 ? { coaching: true } : undefined
+
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
   const [online, setOnline] = useState(() => roomsEnabled && /^#room=[0-9a-f]{32}$/.test(location.hash))
@@ -286,7 +290,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [newAchievements, setNewAchievements] = useState<AchievementId[]>([])
   const [thinking, setThinking] = useState(false)
   const [stalled, setStalled] = useState(false)
-  settings.current = { difficulty: daily ? 'expert' : difficulty, speed }
+  // The first game after the lessons is Easy and coached, without replacing the saved difficulty.
+  const [learner, setLearner] = useState(false)
+  const [coaching, setCoaching] = useState(false)
+  const assist = useRef({ learner, coaching })
+  assist.current = { learner, coaching }
+  settings.current = { difficulty: daily ? 'expert' : learner ? 'easy' : difficulty, speed }
   useEffect(() => {
     try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin,graphics})) } catch { /* Storage is optional. */ }
   },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin,graphics])
@@ -484,9 +493,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     if (navigator.share) { try { await navigator.share({ text }) } catch { /* dismissed */ } return }
     try { await navigator.clipboard.writeText(text); setShared(true) } catch { /* unavailable */ }
   }
-  function startGame(from: { state?: GameState; elapsed?: number; seed?: number }, date?: string) {
+  function startGame(from: { state?: GameState; elapsed?: number; seed?: number }, date?: string, assisted?: { coaching: boolean }) {
     launch.current = from
     setDaily(date)
+    setLearner(!!assisted && !date)
+    setCoaching(!!assisted?.coaching && !date)
     setPlaying(true)
   }
   function leaveGame() {
@@ -495,6 +506,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     setBoardOpen(false)
     setPlaying(false)
     setPractice(false)
+    setLearner(false)
+    setCoaching(false)
     launch.current = {}
     setDaily(undefined)
     setSaved(loadSaved())
@@ -529,9 +542,17 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       setNewAchievements(recordAchievements(facts))
     } else if (state) {
       lastState.current = state
-      saveGame({ state, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
+      saveGame({ state, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily, ...assistFlags() })
     }
   }
+  /** The learner turns the help off at once; the saved game remembers it, the game stays Easy. */
+  function stopCoaching() {
+    setCoaching(false)
+    assist.current = { ...assist.current, coaching: false }
+    if (lastState.current && !recorded.current && !preview)
+      saveGame({ state: lastState.current, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily, ...assistFlags() })
+  }
+  const assistFlags = () => assist.current.learner ? { learner: true, coaching: assist.current.coaching } : {}
   // A suggested action shown on the table for a few seconds (Easy and Normal against the computer).
   const [hint, setHint] = useState<Hint & { pass?: boolean }>()
   const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -645,7 +666,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     if (preview || mode !== 'computer' || !playing) return
     const store = () => {
       if (document.visibilityState !== 'hidden' || !lastState.current || recorded.current) return
-      saveGame({ state: lastState.current, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily })
+      saveGame({ state: lastState.current, difficulty: settings.current.difficulty, elapsed: gameClock.current.elapsed, daily, ...assistFlags() })
     }
     document.addEventListener('visibilitychange', store)
     return () => document.removeEventListener('visibilitychange', store)
@@ -715,9 +736,9 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     exit={() => go(() => { quick.cancel(); setMatching(false) }, 'back')} />
   if (intro) return <IntroRound language={language} picker={languagePicker} tableColor={tableColor}
     close={() => go(() => { setIntro(false); setOfferIntro(false) }, 'back')}
-    play={() => go(() => { setIntro(false); setOfferIntro(false); startGame({}) }, 'table')}
+    play={() => go(() => { setIntro(false); setOfferIntro(false); startGame({}, undefined, firstGames()) }, 'table')}
     lessons={() => go(() => { setIntro(false); setOfferIntro(false); setTutorial(true) }, 'push')} />
-  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => { setTutorial(false); setOfferIntro(false) }, 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
+  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => { setTutorial(false); setOfferIntro(false) }, 'back')} play={() => go(() => { setTutorial(false); startGame({}, undefined, firstGames()) }, 'table')} />
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
     // Maintenance outranks the owner's announcement; an announcement can be put away for this visit.
@@ -755,7 +776,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                 {t('Skip for now')}</button>
             </section>
           ) : <div aria-hidden="true" />}
-          {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
+          {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily && !saved.learner) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily, saved.learner ? { coaching: !!saved.coaching } : undefined) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
             : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
             : null}
           {features.daily && <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')} · ${t(dailyDone ? 'Completed' : 'Available')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
@@ -829,7 +850,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           <span aria-hidden="true">♠</span> TOUCH
         </div>
         <div className="mode">
-          {mode === 'local' ? t('Local two-player') : practice ? t('Practice') + ' · ' + t(difficulty[0].toUpperCase() + difficulty.slice(1)) : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(difficulty[0].toUpperCase()+difficulty.slice(1)):difficulty)} <small className="build-version" aria-label={'Version ' + __APP_VERSION__}>{__APP_VERSION__}</small>
+          {mode === 'local' ? t('Local two-player') : practice ? t('Practice') + ' · ' + t(difficulty[0].toUpperCase() + difficulty.slice(1)) : daily ? t('Daily deal') + ' · ' + t('Expert') : t('Computer') + ' · ' + (language==='he'?t(settings.current.difficulty[0].toUpperCase()+settings.current.difficulty.slice(1)):settings.current.difficulty)} <small className="build-version" aria-label={'Version ' + __APP_VERSION__}>{__APP_VERSION__}</small>
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
@@ -868,7 +889,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                 })}
                 {!daily && highlights.record.played > 0 && <small>{t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))}: {highlights.record.wins} {t('wins in')} {highlights.record.played} {t('games')}</small>}
               </div>}
-              <button className="gold" onClick={() => go(restart, 'table')}>
+              {/* After the assisted game a rematch is ordinary play at the saved difficulty. */}
+              <button className="gold" onClick={() => go(() => { setLearner(false); setCoaching(false); restart() }, 'table')}>
                 {t("Rematch")}
               </button>
               <button onClick={() => go(leaveGame, 'back')}>{t("Menu")}</button>
@@ -881,6 +903,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <>
               <Board highlightLastMove={highlightLastMove} language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating} notes={mode === 'computer' ? [undefined, t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))] : undefined}
                 guide={mode === 'computer' && !daily} hint={story?.next ?? (hint?.pass ? undefined : hint)} />
+              {coaching && mode === 'computer' && !daily && !view.end && <Coach language={language} message={busy || thinking ? '' : reply.message}
+                ready={!busy && !thinking && !dealingNow && !celebrating && !computerTurn && !proof && view.position.active === 0}
+                preDraw={view.phase === 'preDraw'} challenged={!!computerProof} tick={reply}
+                actions={view.history.filter(entry => entry.kind === 'action' && entry.actor === 0).length}
+                showMove={askHint} stop={stopCoaching} />}
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className={'status' + (!proof ? ' turn-announcement' : '')} role="status">
                   {story && !busy && !reply.message ? <div className="proof-story">
@@ -985,12 +1012,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                           </button>
                         )
                       )}
-                      {mode === 'computer' && !daily && difficulty === 'easy' && view.phase === 'preDraw' && view.position.active === 0 && (
+                      {mode === 'computer' && !daily && settings.current.difficulty === 'easy' && view.phase === 'preDraw' && view.position.active === 0 && (
                         <button className="undo-button" disabled={busy || !reply.canUndo || !!computerTurn} onClick={undo}>
                           {t('Undo')}
                         </button>
                       )}
-                      {mode === 'computer' && !daily && (difficulty === 'easy' || difficulty === 'normal') && (
+                      {mode === 'computer' && !daily && (settings.current.difficulty === 'easy' || settings.current.difficulty === 'normal') && (
                         <button className="hint-button" disabled={busy || thinking || !!computerTurn || !!view.end || dealingNow} onClick={askHint}>
                           {t('Hint')}
                         </button>

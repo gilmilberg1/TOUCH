@@ -1456,6 +1456,9 @@ test('the one-minute intro: one move, the computer skips a foundation route, the
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Play a real game' }).click()
   await expect(page.getByRole('button', { name: 'Table menu' })).toBeVisible()
+  // A new player's first real game is coached on Easy.
+  await expect(page.locator('.coach')).toBeVisible()
+  await expect(page.locator('.hint-button')).toBeVisible()
   await leaveTable(page)
   // The offer is gone, and Learn to play brings the intro back with the full lessons one tap away.
   await expect(page.locator('.learn-welcome')).toHaveCount(0)
@@ -1849,4 +1852,34 @@ test('on a phone on its side the Mahogany room lies in 3D, with the buttons in a
   const farthest = await page.locator('.surface :is(.lane, .personal-pile)').evaluateAll(els => Math.min(...els.map(el => el.getBoundingClientRect().top)))
   expect(plate.y + plate.height).toBeLessThanOrEqual(farthest + 1)
   await page.close()
+})
+test('the first game after the lessons is Easy and coached, and leaves the saved difficulty alone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  // The red King on the table takes the reserve Queen, so drawing first is refused; no foundation route exists.
+  await page.evaluate(state => {
+    localStorage.setItem('touch-intro-seen', '1')
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ difficulty: 'hard' }))
+    localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state, difficulty: 'easy', learner: true, coaching: true, elapsed: 0, savedAt: Date.now() }))
+  }, fixture({ tableau: [[25], [], [], [], [], [], [], []] }))
+  await page.reload()
+  await page.getByRole('button', { name: /Continue your game/ }).click()
+  const coach = page.locator('.coach')
+  await expect(coach).toContainText('Before you draw')
+  // Easy table tools, though the saved preference is Hard.
+  await expect(page.locator('.hint-button')).toBeVisible()
+  await page.locator('button[data-stock="0"]').click()
+  await expect(coach).toContainText('has to be played before you draw')
+  await transfer(page, 'reserve-0', 'tableau-0')
+  await expect(coach).not.toContainText('has to be played')
+  // After ten quiet seconds on the learner's turn, one move is offered.
+  await expect(coach).toContainText('Need a hand?', { timeout: 13_000 })
+  await coach.getByRole('button', { name: 'Show me' }).click()
+  await expect(page.locator('.hint-source')).toHaveCount(1)
+  await coach.getByRole('button', { name: 'Stop help' }).click()
+  await expect(coach).toHaveCount(0)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('touch-saved-game-v1') ?? '{}'))
+  expect(saved).toMatchObject({ learner: true, coaching: false, difficulty: 'easy' })
+  await leaveTable(page)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1') ?? '{}').difficulty)).toBe('hard')
 })
