@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.78. Local checks passed. Verify deployment.
+- Version 2.0.78. Code published. Cloudflare verification blocked by workspace proxy.
 
 ## Next Task
 
-Add independent practice after the guided moves.
+Use the existing six practical exercises and test the shortest-route priority independently.
 
 ## Development Rules
 
@@ -47,13 +47,13 @@ Add independent practice after the guided moves.
 - BLOCKED 1.6 Verify both languages and mobile sizes.
 
 ### 2. Table tour
-- IN_PROGRESS 2.1 Dim the actual table except the current focus.
-- IN_PROGRESS 2.2 Explain the win condition.
-- IN_PROGRESS 2.3 Introduce the reserve.
-- IN_PROGRESS 2.4 Introduce stock and waste.
-- IN_PROGRESS 2.5 Introduce shared tableau piles.
-- IN_PROGRESS 2.6 Introduce foundations.
-- IN_PROGRESS 2.7 Show progress, back, continue and skip without covering relevant cards.
+- BLOCKED 2.1 Dim the actual table except the current focus.
+- BLOCKED 2.2 Explain the win condition.
+- BLOCKED 2.3 Introduce the reserve.
+- BLOCKED 2.4 Introduce stock and waste.
+- BLOCKED 2.5 Introduce shared tableau piles.
+- BLOCKED 2.6 Introduce foundations.
+- BLOCKED 2.7 Show progress, back, continue and skip without covering relevant cards.
 
 ### 3. Hands-on play
 - TODO 3.1 Use deterministic engine positions isolated from results and rewards.
@@ -135,6 +135,8 @@ Add independent practice after the guided moves.
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 05062c9 pushed. 2.0.76 Pages and Android succeeded. 2.0.77 Android succeeded and Pages started. Verify 2.0.78 workflows.
 
 - 2.0.78 Lessons, Tutorial, App, learning persistence, translations, table.css and table browser test. 24 focused unit tests, 2 browser tests and production build passed. Captured all six stops at four viewport sizes. Lesson IDs preserve progress as lessons are inserted. Android 2.0.77 passed.
 
