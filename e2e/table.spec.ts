@@ -1045,7 +1045,7 @@ test('undo on Easy takes back a placement before drawing', async ({ page: p }) =
   await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(0)
   await expect(undo).toBeDisabled()
 })
-test('the gold pill shrinks to a circle, glides to the chosen tab and opens there, even when tapped again mid-way', async ({ page }) => {
+test('the gold pill shrinks to a circle, glides to the chosen tab and opens there, even when tapped again mid-way, Rewards included', async ({ page }) => {
   await page.goto('./')
   const pill = page.locator('.lobby-nav .nav-pill')
   const fits = async (tab: string) => expect.poll(async () => page.evaluate(id => {
@@ -1064,6 +1064,10 @@ test('the gold pill shrinks to a circle, glides to the chosen tab and opens ther
   await fits('progress')
   await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'progress')
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'progress')
+  // Rewards is a tab like the others: the pill travels there and the page has its own title.
+  await page.locator('.lobby-nav [data-tab="rewards"]').click()
+  await fits('rewards')
+  await expect(page.locator('#lobby-page-title')).toHaveText('Rewards')
 })
 
 test('the club holds the daily calendar, progress holds records and achievements, and rewards open in skins', async ({ page }) => {

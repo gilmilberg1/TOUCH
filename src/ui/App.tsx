@@ -22,7 +22,7 @@ import { ClubPage } from './ClubPage'
 import { Coin, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
-import { TodaySheet } from './TodaySheet'
+import { RewardsPage } from './RewardsPage'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
 import { useNavPill } from './navPill'
 import { Tutorial } from './Tutorial'
@@ -107,17 +107,16 @@ function eventReturn() {
     return /^[0-9a-f]{24}$/.test(event) && location.hash === '#room=' + room ? event : null
   } catch { return null }
 }
-type LobbyTab = 'play' | 'club' | 'skins' | 'progress'
+type LobbyTab = 'play' | 'club' | 'skins' | 'progress' | 'rewards'
 const NAV_ICONS: Record<LobbyTab, ReactNode> = {
   // A spade, a crown, a fan of cards and a laurel medal: thin strokes, like engraving.
   play: <><path d="M12 3.2C9.6 6.4 5 9 5 12.7a3.6 3.6 0 0 0 6.2 2.5c-.2 1.8-.8 3.4-2.2 4.6h6c-1.4-1.2-2-2.8-2.2-4.6a3.6 3.6 0 0 0 6.2-2.5C19 9 14.4 6.4 12 3.2z" /></>,
   club: <><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" /><path d="M5 20.5h14" /><circle cx="12" cy="13.5" r="1.2" /></>,
   skins: <><rect x="8.5" y="3.5" width="9" height="13" rx="1.6" transform="rotate(14 13 10)" /><rect x="7.5" y="4" width="9" height="13" rx="1.6" /><rect x="6.5" y="4.5" width="9" height="13" rx="1.6" transform="rotate(-14 11 11)" /></>,
+  rewards: <><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3 9h18v3H3z" /><path d="M12 9v11" /><path d="M12 9c-1.6-3.2-5.2-4-5.2-1.4S9.2 9 12 9zM12 9c1.6-3.2 5.2-4 5.2-1.4S14.8 9 12 9z" /></>,
   progress: <><circle cx="12" cy="9.5" r="5" /><path d="M12 7.2l.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z" /><path d="M8.6 13.4L6.5 20l3-1.3L12 21l2.5-2.3 3 1.3-2.1-6.6" /></>,
 }
-const NAV_LABELS = { club: 'Club', skins: 'Skins', play: 'Play', progress: 'Progress' } as const
-/** A gift box with a bow, in the same thin engraved strokes as the other tabs. */
-const REWARD_ICON = <><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3 9h18v3H3z" /><path d="M12 9v11" /><path d="M12 9c-1.6-3.2-5.2-4-5.2-1.4S9.2 9 12 9zM12 9c1.6-3.2 5.2-4 5.2-1.4S14.8 9 12 9z" /></>
+const NAV_LABELS = { club: 'Club', skins: 'Skins', play: 'Play', progress: 'Progress', rewards: 'Rewards' } as const
 function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
@@ -152,7 +151,6 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const wallet = useWallet()
   // Today's login reward and missions, read again whenever the balance changes (a game just paid, a claim).
   const [rewardsToday, setRewardsToday] = useState<TodayView | null>(null)
-  const [todayOpen, setTodayOpen] = useState(false)
   useEffect(() => { if (roomsEnabled) void todayRewards().then(view => { if (view) setRewardsToday(view) }) }, [wallet.coins])
   const [earnedCoins, setEarnedCoins] = useState(0)
   // A private tournament page (an invitation link, or the lobby's tournament sheet), and that sheet.
@@ -732,7 +730,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       tournaments: roomsEnabled && featureOpen('tournaments'), watch: roomsEnabled && featureOpen('watch') }
     const openEvent = (id: string) => go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')
     const openSkins = (item?: string) => go(()=>{ setWalletOpen(false); setSkinsFocus(item); showTab('skins') }, 'open')
-    const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['Skins', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'] }
+    const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['Skins', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'], rewards: ['Rewards', 'COME BACK EVERY DAY'] }
     return (
       <main className={'lobby entry-lobby tab-' + tab + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
@@ -768,24 +766,20 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             openTournament={()=>go(()=>setCupSheet(true), 'open')} watch={id=>go(()=>{ history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
           {tab === 'skins' && <Skins key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} online={roomsEnabled} />}
           {tab === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
+          {tab === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} />}
         </section>}
         <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref}>
           <span className="nav-pill" aria-hidden="true" />
-          {(['club', 'skins', 'play', 'progress'] as const).map(id => {
-            const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
-            return <button key={id} data-tab={id} className={navPill.lit === id ? 'is-lit' : undefined} aria-label={t(label) + (badge ? ` (${badge})` : '')}
+          {(['club', 'skins', 'play', 'progress', 'rewards'] as const).map(id => {
+            const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : id === 'rewards' && rewardsToday ? waiting(rewardsToday) : 0
+            const name = id === 'rewards' ? t("Today's rewards") + (badge ? ` · ${badge} ${t('to claim')}` : '') : t(label) + (badge ? ` (${badge})` : '')
+            return <button key={id} data-tab={id} className={navPill.lit === id ? 'is-lit' : undefined} aria-label={name}
               aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
               <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>
               <span className="nav-label" aria-hidden="true">{t(label)}</span></button>
           })}
-          <button data-tab="rewards" aria-label={t("Today's rewards") + (rewardsToday && waiting(rewardsToday) ? ` · ${waiting(rewardsToday)} ${t('to claim')}` : '')}
-            disabled={!rewardsToday} onClick={()=>go(()=>setTodayOpen(true), 'open')}>
-            <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{REWARD_ICON}</svg>
-              {rewardsToday && waiting(rewardsToday) > 0 && <b className="nav-badge" aria-hidden="true">{waiting(rewardsToday)}</b>}</span>
-            <span className="nav-label" aria-hidden="true">{t('Rewards')}</span></button>
         </nav>
-        {todayOpen && rewardsToday && <TodaySheet language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} close={()=>go(()=>setTodayOpen(false), 'close')} />}
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}

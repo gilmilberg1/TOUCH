@@ -4181,7 +4181,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 nav.lobby-nav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0 4px;
   border: 0; border-radius: 999px; color: #c9cfc6; background: transparent; box-shadow: none;
   font: 700 .58rem/1 'Instrument Sans', 'Source Sans 3', sans-serif; letter-spacing: .02em; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: flex-grow .2s ease-out, background-color .2s, color .2s; }
+  transition: flex-grow .28s ease-out, background-color .2s, color .2s; }
 nav.lobby-nav button:disabled { opacity: .45; cursor: default; }
 .nav-icon { position: relative; display: grid; place-items: center; }
 .nav-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4218,10 +4218,10 @@ nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 .lobby-page-head { display: grid; gap: 4px; padding: 4px 4px 14px; }
 .lobby-page-head small { color: var(--entry-gold, #e7c886); font: 700 .66rem/1 'Instrument Sans', sans-serif; letter-spacing: .22em; }
 .lobby-page-head h1 { margin: 0; color: #f8f2e5; font: 400 clamp(2rem, 7vw, 2.6rem)/1 'Instrument Serif', Georgia, serif; }
-.lobby-page :is(.skins, .club-card, .progress-page) { color: #2a1a0e; border-radius: 18px;
+.lobby-page :is(.skins, .club-card, .progress-page, .rewards-page) { color: #2a1a0e; border-radius: 18px;
   background: radial-gradient(ellipse 90% 60% at 50% 0, #fffdf6, #fffdf600 70%), linear-gradient(#f6efdf, #e9dcc0);
   box-shadow: inset 0 0 0 1px #c9a35b, inset 0 0 0 4px #f6efdf, inset 0 0 0 5px #c9a35b80, 0 18px 40px #0008; }
-.lobby-page :is(.skins, .progress-page) { padding: 14px 14px 18px; }
+.lobby-page :is(.skins, .progress-page, .rewards-page) { padding: 14px 14px 18px; }
 .lobby-page .preference-segments, .skins .preference-segments { padding: 3px; border: 1px solid #c9a35b80; border-radius: 999px; background: #efe4cc; box-shadow: inset 0 1px 3px #6b4a2026; }
 .lobby-page .preference-segments button, .skins .preference-segments button { min-height: 36px; border: 0; border-radius: 999px; color: #6a5640; background: transparent; font-weight: 650; box-shadow: none; }
 .lobby-page .preference-segments button[aria-pressed='true'], .skins .preference-segments button[aria-pressed='true'] { color: #2a1a0e; background: #fffaf0; box-shadow: 0 1px 3px #6b4a2040, inset 0 0 0 1px #c9a35b; }
@@ -4543,6 +4543,13 @@ li.done .gg-mid { color: #8ff0b8; }
 .today-missions li.claimed { opacity: .6; }
 .today-missions li.claimed i { color: #8ff0b8; font-style: normal; font-weight: 800; }
 .today-note { margin: 12px 0 0; text-align: center; opacity: .75; font-size: .8rem; }
+/* The Rewards tab: the same blocks as the old sheet, laid out on the lobby page. */
+.rewards-page { display: grid; align-content: start; padding-bottom: 8px; }
+.rewards-page .settings-done { margin-top: 4px; }
+.rewards-page :is(.today-calendar li, .today-missions li) { border-color: #c9a35b73; background: #fffaf0b3; }
+.rewards-page .today-calendar li.now { border-color: #b98f45; background: #f6dfa566; box-shadow: 0 0 10px #d1ae6666; }
+.rewards-page .today-calendar li.got i, .rewards-page .today-missions li.claimed i { color: #2f7d4f; }
+.rewards-page .today-missions li button { border-color: #c9a35b99; background: #fffaf0; }
 .today-invite { display: grid; gap: 8px; justify-items: stretch; text-align: center; }
 .today-invite p { margin: 0; font-size: .86rem; opacity: .85; }
 .today-invite code { overflow: hidden; padding: 8px 10px; border: 1px dashed #c9a35b99; border-radius: 10px; font: 600 .78rem/1.2 ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }

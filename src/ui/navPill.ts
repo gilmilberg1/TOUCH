@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 type Box = { x: number; y: number; w: number; h: number }
 
 /** Phase lengths of a move, in milliseconds: shrink to a circle, glide, open into the new pill. */
-const SHRINK = 140, GLIDE = 240, OPEN = 200, SETTLE = 160
+const SHRINK = 200, GLIDE = 340, OPEN = 280, SETTLE = 200
 const easeIn = (k: number) => k * k
 const easeOut = (k: number) => 1 - (1 - k) * (1 - k)
 const easeInOut = (k: number) => k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)

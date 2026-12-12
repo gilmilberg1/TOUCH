@@ -6,11 +6,11 @@ import { claimReward, myInvite, type InviteView, type TodayView } from './wallet
 const MISSION_TEXT: Record<string, string> = { daily: 'Play the daily deal', online: 'Play an online game', win: 'Win an online game' }
 
 /**
- * Today's rewards: a seven-day login calendar (the reward grows each day in a row; day 7 is the week's prize)
+ * The Rewards tab: a seven-day login calendar (the reward grows each day in a row; day 7 is the week's prize)
  * and three missions the server checks itself. Everything is claimed with a tap; nothing is lost by waiting
  * until the end of the day, but a missed day starts the calendar again.
  */
-export function TodaySheet({ language, site, today, change, close }: { language: Language; site: string; today: TodayView; change: (today: TodayView) => void; close: () => void }) {
+export function RewardsPage({ language, site, today, change }: { language: Language; site: string; today: TodayView | null; change: (today: TodayView) => void }) {
   const t = (text: string) => translate(language, text)
   const [busy, setBusy] = useState<string | null>(null)
   const [gained, setGained] = useState<string | null>(null)
@@ -35,13 +35,9 @@ export function TodaySheet({ language, site, today, change, close }: { language:
     change(reply.today)
     if (reply.added) setGained('+' + reply.added)
   }
+  if (!today) return <p className="rewards-page today-note" role="status">{t('Rewards need a connection. Try again in a moment.')}</p>
   const { login } = today
-  return <div className="settings-backdrop" onClick={close}>
-    <section className="settings-sheet today-sheet" role="dialog" aria-modal="true" aria-labelledby="today-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
-      <div className="settings-sheet-heading">
-        <div><small>{t('COME BACK EVERY DAY')}</small><h2 id="today-title">{t("Today's rewards")}</h2></div>
-        <button aria-label={t('Close dialog')} onClick={close}>×</button>
-      </div>
+  return <div className="rewards-page">
       <h3 className="progress-title">{t('Daily login')}</h3>
       <ol className="today-calendar" aria-label={t('Daily login')}>
         {login.rewards.map((reward, i) => {
@@ -70,6 +66,5 @@ export function TodaySheet({ language, site, today, change, close }: { language:
         </div>
       </>}
       <p className="today-note" role="status">{gained ?? t('Missions start again at midnight.')}</p>
-    </section>
   </div>
 }

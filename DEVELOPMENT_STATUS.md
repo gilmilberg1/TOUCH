@@ -8,6 +8,12 @@
 
 
 
+## 2.0.75 — Rewards is a full tab; the bar's pill moves more slowly
+
+- Rewards was a pop-up sheet (`TodaySheet`) since 2.0.69. It is now a lobby tab like Club, Skins and Progress: the gold pill travels to it, the page has its own title ("Rewards · COME BACK EVERY DAY") and the same ivory card. `src/ui/RewardsPage.tsx` holds the login calendar, missions and the invite link; without a server connection it shows a short note, and the tab is never disabled.
+- The pill's move takes about 0.82 s instead of 0.58 s (shrink 200, glide 340, open 280 ms; the tab width eases over 0.28 s).
+- Verified: unit tests 304/304; main e2e 78/78 (the pill test now also lands on Rewards); rooms e2e 18/18, including the claim and invite flows on the new page; screenshots of the page and frame captures of the slower move at 390 px. Not checked on a real phone.
+
 ## 2.0.74 — The bottom bar's gold pill travels between tabs
 
 - One gold pill (`.nav-pill`) now sits under the tabs instead of each tab painting its own background. On a tap it shrinks to a circle where it stands, glides to the chosen tab and opens there into the pill as that tab widens (about 0.58 s). `src/ui/navPill.ts` (`useNavPill`) draws it every frame from the tabs' live boxes, so it lands exactly while the widths ease; a second tap mid-way continues from where the pill is.

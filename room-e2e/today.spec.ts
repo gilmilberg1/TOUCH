@@ -9,16 +9,16 @@ test("today's rewards: the login reward is claimed once, and missions wait until
   await expect(page.locator('.entry-coins')).toContainText('50')
   const medal = page.getByRole('button', { name: /^Today's rewards · 1 to claim$/ })
   await medal.click()
-  const sheet = page.getByRole('dialog', { name: "Today's rewards" })
+  await expect(page.locator('#lobby-page-title')).toHaveText('Rewards')
+  const sheet = page.locator('.rewards-page')
   await expect(sheet.locator('.today-calendar li')).toHaveCount(7)
   await expect(sheet.locator('.today-calendar li[aria-current="date"]')).toContainText('Day 1')
   await expect(sheet.getByRole('button', { name: 'Play an online game' })).toHaveCount(0)
   await expect(sheet.locator('.today-missions li button')).toHaveText(['Not yet', 'Not yet', 'Not yet'])
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/today.png' })
+  if (process.env.SHOT) { await page.waitForTimeout(1200); await page.screenshot({ path: process.env.SHOT + '/today.png' }) }
   await sheet.getByRole('button', { name: 'Claim 2' }).click()
   await expect(sheet.getByRole('status')).toHaveText('+2')
   await expect(sheet.getByRole('button', { name: 'Come back tomorrow' })).toBeDisabled()
-  await sheet.getByRole('button', { name: 'Close dialog' }).click()
   await expect(page.locator('.entry-coins')).toContainText('52')
   await expect(page.getByRole('button', { name: "Today's rewards" })).toBeVisible()
   if (process.env.SHOT) { await page.waitForTimeout(1500); await page.screenshot({ path: process.env.SHOT + '/lobby.png' }) }
@@ -34,7 +34,7 @@ test('an invitation link: the inviter shares a code, and a new player who opens 
     }
     await host.goto(site)
     await host.getByRole('button', { name: /^Today's rewards/ }).click()
-    const sheet = host.getByRole('dialog', { name: "Today's rewards" })
+    const sheet = host.locator('.rewards-page')
     const code = (await sheet.locator('.today-invite code').textContent())!.match(/\?invite=([A-Z2-9]{8})$/)![1]
     await expect(sheet.getByText('Friends joined: 0 · rewarded: 0 of 10')).toBeVisible()
     if (process.env.SHOT) { await sheet.locator('.today-invite').scrollIntoViewIfNeeded(); await host.screenshot({ path: process.env.SHOT + '/invite.png' }) }
@@ -42,7 +42,6 @@ test('an invitation link: the inviter shares a code, and a new player who opens 
     await friend.goto(site + '?invite=' + code)
     await expect.poll(() => friend.evaluate(() => location.search)).toBe('')
     await expect.poll(() => friend.evaluate(() => localStorage.getItem('touch-invited-by'))).toBeNull()
-    await sheet.getByRole('button', { name: 'Close dialog' }).click()
     await host.reload()
     await host.getByRole('button', { name: /^Today's rewards/ }).click()
     await expect(host.getByText('Friends joined: 1 · rewarded: 0 of 10')).toBeVisible()

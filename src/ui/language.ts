@@ -415,6 +415,7 @@ const hebrew: Record<string,string> = {
   "Play an online game": "שחקו משחק אונליין",
   "Win an online game": "נצחו במשחק אונליין",
   "Missions start again at midnight.": "המשימות מתחדשות בחצות.",
+  "Rewards need a connection. Try again in a moment.": "הפרסים צריכים חיבור לרשת. נסו שוב בעוד רגע.",
   "to claim": "לקבלה",
   "Rewards": "פרסים",
   "Play TOUCH with me. We both get {n} coins after your first online game.": "בואו לשחק איתי TOUCH. שנינו נקבל {n} מטבעות אחרי המשחק המקוון הראשון שלך.",
