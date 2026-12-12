@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.85 — Casino chip button and three painted card backs
+
+- From the owner's design canvas (designed in another chat; the images were uploaded there):
+  - TOUCH button: the casino chip, recoloured from red and ivory to black and white with its gold ring and lettering kept (`src/ui/skins/chip.webp`, 800 coins). The canvas's mahogany and marble buttons were not added, at the owner's request.
+  - Card backs: Royal spade (600), Clockwork (700) and Vault (800), cut at the cream border and laid over the card field as images (`src/ui/art/backs/*.webp`, 368 x 528). The peacock feather and stained glass backs were not added.
+- Hebrew names added.
+- Verified: unit 317/317; main e2e 83/83 (skins test counts the chip); rooms e2e 19/19; production build. Screenshots of each new back on the stock and the plate seal, with the chip as the TOUCH button: `docs/screenshots/chip-and-painted-backs-2.0.85.png`.
+- Not checked: a real phone.
+
 ## 2.0.84 — New TOUCH buttons, a new free button, five new card backs
 
 - Three TOUCH buttons from the owner's artwork (`src/ui/skins/*.webp`; black backgrounds and red fringe cut away): Black & gold (700 coins), Sapphire (900), Silver medallion (1200).

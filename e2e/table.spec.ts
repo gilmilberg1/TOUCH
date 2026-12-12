@@ -1196,19 +1196,19 @@ test('TOUCH button skins: the club green is free, the others are locked until ow
   // The club green button is the free one; the golden ace is now earned online or bought.
   await expect(grid.locator('[data-item="skin:clubgreen"]')).toHaveClass(/equipped/)
   await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/locked/)
-  await expect(grid.locator('.skins-item.locked')).toHaveCount(8)
+  await expect(grid.locator('.skins-item.locked')).toHaveCount(9)
   // The filters split owned and locked items.
   const filter = page.getByRole('group', { name: 'Show' })
   await filter.getByRole('button', { name: 'Owned' }).click()
   await expect(grid.locator('.skins-item')).toHaveCount(1)
   await filter.getByRole('button', { name: 'Locked' }).click()
-  await expect(grid.locator('.skins-item')).toHaveCount(8)
-  const sold = ['ace', 'coin', 'crown', 'crystal', 'leather', 'blackgold', 'sapphire', 'medallion']
+  await expect(grid.locator('.skins-item')).toHaveCount(9)
+  const sold = ['ace', 'coin', 'crown', 'crystal', 'leather', 'blackgold', 'sapphire', 'chip', 'medallion']
   await ownItems(page, sold.map(value => 'skin:' + value))
   await page.evaluate(() => localStorage.removeItem('touch-wallet-v1'))
   await page.reload()
   await lobbyTab(page, 'skins')
-  await expect(grid.locator('.touch-swatch')).toHaveCount(9)
+  await expect(grid.locator('.touch-swatch')).toHaveCount(10)
   await expect(grid.locator('.skins-item.locked')).toHaveCount(0)
   for (const value of sold) {
     await grid.locator(`[data-item="skin:${value}"] button`).click()

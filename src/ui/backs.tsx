@@ -1,10 +1,13 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
+import royalSpadeArt from './art/backs/royalspade.webp'
+import clockworkArt from './art/backs/clockwork.webp'
+import vaultArt from './art/backs/vault.webp'
 
 /**
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the
  * field at 4..96 x 4..136. Shared gradients and patterns live in <BackDefs/> (rendered once by Symbols).
  */
-export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial' | 'rosegold' | 'peacock' | 'sapphirecut' | 'goldmarble' | 'filigree'
+export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial' | 'rosegold' | 'peacock' | 'sapphirecut' | 'goldmarble' | 'filigree' | 'royalspade' | 'clockwork' | 'vault'
 /** The opponent's backs: the classic design in red. */
 export type BackArtDesign = BackDesign | 'opponent'
 
@@ -444,9 +447,13 @@ function filigree() {
   </>
 }
 
+/** A painted back: the owner's artwork, cut at the cream border, laid over the field (6 px per unit, 552 x 792). */
+const painted = (href: string) => () => <image href={href} x="4" y="4" width="92" height="132" preserveAspectRatio="none" clipPath="url(#back-field)" />
+
 const arts: Record<BackArtDesign, () => ReactNode> = {
   classic: () => classic('#16314a'), jade: () => classic('#1d5446'), onyx: () => classic('#26262b'), opponent: () => classic('#5e1f2a'),
   laurel, deco, guilloche, crimson, aurora, zellige, ivory, sunburst, celestial, rosegold, peacock, sapphirecut, goldmarble, filigree,
+  royalspade: painted(royalSpadeArt), clockwork: painted(clockworkArt), vault: painted(vaultArt),
   ...Object.fromEntries(['silk','obsidian','heritage','hologram','pearl','emeraldroyal','platinumdeco','tealstone','amethystwave','brassarcs'].map(name => [name, () => collectible(name)])) as Record<'silk'|'obsidian'|'heritage'|'hologram'|'pearl'|'emeraldroyal'|'platinumdeco'|'tealstone'|'amethystwave'|'brassarcs', () => ReactNode>,
 }
 export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design]()}</>

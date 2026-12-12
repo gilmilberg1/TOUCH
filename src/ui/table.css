@@ -3708,6 +3708,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 :root.touch-skin-blackgold, .touch-swatch.skin-blackgold { --touch-art: url('./skins/blackgold.webp'); }
 :root.touch-skin-sapphire, .touch-swatch.skin-sapphire { --touch-art: url('./skins/sapphire.webp'); }
 :root.touch-skin-medallion, .touch-swatch.skin-medallion { --touch-art: url('./skins/medallion.webp'); }
+:root.touch-skin-chip, .touch-swatch.skin-chip { --touch-art: url('./skins/chip.webp'); }
 :root.touch-skin-coin, .touch-swatch.skin-coin { --touch-art: url('./skins/coin.png'); }
 :root.touch-skin-crown, .touch-swatch.skin-crown { --touch-art: url('./skins/crown.png'); }
 :root.touch-skin-crystal, .touch-swatch.skin-crystal { --touch-art: url('./skins/crystal.png'); }
