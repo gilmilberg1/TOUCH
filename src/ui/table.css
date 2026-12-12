@@ -4628,3 +4628,28 @@ li.done .gg-mid { color: #8ff0b8; }
   .entry-lobby:has(.learn-welcome) .event-medal { inset-inline-end: 56%; }
   .entry-lobby[dir="rtl"]:has(.learn-welcome) :is(.daily-medal, .event-medal) { transform: translateX(-50%); }
 }
+
+/* Keep the lesson outside the playing area on wide screens. */
+.guided-lessons .tutorial-card { max-height: calc(100svh - 68px); overflow: auto; }
+.guided-lessons .surface :is(.tutorial-focus, .tutorial-ring) {
+  outline: 2px solid var(--brass-hi); outline-offset: 3px;
+}
+.guided-lessons .surface .tutorial-focus { box-shadow: 0 0 0 200vmax #070403a6; }
+@media (min-width: 760px) and (orientation: landscape) {
+  .room.guided-lessons { display: grid; grid-template-columns: minmax(0, 1fr) min(35vw, 400px);
+    grid-template-rows: auto minmax(0, 1fr) auto; height: 100svh; }
+  .guided-lessons > header { grid-area: 1 / 2; }
+  .guided-lessons > footer { grid-area: 3 / 2; flex-wrap: wrap; justify-content: center; }
+  .guided-lessons > .surface { grid-area: 1 / 1 / 4; height: 100svh; min-height: 0; }
+  .guided-lessons .tutorial-card { grid-area: 2 / 2; position: static; margin: 6px; width: auto;
+    align-self: center; max-height: calc(100% - 12px); min-height: 0; }
+  .guided-lessons .tutorial-card nav { gap: 4px; margin-top: 6px; }
+  .guided-lessons .tutorial-card nav button { padding-inline: 9px; font-size: .82rem; }
+}
+@media (min-width: 760px) and (max-height: 540px) {
+  .room.guided-lessons { --w: 4.4vw; }
+  .guided-lessons > footer .status { display: none; }
+  .guided-lessons .tutorial-card { padding: 9px; }
+  .guided-lessons .tutorial-card h2 { font-size: 1.28rem; }
+  .guided-lessons .tutorial-card .tutorial-body { font-size: .8rem; line-height: 1.3; }
+}

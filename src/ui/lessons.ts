@@ -66,14 +66,38 @@ export const lessons: readonly Lesson[] = [
   {
     title: 'Welcome to TOUCH',
     body: 'Two players race on one shared table. Be the first to empty your reserve, stock and waste. In the next few lessons you will make every move yourself.',
-    target: '.surface',
+    target: `${mySeat} .personal`,
     state: state(),
   },
   {
     title: 'Your side of the table',
-    body: 'Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: before you draw, it must be played whenever it fits one of the side piles.',
+    body: 'Your stock, waste and reserve are always closest to you. The highlighted name shows whose turn it is.',
     target: `${mySeat} .personal`,
     state: state(),
+  },
+  {
+    title: 'Free your reserve',
+    body: 'Only the top card is available. Play it to reveal the next card. An empty reserve stays empty.',
+    target: `${mySeat} .personal-pile:last-child`,
+    state: state(),
+  },
+  {
+    title: 'Stock and waste',
+    body: 'Draw one card from your stock. Discarding ends your turn. When the stock runs out, the waste turns over in order.',
+    target: `${mySeat} .personal-pile:not(:last-child)`,
+    state: state({ players: [personal(cards(13, 78), cards(12, 91), [103]), theirs()] }),
+  },
+  {
+    title: 'Eight shared piles',
+    body: 'Both players can use the side piles. Build down by one, switching between red and black.',
+    target: '.rows .tableau-column',
+    state: state(),
+  },
+  {
+    title: 'The center comes first',
+    body: 'Build from ace to king in the same suit. Take a shortest route to a foundation before any other play.',
+    target: '.rows .foundations',
+    state: state({ foundations: [[0, 1], [], [], [], [], [], [], []] }),
   },
   {
     title: 'Black on red, red on black',

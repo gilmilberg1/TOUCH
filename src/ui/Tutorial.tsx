@@ -22,8 +22,8 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   language: Language; picker: ReactNode; tableColor?: string; close: () => void; play?: () => void
 }) {
   const roomTable = useTableClass(tableColor)
-  const [step, setStep] = useState(() => checkpoint(lessons.length) ?? 0)
-  useEffect(() => rememberLesson(step), [step])
+  const [step, setStep] = useState(() => checkpoint(lessons.length, lessons.map(l => l.title)) ?? 0)
+  useEffect(() => rememberLesson(lessons[step].title), [step])
   const [attempt, setAttempt] = useState(0)
   const [placement, setPlacement] = useState<'top' | 'bottom'>('bottom')
   const root = useRef<HTMLElement>(null)
@@ -68,14 +68,14 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
       removeEventListener('resize', place)
       targets.forEach(target => target.classList.remove('tutorial-focus', 'tutorial-ring'))
     }
-  }, [lesson, current])
+  }, [lesson, current, language, hint, done])
 
   const complete = () => { rememberLesson(); try { localStorage.setItem('touch-tutorial-complete', '1') } catch { /* optional */ } }
   const finish = () => { complete(); close() }
   const last = step === lessons.length - 1
   const touchLesson = !!lesson.setup
   const proving = !!view.proof
-  return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage`} dir={language === 'he' ? 'rtl' : 'ltr'}>
+  return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage guided-lessons`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
     <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide />
     <footer>

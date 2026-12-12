@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.77. Code published. Cloudflare verification blocked by workspace proxy.
+- Version 2.0.78. Local checks passed. Verify deployment.
 
 ## Next Task
 
-Spotlight the five table areas before guided moves.
+Add independent practice after the guided moves.
 
 ## Development Rules
 
@@ -47,13 +47,13 @@ Spotlight the five table areas before guided moves.
 - BLOCKED 1.6 Verify both languages and mobile sizes.
 
 ### 2. Table tour
-- TODO 2.1 Dim the actual table except the current focus.
-- TODO 2.2 Explain the win condition.
-- TODO 2.3 Introduce the reserve.
-- TODO 2.4 Introduce stock and waste.
-- TODO 2.5 Introduce shared tableau piles.
-- TODO 2.6 Introduce foundations.
-- TODO 2.7 Show progress, back, continue and skip without covering relevant cards.
+- IN_PROGRESS 2.1 Dim the actual table except the current focus.
+- IN_PROGRESS 2.2 Explain the win condition.
+- IN_PROGRESS 2.3 Introduce the reserve.
+- IN_PROGRESS 2.4 Introduce stock and waste.
+- IN_PROGRESS 2.5 Introduce shared tableau piles.
+- IN_PROGRESS 2.6 Introduce foundations.
+- IN_PROGRESS 2.7 Show progress, back, continue and skip without covering relevant cards.
 
 ### 3. Hands-on play
 - TODO 3.1 Use deterministic engine positions isolated from results and rewards.
@@ -126,6 +126,8 @@ Spotlight the five table areas before guided moves.
 
 ## Completed Work
 
+- 2.0.78 (2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7) Spotlight reserve, stock, waste, shared piles and foundations in the guided tour
+
 - 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
 
 - 2.0.76 (1.1) Remember the active tutorial lesson and identify first visits
@@ -133,6 +135,8 @@ Spotlight the five table areas before guided moves.
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 2.0.78 Lessons, Tutorial, App, learning persistence, translations, table.css and table browser test. 24 focused unit tests, 2 browser tests and production build passed. Captured all six stops at four viewport sizes. Lesson IDs preserve progress as lessons are inserted. Android 2.0.77 passed.
 
 - 2.0.77 pushed at 6315ad5. Check Actions and live deployment when available. 2.0.76 Android succeeded.
 

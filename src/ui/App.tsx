@@ -193,8 +193,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [intro, setIntro] = useState(false)
   // Until the tutorial or the intro round is finished (or the tutorial skipped), the lobby points new players to them.
   const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' && localStorage.getItem('touch-intro-complete') !== '1' } catch { return false } }, [tutorial, intro])
-  const [offerIntro, setOfferIntro] = useState(() => welcome || (!invited && !location.hash && checkpoint(lessons.length) !== undefined))
-  const resumeStep = useMemo(() => checkpoint(lessons.length), [tutorial])
+  const [offerIntro, setOfferIntro] = useState(() => welcome || (!invited && !location.hash && checkpoint(lessons.length, lessons.map(l => l.title)) !== undefined))
+  const resumeStep = useMemo(() => checkpoint(lessons.length, lessons.map(l => l.title)), [tutorial])
 
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)

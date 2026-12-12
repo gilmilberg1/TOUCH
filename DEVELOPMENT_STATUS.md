@@ -1,5 +1,9 @@
 # Development status
 
+## 2.0.78 (2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7) Spotlight reserve, stock, waste, shared piles and foundations in the guided tour
+
+Lessons, Tutorial, App, learning persistence, translations, table.css and table browser test. 24 focused unit tests, 2 browser tests and production build passed. Captured all six stops at four viewport sizes. Lesson IDs preserve progress as lessons are inserted. Android 2.0.77 passed.
+
 ## 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
 
 App.tsx, language.ts, table.css, e2e/learning.spec.ts and table.spec.ts. 306 unit tests, 4 browser checks and build passed. Checked local production captures at four target sizes. Corrected landscape medal overlap. Local optional APK packaging could not download the file. Android 2.0.76 succeeded.

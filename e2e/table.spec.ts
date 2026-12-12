@@ -773,6 +773,11 @@ test('hands-on tutorial waits for the player, explains refusals and leads into a
   await expect(page.getByRole('dialog')).toContainText('Welcome to TOUCH')
   await next.click()
   await expect(page.locator('.surface>.seat:last-of-type .personal')).toHaveClass(/tutorial-focus/)
+  for (const title of ['Free your reserve', 'Stock and waste', 'Eight shared piles', 'The center comes first']) {
+    await next.click()
+    await expect(page.locator('#tutorial-title')).toHaveText(title)
+    await expect(page.locator('.surface .tutorial-focus')).toBeVisible()
+  }
   await next.click()
   await expect(page.getByRole('dialog')).toContainText('Black on red, red on black')
   await expect(next).toBeDisabled()
