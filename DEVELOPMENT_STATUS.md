@@ -8,6 +8,13 @@
 
 
 
+## 2.0.73 — The original bottom bar is back, with Rewards and small labels
+
+- The pill bar from before 2.0.69 is restored: the selected tab grows into the gold pill with its label beside the icon.
+- Changes on top of it, as asked: order Club · Skins · Play · Progress · Rewards (Play in the centre), a gift-icon Rewards tab that opens today's rewards, and a small label under every unselected icon. The badges on Progress and Rewards stay.
+- The lifted Play medallion and the fixed-width slots from 2.0.69 are removed. Under 360 px wide the selected pill keeps its label under the icon so nothing is cut off.
+- Verified: unit tests 304/304; main e2e 77/77; bar screenshots at 390 and 320 px in English and Hebrew, no horizontal scroll. Not checked on a real phone.
+
 ## 2.0.71 — Daily Streak cards redrawn as SVG artwork
 
 - Each Daily Streak card is now one SVG (`src/ui/StreakCard.tsx`, 100×140 grid) instead of CSS borders: layered metallic gradients lit from the upper left, bronze shading to the lower right, a fine grain, a contact shadow, a raised bevelled outer frame and an engraved inner frame.

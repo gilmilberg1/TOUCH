@@ -770,13 +770,13 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         <nav className="lobby-nav" aria-label={t('Main')}>
           {(['club', 'skins', 'play', 'progress'] as const).map(id => {
             const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
-            return <button key={id} data-tab={id} className={id === 'play' ? 'nav-play' : undefined} aria-label={t(label) + (badge ? ` (${badge})` : '')}
+            return <button key={id} data-tab={id} aria-label={t(label) + (badge ? ` (${badge})` : '')}
               aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
               <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>
               <span className="nav-label" aria-hidden="true">{t(label)}</span></button>
           })}
-          <button data-tab="rewards" className="nav-rewards" aria-label={t("Today's rewards") + (rewardsToday && waiting(rewardsToday) ? ` · ${waiting(rewardsToday)} ${t('to claim')}` : '')}
+          <button data-tab="rewards" aria-label={t("Today's rewards") + (rewardsToday && waiting(rewardsToday) ? ` · ${waiting(rewardsToday)} ${t('to claim')}` : '')}
             disabled={!rewardsToday} onClick={()=>go(()=>setTodayOpen(true), 'open')}>
             <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{REWARD_ICON}</svg>
               {rewardsToday && waiting(rewardsToday) > 0 && <b className="nav-badge" aria-hidden="true">{waiting(rewardsToday)}</b>}</span>
