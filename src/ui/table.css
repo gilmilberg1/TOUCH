@@ -4709,3 +4709,115 @@ li.done .gg-mid { color: #8ff0b8; }
 .coach .coach-stop { background: none; border: 1px solid #c9a35b55; color: #d9cfb8; }
 @keyframes coach-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 @media (prefers-reduced-motion: reduce) { .coach { animation: none; } }
+
+/* ── Playing table clarity (release plan section 6) ── */
+/* 6.1 The seat whose turn it is reads at a glance; the waiting seat's name steps back. */
+.room .active-seat {
+  background: linear-gradient(180deg, #e7c47733, #e7c47714);
+  box-shadow: inset 0 0 0 2px #f0cf84, inset 0 0 26px #e7c47740, inset 0 1px 4px #0006;
+}
+.room .seat:not(.active-seat) .seat-name { opacity: .72; }
+/* 6.6 Cards a seat still has to play out, beside its name. */
+.seat-name > div > strong { display: inline-block; vertical-align: middle; }
+.seat-count {
+  display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
+  margin-inline-start: 8px; padding: 1px 7px 1px 5px; border-radius: 9px;
+  font: 700 .72rem/1.4 var(--sans, system-ui, sans-serif); color: #f3e3bd;
+  background: #0000004d; box-shadow: inset 0 0 0 1px #c9a35b66;
+}
+.seat-count::before { content: ''; width: 7px; height: 10px; border-radius: 1.5px; border: 1.2px solid currentColor; opacity: .8; }
+.active-seat .seat-count { color: #2a1a0e; background: linear-gradient(180deg, #f6dc9a, #d9b465); box-shadow: none; }
+/* 6.2 The opponent's last move: a strong ring where it landed, a dashed one where it left. */
+.surface .last-move::after { box-shadow: inset 0 0 0 3px #f3d58a, inset 0 0 14px #f3d58a66; }
+.surface .last-move-from::after { box-shadow: none; border: 2px dashed #f3d58ab3; }
+/* 6.3 The picked card rises a little as well as lighting up. */
+/* The drawn card stays put: it lands selected from its flight, and a lift would make it jump. */
+.surface .piece.selected:not(.drawn .piece) { translate: 0 -4px; transition: translate .12s ease-out; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .surface .piece.selected { transition: none; } }
+/* 6.4 A refused action, in plain words under the foundations for a moment. */
+.table-toast {
+  position: fixed; z-index: 44; left: 50%; top: 55%; transform: translateX(-50%);
+  width: max-content; max-width: min(460px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 12px;
+  border: 1px solid #e0806e99; background: #2a0f0bf0; color: #fbe6dc;
+  font-size: .8rem; line-height: 1.3; box-shadow: 0 8px 22px #000a; pointer-events: none;
+  animation: toast-in .25s ease-out;
+}
+.table-toast > span { color: #ff9a85; font-weight: 700; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+@media (prefers-reduced-motion: reduce) { .table-toast { animation: none; } }
+/* 6.8 A TOUCH proof is not live play: a gold frame round the felt and a gold middle label. */
+.room.proving .surface { box-shadow: inset 0 0 0 3px #e2c27f, inset 0 0 70px #e2c27f2e; }
+.row-labels .proof-label { color: #f6d98f; font-weight: 700; letter-spacing: .22em; text-shadow: 0 0 10px #f3d58a99; }
+/* 6.5 On small cards the index in a covered card's strip is the only mark left: heavier and a little larger. */
+@media (max-width: 480px), (max-height: 480px) {
+  :root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index b { font-size: calc(var(--w) * .24); font-weight: 750; letter-spacing: -.1em; }
+  :root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index i { font-size: calc(var(--w) * .2); }
+}
+/* 6.7 Pile captions stay apart with two-digit counts on a phone on its side. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .room .personal-pile small { letter-spacing: .04em; font-size: .56rem; white-space: nowrap; }
+}
+
+/* ── Wallet chip (release plan section 7) ── */
+/* 7.1–7.4 The stamped card-wallet silhouette at 34x27 with no circle, a 13–14px balance, a 44px target
+   and more room beside the settings button. */
+.entry-topbar > div:last-child { gap: 14px; }
+.entry-topbar .entry-coins { position: relative; min-width: 44px; min-height: 44px; width: auto; height: auto; padding: 2px 4px; gap: 3px; border-radius: 8px; }
+.entry-coins .wallet-mark { width: 34px; height: 27px; }
+.entry-coins small { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 .84rem/1 'Instrument Sans', sans-serif; font-variant-numeric: tabular-nums; }
+/* 7.7 Before the first answer the balance waits quietly; offline it shows the saved copy, dimmed. */
+.entry-coins[data-state='loading'] small { opacity: .55; }
+.entry-coins[data-state='saved'] small { opacity: .72; }
+.entry-coins[data-state='saved'] .wallet-mark { filter: saturate(.6); }
+/* 7.5 Coins arriving: a short glint on the mark and the amount rising above it. */
+.entry-coins.coins-up .wallet-mark { animation: wallet-glint .9s ease-out; }
+@keyframes wallet-glint { 0% { transform: scale(1); filter: brightness(1); } 35% { transform: scale(1.12) rotate(-4deg); filter: brightness(1.35) drop-shadow(0 0 6px #f3d58a); } 100% { transform: none; filter: none; } }
+.coins-gain { position: absolute; left: 50%; top: -4px; translate: -50% 0; color: #f6d98f; font: 800 .74rem/1 'Instrument Sans', sans-serif;
+  text-shadow: 0 1px 3px #000c; pointer-events: none; animation: coins-rise 1.3s ease-out forwards; }
+@keyframes coins-rise { from { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .entry-coins.coins-up .wallet-mark, .coins-gain { animation: none; } .coins-gain { display: none; } }
+
+/* ── Settings (release plan section 8) ── */
+/* 8.1 Related settings in titled groups. */
+.settings-group { display: grid; gap: 6px; margin: 0 0 14px; }
+.settings-group h4, dialog .settings-group h4 { margin: 0 4px; color: #8a6428; font: 700 .68rem/1.2 var(--sans, system-ui, sans-serif); letter-spacing: .16em; text-transform: uppercase; }
+/* 8.3 A covered card and a whole card, drawn with the chosen marks. */
+.marks-preview { --w: 34px; --h: 48px; flex: none; position: relative; display: block; width: 50px; height: var(--h); }
+.marks-preview .lane { position: absolute; inset: 0; display: block; }
+.marks-preview .piece { position: absolute; top: 0; width: var(--w); height: var(--h); overflow: hidden; border-radius: 3px; background: #fdfbf6; box-shadow: 0 1px 2px #0005, inset 0 0 0 .5px #2027254d; }
+.marks-preview .piece[data-count="2"] { left: 0; }
+.marks-preview .piece[data-count="1"] { left: 16px; }
+.marks-preview .face-art { position: absolute; inset: 0; display: block; }
+.marks-preview .face-art .card.face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.marks-preview .piece[data-count="2"] .card.face { visibility: hidden; }
+.marks-preview:not(.cards-large) .piece[data-count="2"] .card-index { position: absolute; z-index: 2; top: 3%; left: 1%; width: 22%; display: grid; justify-items: center; line-height: .95; color: #1d2221; font-family: 'Instrument Sans', system-ui, sans-serif; }
+.marks-preview:not(.cards-large) .piece[data-count="2"] .card-index.red { color: #b3262f; }
+.marks-preview:not(.cards-large) .piece[data-count="2"] .card-index b { font-size: 8px; font-weight: 700; }
+.marks-preview:not(.cards-large) .piece[data-count="2"] .card-index i { font-size: 7px; font-style: normal; }
+/* 8.10 Reset, with a confirmation that names what stays. */
+.settings-reset { margin: 4px 0 18px; }
+.settings-reset > .settings-row { border: 1px solid #c9a35b66; border-radius: 14px; background: #fffaf0b3; }
+.settings-reset .settings-row-text b { color: #8a2f24; }
+.settings-reset-done { margin: 8px 4px 0; color: #4f6b3a; font-size: .82rem; font-weight: 650; }
+.settings-confirm { display: grid; gap: 8px; padding: 14px; border: 1px solid #c9a35b80; border-radius: 14px; background: #f6ead2; color: var(--ink, #2a1a0e); }
+.settings-confirm small { color: #5c4631; font-size: .8rem; line-height: 1.4; }
+.settings-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.settings-confirm-actions button, dialog .settings-confirm-actions button { min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 650; }
+.settings-confirm-actions .danger { background: #8a2f24; color: #fff4e6; border: 1px solid #6e2219; }
+/* 8.6 Reduce motion: the game's own switch does what the device setting does. */
+:root.reduce-motion *, :root.reduce-motion *::before, :root.reduce-motion *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
+  transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+/* 8.7 High contrast: brighter small text, firmer edges and stronger marks on the table. */
+:root.high-contrast { --muted: #f1ece0; }
+:root.high-contrast :is(.status small, .personal-pile small, .row-labels, .seat-name small, .seat-note) { color: #fffaf0 !important; opacity: 1 !important; }
+:root.high-contrast .room .seat:not(.active-seat) .seat-name { opacity: 1; }
+:root.high-contrast .room .seat { box-shadow: inset 0 0 0 1.5px #f3e3bd99; }
+:root.high-contrast .room .active-seat { box-shadow: inset 0 0 0 3px #ffe08a; }
+:root.high-contrast .surface .piece.selected::after { box-shadow: inset 0 0 0 4px #ffe14d, inset 0 0 0 6px #000; }
+:root.high-contrast .surface .legal-target::after { box-shadow: inset 0 0 0 3px #fff1b0; }
+:root.high-contrast .settings-row-text small { color: #4a3826; }
+:root.high-contrast .entry-coins small, :root.high-contrast .lobby-nav button { color: #fff; }
+.settings-group .settings-row-text small { white-space: normal; }

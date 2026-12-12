@@ -1037,9 +1037,10 @@ test('the computer\'s last placement is marked and the turn coming back glows', 
   })
   const original = await size()
   const marks = p.locator('.last-move, .last-move-from')
-  await expect(marks).toHaveCount(0)
+  // New players see the opponent's last move marked by default.
+  await expect(marks).toHaveCount(2)
   const toggle = p.getByRole('switch', { name: "Highlight opponent's last move" })
-  for (const enabled of [true, false, true]) {
+  for (const enabled of [false, true]) {
     await tableMenu(p)
     await expect(toggle).toHaveAttribute('aria-checked', String(!enabled))
     await toggle.click()
@@ -1400,7 +1401,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     await tableMenu(page)
     const dialog = page.locator('dialog.game-dialog')
     await expect(dialog.getByRole('button', { name: 'Resume game' })).toBeVisible()
-    await expect(dialog.getByRole('switch', { name: 'Sound & vibration' })).toBeVisible()
+    await expect(dialog.getByRole('switch', { name: 'Sound', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('switch', { name: 'Vibration' })).toBeVisible()
     await expect(dialog.getByRole('group', { name: 'Card marks' })).toBeVisible()
     await expect(dialog.getByRole('group', { name: 'Graphics' })).toBeVisible()
     // Lobby-only settings stay out of the game.
@@ -1514,7 +1516,8 @@ test('the lobby keeps short one-line actions, and settings are one list that sav
   await page.getByRole('button', { name: 'Settings' }).click()
   const sheet = page.getByRole('dialog', { name: 'Settings' })
   // Only sound, card marks, graphics, language, layout and About: no cosmetics, no computer options, no Done.
-  await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'true')
+  await expect(sheet.getByRole('switch', { name: 'Sound', exact: true })).toHaveAttribute('aria-checked', 'true')
+  await expect(sheet.getByRole('switch', { name: 'Vibration' })).toHaveAttribute('aria-checked', 'true')
   await expect(sheet.getByRole('group', { name: 'Card marks' })).toBeVisible()
   await expect(sheet.getByRole('group', { name: 'Graphics' })).toBeVisible()
   await expect(sheet.getByRole('group', { name: 'Language' })).toBeVisible()
@@ -1523,8 +1526,10 @@ test('the lobby keeps short one-line actions, and settings are one list that sav
   await expect(sheet.locator('.color-swatch, .touch-swatch')).toHaveCount(0)
   await expect(sheet.getByRole('button', { name: 'Done' })).toHaveCount(0)
   await expect(sheet).toContainText('SAVED AUTOMATICALLY')
-  await sheet.getByRole('switch', { name: 'Sound & vibration' }).click()
-  await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'false')
+  await sheet.getByRole('switch', { name: 'Sound', exact: true }).click()
+  await expect(sheet.getByRole('switch', { name: 'Sound', exact: true })).toHaveAttribute('aria-checked', 'false')
+  // Vibration is its own switch now.
+  await expect(sheet.getByRole('switch', { name: 'Vibration' })).toHaveAttribute('aria-checked', 'true')
   await sheet.getByRole('button', { name: /^About & privacy/ }).click()
   await expect(sheet.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', /privacy\.html$/)
   await expect(sheet.getByRole('link', { name: 'Download for Android' })).toBeVisible()
@@ -1536,7 +1541,7 @@ test('the lobby keeps short one-line actions, and settings are one list that sav
   // Saved without a Done button.
   await page.reload()
   await page.getByRole('button', { name: 'Settings' }).click()
-  await expect(sheet.getByRole('switch', { name: 'Sound & vibration' })).toHaveAttribute('aria-checked', 'false')
+  await expect(sheet.getByRole('switch', { name: 'Sound', exact: true })).toHaveAttribute('aria-checked', 'false')
 })
 test('in a daily deal on a phone the round menu icon stays in view, and the header clears a camera cutout', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
@@ -1882,4 +1887,63 @@ test('the first game after the lessons is Easy and coached, and leaves the saved
   expect(saved).toMatchObject({ learner: true, coaching: false, difficulty: 'easy' })
   await leaveTable(page)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1') ?? '{}').difficulty)).toBe('hard')
+})
+
+test('settings: grouped, previewed, motion and contrast switches, learning links, and a reset that keeps purchases', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  // A player from before vibration had its own switch, with sound off and a chosen card back.
+  await page.evaluate(() => {
+    localStorage.setItem('touch-intro-seen', '1'); localStorage.setItem('touch-tutorial-complete', '1')
+    localStorage.setItem('touch-gifts-v1', JSON.stringify(['jade']))
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ sound: false, cardBack: 'jade', difficulty: 'hard', largeIndices: false }))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Settings' })
+  await expect(sheet.locator('.settings-group h4')).toHaveText(['Sound & feel', 'Cards & help', 'Display', 'Learn', 'General'])
+  await expect(sheet.getByRole('switch', { name: 'Sound', exact: true })).toHaveAttribute('aria-checked', 'false')
+  await expect(sheet.getByRole('switch', { name: 'Vibration' })).toHaveAttribute('aria-checked', 'false')
+  // The card marks preview follows the choice.
+  await expect(sheet.locator('.marks-preview')).not.toHaveClass(/cards-large/)
+  await sheet.getByRole('group', { name: 'Card marks' }).getByRole('button', { name: 'Large' }).click()
+  await expect(sheet.locator('.marks-preview')).toHaveClass(/cards-large/)
+  await sheet.getByRole('switch', { name: 'Reduce motion' }).click()
+  await sheet.getByRole('switch', { name: 'High contrast' }).click()
+  await sheet.getByRole('switch', { name: 'Beginner help' }).click()
+  await expect(page.locator('html')).toHaveClass(/reduce-motion/)
+  await expect(page.locator('html')).toHaveClass(/high-contrast/)
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/settings-390.png', fullPage: true })
+  // Saved at once, and still there after a reload.
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/reduce-motion/)
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1')!))
+  expect(saved).toMatchObject({ sound: false, vibration: false, largeIndices: true, reduceMotion: true, highContrast: true, beginnerHelp: true, cardBack: 'jade', difficulty: 'hard' })
+  await page.getByRole('button', { name: 'Settings' }).click()
+  // Reset asks first, says what stays, and keeps the card back and difficulty.
+  await sheet.getByRole('button', { name: 'Reset preferences' }).click()
+  const confirm = sheet.getByRole('alertdialog', { name: 'Reset preferences?' })
+  await expect(confirm).toContainText('Purchases, your account, coins, progress and language stay.')
+  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('html')).toHaveClass(/reduce-motion/)
+  await sheet.getByRole('button', { name: 'Reset preferences' }).click()
+  await confirm.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expect(sheet.getByRole('status')).toHaveText('Preferences reset.')
+  await expect(page.locator('html')).not.toHaveClass(/reduce-motion|high-contrast|cards-large/)
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1')!))
+  expect(saved).toMatchObject({ sound: true, vibration: true, largeIndices: false, reduceMotion: false, highContrast: false, beginnerHelp: false, cardBack: 'jade', difficulty: 'hard' })
+  // Learn opens the lessons straight from Settings.
+  await sheet.getByRole('button', { name: /^All lessons/ }).click()
+  await expect(page.locator('#tutorial-title')).toBeVisible()
+})
+test('beginner help coaches an ordinary Easy game against the computer', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.setItem('touch-intro-seen', '1'); localStorage.setItem('touch-tutorial-complete', '1')
+    localStorage.setItem('touch-preferences-v1', JSON.stringify({ beginnerHelp: true, difficulty: 'easy' }))
+  })
+  await page.reload()
+  await playNow(page)
+  await expect(page.getByRole('button', { name: 'Table menu' })).toBeVisible()
+  await expect(page.locator('.coach')).toBeVisible({ timeout: 15_000 })
 })

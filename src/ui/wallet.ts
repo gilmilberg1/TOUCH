@@ -25,6 +25,8 @@ export type WalletState = {
   synced: boolean
   /** Shop items in use when the wallet first appeared on this device: kept, and sent with the first sync. */
   kept: string[]
+  /** True once the server has confirmed the balance in this session; the saved copy alone is false. */
+  fresh?: boolean
 }
 type Earning = { id?: string; level?: Level; result?: 'win' | 'loss' | 'draw'; ms?: number; achievement?: string }
 
@@ -45,7 +47,7 @@ const listeners = new Set<() => void>()
 function current(): WalletState {
   if (!state) {
     const saved = read<Partial<WalletState> | null>(KEY, null)
-    if (saved && Array.isArray(saved.owned)) state = { coins: null, champion: 0, ace: 0, recent: [], computerToday: 0, day: today(), synced: false, kept: [], ...saved } as WalletState
+    if (saved && Array.isArray(saved.owned)) state = { coins: null, champion: 0, ace: 0, recent: [], computerToday: 0, day: today(), synced: false, kept: [], ...saved, fresh: false } as WalletState
     else {
       // The first time the wallet opens here, what is already in use stays this player's.
       const kept = inUse()
@@ -85,7 +87,7 @@ async function call(path: string, body?: object): Promise<WalletView & { added?:
   return reply
 }
 function apply(view: WalletView) {
-  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today() })
+  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today(), fresh: true })
 }
 
 /** Sends what is waiting (the first sync, then earnings in order) and reads the balance; safe to call often. */

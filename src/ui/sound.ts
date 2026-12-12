@@ -7,6 +7,9 @@ export type Cue = 'place' | 'draw' | 'touch' | 'win' | 'lose' | 'refuse' | 'turn
 let context: AudioContext | undefined
 let enabled = true
 export function setSoundEnabled(on: boolean) { enabled = on }
+let shaking = true
+/** Vibration has its own switch: a player may want the buzz without the sound, or the other way round. */
+export function setVibrationEnabled(on: boolean) { shaking = on }
 
 function audio(): AudioContext | undefined {
   try {
@@ -63,8 +66,8 @@ function vibrate(pattern: number | number[]) {
 }
 
 export function cue(kind: Cue) {
+  if (shaking) vibrate(vibrations[kind])
   if (!enabled) return
-  vibrate(vibrations[kind])
   const ctx = audio()
   if (!ctx) return
   const now = ctx.currentTime + 0.01

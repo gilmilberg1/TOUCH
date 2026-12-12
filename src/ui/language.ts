@@ -649,6 +649,26 @@ const hebrew: Record<string,string> = {
   "Need a hand? See one good move.": "צריכים עזרה? הנה מהלך טוב אחד.",
   "Before you draw: send any card that can reach a foundation, then play your reserve if it fits.": "לפני משיכה: העלו ליסוד כל קלף שיכול לעלות, ואז שחקו את הרזרבה אם היא מתאימה.",
   "Show me": "הראו לי",
-  "Stop help": "בלי עזרה"
+  "Stop help": "בלי עזרה",
+  "{n} cards left": "נותרו {n} קלפים",
+  "Wrong calls left": "קריאות שגויות שנותרו",
+  "saved balance, offline": "יתרה שמורה, בלי חיבור",
+  "Sound": "צליל",
+  "Vibration": "רטט",
+  "Sound & feel": "צליל ותחושה",
+  "Cards & help": "קלפים ועזרה",
+  "Display": "תצוגה",
+  "General": "כללי",
+  "Beginner help": "עזרה למתחילים",
+  "Tips and an offered move in Easy and Normal games against the computer.": "טיפים והצעת מהלך במשחקים קלים ורגילים מול המחשב.",
+  "Reduce motion": "פחות תנועה",
+  "High contrast": "ניגודיות גבוהה",
+  "The one-minute round": "הסבב של דקה",
+  "The guided lessons, step by step": "השיעורים המודרכים, צעד אחר צעד",
+  "Reset preferences": "איפוס ההגדרות",
+  "Reset preferences?": "לאפס את ההגדרות?",
+  "Sound, vibration, card marks, graphics, layout, motion, contrast, help and pace go back to their defaults. Purchases, your account, coins, progress and language stay.": "צליל, רטט, סימוני קלפים, גרפיקה, פריסה, תנועה, ניגודיות, עזרה וקצב יחזרו לברירת המחדל. רכישות, החשבון, המטבעות, ההתקדמות והשפה נשארים.",
+  "Reset": "איפוס",
+  "Preferences reset.": "ההגדרות אופסו."
 }
 export const translate = (language:Language, text:string) => language === 'he' ? hebrew[text] ?? text : text

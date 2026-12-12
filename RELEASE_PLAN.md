@@ -13,10 +13,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 - Version 2.0.80. Code published. Cloudflare verification blocked by workspace proxy.
 - Version 2.0.81 (owner request outside this checklist): club deck with large indices on the 3D tables; see DEVELOPMENT_STATUS.md.
 - Version 2.0.82: section 5 done, the coached first Easy game (`src/ui/Coach.tsx`). Local checks passed; not yet checked on a real phone.
+- Version 2.0.83: sections 6 (playing table), 7 (wallet) and 8 (settings) done. Unit 317/317, main e2e 83/83, rooms e2e 19/19, build. Not checked on a real phone.
 
 ## Next Task
 
-6.1 Improve active seat visibility on the playing table.
+9.1 Release checks: confirm the live version after the push, then 9.2 (Android build, install and play) and 9.3 (owner's study with five new players).
 
 ## Development Rules
 
@@ -87,38 +88,38 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 - DONE 5.8 Return to ordinary play. No extra coaching in other modes.
 
 ### 6. Playing table
-- TODO 6.1 Improve active seat visibility.
-- TODO 6.2 Clarify the opponent's last source and destination.
-- TODO 6.3 Gold selection and slight lift.
-- TODO 6.4 Improve rejection feedback.
-- TODO 6.5 Improve small screen indices.
-- TODO 6.6 Count remaining personal cards including drawn cards.
-- TODO 6.7 Trim repeated text and prioritize the current action.
-- TODO 6.8 Distinguish proof from live play.
-- TODO 6.9 Show remaining incorrect calls.
-- TODO 6.10 Check all table and card skins.
+- DONE 6.1 Improve active seat visibility.
+- DONE 6.2 Clarify the opponent's last source and destination.
+- DONE 6.3 Gold selection and slight lift.
+- DONE 6.4 Improve rejection feedback.
+- DONE 6.5 Improve small screen indices.
+- DONE 6.6 Count remaining personal cards including drawn cards.
+- DONE 6.7 Trim repeated text and prioritize the current action.
+- DONE 6.8 Distinguish proof from live play.
+- DONE 6.9 Show remaining incorrect calls.
+- DONE 6.10 Check all table and card skins.
 
 ### 7. Wallet
-- TODO 7.1 Scale the original stamped silhouette to 34x27 without a circle.
-- TODO 7.2 Increase balance type to 13–14px.
-- TODO 7.3 Provide a 44x44 minimum target.
-- TODO 7.4 Adjust header spacing.
-- TODO 7.5 Animate incoming coins subtly.
-- TODO 7.6 Count up to confirmed balances only. Preserve all three currencies.
-- TODO 7.7 Check long balances, loading and offline behavior.
+- DONE 7.1 Scale the original stamped silhouette to 34x27 without a circle.
+- DONE 7.2 Increase balance type to 13–14px.
+- DONE 7.3 Provide a 44x44 minimum target.
+- DONE 7.4 Adjust header spacing.
+- DONE 7.5 Animate incoming coins subtly.
+- DONE 7.6 Count up to confirmed balances only. Preserve all three currencies.
+- DONE 7.7 Check long balances, loading and offline behavior.
 
 ### 8. Settings
-- TODO 8.1 Group related settings visually.
-- TODO 8.2 Separate sound and vibration.
-- TODO 8.3 Preview card indices.
-- TODO 8.4 Group graphics and orientation.
-- TODO 8.5 Expose last move and beginner assistance.
-- TODO 8.6 Reduce motion.
-- TODO 8.7 Increase contrast.
-- TODO 8.8 Link directly to learning and lessons.
-- TODO 8.9 Organize language, account, privacy and version.
-- TODO 8.10 Confirm preference reset. Preserve purchases, account, coins and progress.
-- TODO 8.11 Verify local persistence and migration from existing settings.
+- DONE 8.1 Group related settings visually.
+- DONE 8.2 Separate sound and vibration.
+- DONE 8.3 Preview card indices.
+- DONE 8.4 Group graphics and orientation.
+- DONE 8.5 Expose last move and beginner assistance.
+- DONE 8.6 Reduce motion.
+- DONE 8.7 Increase contrast.
+- DONE 8.8 Link directly to learning and lessons.
+- DONE 8.9 Organize language, account, privacy and version.
+- DONE 8.10 Confirm preference reset. Preserve purchases, account, coins and progress.
+- DONE 8.11 Verify local persistence and migration from existing settings.
 
 ### 9. Release checks
 - TODO 9.1 Run regression, room and browser suites. Document exact results.

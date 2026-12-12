@@ -18,8 +18,11 @@ test("today's rewards: the login reward is claimed once, and missions wait until
   if (process.env.SHOT) { await page.waitForTimeout(1200); await page.screenshot({ path: process.env.SHOT + '/today.png' }) }
   await sheet.getByRole('button', { name: 'Claim 2' }).click()
   await expect(sheet.getByRole('status')).toHaveText('+2')
+  // The wallet chip shows the arrival and counts up to the confirmed balance.
+  await expect(page.locator('.entry-coins .coins-gain')).toHaveText('+2')
   await expect(sheet.getByRole('button', { name: 'Come back tomorrow' })).toBeDisabled()
   await expect(page.locator('.entry-coins')).toContainText('52')
+  await expect(page.locator('.entry-coins')).toHaveAttribute('data-state', 'live')
   await expect(page.getByRole('button', { name: "Today's rewards" })).toBeVisible()
   if (process.env.SHOT) { await page.waitForTimeout(1500); await page.screenshot({ path: process.env.SHOT + '/lobby.png' }) }
 })

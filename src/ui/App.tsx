@@ -29,15 +29,18 @@ import { firstVisit, checkpoint, rememberLesson } from './learning'
 import { lessons } from './lessons'
 import { Tutorial } from './Tutorial'
 import { Coach } from './Coach'
+import { defaultPreferences, readPreferences, type Preferences } from './preferences'
+import { WalletChip } from './WalletChip'
+import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
 import { Back, Symbols, nameOf } from './Card'
 import { setBackDesign } from './backs'
 import { cardAt, routeCards } from './proofStory'
-import type { Command, Mode, Reply, Request } from './session'
+import { playerRejections, type Command, type Mode, type Reply, type Request } from './session'
 import {translate,type Language} from './language'
-import { cue, cueFor, setSoundEnabled } from './sound'
+import { cue, cueFor, setSoundEnabled, setVibrationEnabled } from './sound'
 import { clearSaved, dailySeed, liveStreak, loadDaily, loadSaved, recordDaily, recordResult, saveGame, today, totals, type Highlights } from './progress'
 import { DailyRing, streakCycle } from './DailyStreak'
 import '@fontsource/instrument-sans/400.css'
@@ -50,6 +53,7 @@ const PRIVACY = NEW_SITE + 'privacy.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
+import { reducedMotion } from './motion'
 
 /** The owner's admin, a separate chunk that players never download. */
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -89,13 +93,9 @@ const MAX_SEARCH_BUDGET = 100_000
 function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
-type Preferences = { language: Language; difficulty: AiDifficulty; speed: number; orientation: Orientation; tableColor: TableColor; sound: boolean; highlightLastMove: boolean; largeIndices: boolean; cardBack: CardBack; touchSkin: TouchSkin; graphics: Graphics }
-const defaultPreferences: Preferences = { language:'en', difficulty:'normal', speed:500, orientation:'auto', tableColor:'emerald', sound:true, highlightLastMove:false, largeIndices:false, cardBack:'classic', touchSkin:'ace', graphics:'auto' }
 function storedPreferences(): Preferences {
-  try {
-    const saved = JSON.parse(localStorage.getItem('touch-preferences-v1') || '{}')
-    return { ...defaultPreferences, ...saved, language: localStorage.getItem('touch-language') === 'he' ? 'he' : saved.language === 'he' ? 'he' : 'en' }
-  } catch { return defaultPreferences }
+  try { return readPreferences(localStorage.getItem('touch-preferences-v1'), localStorage.getItem('touch-language')) }
+  catch { return defaultPreferences }
 }
 // The coin wallet lives on the game server; without one it only shows its saved copy.
 configureWallet(roomsEnabled ? roomsApi : null, matchToken)
@@ -255,6 +255,14 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const roomTable = useTableClass(preview ? 'club' : tableColor, preview ? 'table-photo club-preview' : undefined)
   const [sound, setSound] = useState(preferences.sound !== false)
   setSoundEnabled(sound)
+  const [vibration, setVibration] = useState(preferences.vibration)
+  setVibrationEnabled(vibration)
+  // Beginner help coaches Easy and Normal games against the computer; reduce motion and high contrast are root classes.
+  const [beginnerHelp, setBeginnerHelp] = useState(preferences.beginnerHelp)
+  const [reduceMotion, setReduceMotion] = useState(preferences.reduceMotion)
+  const [highContrast, setHighContrast] = useState(preferences.highContrast)
+  useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduceMotion) }, [reduceMotion])
+  useEffect(() => { document.documentElement.classList.toggle('high-contrast', highContrast) }, [highContrast])
   // Large rank and suit marks in each card's corner, in every mode (set on the document so the tutorial and online tables follow).
   const [highlightLastMove, setHighlightLastMove] = useState(preferences.highlightLastMove === true)
   const [largeIndices, setLargeIndices] = useState(preferences.largeIndices === true)
@@ -294,11 +302,13 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [learner, setLearner] = useState(false)
   const [coaching, setCoaching] = useState(false)
   const assist = useRef({ learner, coaching })
+  const beginnerHelpRef = useRef(beginnerHelp)
+  beginnerHelpRef.current = beginnerHelp
   assist.current = { learner, coaching }
   settings.current = { difficulty: daily ? 'expert' : learner ? 'easy' : difficulty, speed }
   useEffect(() => {
-    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin,graphics})) } catch { /* Storage is optional. */ }
-  },[language,difficulty,speed,orientation,tableColor,sound,largeIndices,highlightLastMove,cardBack,touchSkin,graphics])
+    try { localStorage.setItem('touch-preferences-v1',JSON.stringify({language,difficulty,speed,orientation,tableColor,sound,vibration,largeIndices,highlightLastMove,beginnerHelp,reduceMotion,highContrast,cardBack,touchSkin,graphics} satisfies Preferences)) } catch { /* Storage is optional. */ }
+  },[language,difficulty,speed,orientation,tableColor,sound,vibration,largeIndices,highlightLastMove,beginnerHelp,reduceMotion,highContrast,cardBack,touchSkin,graphics])
   const [round, newRound] = useState(0),
     [reply, setReply] = useState<Reply>(),
     [busy, setBusy] = useState(false)
@@ -410,7 +420,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       setBusy(false)
       // A player's win holds the table for a short foundation wave before the result screen.
       if (data.view.end?.kind === 'win' && data.view.end.player === 0 && !lastEnd.current &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches && !isLight()) {
+        !reducedMotion() && !isLight()) {
         setCelebrating(true)
         clearTimeout(celebration.current)
         celebration.current = setTimeout(() => setCelebrating(false), 1400)
@@ -497,7 +507,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     launch.current = from
     setDaily(date)
     setLearner(!!assisted && !date)
-    setCoaching(!!assisted?.coaching && !date)
+    setCoaching((!!assisted?.coaching || beginnerHelpRef.current) && !date)
     setPlaying(true)
   }
   function leaveGame() {
@@ -684,8 +694,20 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   useEffect(() => { if (accountReturn) setAccountReturn(false) }, [accountReturn])
   /** Sound, card marks and graphics, shared by the lobby's settings and the table menu. */
   const tablePreferences = { language, sound, setSound: (value: boolean) => { setSound(value); setSoundEnabled(value); if (value) cue('place') },
+    vibration, setVibration: (value: boolean) => { setVibration(value); setVibrationEnabled(value); if (value) cue('place') },
     graphics, setGraphics, lightNow: lightOn(graphics), largeIndices, setLargeIndices }
+  /** Settings › Reset preferences: only the settings themselves (see `resettable`), never purchases, language or progress. */
+  const resetPreferences = () => {
+    const d = defaultPreferences
+    setSound(d.sound); setSoundEnabled(d.sound); setVibration(d.vibration); setVibrationEnabled(d.vibration)
+    setLargeIndices(d.largeIndices); setGraphics(d.graphics); setOrientation(d.orientation); setHighlightLastMove(d.highlightLastMove)
+    setBeginnerHelp(d.beginnerHelp); setReduceMotion(d.reduceMotion); setHighContrast(d.highContrast); setSpeed(d.speed)
+  }
   const settingsPanel = () => <SettingsPanel {...tablePreferences} setLanguage={setLanguage} orientation={orientation} setOrientation={setOrientation}
+    highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove} beginnerHelp={beginnerHelp} setBeginnerHelp={setBeginnerHelp}
+    reduceMotion={reduceMotion} setReduceMotion={setReduceMotion} highContrast={highContrast} setHighContrast={setHighContrast}
+    reset={resetPreferences} learn={() => go(() => { setLobbySettings(false); setIntro(true) }, 'push')}
+    lessons={() => go(() => { setLobbySettings(false); setTutorial(true) }, 'push')}
     inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} startPage={accountReturn ? 'account' : undefined} />
   /** Puts an owned cosmetic to use. */
   const equip = (item: Cosmetic) => {
@@ -762,7 +784,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
-          {roomsEnabled && <button className="entry-icon entry-coins" aria-label={`${t('Wallet')} · ${wallet.coins ?? '–'} ${t('coins')}`} onClick={()=>go(()=>setWalletOpen(true), 'open')}><span className="wallet-mark" aria-hidden="true" /><small aria-hidden="true" dir="ltr">{wallet.coins ?? '–'}</small></button>}
+          {roomsEnabled && <WalletChip language={language} open={()=>go(()=>setWalletOpen(true), 'open')} />}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         {tab === 'play' ? <>
           {offerIntro && !saved && !lastRoom && firstEntry.current ? (
@@ -836,7 +858,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   return (
     <main
-      className={'room orientation-' + orientation + ' ' + roomTable}
+      className={'room orientation-' + orientation + ' ' + roomTable + (proof ? ' proving' : '')}
       onTouchStartCapture={startTap}
       onTouchMoveCapture={trackTap}
       onTouchEndCapture={endTap}
@@ -903,11 +925,13 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <>
               <Board highlightLastMove={highlightLastMove} language={language} key={round} view={view} send={send} onDealing={onDealing} busy={busy || celebrating || (!!computerTurn && !proof) || !!computerProof} celebrate={celebrating} notes={mode === 'computer' ? [undefined, t(settings.current.difficulty[0].toUpperCase() + settings.current.difficulty.slice(1))] : undefined}
                 guide={mode === 'computer' && !daily} hint={story?.next ?? (hint?.pass ? undefined : hint)} />
-              {coaching && mode === 'computer' && !daily && !view.end && <Coach language={language} message={busy || thinking ? '' : reply.message}
+              {coaching && mode === 'computer' && !daily && !view.end && (settings.current.difficulty === 'easy' || settings.current.difficulty === 'normal') && <Coach language={language} message={busy || thinking ? '' : reply.message}
                 ready={!busy && !thinking && !dealingNow && !celebrating && !computerTurn && !proof && view.position.active === 0}
                 preDraw={view.phase === 'preDraw'} challenged={!!computerProof} tick={reply}
                 actions={view.history.filter(entry => entry.kind === 'action' && entry.actor === 0).length}
                 showMove={askHint} stop={stopCoaching} />}
+              <TableToast tick={reply} text={busy || thinking ? undefined : playerRejections.has(reply.message) ? t(reply.message)
+                : reply.message.startsWith('Incorrect TOUCH') ? t('Wrong calls left') + ': ' + (3 - view.wrongCalls[mode === 'computer' ? 0 : view.challenger]) : undefined} />
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className={'status' + (!proof ? ' turn-announcement' : '')} role="status">
                   {story && !busy && !reply.message ? <div className="proof-story">
@@ -1026,6 +1050,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                         className="gold touch"
                         disabled={busy || view.wrongCalls[view.challenger] >= 3 || (mode === 'computer' && view.challenger !== 0)}
                         onClick={() => send({ kind: 'call' })}
+                        title={t('Wrong calls left') + ': ' + (3 - view.wrongCalls[view.challenger])}
                       >
                         <TouchCalls left={3 - view.wrongCalls[view.challenger]} />
                         {t("Call TOUCH")}

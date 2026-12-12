@@ -54,6 +54,9 @@ const rejections = {
   'search-unknown': 'Search limit reached. You can retry with a larger search.',
 }
 
+/** Messages that mean the player's own action was refused (not a search limit). */
+export const playerRejections: ReadonlySet<string> = new Set(Object.entries(rejections).filter(([reason]) => reason !== 'search-unknown').map(([, text]) => text))
+
 /** The worker keeps the full round and interruption snapshot. Only the public board leaves it. */
 export class Session {
   private planned?: { kind: 'action'; action: Action } | { kind: 'proof'; baseline: number; moves: readonly Move[]; step: number }

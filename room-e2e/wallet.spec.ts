@@ -78,3 +78,23 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await chip.click()
   await expect(page.getByRole('dialog', { name: 'Wallet' }).getByTestId('wallet-champion')).toHaveText('1')
 })
+
+test('the wallet chip: a 44px target, the saved balance dimmed while offline, long balances kept short', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('touch-tutorial-complete', '1'); localStorage.setItem('touch-intro-seen', '1')
+    localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 1234567, champion: 0, ace: 0, owned: [], recent: [], computerToday: 0, day: '2000-01-01', synced: true, kept: [] }))
+  })
+  await page.route(/\/api\/wallet/, route => route.abort())
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  const chip = page.locator('.entry-coins')
+  await expect(chip).toHaveAttribute('data-state', 'saved')
+  await expect(chip.locator('small')).toHaveText('1.2M')
+  await expect(chip).toHaveAttribute('aria-label', /1234567 coins · saved balance, offline/)
+  const box = (await chip.boundingBox())!
+  expect(box.width).toBeGreaterThanOrEqual(44)
+  expect(box.height).toBeGreaterThanOrEqual(44)
+  const mark = (await chip.locator('.wallet-mark').boundingBox())!
+  expect([Math.round(mark.width), Math.round(mark.height)]).toEqual([34, 27])
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/wallet-chip.png', clip: { x: 0, y: 0, width: 360, height: 90 } })
+})

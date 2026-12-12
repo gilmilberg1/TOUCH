@@ -1,5 +1,32 @@
 # Development status
 
+## 2.0.83 (6.1–6.10, 7.1–7.7, 8.1–8.11) Playing table, wallet and settings
+
+- Playing table (section 6):
+  - the active seat is brighter and the idle seat's name dimmer; each seat shows a chip with the personal cards left (reserve, stock, waste and the drawn card);
+  - the opponent's last move: a 3px ring on the destination and a dashed frame on the source, now on by default for new players;
+  - a selected card turns gold and lifts 4px (not the drawn card, which lands selected from its flight);
+  - rejected moves show a short note below the foundations for 2.6 s (`src/ui/TableToast.tsx`); a wrong TOUCH call also says how many wrong calls are left, and the TOUCH button's tooltip says it too;
+  - a proof frames the felt in gold and labels the row "TOUCH proof";
+  - on small screens the covered-card index is larger and bolder; in landscape the pile captions stay on one line;
+  - the coach and the note are placed by measuring the foundations (`src/ui/feltSpot.ts`), so they never cover cards, the 3D tables included.
+- Wallet (section 7, `src/ui/WalletChip.tsx`): the coin mark at 34x27 without a circle, the balance at 13.4px bold, a 44x44 target, wider header spacing; the balance counts up only on server-confirmed increases with a "+N" glint (reduced motion jumps to the value); long balances shorten to 123K / 1.2M; loading and offline (saved) balances are dimmed and labelled. All three currencies are unchanged.
+- Settings (section 8):
+  - grouped into Sound & feel, Cards & help, Display, Learn and General;
+  - Sound and Vibration are separate switches (`setVibrationEnabled`); an old save without a vibration flag keeps vibration as its sound setting;
+  - card marks show a live preview; new Beginner help (coaches any Easy or Normal computer game), Reduce motion and High contrast switches;
+  - Learn links to the one-minute round and all lessons; Language, Account and About & privacy (with the version) sit under General;
+  - "Reset preferences" asks first and resets only sound, vibration, card marks, layout, motion, contrast, help and pace, never cosmetics, purchases, coins, account, progress, language or difficulty;
+  - `src/ui/preferences.ts` reads and migrates saved preferences (malformed switches fall back to defaults); `src/ui/motion.ts` makes every animation respect both the system setting and the new switch.
+- Verified:
+  - unit tests 317/317 (new `preferences`, `walletChip` tests);
+  - main e2e 83/83 (new settings and beginner-help tests; the last-move test now starts with the mark on);
+  - rooms e2e 19/19 (new wallet chip test: offline saved state, "1.2M", 44px target, 34x27 mark);
+  - production build;
+  - screenshots at 360, 390, 844 and 1440 in English and Hebrew, all table skins (`docs/screenshots/table-section6-390.png`, `settings-groups-390-360.png`).
+- Not checked: a real phone, real vibration hardware, a live balance from the hosted server.
+- Next: section 9, release checks.
+
 ## 2.0.82 (5.1–5.8) Coach the first Easy game after the lessons
 
 - "Play a real game" at the end of the lessons or the one-minute intro starts a coached Easy game for players with fewer than three recorded computer games. The saved difficulty preference is not changed; the save carries `learner`/`coaching`, so a resumed game stays Easy and coached, and its header and table notes say Easy.

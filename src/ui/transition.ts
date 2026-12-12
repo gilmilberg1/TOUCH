@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom'
+import { reducedMotion } from './motion'
 
 /**
  * How a screen change moves:
@@ -24,7 +25,7 @@ let entering: ReturnType<typeof setTimeout> | undefined
  */
 export function go(update: () => void, motion: Motion): void {
   const root = typeof document === 'undefined' ? undefined : document.documentElement
-  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const still = reducedMotion()
   if (motion === 'open' || !root || still) { if (!pending) update(); return }
   if (pending) return
   root.dataset.rtl = String(!!document.querySelector('[dir="rtl"]'))

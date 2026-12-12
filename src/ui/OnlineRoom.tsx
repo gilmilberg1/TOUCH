@@ -13,6 +13,7 @@ import { signed, type RatingChange } from './Ratings'
 import type { Command, Screen } from './session'
 import { RoundAction, WaitingRoom, type SeatPlate } from './WaitingRoom'
 import { useTableClass } from './Settings'
+import { reducedMotion } from './motion'
 
 const hostedRooms = !!document.querySelector('meta[name="touch-rooms"]')
 export const roomsEnabled = hostedRooms || ['gilmilberg1.github.io', 'touch.gilmilberg1.workers.dev'].includes(location.hostname)
@@ -173,7 +174,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
   },[data,view,arrival])
   useEffect(()=>{
     if (arrival!=='playing') return
-    const timer=setTimeout(()=>setArrival('done'),matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : ARRIVAL_MS)
+    const timer=setTimeout(()=>setArrival('done'),reducedMotion() ? 500 : ARRIVAL_MS)
     return ()=>clearTimeout(timer)
   },[arrival])
   async function send(command:Command) {

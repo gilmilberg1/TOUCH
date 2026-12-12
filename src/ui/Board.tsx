@@ -7,6 +7,7 @@ import { cue } from './sound'
 import { animateTable, carrySizes, cssMatrix, flyCard, onPlane, placementOf, repaintTable, resized, scaledAbout, SETTLE_MS, shifted, type Drop, type Frame, type Placement } from './animateTable'
 import type { Command, Screen } from './session'
 import { boxTransform, photoLayout, project } from './photoTable'
+import { reducedMotion } from './motion'
 
 /** How thick a pile looks: 0 for a single card, then thin, medium and thick stacks. */
 const depth = (cards: number) => cards < 2 ? 0 : cards < 5 ? 1 : cards < 13 ? 2 : 3
@@ -263,7 +264,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   }, [])
   useEffect(() => {
     if (!openingDeal || !board.current || !dealLayer.current) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || isLight()) {
+    if (reducedMotion() || isLight()) {
       setOpeningDeal(false)
       return
     }
@@ -593,7 +594,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       hit?.closest<HTMLElement>('[data-slot]')?.dataset.slot
     if (dest && dest !== key(g.pick.slot) && place(g.pick, parse(dest))) {
       drop.current = { ...at, id: g.pick.id }
-    } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    } else if (!reducedMotion()) {
       const face = board.current?.querySelector<HTMLElement>('[data-visual="card-' + g.pick.id + '"]')
       if (face && board.current) flyCard(board.current, face, at, placementOf(face, board.current, g.plane), false, g.plane)
     }
@@ -632,6 +633,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   function player(who: Player) {
     const p = position.players[who]
     const active = who === (view.proof?.challenger ?? position.active)
+    const left = p.reserveCount + p.stockCount + p.wasteCount + (p.drawn !== null ? 1 : 0)
     return (
       <section className={'seat ' + (active ? 'active-seat' : '') + (who === self && arrived ? ' turn-arrives' : '')} aria-label={seatName(who)}>
         <div className="seat-name">
@@ -642,6 +644,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
           </span>}
           <div>
             <strong>{seatName(who)}</strong>
+            {/* Cards still to play out (reserve, stock, waste and a drawn card): the first to none wins. */}
+            <span className="seat-count" role="img" aria-label={t('{n} cards left').replace('{n}', String(left))}>{left}</span>
             <small>{t(active ? (view.proof ? 'Proving' : 'Playing now') : 'At table')}{notes?.[who] && <span className="seat-note">{notes[who]}</span>}</small>
           </div>
         </div>
@@ -868,7 +872,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       <section className="rows" aria-label={language==="he"?"לוח המשחק":"Shared playing area"}>
         <div className="row-labels">
           <span>{t("Tableau")}</span>
-          <span>{t("Foundations")}</span>
+          {/* During a TOUCH proof the middle label says so, in gold. */}
+          <span className={view.proof ? 'proof-label' : undefined}>{t(view.proof ? 'TOUCH proof' : 'Foundations')}</span>
           <span>{t("Tableau")}</span>
         </div>
         <div className="tableau-column">{[0, 1, 2, 3].map(lane)}</div>

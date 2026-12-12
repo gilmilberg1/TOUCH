@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useFeltSpot } from './feltSpot'
 import { translate, type Language } from './language'
 
 /** Successful learner actions after which idle offers and rule reminders step back. */
@@ -61,27 +62,7 @@ export function Coach(props: CoachProps) {
   }, [ready, fading, tick])
 
   // Sit in the open felt above the foundations, between the inner tableau lanes, on every layout.
-  const [place, setPlace] = useState<CSSProperties>()
-  useLayoutEffect(() => {
-    const measure = () => {
-      const found = document.querySelector('.surface .foundations')?.getBoundingClientRect()
-      if (!found) return setPlace(undefined)
-      let left = 0, right = innerWidth
-      for (const lane of document.querySelectorAll('.surface [data-slot^="tableau-"]:not(.lane)')) {
-        const r = lane.getBoundingClientRect()
-        if (r.right <= found.left) left = Math.max(left, r.right)
-        else if (r.left >= found.right) right = Math.min(right, r.left)
-      }
-      setPlace({ top: 'auto', bottom: innerHeight - found.top + 10, left: (left + right) / 2,
-        maxWidth: Math.min(460, right - left - 16) })
-    }
-    measure()
-    const surface = document.querySelector('.surface')
-    const watch = new ResizeObserver(measure)
-    if (surface) watch.observe(surface)
-    addEventListener('resize', measure)
-    return () => { watch.disconnect(); removeEventListener('resize', measure) }
-  }, [])
+  const place = useFeltSpot('above')
 
   let line: string | undefined
   let offer = false

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { reducedMotion } from './motion'
 
 /** A box relative to the navigation bar's padding box. */
 type Box = { x: number; y: number; w: number; h: number }
@@ -58,7 +59,7 @@ export function useNavPill(tab: string) {
     const from = drawn.current, previous = settledOn.current
     if (previous === tab) return
     cancelAnimationFrame(frame.current)
-    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduce = reducedMotion()
     if (!from || !bar.current || reduce) {
       settledOn.current = tab
       setLit(tab)

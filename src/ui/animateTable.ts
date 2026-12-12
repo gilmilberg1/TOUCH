@@ -1,4 +1,5 @@
 import type { PublicPosition } from '../engine'
+import { reducedMotion } from './motion'
 
 /** A 2D affine map as in CSS `matrix(a, b, c, d, e, f)`: (x, y) -> (a x + c y + e, b x + d y + f). */
 export type Affine = readonly [number, number, number, number, number, number]
@@ -145,7 +146,7 @@ export function flyCard(table: HTMLElement, face: HTMLElement, from: Placement, 
 export function animateTable(table: HTMLElement, board: PublicPosition, previous?: Frame, drop?: Drop) {
   const positions = new Map<string, Placement>()
   const cleanup: Array<() => void> = []
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduced = reducedMotion()
   const plane = onPlane(table)
   const stocks = [0, 1].map((i) => placementOf(table.querySelector<HTMLElement>(`[data-stock="${i}"]`)!, table, plane))
 
