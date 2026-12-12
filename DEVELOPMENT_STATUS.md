@@ -1,5 +1,15 @@
 # Development status
 
+## 2.0.84 — New TOUCH buttons, a new free button, five new card backs
+
+- Three TOUCH buttons from the owner's artwork (`src/ui/skins/*.webp`; black backgrounds and red fringe cut away): Black & gold (700 coins), Sapphire (900), Silver medallion (1200).
+- New free default button, Club green (`clubgreen`, `src/ui/skins/club.svg`): a slim emerald pill with a gold rim and "♠ TOUCH" in Libre Caslon Text Bold outlines. The id is `clubgreen` because `club` is already the Club room table, and prices and unlocks are looked up by value.
+- The golden ace, the old default, is now earned with the "Across the table" achievement (win a round online) or bought for 500 coins. Players who had it without that achievement go back to Club green.
+- Five new card backs, drawn in SVG (`src/ui/backs.tsx`): Rose lattice (300), Peacock (500), Sapphire facets (600), Black marble (700), Silver filigree (800). Hebrew names added.
+- Prices live in the shared shop catalogue, so the server sells them after its deploy.
+- Verified: unit 317/317 (new check that no two cosmetics share a value; the achievement tests cover the new default and the golden ace's unlock); main e2e 83/83 after the skins test was updated (one run failed on the test's own expectation that leather was the last one equipped); rooms e2e 19/19; production build. Screenshots: `docs/screenshots/skins-buttons-backs-2.0.84.png`; the new button checked on the flat, Mahogany portrait and Mahogany landscape tables.
+- Not checked: a real phone.
+
 ## 2.0.83 (6.1–6.10, 7.1–7.7, 8.1–8.11) Playing table, wallet and settings
 
 - Playing table (section 6):

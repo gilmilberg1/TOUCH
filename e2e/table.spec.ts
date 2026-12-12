@@ -1177,7 +1177,7 @@ test('seven taps on the game version open the hidden card backs without earning 
   }
   expect(await page.evaluate(() => localStorage.getItem('touch-achievements-v1'))).toBeNull()
 })
-test('TOUCH button skins: the golden ace is free, the others are locked until owned, and an owned one persists in play', async ({ page }) => {
+test('TOUCH button skins: the club green is free, the others are locked until owned, and an owned one persists in play', async ({ page }) => {
   await page.goto('/')
   await page.setViewportSize({ width: 360, height: 800 })
   await lobbyTab(page, 'skins')
@@ -1185,29 +1185,32 @@ test('TOUCH button skins: the golden ace is free, the others are locked until ow
   for (const tile of await page.locator('.skins-categories [role="tab"]').all()) await expect(tile).toBeInViewport({ ratio: 1 })
   const grid = page.locator('.skins-grid')
   // A TOUCH button is shown as itself, with no felt behind it.
-  expect(await grid.locator('[data-item="skin:ace"] .shop-preview').evaluate(el => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor)).toBe('nonergba(0, 0, 0, 0)')
+  expect(await grid.locator('[data-item="skin:clubgreen"] .shop-preview').evaluate(el => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor)).toBe('nonergba(0, 0, 0, 0)')
   // Each TOUCH button is a row: no card behind the item, and its name beside the button, not under it.
-  const ace = grid.locator('[data-item="skin:ace"]')
+  const ace = grid.locator('[data-item="skin:clubgreen"]')
   expect(await ace.evaluate(el => getComputedStyle(el).backgroundColor + getComputedStyle(el.querySelector('button')!).backgroundColor)).toBe('rgba(0, 0, 0, 0)rgba(0, 0, 0, 0)')
   const art = (await ace.locator('.touch-swatch').boundingBox())!, name = (await ace.locator('strong').boundingBox())!
   expect(Math.abs(art.y + art.height / 2 - (name.y + name.height / 2))).toBeLessThan(art.height / 2)
   expect(name.x).toBeGreaterThan(art.x + art.width)
   await expect(page.locator('.skins-categories [aria-selected="true"]')).toHaveAttribute('data-category', 'skin')
-  await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/equipped/)
-  await expect(grid.locator('.skins-item.locked')).toHaveCount(4)
+  // The club green button is the free one; the golden ace is now earned online or bought.
+  await expect(grid.locator('[data-item="skin:clubgreen"]')).toHaveClass(/equipped/)
+  await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/locked/)
+  await expect(grid.locator('.skins-item.locked')).toHaveCount(8)
   // The filters split owned and locked items.
   const filter = page.getByRole('group', { name: 'Show' })
   await filter.getByRole('button', { name: 'Owned' }).click()
   await expect(grid.locator('.skins-item')).toHaveCount(1)
   await filter.getByRole('button', { name: 'Locked' }).click()
-  await expect(grid.locator('.skins-item')).toHaveCount(4)
-  await ownItems(page, ['skin:leather', 'skin:coin', 'skin:crystal', 'skin:crown'])
+  await expect(grid.locator('.skins-item')).toHaveCount(8)
+  const sold = ['ace', 'coin', 'crown', 'crystal', 'leather', 'blackgold', 'sapphire', 'medallion']
+  await ownItems(page, sold.map(value => 'skin:' + value))
   await page.evaluate(() => localStorage.removeItem('touch-wallet-v1'))
   await page.reload()
   await lobbyTab(page, 'skins')
-  await expect(grid.locator('.touch-swatch')).toHaveCount(5)
+  await expect(grid.locator('.touch-swatch')).toHaveCount(9)
   await expect(grid.locator('.skins-item.locked')).toHaveCount(0)
-  for (const value of ['coin', 'crown', 'crystal', 'leather']) {
+  for (const value of sold) {
     await grid.locator(`[data-item="skin:${value}"] button`).click()
     await page.locator('.skins-detail').getByRole('button', { name: 'Equip' }).click()
     await expect(grid.locator(`[data-item="skin:${value}"]`)).toHaveClass(/equipped/)
@@ -1219,9 +1222,10 @@ test('TOUCH button skins: the golden ace is free, the others are locked until ow
     })
     expect(art).toBeGreaterThan(100)
   }
-  const leather = await grid.locator('.skin-leather').evaluate(el => getComputedStyle(el).backgroundImage)
+  // The last one equipped, the silver medallion, is the button in play.
+  const medallion = await grid.locator('.skin-medallion').evaluate(el => getComputedStyle(el).backgroundImage)
   await open(page, fixture({}))
-  await expect(page.locator('button.gold.touch')).toHaveCSS('background-image', leather)
+  await expect(page.locator('button.gold.touch')).toHaveCSS('background-image', medallion)
 })
 test('light graphics: chosen in settings, automatic on a 720p phone, and the photo table keeps its perspective', async ({ browser }) => {
   const prefs = (graphics?: string) => JSON.stringify({ language: 'en', difficulty: 'normal', speed: 500, orientation: 'auto', tableColor: 'photo', sound: false, ...(graphics ? { graphics } : {}) })

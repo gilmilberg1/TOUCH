@@ -374,6 +374,8 @@ const hebrew: Record<string,string> = {
   "Leather TOUCH button": "כפתור TOUCH מעור",
   "Gold coin TOUCH button": "כפתור TOUCH מטבע זהב",
   "Amethyst TOUCH button": "כפתור TOUCH אמטיסט",
+  "Club green": "ירוק מועדון", "Black & gold": "שחור וזהב", "Sapphire": "ספיר", "Silver medallion": "מדליון כסף",
+  "Rose lattice": "סבכת ורדים", "Peacock": "טווס", "Sapphire facets": "פאות ספיר", "Black marble": "שיש שחור", "Silver filigree": "פיליגרן כסף",
   "Crown TOUCH button": "כפתור TOUCH כתר",
   "Classic blue": "כחול קלאסי",
   "Jade": "ירקן",

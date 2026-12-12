@@ -12,7 +12,7 @@ export type Preferences = {
 export const defaultPreferences: Preferences = {
   language: 'en', difficulty: 'normal', speed: 500, orientation: 'auto', tableColor: 'emerald', sound: true, vibration: true,
   highlightLastMove: true, largeIndices: false, beginnerHelp: false, reduceMotion: false, highContrast: false,
-  cardBack: 'classic', touchSkin: 'ace', graphics: 'auto',
+  cardBack: 'classic', touchSkin: 'clubgreen', graphics: 'auto',
 }
 const switches = ['sound', 'vibration', 'highlightLastMove', 'largeIndices', 'beginnerHelp', 'reduceMotion', 'highContrast'] as const
 

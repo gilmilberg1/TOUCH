@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the
  * field at 4..96 x 4..136. Shared gradients and patterns live in <BackDefs/> (rendered once by Symbols).
  */
-export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial'
+export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial' | 'rosegold' | 'peacock' | 'sapphirecut' | 'goldmarble' | 'filigree'
 /** The opponent's backs: the classic design in red. */
 export type BackArtDesign = BackDesign | 'opponent'
 
@@ -296,9 +296,157 @@ function celestial() {
   </>
 }
 
+/** A classic spade centred at (cx, cy), `s` units tall. */
+const spade = (cx: number, cy: number, s: number) => {
+  const k = s / 34, P = (x: number, y: number) => `${(cx + x * k).toFixed(2)} ${(cy + y * k).toFixed(2)}`
+  return `M${P(0, -17)} C${P(6, -8)} ${P(13, -4)} ${P(13, 3)} C${P(13, 9)} ${P(8, 12)} ${P(3.5, 10)} C${P(2, 9.3)} ${P(1.2, 8.4)} ${P(.8, 7.6)} `
+    + `C${P(1, 11)} ${P(2.6, 14.4)} ${P(5.4, 17)} L${P(-5.4, 17)} C${P(-2.6, 14.4)} ${P(-1, 11)} ${P(-.8, 7.6)} `
+    + `C${P(-1.2, 8.4)} ${P(-2, 9.3)} ${P(-3.5, 10)} C${P(-8, 12)} ${P(-13, 9)} ${P(-13, 3)} C${P(-13, -4)} ${P(-6, -8)} ${P(0, -17)}Z`
+}
+/** A small four-pointed diamond, the jewel the new designs share. */
+const jewel = (x: number, y: number, r: number) => `M${x} ${y - r} L${x + r * .7} ${y} L${x} ${y + r} L${x - r * .7} ${y}Z`
+
+/** Rose lattice: a rose-gold trellis with a small flower at every crossing, on deep wine. */
+function rosegold() {
+  const lines = Array.from({ length: 15 }, (_, i) => -70 + i * 14)
+  const crossings = lines.flatMap(a => lines.map(b => [(a + b) / 2 + 50, (b - a) / 2 + 70])).filter(([x, y]) => x > 2 && x < 98 && y > 2 && y < 138)
+  return <>
+    {field('#3a0f1d')}
+    <g clipPath="url(#back-field)">
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-rose-field)" />
+      <g stroke="url(#back-rose)" strokeWidth=".7" opacity=".85">
+        {lines.map(a => <line key={'a' + a} x1={50 + a - 80} y1={-10} x2={50 + a + 80} y2={150} />)}
+        {lines.map(a => <line key={'b' + a} x1={50 + a + 80} y1={-10} x2={50 + a - 80} y2={150} />)}
+      </g>
+      {crossings.map(([x, y]) => <g key={x * 1000 + y} fill="#f0c0a8">
+        {[0, 90, 180, 270].map(r => <ellipse key={r} cx={x} cy={y - 1.5} rx=".9" ry="1.5" transform={`rotate(${r} ${x} ${y})`} opacity=".9" />)}
+        <circle cx={x} cy={y} r=".7" fill="#7a2a3a" />
+      </g>)}
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-sheen)" opacity=".45" />
+    </g>
+    <rect x="7.5" y="7.5" width="85" height="125" rx="3" fill="none" stroke="url(#back-rose)" strokeWidth="1.5" />
+    <rect x="10.5" y="10.5" width="79" height="119" rx="2" fill="none" stroke="#f3c9b1" strokeWidth=".4" />
+    <ellipse cx="50" cy="70" rx="17" ry="22" fill="#3a0f1d" stroke="url(#back-rose)" strokeWidth="1.4" />
+    <ellipse cx="50" cy="70" rx="14" ry="19" fill="none" stroke="#f3c9b1" strokeWidth=".35" />
+    <path d="M50 81 C40 73 37.5 68 37.5 64 C37.5 59.5 41 57 44.2 57 C46.8 57 48.8 58.6 50 60.6 C51.2 58.6 53.2 57 55.8 57 C59 57 62.5 59.5 62.5 64 C62.5 68 60 73 50 81Z" fill="url(#back-rose)" />
+  </>
+}
+
+/** Peacock: overlapping teal feather scales, each edged in gold with a small eye. */
+function peacock() {
+  const scales: [number, number][] = []
+  for (let row = 0; row < 16; row++) for (let col = -1; col < 9; col++) scales.push([col * 12 + (row % 2 ? 6 : 0) + 2, row * 9 - 2])
+  return <>
+    {field('#06302f')}
+    <g clipPath="url(#back-field)">
+      {scales.map(([x, y]) => <g key={x * 1000 + y}>
+        <path d={`M${x - 6.4} ${y} A6.4 6.4 0 0 0 ${x + 6.4} ${y} L${x + 6.4} ${y - 4} A6.4 6.4 0 0 1 ${x - 6.4} ${y - 4}Z`} fill="url(#back-peacock)" />
+        <path d={`M${x - 6.4} ${y} A6.4 6.4 0 0 0 ${x + 6.4} ${y}`} fill="none" stroke="#d9b56a" strokeWidth=".55" />
+        <ellipse cx={x} cy={y + 2.3} rx="1.9" ry="2.4" fill="#1b4fa0" />
+        <ellipse cx={x} cy={y + 2.6} rx=".9" ry="1.2" fill="#0a1a33" />
+        <ellipse cx={x} cy={y + 2.3} rx="2.6" ry="3.1" fill="none" stroke="#d9c46a" strokeWidth=".35" />
+      </g>)}
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-sheen)" opacity=".4" />
+    </g>
+    <rect x="7.5" y="7.5" width="85" height="125" rx="3" fill="none" stroke="url(#back-gold)" strokeWidth="1.4" />
+    <ellipse cx="50" cy="70" rx="16" ry="21" fill="#06302f" stroke="url(#back-gold)" strokeWidth="1.5" />
+    <ellipse cx="50" cy="70" rx="9" ry="12.5" fill="#12657a" stroke="#d9c46a" strokeWidth=".6" />
+    <ellipse cx="50" cy="71" rx="5" ry="7" fill="#1b4fa0" />
+    <ellipse cx="50" cy="72" rx="2.4" ry="3.4" fill="#081428" />
+    <ellipse cx="48.8" cy="69" rx=".9" ry="1.3" fill="#e8f2ff" opacity=".8" />
+  </>
+}
+
+/** Sapphire facets: a cut blue stone in a silver frame, with silver jewels at the ends. */
+function sapphirecut() {
+  const ring = Array.from({ length: 12 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 6
+    return [50 + Math.cos(a) * 46, 70 + Math.sin(a) * 66] as const
+  })
+  const inner = Array.from({ length: 12 }, (_, i) => {
+    const a = -Math.PI / 2 + ((i + .5) * Math.PI) / 6
+    return [50 + Math.cos(a) * 22, 70 + Math.sin(a) * 30] as const
+  })
+  const tones = ['#7cc4ff', '#2b74d8', '#b8e2ff', '#1a4fae', '#5aa8f5', '#123a8a']
+  return <>
+    {field('#0c2f6e')}
+    <g clipPath="url(#back-field)" stroke="#dff1ff" strokeWidth=".3" strokeOpacity=".55">
+      {ring.map(([x, y], i) => {
+        const [nx, ny] = ring[(i + 1) % 12], [ix, iy] = inner[i], [px, py] = inner[(i + 11) % 12]
+        return <g key={i}>
+          <path d={`M${x} ${y} L${nx} ${ny} L${ix} ${iy}Z`} fill={tones[i % 6]} opacity=".85" />
+          <path d={`M${x} ${y} L${ix} ${iy} L${px} ${py}Z`} fill={tones[(i + 3) % 6]} opacity=".75" />
+          <path d={`M${ix} ${iy} L50 70 L${px} ${py}Z`} fill={tones[(i + 2) % 6]} opacity=".6" />
+        </g>
+      })}
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-sheen)" opacity=".55" stroke="none" />
+    </g>
+    <rect x="7" y="7" width="86" height="126" rx="3.5" fill="none" stroke="url(#back-silver)" strokeWidth="2.2" />
+    <rect x="10.3" y="10.3" width="79.4" height="119.4" rx="2" fill="none" stroke="#eaf4ff" strokeWidth=".45" />
+    {[[50, 9.5], [50, 130.5]].map(([x, y]) => <g key={y}><path d={jewel(x, y, 5.5)} fill="url(#back-silver)" /><path d={jewel(x, y, 3.4)} fill="#4aa3ff" /></g>)}
+    <path d={jewel(50, 70, 14)} fill="url(#back-silver)" />
+    <path d={jewel(50, 70, 11.5)} fill="#1d63d0" />
+    <path d={`M50 58.5 L58 70 L50 70Z`} fill="#bfe4ff" opacity=".8" /><path d={`M50 81.5 L42 70 L50 70Z`} fill="#0c2f6e" opacity=".55" />
+  </>
+}
+
+/** Black marble: gold veins through black stone, a gold frame and a gold-rimmed spade. */
+function goldmarble() {
+  // Main veins run corner to corner with small forks; faint grey clouds sit under them like real stone.
+  const veins = ['M-4 30 L10 33 L17 29 L28 36 L36 34 L47 44 L58 46 L66 55 L79 58 L88 66 L104 70',
+    'M30 -4 L33 8 L29 17 L35 26 L33 34', 'M-4 104 L9 99 L18 103 L30 96 L41 99 L52 92 L61 95 L70 88 L82 91 L104 84',
+    'M66 144 L64 131 L69 122 L66 112 L71 104 L70 95', 'M104 120 L94 118 L88 124 L79 121']
+  const forks = ['M47 44 L44 52 L46 59', 'M79 58 L83 48 L91 45', 'M30 96 L26 87 L19 84', 'M61 95 L63 105 L59 112']
+  const clouds = ['M-4 60 C20 52 40 66 60 58 S90 50 104 56', 'M-4 128 C24 120 46 132 70 124 S96 118 104 122', 'M-4 12 C30 18 60 6 104 14']
+  return <>
+    {field('#0b0b0d')}
+    <g clipPath="url(#back-field)" fill="none" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-marble)" />
+      {clouds.map((d, i) => <path key={'c' + i} d={d} stroke="#9a9aa4" strokeWidth="6" opacity=".05" />)}
+      {veins.map((d, i) => <g key={'v' + i}>
+        <path d={d} stroke="#c9a04a" strokeWidth="2.4" opacity=".12" />
+        <path d={d} stroke="url(#back-gold)" strokeWidth={i < 3 && i !== 1 ? .8 : .45} opacity={i < 3 && i !== 1 ? .95 : .7} />
+      </g>)}
+      {forks.map((d, i) => <path key={'f' + i} d={d} stroke="url(#back-gold)" strokeWidth=".35" opacity=".6" />)}
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-sheen)" opacity=".35" />
+    </g>
+    <rect x="7" y="7" width="86" height="126" rx="3.5" fill="none" stroke="url(#back-gold)" strokeWidth="2" />
+    <rect x="10.2" y="10.2" width="79.6" height="119.6" rx="2" fill="none" stroke="#f1d38c" strokeWidth=".45" />
+    {[[50, 9], [50, 131]].map(([x, y]) => <path key={y} d={jewel(x, y, 4.5)} fill="url(#back-gold)" />)}
+    <path d={spade(50, 69, 36)} fill="url(#back-gold)" />
+    <path d={spade(50, 68.4, 29)} fill="#0b0b0d" />
+    <path d={spade(48.4, 64.5, 12)} fill="#fff" opacity=".12" />
+  </>
+}
+
+/** Silver filigree: a brushed silver medallion with a beaded ring, gold scrolls and a black spade. */
+function filigree() {
+  const beads = Array.from({ length: 36 }, (_, i) => (i * Math.PI) / 18)
+  const scroll = (x: number, y: number, sx: number, sy: number) =>
+    <path key={x * 1000 + y} transform={`translate(${x} ${y}) scale(${sx} ${sy})`} fill="none" stroke="url(#back-gold)" strokeWidth=".9" strokeLinecap="round"
+      d="M0 0 C6 0 10 4 10 9 C10 12.5 7.5 14 5.5 13 C3.8 12 4.2 9.6 6 9.6 M0 0 C0 6 4 10 9 10 M2.5 2.5 C5 5 5.6 7 5.6 7" />
+  return <>
+    {field('#c9cbd1')}
+    <g clipPath="url(#back-field)">
+      <rect x="4" y="4" width="92" height="132" fill="url(#back-silver-field)" />
+      {Array.from({ length: 22 }, (_, i) => <circle key={i} cx="50" cy="70" r={4 + i * 3.3} fill="none" stroke="#fff" strokeWidth=".25" opacity={i % 2 ? .35 : .15} />)}
+    </g>
+    <rect x="7" y="7" width="86" height="126" rx="3.5" fill="none" stroke="url(#back-gold)" strokeWidth="1.6" />
+    <rect x="9.8" y="9.8" width="80.4" height="120.4" rx="2" fill="none" stroke="#8d9098" strokeWidth=".5" />
+    {scroll(12, 12, 1, 1)}{scroll(88, 12, -1, 1)}{scroll(12, 128, 1, -1)}{scroll(88, 128, -1, -1)}
+    <circle cx="50" cy="70" r="27" fill="none" stroke="url(#back-gold)" strokeWidth="1.3" />
+    {beads.map(a => <circle key={a} cx={50 + Math.cos(a) * 24} cy={70 + Math.sin(a) * 24} r=".9" fill="#a8823e" />)}
+    <circle cx="50" cy="70" r="21" fill="url(#back-silver-field)" stroke="#8d9098" strokeWidth=".4" />
+    {[[50, 40], [50, 100], [20, 70], [80, 70]].map(([x, y]) => <path key={x * 1000 + y} d={jewel(x, y, 3.6)} fill="url(#back-gold)" />)}
+    <path d={spade(50, 69, 30)} fill="url(#back-gold)" />
+    <path d={spade(50, 68.6, 25)} fill="#121216" />
+    <path d={spade(48.6, 65.2, 10)} fill="#fff" opacity=".16" />
+  </>
+}
+
 const arts: Record<BackArtDesign, () => ReactNode> = {
   classic: () => classic('#16314a'), jade: () => classic('#1d5446'), onyx: () => classic('#26262b'), opponent: () => classic('#5e1f2a'),
-  laurel, deco, guilloche, crimson, aurora, zellige, ivory, sunburst, celestial,
+  laurel, deco, guilloche, crimson, aurora, zellige, ivory, sunburst, celestial, rosegold, peacock, sapphirecut, goldmarble, filigree,
   ...Object.fromEntries(['silk','obsidian','heritage','hologram','pearl','emeraldroyal','platinumdeco','tealstone','amethystwave','brassarcs'].map(name => [name, () => collectible(name)])) as Record<'silk'|'obsidian'|'heritage'|'hologram'|'pearl'|'emeraldroyal'|'platinumdeco'|'tealstone'|'amethystwave'|'brassarcs', () => ReactNode>,
 }
 export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design]()}</>
@@ -306,6 +454,24 @@ export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design
 /** Gradients, patterns and the field clip the designs share; rendered once inside Symbols. */
 export function BackDefs() {
   return <>
+    <linearGradient id="back-rose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#f8d6c2" /><stop offset=".45" stopColor="#c98468" /><stop offset=".7" stopColor="#f0bea2" /><stop offset="1" stopColor="#9a5a44" />
+    </linearGradient>
+    <radialGradient id="back-rose-field" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stopColor="#6a1f33" /><stop offset="1" stopColor="#2a0a14" />
+    </radialGradient>
+    <linearGradient id="back-peacock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="#0b4a48" /><stop offset=".6" stopColor="#13806f" /><stop offset="1" stopColor="#2fae86" />
+    </linearGradient>
+    <linearGradient id="back-silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#ffffff" /><stop offset=".4" stopColor="#b7c2d0" /><stop offset=".65" stopColor="#eef3f8" /><stop offset="1" stopColor="#7d8796" />
+    </linearGradient>
+    <radialGradient id="back-silver-field" cx="40%" cy="35%" r="80%">
+      <stop offset="0" stopColor="#f4f4f6" /><stop offset=".55" stopColor="#c3c5cb" /><stop offset="1" stopColor="#8e9198" />
+    </radialGradient>
+    <radialGradient id="back-marble" cx="35%" cy="30%" r="90%">
+      <stop offset="0" stopColor="#2a2a2e" /><stop offset=".6" stopColor="#111114" /><stop offset="1" stopColor="#050506" />
+    </radialGradient>
     <clipPath id="back-field"><rect x="4" y="4" width="92" height="132" rx="4" /></clipPath>
     <linearGradient id="back-gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stopColor="#f7e2a6" /><stop offset=".45" stopColor="#d3a855" /><stop offset=".7" stopColor="#f1d38c" /><stop offset="1" stopColor="#b08337" />

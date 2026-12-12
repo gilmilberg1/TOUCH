@@ -28,9 +28,11 @@ export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx'
   ['deco', 'Art Deco'], ['aurora', 'Aurora'], ['laurel', 'Midnight Laurel'], ['zellige', 'Zellige'], ['ivory', 'Ivory & Emerald'],
   ['silk', 'Blue silk'], ['obsidian', 'Molten gold'], ['heritage', 'Green leather'], ['hologram', 'Prismatic light'], ['pearl', 'Mother of pearl'],
   ['emeraldroyal', 'Royal emerald'], ['platinumdeco', 'Platinum deco'], ['tealstone', 'Teal stone'], ['amethystwave', 'Amethyst wave'], ['brassarcs', 'Brass arcs'],
-  ['sunburst', 'Royal sunburst'], ['celestial', 'Celestial']] as const
-/** TOUCH button skins: the golden ace is free, the rest are earned or bought. */
-export const touchSkins = [['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather']] as const
+  ['sunburst', 'Royal sunburst'], ['celestial', 'Celestial'],
+  ['rosegold', 'Rose lattice'], ['peacock', 'Peacock'], ['sapphirecut', 'Sapphire facets'], ['goldmarble', 'Black marble'], ['filigree', 'Silver filigree']] as const
+/** TOUCH button skins: the club green is free (`clubgreen`: `club` is the Club room table), the rest are earned or bought. */
+export const touchSkins = [['clubgreen', 'Club green'], ['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather'],
+  ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion']] as const
 export type CardBack = (typeof cardBacks)[number][0]
 export type TouchSkin = (typeof touchSkins)[number][0]
 export type TableColor = (typeof tableColors)[number][0]

@@ -42,11 +42,14 @@ describe('achievements', () => {
     expect(addCorrectCalls(0)).toBe(20)
     expect(addCorrectCalls(5)).toBe(25)
     for (const skin of ['leather', 'coin', 'crystal', 'crown']) expect(available(skin)).toBe(false)
-    // The golden ace is everyone's default button; the classic back too.
-    expect(available('ace')).toBe(true)
+    // The club green is everyone's default button; the classic back too. The golden ace waits for an online win.
+    expect(available('clubgreen')).toBe(true)
+    expect(available('ace')).toBe(false)
     expect(available('classic')).toBe(true)
     recordAchievements({ ...game, won: true, difficulty: 'expert', totalWins: 10, totalCalls: 25 })
-    expect(['leather', 'coin', 'ace', 'royal'].map(v => available(v))).toEqual([true, true, true, true])
+    expect(['leather', 'coin', 'ace', 'royal'].map(v => available(v))).toEqual([true, true, false, true])
+    expect(recordEarned(['online-win'])).toEqual(['online-win'])
+    expect(available('ace')).toBe(true)
     expect(recordEarned(['tier-a'])).toEqual(['tier-a'])
     expect(recordEarned(['tier-a'])).toEqual([])
     expect(available('crystal')).toBe(true)
@@ -56,9 +59,13 @@ describe('achievements', () => {
     expect(available('crown')).toBe(false)
     expect(unlockedBy('crown')?.soon).toBe(true)
   })
-  it('earns every skin but the free golden ace by an achievement, and sells them in the shop too', () => {
-    for (const [skin] of touchSkins) if (skin !== 'ace') { expect(unlockedBy(skin)).toBeDefined(); expect(forSale(skin)).toBeDefined() }
-    expect(unlockedBy('ace')).toBeUndefined()
+  it('keeps only the club green button free; the golden ace is earned online, and every other button is sold', () => {
+    for (const [skin] of touchSkins) if (skin !== 'clubgreen') expect(forSale(skin)).toBeDefined()
+    expect(unlockedBy('clubgreen')).toBeUndefined()
+    expect(forSale('clubgreen')).toBeUndefined()
+    expect(available('clubgreen')).toBe(true)
+    expect(unlockedBy('ace')?.id).toBe('online-win')
+    for (const skin of ['leather', 'coin', 'crystal', 'crown']) expect(unlockedBy(skin)).toBeDefined()
     expect(rewards(achievements.find(a => a.id === 'expert-win')!).map(u => u.value)).toEqual(['royal'])
   })
   it('opens a shop item once the wallet owns it, and keeps what was in use when the wallet first appears', () => {

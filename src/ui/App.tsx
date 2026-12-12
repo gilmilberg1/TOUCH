@@ -276,7 +276,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     for (const [value] of cardBacks) root.classList.toggle('back-' + value, value === cardBack)
   }, [cardBack])
   useLayoutEffect(() => setBackDesign(cardBack), [cardBack])
-  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'ace')
+  const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'clubgreen')
   useEffect(() => {
     const root = document.documentElement
     for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin)

@@ -15,7 +15,7 @@ export type AchievementId = 'first-win' | 'expert-win' | 'touch-call' | 'daily-s
   | 'hard-win' | 'daily-three' | 'online-win' | 'sapphire-cup' | 'ivory-classic'
 export type Unlock = ({ kind: 'table'; value: 'royal' | 'midnight' }
   | { kind: 'back'; value: 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' }
-  | { kind: 'skin'; value: 'leather' | 'coin' | 'crystal' | 'crown' }) & { label: string }
+  | { kind: 'skin'; value: 'leather' | 'coin' | 'crystal' | 'crown' | 'ace' }) & { label: string }
 /** `soon` marks an achievement no game can award yet; it is shown but stays locked. */
 export type Achievement = { id: AchievementId; title: string; detail: string; unlock?: Unlock; skin?: Unlock; soon?: boolean }
 
@@ -29,7 +29,8 @@ export const achievements: readonly Achievement[] = [
   { id: 'daily-three', title: 'Three-day streak', detail: 'Win the daily deal three days in a row.', unlock: { kind: 'back', value: 'guilloche', label: 'Guilloche card back' } },
   { id: 'ten-wins', title: 'Ten wins', detail: 'Win ten games against the computer.', unlock: { kind: 'back', value: 'deco', label: 'Art Deco card back' },
     skin: { kind: 'skin', value: 'leather', label: 'Leather TOUCH button' } },
-  { id: 'online-win', title: 'Across the table', detail: 'Win a round against a real player online.', unlock: { kind: 'back', value: 'aurora', label: 'Aurora card back' } },
+  { id: 'online-win', title: 'Across the table', detail: 'Win a round against a real player online.', unlock: { kind: 'back', value: 'aurora', label: 'Aurora card back' },
+    skin: { kind: 'skin', value: 'ace', label: 'Golden ace TOUCH button' } },
   { id: 'touch-master', title: 'TOUCH master', detail: 'Make 25 correct TOUCH calls.', unlock: { kind: 'skin', value: 'coin', label: 'Gold coin TOUCH button' } },
   { id: 'tier-a', title: 'Tier A', detail: 'Reach online rating tier A (1500+).', unlock: { kind: 'skin', value: 'crystal', label: 'Amethyst TOUCH button' } },
   { id: 'midnight-cup', title: 'Midnight Cup', detail: 'Win the Midnight Cup event.',
