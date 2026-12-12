@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { AiDifficulty } from '../ai'
 import { giveRewards, HIDDEN_BACKS, loadGifts } from './achievements'
 import type { Graphics } from './graphics'
@@ -6,6 +6,7 @@ import { translate, type Language } from './language'
 
 export { cardBacks, photoTables, tableColors, touchSkins, type CardBack, type TableColor, type TouchSkin } from './cosmetics'
 import { photoTables } from './cosmetics'
+import { holdClubDeck } from './Card'
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
 export const tableClass = (color: string) => 'table-' + color + (color !== 'photo' && photoTables.includes(color) ? ' table-photo' : '')
 /** Photo tables with a landscape photograph too, whose piles also lie on the table in landscape. */
@@ -26,6 +27,8 @@ export function useTableClass(color: string, base = tableClass(color)) {
   }, [])
   const wide = wideTables.includes(color)
   const plane = photoTables.includes(color) && (shape.portrait || wide)
+  // Cards on a table in perspective use the club deck, whose large indices stay readable on the far piles.
+  useLayoutEffect(() => plane ? holdClubDeck() : undefined, [plane])
   return base + (wide ? ' table-wide' : '') + (plane ? ' table-plane' : '')
 }
 export const paceOptions = [['slow', 1200], ['normal', 500], ['fast', 250]] as const

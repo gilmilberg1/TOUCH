@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { memo, useState } from 'react'
+import { memo, useState, useSyncExternalStore } from 'react'
 import { rank, suit, type Card as ID, type Player } from '../engine'
 import { BackArt, BackDefs, useBackDesign, type BackArtDesign, type BackDesign } from './backs'
 
@@ -11,11 +11,22 @@ const loadedFaces = new Set<string>()
 const failedFaces = new Set<string>()
 export const nameOf = (id: ID, language="en") => language==="he" ? `${["אס","2","3","4","5","6","7","8","9","10","נסיך","מלכה","מלך"][rank(id)-1]} ${["תלתן","יהלום","עלה","לב"][suit(id)]}` : `${ranks[rank(id) - 1]} of ${suits[suit(id)]}`
 const faces = import.meta.glob<string>('./deck/*.svg', { eager: true, query: '?url', import: 'default' })
+// The club deck (scripts/deck/club_deck.py): large bold indices for the 3D photo tables, where far cards are small.
+const clubFaces = import.meta.glob<string>('./deck-club/*.svg', { eager: true, query: '?url', import: 'default' })
+let clubTables = 0
+const deckListeners = new Set<() => void>()
+/** A room whose piles lie on a photographed table in perspective takes the club deck while it is mounted. */
+export function holdClubDeck() {
+  clubTables++
+  deckListeners.forEach(listener => listener())
+  return () => { clubTables--; deckListeners.forEach(listener => listener()) }
+}
+const useClubDeck = () => useSyncExternalStore(listener => { deckListeners.add(listener); return () => { deckListeners.delete(listener) } }, () => clubTables > 0)
 
 // Warm a few faces at a time while the player is in the lobby.
 const warmedFaces: HTMLImageElement[] = []
 export function warmDeck() {
-  const pending = Object.values(faces)
+  const pending = [...Object.values(clubFaces), ...Object.values(faces)]
   async function decodeNext() {
     for (let src = pending.pop(); src; src = pending.pop()) {
       const image = new Image()
@@ -81,11 +92,15 @@ export const BackEmblem = memo(function BackEmblem({ player }: { player: Player 
 export const Face = memo(function Face({ id }: { id: ID }) {
   const faceRank = ranks[rank(id) - 1]
   const faceSuit = suit(id)
-  const src = faces['./deck/' + faceRank + 'CDSH'[faceSuit] + '.svg']
+  const club = useClubDeck()
+  const name = faceRank + 'CDSH'[faceSuit]
+  const classic = faces['./deck/' + name + '.svg']
+  const src = club ? clubFaces['./deck-club/' + name + '.svg'] : classic
+  const court = rank(id) > 10
   const [readySrc, setReadySrc] = useState(() => loadedFaces.has(src) ? src : undefined)
   const loaded = readySrc === src || loadedFaces.has(src)
   return (
-    <span className={'face-art' + (rank(id) > 10 ? ' court' : '')} data-face-loaded={loaded}>
+    <span className={'face-art' + (court ? ' court' : '') + (club ? ' club-face' : '')} data-face-loaded={loaded}>
       <span className={'card-index' + (faceSuit === 1 || faceSuit === 3 ? ' red' : '')} aria-hidden="true">
         <b>{faceRank}</b><i>{suitMarks[faceSuit]}</i>
       </span>
@@ -112,6 +127,7 @@ export const Face = memo(function Face({ id }: { id: ID }) {
           }
         }}
       />
+      {club && court && <img className="court-picture" src={classic} alt="" draggable={false} decoding="sync" />}
     </span>
   )
 })

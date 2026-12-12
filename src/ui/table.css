@@ -849,6 +849,11 @@ footer {
   border-radius: 6% / 4%;
   background: #fcf6e6;
 }
+/* The club deck on the 3D tables: white stock; a court card's picture from the classic deck, cut at its own frame
+   (13.1%-86.9% across, 9.1%-91% down) and set between the two large indices. */
+.face-art.club-face { background: #fdfbf6; }
+.face-art .court-picture { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(.75); transform-origin: 50% 50%;
+  clip-path: inset(9.1% 13.1% 9% 13.1% round 1.5%); pointer-events: none; }
 .face-placeholder {
   position: absolute;
   inset: 0;
@@ -3559,6 +3564,8 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
     pointer-events: none;
   }
   .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index.red { color: #b3262f; }
+  /* The club deck's own index is large enough to read in the strip: no overlay over it. */
+  .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art.club-face .card-index { display: none; }
   .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index b { font-size: calc(var(--w) * 0.24); font-weight: 700; letter-spacing: -0.09em; }
   .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: calc(var(--w) * 0.22); font-style: normal; }
   .room.table-plane .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
