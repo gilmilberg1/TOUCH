@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.76. Local checks passed, waiting for release verification.
+- Version 2.0.76. Checkpoint shipped. Release evidence pending.
 
 ## Next Task
 
-Check release, then build the welcome and resume actions.
+Continue with welcome and resume controls. Recheck Actions for e72b1f3.
 
 ## Development Rules
 
@@ -39,7 +39,7 @@ Check release, then build the welcome and resume actions.
 - DONE 0.1 Create this checklist and link it from AGENTS.md. Publish before any code.
 
 ### 1. First visit
-- IN_PROGRESS 1.1 Detect first visit and store local progress.
+- BLOCKED 1.1 Detect first visit and store local progress.
 - TODO 1.2 Present a welcome in the existing visual language.
 - TODO 1.3 Offer learn and skip actions. Preserve invitations and saves.
 - TODO 1.4 Resume interrupted learning.
@@ -131,6 +131,8 @@ Check release, then build the welcome and resume actions.
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- e72b1f3 pushed. Both Actions workflows started. Cloudflare live check blocked by the workspace proxy (403 in curl, tunnel failure in Chromium). This is not evidence of a deployment failure.
 
 - 2.0.76 Tutorial.tsx, learning.ts and learning.test.ts. 306 unit tests and two tutorial browser tests passed. Production Cloudflare build passed. Optional APK download in the local packaging step failed. No layout change.
 
