@@ -37,3 +37,6 @@ These rules come from the repository owner and apply to every agent. Where they 
   3. Verify the site, the online rooms and a new APK.
   4. Only then may the owner make the repository private, and the GitHub Pages workflow be retired.
 - **Never make the repository private before steps 1–3**, because the site, the APK download and installed apps would break.
+
+## Release preparation
+Read [RELEASE_PLAN.md](RELEASE_PLAN.md) before release work. Start at HANDOFF and update the active task, verification, blockers and next step for each small change.

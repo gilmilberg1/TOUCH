@@ -1,5 +1,9 @@
 # Development status
 
+## Release preparation
+
+- Added the English release checklist and handoff in RELEASE_PLAN.md, linked from AGENTS.md. Documentation only.
+
 
 
 
