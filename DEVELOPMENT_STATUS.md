@@ -1,6 +1,6 @@
 # Development status
 
-## 2.0.78 — Club deck: readable cards on the 3D tables
+## 2.0.80 — Club deck: readable cards on the 3D tables
 
 - A player found the far cards on the 3D tables hard to read. The classic deck's corner index is about 13% of the card's height in a thin font and muted colours, so on the far piles (about 40 CSS px wide) it was tiny.
 - New club deck (`src/ui/deck-club/`, 52 SVGs, 288 KB), used only while the piles lie on a photographed table in perspective (`table-plane`):
@@ -17,6 +17,13 @@
   - before/after screenshots at 390 px, dpr 3, on Mahogany and Vacation (`docs/screenshots/club-deck-*`).
 - Not checked on a real phone.
 
+## 2.0.79 (3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8) Practice foundation priority before reserve play without giving away the answer
+
+lessons.ts, Tutorial.tsx, language.ts, table.css, lessons tests and table browser test. 26 focused unit cases and the full guided browser flow passed. Production build passed. Checked retry and completion at all four sizes. The six existing engine exercises cover the other moves.
+
+## 2.0.78 (2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7) Spotlight reserve, stock, waste, shared piles and foundations in the guided tour
+
+Lessons, Tutorial, App, learning persistence, translations, table.css and table browser test. 24 focused unit tests, 2 browser tests and production build passed. Captured all six stops at four viewport sizes. Lesson IDs preserve progress as lessons are inserted. Android 2.0.77 passed.
 
 ## 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
 

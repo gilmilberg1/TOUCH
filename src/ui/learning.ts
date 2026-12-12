@@ -1,18 +1,24 @@
-/** Only the lesson number survives a reload. Never persist tutorial cards as a real save. */
+/** Only a lesson identifier survives a reload. Never persist tutorial cards as a real save. */
 const key = 'touch-lessons-v1'
 
-export function checkpoint(total: number): number | undefined {
+export function checkpoint(total: number, titles?: readonly string[]): number | undefined {
   try {
     const value = localStorage.getItem(key)
-    const step = Number(value)
-    if (value !== null && Number.isInteger(step) && step >= 0 && step < total) return step
+    if (value === null) return
+    if (titles && value.startsWith('lesson:')) {
+      const index = titles.indexOf(value.slice(7))
+      return index < 0 ? undefined : index
+    }
+    // The first release stored the index before the four table stops were added.
+    const step = Number(value) + (titles && Number(value) >= 2 ? 4 : 0)
+    if (Number.isInteger(step) && step >= 0 && step < total) return step
   } catch { /* Local storage is optional. */ }
 }
 
-export function rememberLesson(step?: number) {
+export function rememberLesson(step?: number | string) {
   try {
     if (step === undefined) localStorage.removeItem(key)
-    else localStorage.setItem(key, String(step))
+    else localStorage.setItem(key, typeof step === 'string' ? 'lesson:' + step : String(step))
   } catch { /* The session still works without persistence. */ }
 }
 

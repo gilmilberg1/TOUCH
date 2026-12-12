@@ -1,5 +1,14 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Which move comes first?": "מה משחקים קודם?",
+  "Your reserve fits a side pile. Another card can reach the center.": "קלף הרזרבה מתאים לערימה בצד. קלף אחר יכול לעלות למרכז.",
+  "Play both cards in the right order.": "שחקו בשני הקלפים בסדר הנכון.",
+  "A direct foundation move takes priority. Look for the next club.": "מהלך ישיר לערימת יסוד קודם. חפשו את התלתן הבא.",
+  "Now play your reserve before drawing. Look for a red nine.": "עכשיו שחקו מהרזרבה לפני המשיכה. חפשו תשע אדום.",
+  "First the foundation, then the reserve. Now you can draw.": "קודם ערימת היסוד, אחר כך הרזרבה. עכשיו אפשר למשוך.",
+  "Good. What comes next?": "יפה. מה הצעד הבא?",
+  "Try the highlighted move.": "נסו את המהלך המודגש.",
+  "Free your reserve": "פינוי הרזרבה", "Only the top card is available. Play it to reveal the next card. An empty reserve stays empty.": "רק הקלף העליון זמין. כשמשחקים בו נחשף הקלף הבא. רזרבה ריקה נשארת ריקה.", "Stock and waste": "הקופה וערימת הזריקה", "Draw one card from your stock. Discarding ends your turn. When the stock runs out, the waste turns over in order.": "מושכים קלף אחד מהקופה. זריקה מסיימת את התור. כשהקופה נגמרת, הופכים את ערימת הזריקה בלי לערבב.", "Eight shared piles": "שמונה ערימות משותפות", "Both players can use the side piles. Build down by one, switching between red and black.": "שני השחקנים משתמשים בערימות בצדדים. יורדים בדרגה אחת ומחליפים בין אדום לשחור.", "The center comes first": "קודם כול למרכז", "Build from ace to king in the same suit. Take a shortest route to a foundation before any other play.": "בונים מאס עד מלך מאותו סוג. לפני כל מהלך אחר חובה לבחור במסלול הקצר ביותר לערימת יסוד.",
   "Continue learning":"ממשיכים ללמוד",
   "Clear your cards first. Catch a missed move.":"סיימו ראשונים את הקלפים שלכם. תפסו מהלך שהיריב פספס.",
   "Start guided play":"לסיבוב מודרך",

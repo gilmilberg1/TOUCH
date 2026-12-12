@@ -19,6 +19,7 @@ export type Lesson = {
   /** Commands that are refused in this lesson, with the hint shown instead. */
   guard?: (command: Command, view: Screen) => string | undefined
   done?: (view: Screen, message: string) => boolean
+  independent?: boolean
   praise?: string
 }
 
@@ -66,14 +67,38 @@ export const lessons: readonly Lesson[] = [
   {
     title: 'Welcome to TOUCH',
     body: 'Two players race on one shared table. Be the first to empty your reserve, stock and waste. In the next few lessons you will make every move yourself.',
-    target: '.surface',
+    target: `${mySeat} .personal`,
     state: state(),
   },
   {
     title: 'Your side of the table',
-    body: 'Your stock, waste and reserve are closest to you. The reserve (13 cards, top card face up) is the pile that wins games: before you draw, it must be played whenever it fits one of the side piles.',
+    body: 'Your stock, waste and reserve are always closest to you. The highlighted name shows whose turn it is.',
     target: `${mySeat} .personal`,
     state: state(),
+  },
+  {
+    title: 'Free your reserve',
+    body: 'Only the top card is available. Play it to reveal the next card. An empty reserve stays empty.',
+    target: `${mySeat} .personal-pile:last-child`,
+    state: state(),
+  },
+  {
+    title: 'Stock and waste',
+    body: 'Draw one card from your stock. Discarding ends your turn. When the stock runs out, the waste turns over in order.',
+    target: `${mySeat} .personal-pile:not(:last-child)`,
+    state: state({ players: [personal(cards(13, 78), cards(12, 91), [103]), theirs()] }),
+  },
+  {
+    title: 'Eight shared piles',
+    body: 'Both players can use the side piles. Build down by one, switching between red and black.',
+    target: '.rows .tableau-column',
+    state: state(),
+  },
+  {
+    title: 'The center comes first',
+    body: 'Build from ace to king in the same suit. Take a shortest route to a foundation before any other play.',
+    target: '.rows .foundations',
+    state: state({ foundations: [[0, 1], [], [], [], [], [], [], []] }),
   },
   {
     title: 'Black on red, red on black',
@@ -128,6 +153,31 @@ export const lessons: readonly Lesson[] = [
     state: state({ tableau: [[11], [16], [29], [42], [7], [20], [33], [46]] }),
     done: view => view.position.players[1].reserve === 11,
     praise: 'Loaded! Your partner now has one more card to clear.',
+  },
+  {
+    title: 'Which move comes first?',
+    body: 'Your reserve fits a side pile. Another card can reach the center.',
+    task: 'Play both cards in the right order.',
+    independent: true,
+    target: '.rows',
+    state: state({
+      players: [personal([51, 33], [48]), theirs()],
+      tableau: [[16], [47], [2], [42], [7], [20], [35], [46]],
+      foundations: [[0, 1], [], [], [], [], [], [], []],
+    }),
+    guard: (command, view) => {
+      const center = view.position.foundations[0].length === 2
+      const action = command.kind === 'play' ? command.action : undefined
+      if (action?.kind === 'move') {
+        const { from, to } = action.move
+        if (center && from.kind === 'tableau' && from.index === 2 && to.kind === 'foundation' && to.index === 0) return
+        if (!center && from.kind === 'reserve' && to.kind === 'tableau' && to.index === 1) return
+      }
+      return center ? 'A direct foundation move takes priority. Look for the next club.' :
+        'Now play your reserve before drawing. Look for a red nine.'
+    },
+    done: view => view.position.tableau[1].at(-1) === 33,
+    praise: 'First the foundation, then the reserve. Now you can draw.',
   },
   touchLesson(),
   {
