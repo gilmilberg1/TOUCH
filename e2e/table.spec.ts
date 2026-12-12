@@ -1415,8 +1415,8 @@ test('in the Android app the lobby waits for the opening picture to fade, then e
 
 test('the one-minute intro: one move, the computer skips a foundation route, the player calls TOUCH and proves it', async ({ page }) => {
   await page.goto('/')
-  // Offered once on the first visit; the regular game is never touched.
-  await page.getByRole('button', { name: 'New here? Try a one-minute round' }).click()
+  // The quick round stays accessible through Learn alongside the full guided path.
+  await page.getByRole('button', { name: 'Learn to play' }).click()
   const card = page.getByRole('dialog')
   await expect(card).toContainText('You drew the 10♦')
   await page.locator('footer .discard').click()
@@ -1434,7 +1434,7 @@ test('the one-minute intro: one move, the computer skips a foundation route, the
   await expect(page.getByRole('button', { name: 'Table menu' })).toBeVisible()
   await leaveTable(page)
   // The offer is gone, and Learn to play brings the intro back with the full lessons one tap away.
-  await expect(page.getByRole('button', { name: 'New here? Try a one-minute round' })).toHaveCount(0)
+  await expect(page.locator('.learn-welcome')).toHaveCount(0)
   await page.getByRole('button', { name: /Learn to play/ }).click()
   await expect(card).toContainText('ONE-MINUTE INTRO')
   await page.getByRole('button', { name: 'Skip' }).click()

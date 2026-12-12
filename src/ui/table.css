@@ -4596,3 +4596,35 @@ li.done .gg-mid { color: #8ff0b8; }
   background: linear-gradient(120deg, #f3d899, #cfae69); box-shadow: 0 4px 10px #0007, inset 0 1px #fff9; font: 750 .8rem/1 'Instrument Sans', sans-serif; }
 .streak-play:focus-visible { outline: 3px solid #fff6dc; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .streak-day.reveal { animation: none; } }
+
+/* The first visit uses the open area of the lobby, leaving direct play available. */
+.learn-welcome {
+  align-self: center; justify-self: center; text-align: center; position: relative;
+  width: min(340px, calc(100% - 108px)); margin-inline-end: 64px;
+  padding: 18px 12px 4px; border: 1px solid #d9b86a91; border-radius: 18px;
+  background: radial-gradient(ellipse at top, #1d4338f5, #081912f5);
+  box-shadow: inset 0 0 0 4px #0c201a, inset 0 0 0 5px #c8a35a38, 0 12px 32px #0007;
+}
+.learn-welcome h1 { margin: 0; font: 400 clamp(22px, 6vw, 32px)/1.1 var(--serif); color: #f6dc9d; }
+.learn-welcome p { color: #fff4db; font-size: .88rem; line-height: 1.4; margin: 9px auto 14px; max-width: 26ch; text-wrap: balance; }
+.learn-welcome button { display: block; margin: auto; min-height: 44px; width: min(100%, 236px); border-radius: 24px; }
+.learn-welcome .welcome-skip { border: 0; color: #e1d5ba; background: transparent; box-shadow: none; font-size: .84rem; }
+.entry-wait .learn-welcome { visibility: hidden; }
+@media (min-width: 650px) {
+  .learn-welcome { width: min(340px, 88%); margin-inline-end: 0; }
+}
+@media (max-height: 540px) {
+  .learn-welcome { padding-top: 10px; }
+  .learn-welcome h1 { font-size: 22px; }
+  .learn-welcome p { font-size: .8rem; margin: 4px auto 8px; }
+}
+@media (orientation: portrait) and (min-height: 720px) {
+  .entry-lobby:not(:has(.event-medal)) .learn-welcome { margin: 60px 0 0; width: min(328px, 86%); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .entry-lobby:has(.learn-welcome) :is(.daily-medal, .event-medal) {
+    top: max(4px, var(--safe-top)); inset-inline-end: 44%; transform: translateX(50%);
+  }
+  .entry-lobby:has(.learn-welcome) .event-medal { inset-inline-end: 56%; }
+  .entry-lobby[dir="rtl"]:has(.learn-welcome) :is(.daily-medal, .event-medal) { transform: translateX(-50%); }
+}

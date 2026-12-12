@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.76. Checkpoint shipped. Release evidence pending.
+- Version 2.0.77. Local checks passed. Verify deployment.
 
 ## Next Task
 
-Continue with welcome and resume controls. Recheck Actions for e72b1f3.
+Verify welcome release and extend the table tour.
 
 ## Development Rules
 
@@ -40,11 +40,11 @@ Continue with welcome and resume controls. Recheck Actions for e72b1f3.
 
 ### 1. First visit
 - BLOCKED 1.1 Detect first visit and store local progress.
-- TODO 1.2 Present a welcome in the existing visual language.
-- TODO 1.3 Offer learn and skip actions. Preserve invitations and saves.
-- TODO 1.4 Resume interrupted learning.
-- TODO 1.5 Replay from Learn.
-- TODO 1.6 Verify both languages and mobile sizes.
+- IN_PROGRESS 1.2 Present a welcome in the existing visual language.
+- IN_PROGRESS 1.3 Offer learn and skip actions. Preserve invitations and saves.
+- IN_PROGRESS 1.4 Resume interrupted learning.
+- IN_PROGRESS 1.5 Replay from Learn.
+- IN_PROGRESS 1.6 Verify both languages and mobile sizes.
 
 ### 2. Table tour
 - TODO 2.1 Dim the actual table except the current focus.
@@ -126,11 +126,15 @@ Continue with welcome and resume controls. Recheck Actions for e72b1f3.
 
 ## Completed Work
 
+- 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
+
 - 2.0.76 (1.1) Remember the active tutorial lesson and identify first visits
 
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 2.0.77 App.tsx, language.ts, table.css, e2e/learning.spec.ts and table.spec.ts. 306 unit tests, 4 browser checks and build passed. Checked local production captures at four target sizes. Corrected landscape medal overlap. Local optional APK packaging could not download the file. Android 2.0.76 succeeded.
 
 - e72b1f3 pushed. Both Actions workflows started. Cloudflare live check blocked by the workspace proxy (403 in curl, tunnel failure in Chromium). This is not evidence of a deployment failure.
 

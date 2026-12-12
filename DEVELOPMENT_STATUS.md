@@ -1,5 +1,9 @@
 # Development status
 
+## 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
+
+App.tsx, language.ts, table.css, e2e/learning.spec.ts and table.spec.ts. 306 unit tests, 4 browser checks and build passed. Checked local production captures at four target sizes. Corrected landscape medal overlap. Local optional APK packaging could not download the file. Android 2.0.76 succeeded.
+
 ## 2.0.76 (1.1) Remember the active tutorial lesson and identify first visits
 
 Tutorial.tsx, learning.ts and learning.test.ts. 306 unit tests and two tutorial browser tests passed. Production Cloudflare build passed. Optional APK download in the local packaging step failed. No layout change.

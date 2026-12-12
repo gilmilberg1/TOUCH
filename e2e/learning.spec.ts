@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+
+test('first visit can resume a lesson, skip, then replay from Learn', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Start guided play' }).click()
+  await page.locator('.tutorial-card .gold').click()
+  const title = await page.locator('#tutorial-title').innerText()
+  await page.reload()
+  await page.getByRole('button', { name: 'Resume lesson' }).click()
+  await expect(page.locator('#tutorial-title')).toHaveText(title)
+  await page.locator('.tutorial-skip').click()
+  await page.reload()
+  await expect(page.locator('.learn-welcome')).toHaveCount(0)
+  await page.locator('.entry-learn').click()
+  await page.getByRole('button', { name: 'All lessons' }).click()
+  await expect(page.locator('#tutorial-title')).toHaveText('Welcome to TOUCH')
+})
+
+test('Hebrew skip persists and an invite bypasses first visit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('touch-language', 'he'))
+  await page.goto('/')
+  await page.locator('.welcome-skip').click()
+  await page.reload()
+  await expect(page.locator('.entry-learn')).toBeVisible()
+  await expect(page.locator('.learn-welcome')).toHaveCount(0)
+  await page.evaluate(() => localStorage.clear())
+  await page.goto('/?invite=ABCDEFGH')
+  await expect(page.locator('.entry-learn')).toBeVisible()
+  await expect(page.locator('.learn-welcome')).toHaveCount(0)
+})

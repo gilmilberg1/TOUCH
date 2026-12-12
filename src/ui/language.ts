@@ -1,5 +1,11 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Continue learning":"ממשיכים ללמוד",
+  "Clear your cards first. Catch a missed move.":"סיימו ראשונים את הקלפים שלכם. תפסו מהלך שהיריב פספס.",
+  "Start guided play":"לסיבוב מודרך",
+  "Resume lesson":"המשך השיעור",
+  "Skip for now":"דילוג בינתיים",
+  "Lesson":"שיעור",
   "Daily Streak":"רצף יומי",
   "PLAY DAILY · 7-DAY REWARD":"שחקו כל יום · פרס בשבעה ימים",
   "Streak":"רצף",
