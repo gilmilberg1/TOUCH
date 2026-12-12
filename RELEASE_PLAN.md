@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.78. Code published. Cloudflare verification blocked by workspace proxy.
+- Version 2.0.79. Local checks passed. Verify deployment.
 
 ## Next Task
 
-Use the existing six practical exercises and test the shortest-route priority independently.
+Teach discovery and proof through the existing alarm, then test an independent challenge.
 
 ## Development Rules
 
@@ -56,14 +56,14 @@ Use the existing six practical exercises and test the shortest-route priority in
 - BLOCKED 2.7 Show progress, back, continue and skip without covering relevant cards.
 
 ### 3. Hands-on play
-- TODO 3.1 Use deterministic engine positions isolated from results and rewards.
-- TODO 3.2 Practice descending alternating colors.
-- TODO 3.3 Practice ascending suited foundations.
-- TODO 3.4 Release a reserve card.
-- TODO 3.5 Teach mandatory shortest foundation routes and reserve priority.
-- TODO 3.6 Draw, discard and end a turn.
-- TODO 3.7 Explain mistakes and allow free retries.
-- TODO 3.8 Check understanding without giving away the answer.
+- IN_PROGRESS 3.1 Use deterministic engine positions isolated from results and rewards.
+- IN_PROGRESS 3.2 Practice descending alternating colors.
+- IN_PROGRESS 3.3 Practice ascending suited foundations.
+- IN_PROGRESS 3.4 Release a reserve card.
+- IN_PROGRESS 3.5 Teach mandatory shortest foundation routes and reserve priority.
+- IN_PROGRESS 3.6 Draw, discard and end a turn.
+- IN_PROGRESS 3.7 Explain mistakes and allow free retries.
+- IN_PROGRESS 3.8 Check understanding without giving away the answer.
 
 ### 4. Calling TOUCH
 - TODO 4.1 Stage a missed route by the computer.
@@ -126,6 +126,8 @@ Use the existing six practical exercises and test the shortest-route priority in
 
 ## Completed Work
 
+- 2.0.79 (3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8) Practice foundation priority before reserve play without giving away the answer
+
 - 2.0.78 (2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7) Spotlight reserve, stock, waste, shared piles and foundations in the guided tour
 
 - 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
@@ -135,6 +137,8 @@ Use the existing six practical exercises and test the shortest-route priority in
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 2.0.79 lessons.ts, Tutorial.tsx, language.ts, table.css, lessons tests and table browser test. 26 focused unit cases and the full guided browser flow passed. Production build passed. Checked retry and completion at all four sizes. The six existing engine exercises cover the other moves.
 
 - 05062c9 pushed. 2.0.76 Pages and Android succeeded. 2.0.77 Android succeeded and Pages started. Verify 2.0.78 workflows.
 

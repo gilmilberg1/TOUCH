@@ -19,6 +19,7 @@ export type Lesson = {
   /** Commands that are refused in this lesson, with the hint shown instead. */
   guard?: (command: Command, view: Screen) => string | undefined
   done?: (view: Screen, message: string) => boolean
+  independent?: boolean
   praise?: string
 }
 
@@ -152,6 +153,31 @@ export const lessons: readonly Lesson[] = [
     state: state({ tableau: [[11], [16], [29], [42], [7], [20], [33], [46]] }),
     done: view => view.position.players[1].reserve === 11,
     praise: 'Loaded! Your partner now has one more card to clear.',
+  },
+  {
+    title: 'Which move comes first?',
+    body: 'Your reserve fits a side pile. Another card can reach the center.',
+    task: 'Play both cards in the right order.',
+    independent: true,
+    target: '.rows',
+    state: state({
+      players: [personal([51, 33], [48]), theirs()],
+      tableau: [[16], [47], [2], [42], [7], [20], [35], [46]],
+      foundations: [[0, 1], [], [], [], [], [], [], []],
+    }),
+    guard: (command, view) => {
+      const center = view.position.foundations[0].length === 2
+      const action = command.kind === 'play' ? command.action : undefined
+      if (action?.kind === 'move') {
+        const { from, to } = action.move
+        if (center && from.kind === 'tableau' && from.index === 2 && to.kind === 'foundation' && to.index === 0) return
+        if (!center && from.kind === 'reserve' && to.kind === 'tableau' && to.index === 1) return
+      }
+      return center ? 'A direct foundation move takes priority. Look for the next club.' :
+        'Now play your reserve before drawing. Look for a red nine.'
+    },
+    done: view => view.position.tableau[1].at(-1) === 33,
+    praise: 'First the foundation, then the reserve. Now you can draw.',
   },
   touchLesson(),
   {

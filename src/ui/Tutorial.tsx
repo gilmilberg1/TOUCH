@@ -42,17 +42,18 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   function send(command: Command) {
     if (!task || done) return
     const refused = lesson.guard?.(command, view)
-    if (refused) { setHint(refused); return }
+    if (refused) { setHint(refused); setTried(true); return }
     const reply = current.session.execute(command, BUDGET)
     setGame({ session: current.session, reply })
     setTried(true)
-    setHint(lesson.done!(reply.view, reply.message) ? '' : reply.message)
+    const solved = lesson.done!(reply.view, reply.message)
+    setHint(solved ? '' : reply.message || (lesson.independent ? 'Good. What comes next?' : 'Try the highlighted move.'))
   }
 
   useLayoutEffect(() => {
     const stage = root.current
     if (!stage) return
-    const targets = [...stage.querySelectorAll<HTMLElement>(lesson.target)]
+    const targets = lesson.independent ? [] : [...stage.querySelectorAll<HTMLElement>(lesson.target)]
     targets.forEach((target, index) => target.classList.add(index ? 'tutorial-ring' : 'tutorial-focus'))
     // Put the lesson card at whichever screen edge covers less of the highlighted targets.
     const place = () => {
@@ -61,7 +62,8 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
         const rect = target.getBoundingClientRect()
         return sum + Math.max(0, Math.min(to, rect.bottom) - Math.max(from, rect.top))
       }, 0)
-      if (targets.length) setPlacement(covered(innerHeight - height - 12, innerHeight) > covered(56, 56 + height) ? 'top' : 'bottom')
+      if (lesson.independent) setPlacement('top')
+      else if (targets.length) setPlacement(covered(innerHeight - height - 12, innerHeight) > covered(56, 56 + height) ? 'top' : 'bottom')
     }
     place(); addEventListener('resize', place)
     return () => {
@@ -77,7 +79,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   const proving = !!view.proof
   return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage guided-lessons`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
-    <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide />
+    <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide={!lesson.independent} />
     <footer>
       <div className="status"><strong>{t(view.end ? 'You win' : proving ? 'Prove the route' : view.position.active ? 'Partner’s turn' : 'Your turn')}</strong></div>
       <div className="controls">
@@ -88,7 +90,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
           : <button className="gold touch" disabled={!touchLesson || done} onClick={() => send({ kind: 'call' })}><TouchCalls left={3 - view.wrongCalls[0]} />{t('Call TOUCH')}</button>}
       </div>
     </footer>
-    <section className={`tutorial-card ${placement}`} role="dialog" aria-modal="false" aria-labelledby="tutorial-title">
+    <section className={`tutorial-card ${placement}${lesson.independent ? ' independent' : ''}`} role="dialog" aria-modal="false" aria-labelledby="tutorial-title">
       <div className="tutorial-progress" aria-label={`${step + 1} / ${lessons.length}`}>{lessons.map((_, index) => <i key={index} className={index < step ? 'on' : index === step ? 'now' : ''} />)}</div>
       <p>{t('LEARN TO PLAY')} · {step + 1}/{lessons.length}</p>
       <h2 id="tutorial-title">{t(lesson.title)}</h2>

@@ -12,6 +12,7 @@ const solutions: Record<string, Command[]> = {
   'Draw and play one card': [{ kind: 'play', action: { kind: 'draw' } }, play(move(drawn(0), table(3)))],
   'Discard to end your turn': [{ kind: 'play', action: { kind: 'discard' } }],
   'Load your partner': [play(move(table(0), reserve(1)))],
+  'Which move comes first?': [play(move(table(2), foundation(0))), play(move(reserve(0), table(1)))],
   'Call TOUCH': [{ kind: 'call' }, { kind: 'prove', move: move(table(3), table(2)) }, { kind: 'prove', move: move(table(3), foundation(4)) }, { kind: 'finish' }],
 }
 
@@ -29,6 +30,14 @@ describe('tutorial lessons', () => {
       expect(lesson.done!(reply.view, reply.message)).toBe(true)
     })
   }
+  it('keeps the independent position intact until the shortest route is taken', () => {
+    const lesson = lessons.find(l => l.independent)!
+    const session = new Session(lesson.state, 'local')
+    const [first, second] = solutions[lesson.title]
+    expect(lesson.guard!(second, session.view().view)).toContain('foundation')
+    expect(lesson.guard!(first, session.view().view)).toBeUndefined()
+    expect(lesson.guard!(second, session.execute(first, 5000).view)).toBeUndefined()
+  })
   it('the reserve lesson refuses a draw before the reserve eight is played', () => {
     const lesson = lessons.find(l => l.title === 'The reserve plays first')!
     const reply = new Session(lesson.state, 'local').execute({ kind: 'play', action: { kind: 'draw' } }, 5000)

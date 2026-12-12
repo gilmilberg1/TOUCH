@@ -4653,3 +4653,7 @@ li.done .gg-mid { color: #8ff0b8; }
   .guided-lessons .tutorial-card h2 { font-size: 1.28rem; }
   .guided-lessons .tutorial-card .tutorial-body { font-size: .8rem; line-height: 1.3; }
 }
+@media (orientation: portrait) {
+  .guided-lessons .tutorial-card.independent { max-height: 34svh; padding: 10px 14px; }
+  .guided-lessons .independent :is(.tutorial-body, .tutorial-task):has(~ .tutorial-hint) { display: none; }
+}
