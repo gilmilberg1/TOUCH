@@ -102,6 +102,9 @@ function mark(elements: (HTMLElement | null)[], name: string) {
 }
 type Props = {
   language:Language; view: Screen; send: (cmd: Command) => void; busy: boolean; self?: Player; names?:[string|undefined,string|undefined]
+  /** The guided round follows taps and waits for the normal alarm to finish. */
+  onPick?: (id?: number) => void
+  onAlarmEnd?: () => void
   highlightLastMove?: boolean
   /** A spectator: both seats show their players' names, and the table is read-only (with busy). */
   spectator?: boolean
@@ -134,10 +137,11 @@ function TurnRing({ seconds, total, missed, label, seat }: { seconds: number; to
     </span>
   )
 }
-export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate, notes, turnClock }: Props) {
+export function Board({ language, view, send, busy, self = 0, names, highlightLastMove = true, spectator, onDealing, guide, hint, celebrate, notes, turnClock, onPick, onAlarmEnd }: Props) {
   const t=(text:string)=>translate(language,text)
   const board = useRef<HTMLDivElement>(null)
   const [selection, select] = useState<Pick>()
+  useEffect(() => onPick?.(selection?.id), [selection, onPick])
   const [nudge, setNudge] = useState(0)
   const nudgeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   function nudgeReserve() {
@@ -785,9 +789,9 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   }, [view.proof])
   useEffect(() => {
     if (!alarm) return
-    const timer = setTimeout(() => setAlarm(undefined), 2600)
+    const timer = setTimeout(() => { setAlarm(undefined); onAlarmEnd?.() }, 2600)
     return () => clearTimeout(timer)
-  }, [alarm])
+  }, [alarm, onAlarmEnd])
   // A short glow and buzz when the turn comes back to the player.
   const [arrived, setArrived] = useState(false)
   const turnHolder = useRef(position.active)

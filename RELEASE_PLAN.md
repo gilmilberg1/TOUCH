@@ -10,12 +10,12 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.79. Code published. Cloudflare verification blocked by workspace proxy.
-- Version 2.0.80 (owner request outside this checklist): club deck with large indices on the 3D tables; see DEVELOPMENT_STATUS.md.
+- Version 2.0.80. Code published. Cloudflare verification blocked by workspace proxy.
+- Version 2.0.81 (owner request outside this checklist): club deck with large indices on the 3D tables; see DEVELOPMENT_STATUS.md.
 
 ## Next Task
 
-Coach TOUCH proof one step at a time and add an independent scenario.
+Assist the first Easy game without affecting the saved difficulty or competitive tables.
 
 ## Development Rules
 
@@ -67,13 +67,13 @@ Coach TOUCH proof one step at a time and add an independent scenario.
 - BLOCKED 3.8 Check understanding without giving away the answer.
 
 ### 4. Calling TOUCH
-- TODO 4.1 Stage a missed route by the computer.
-- TODO 4.2 Let the learner spot it.
-- TODO 4.3 Offer progressive hints.
-- TODO 4.4 Preserve the full existing TOUCH alarm, rays, dimming and timing.
-- TODO 4.5 Wait for the alarm, then coach one proof action at a time.
-- TODO 4.6 Explain turn transfer and the three wrong calls.
-- TODO 4.7 Test a different mistake independently.
+- BLOCKED 4.1 Stage a missed route by the computer.
+- BLOCKED 4.2 Let the learner spot it.
+- BLOCKED 4.3 Offer progressive hints.
+- BLOCKED 4.4 Preserve the full existing TOUCH alarm, rays, dimming and timing.
+- BLOCKED 4.5 Wait for the alarm, then coach one proof action at a time.
+- BLOCKED 4.6 Explain turn transfer and the three wrong calls.
+- BLOCKED 4.7 Test a different mistake independently.
 
 ### 5. First assisted game
 - TODO 5.1 Start one Easy computer game without replacing saved difficulty.
@@ -127,6 +127,8 @@ Coach TOUCH proof one step at a time and add an independent scenario.
 
 ## Completed Work
 
+- 2.0.80 (4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7) Teach the TOUCH proof after the full alarm and let players solve a second case
+
 - 2.0.79 (3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8) Practice foundation priority before reserve play without giving away the answer
 
 - 2.0.78 (2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7) Spotlight reserve, stock, waste, shared piles and foundations in the guided tour
@@ -138,6 +140,10 @@ Coach TOUCH proof one step at a time and add an independent scenario.
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- c3680c5 pushed. 2.0.79 Android succeeded. 2.0.79 Pages started. Check 2.0.80 Actions.
+
+- 2.0.80 IntroRound, Board, Tutorial, lessons, language, table.css and table browser test. 26 focused tests, both tutorial paths and production build passed. At 844x390 a panel covered the call button. Reserved footer space and completed the independent proof at all four sizes. The alarm timing and art are unchanged.
 
 - 635f19d published. 2.0.77 Pages passed, 2.0.78 Android passed and Pages started. Check 2.0.79 Actions.
 

@@ -1,5 +1,16 @@
 export type Language = "he" | "en"
 const hebrew: Record<string,string> = {
+  "Spot the missed move": "איזה מהלך התפספס?",
+  "The computer played its 2♥ on the 3♠. Could it have played to the center instead?": "המחשב הניח 2♥ על 3♠. האם היה יכול לשחק למרכז?",
+  "If you spot a missed route, call TOUCH.": "זיהיתם מסלול שהתפספס? קראו TOUCH.",
+  "Select the computer’s 2♥.": "בחרו את ה־2♥ של המחשב.",
+  "Submit your proof.": "לחצו על ״הגשת הוכחה״.",
+  "Now tap the A♥ in the center.": "עכשיו הקישו על ה־A♥ במרכז.",
+  "Look at the hearts in the center.": "שימו לב ללבבות במרכז.",
+  "The 2♥ fits on the A♥. Call TOUCH.": "ה־2♥ מתאים ל־A♥. קראו TOUCH.",
+  "Try the 2♥ from the computer’s reserve.": "נסו את ה־2♥ מהרזרבה של המחשב.",
+  "Your partner just played a queen. Did they miss a route to the center?": "היריב הניח מלכה. האם הוא פספס מסלול למרכז?",
+  "Find and prove the shortest route on your own.": "מצאו והוכיחו בעצמכם את המסלול הקצר ביותר.",
   "Which move comes first?": "מה משחקים קודם?",
   "Your reserve fits a side pile. Another card can reach the center.": "קלף הרזרבה מתאים לערימה בצד. קלף אחר יכול לעלות למרכז.",
   "Play both cards in the right order.": "שחקו בשני הקלפים בסדר הנכון.",

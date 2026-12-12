@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
 import { Board } from './Board'
 import { useTableClass } from './Settings'
 import { Symbols } from './Card'
-import { introMiss, introState } from './intro'
+import { INTRO_MISSED, introMiss, introState } from './intro'
 import { translate, type Language } from './language'
 import { Session, type Command, type Reply } from './session'
 
@@ -21,16 +21,16 @@ const coach: Record<Stage, { title: string; body: string; task?: string; target:
   },
   watch: { title: 'The computer’s turn', body: 'Watch what the computer does with its reserve…', target: '[data-slot="reserve-1"]' },
   call: {
-    title: 'It missed a route!',
-    body: 'The computer put its 2♥ on the 3♠, but the A♥ on the foundation was waiting for it. When a player skips a route to a foundation, call TOUCH.',
-    task: 'Tap Call TOUCH.',
-    target: 'footer .touch, .lane[data-slot="tableau-0"], .foundation-slot[data-slot="foundation-0"]',
+    title: 'Spot the missed move',
+    body: 'The computer played its 2♥ on the 3♠. Could it have played to the center instead?',
+    task: 'If you spot a missed route, call TOUCH.',
+    target: '.lane[data-slot="tableau-0"]',
   },
   prove: {
     title: 'Prove it',
     body: 'The table goes back to just before the computer’s move. Show the route it skipped.',
-    task: 'Tap the computer’s 2♥, then the A♥, then Submit proof.',
-    target: '[data-slot="reserve-1"], .foundation-slot[data-slot="foundation-0"], footer .submit',
+    task: 'Select the computer’s 2♥.',
+    target: '[data-slot="reserve-1"]',
   },
   done: {
     title: 'Correct TOUCH!',
@@ -53,8 +53,8 @@ export function introSeen(complete = false) {
  * computer then skips a foundation route, and the player calls TOUCH and proves it with the same
  * engine and proof rules as a real game. Nothing here touches the saved game or the statistics.
  */
-export function IntroRound({ language, picker, tableColor = 'emerald', close, play, lessons }: {
-  language: Language; picker: ReactNode; tableColor?: string; close: () => void; play: () => void; lessons: () => void
+export function IntroRound({ language, picker, tableColor = 'emerald', close, play, lessons, guided = false }: {
+  guided?: boolean; language: Language; picker: ReactNode; tableColor?: string; close: () => void; play: () => void; lessons: () => void
 }) {
   const roomTable = useTableClass(tableColor)
   const t = (text: string) => translate(language, text)
@@ -65,7 +65,25 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
   const [placement, setPlacement] = useState<'top' | 'bottom'>('bottom')
   const root = useRef<HTMLElement>(null)
   const view = reply.view
+  const [selected, setSelected] = useState<number>()
+  const [alarm, setAlarm] = useState(false)
+  const alarmEnd = useCallback(() => setAlarm(false), [])
+  const [clue, setClue] = useState(0)
+  useEffect(() => {
+    if (stage !== 'call') return
+    const first = setTimeout(() => setClue(1), 5500)
+    const second = setTimeout(() => setClue(2), 11500)
+    return () => { clearTimeout(first); clearTimeout(second) }
+  }, [stage])
   const step = coach[stage]
+  const ready = !!view.proof?.closed
+  const picked = selected === INTRO_MISSED
+  const instruction = stage === 'prove'
+    ? ready ? 'Submit your proof.' : picked ? 'Now tap the A♥ in the center.' : step.task
+    : stage === 'call' && clue ? clue === 1 ? 'Look at the hearts in the center.' : 'The 2♥ fits on the A♥. Call TOUCH.' : step.task
+  const focus = stage === 'prove' && ready ? 'footer .submit'
+    : stage === 'prove' && picked ? '.foundation-slot[data-slot="foundation-0"]'
+    : stage === 'call' && clue ? '.foundation-slot[data-slot="foundation-0"]' : step.target
   useEffect(() => { introSeen() }, [])
 
   // The computer answers the player's discard with its scripted move after a short pause.
@@ -84,10 +102,14 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
       if (command.kind !== 'call') { setHint('It is the computer’s turn. Tap Call TOUCH first.'); return }
       const next = game.execute(command, BUDGET)
       setReply(next); setHint(next.message)
-      if (next.view.proof) { setHint(''); setStage('prove') }
+      if (next.view.proof) { setAlarm(true); setHint(''); setStage('prove') }
       return
     }
-    if (stage !== 'prove') return
+    if (stage !== 'prove' || alarm) return
+    if (command.kind === 'prove' && (command.move.from.kind !== 'reserve' ||
+        command.move.from.player !== 1 || command.move.to.kind !== 'foundation' || command.move.to.index !== 0)) {
+      setHint('Try the 2♥ from the computer’s reserve.'); return
+    }
     const next = game.execute(command, BUDGET)
     setReply(next)
     if (command.kind === 'finish') {
@@ -101,7 +123,7 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
   useLayoutEffect(() => {
     const stageEl = root.current
     if (!stageEl) return
-    const targets = [...stageEl.querySelectorAll<HTMLElement>(step.target)]
+    const targets = [...stageEl.querySelectorAll<HTMLElement>(focus)]
     targets.forEach((target, index) => target.classList.add(index ? 'tutorial-ring' : 'tutorial-focus'))
     // The coach card never covers the footer actions: it sits just above the footer or below the
     // header, whichever hides less of the highlighted cards.
@@ -121,41 +143,41 @@ export function IntroRound({ language, picker, tableColor = 'emerald', close, pl
       removeEventListener('resize', place)
       targets.forEach(target => target.classList.remove('tutorial-focus', 'tutorial-ring'))
     }
-  }, [step, reply])
+  }, [step, reply, focus, hint, alarm, language])
 
   const proving = !!view.proof
   const index = Math.max(0, order.indexOf(stage === 'watch' ? 'move' : stage))
   return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage intro-round`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
-    <Board language={language} view={view} send={send} busy={stage === 'watch' || stage === 'done'} guide={stage === 'move'} />
+    <Board language={language} view={view} send={send} onPick={setSelected} onAlarmEnd={alarmEnd} busy={alarm || stage === 'watch' || stage === 'done'} guide={stage === 'move'} />
     <footer>
       <div className="status"><strong>{t(proving ? 'Prove the route' : view.position.active ? 'Partner’s turn' : 'Your turn')}</strong></div>
       <div className="controls">
         {stage === 'move' && <button className="discard" onClick={() => send({ kind: 'play', action: { kind: 'discard' } })}>{t('Discard')}</button>}
         {proving
           ? <>
-            <button disabled={stage !== 'prove'} onClick={() => send({ kind: 'call', baseline: view.proof!.baseline })}>{t('Reset proof')}</button>
-            <button className="gold submit" disabled={stage !== 'prove'} onClick={() => send({ kind: 'finish' })}>{t('Submit proof')}</button></>
+            <button disabled={alarm || stage !== 'prove'} onClick={() => send({ kind: 'call', baseline: view.proof!.baseline })}>{t('Reset proof')}</button>
+            <button className="gold submit" disabled={alarm || !ready} onClick={() => send({ kind: 'finish' })}>{t('Submit proof')}</button></>
           : <button className="gold touch" disabled={stage !== 'call'} onClick={() => send({ kind: 'call' })}><TouchCalls left={3 - view.wrongCalls[0]} />{t('Call TOUCH')}</button>}
       </div>
     </footer>
-    <section className={`tutorial-card ${placement}${stage === 'done' ? ' done' : ''}`} role="dialog" aria-modal="false" aria-labelledby="intro-title">
+    <section hidden={alarm} className={`tutorial-card ${placement}${stage === 'done' ? ' done' : ''}`} role="dialog" aria-modal="false" aria-labelledby="intro-title">
       <div className="tutorial-progress" aria-label={`${index + 1} / ${order.length}`}>{order.map((_, i) => <i key={i} className={i < index ? 'on' : i === index ? 'now' : ''} />)}</div>
-      <p>{t('ONE-MINUTE INTRO')} · {index + 1}/{order.length}</p>
+      <p>{t(guided ? 'LEARN TO PLAY' : 'ONE-MINUTE INTRO')} · {index + 1}/{order.length}</p>
       <h2 id="intro-title">{t(step.title)}</h2>
       <div className="tutorial-body">{t(step.body)}</div>
-      {step.task && <div className="tutorial-task"><b>{t('Your move')}</b>{t(step.task)}</div>}
+      {instruction && <div className="tutorial-task" aria-live="polite"><b>{t('Your move')}</b>{t(instruction)}</div>}
       {stage === 'done' && <div className="tutorial-result" role="status"><b aria-hidden="true">✓</b>{t('Correct TOUCH. The turn is yours.')}</div>}
       {hint && stage !== 'done' && <div className="tutorial-hint" role="status">{t(hint)}</div>}
       <nav>
         {stage === 'done'
           ? <>
             <button className="tutorial-skip" onClick={close}>{t('Close')}</button>
-            <button onClick={lessons}>{t('All lessons')}</button>
-            <button className="gold" onClick={play}>{t('Play a real game')}</button></>
+            <button onClick={lessons}>{t(guided ? 'Previous' : 'All lessons')}</button>
+            <button className="gold" onClick={play}>{t(guided ? 'Next' : 'Play a real game')}</button></>
           : <>
             <button className="tutorial-skip" onClick={close}>{t('Skip')}</button>
-            <button onClick={lessons}>{t('All lessons')}</button></>}
+            <button onClick={lessons}>{t(guided ? 'Previous' : 'All lessons')}</button></>}
       </nav>
     </section>
   </main>

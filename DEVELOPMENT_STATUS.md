@@ -1,6 +1,6 @@
 # Development status
 
-## 2.0.80 — Club deck: readable cards on the 3D tables
+## 2.0.81 — Club deck: readable cards on the 3D tables
 
 - A player found the far cards on the 3D tables hard to read. The classic deck's corner index is about 13% of the card's height in a thin font and muted colours, so on the far piles (about 40 CSS px wide) it was tiny.
 - New club deck (`src/ui/deck-club/`, 52 SVGs, 288 KB), used only while the piles lie on a photographed table in perspective (`table-plane`):
@@ -16,6 +16,10 @@
   - rooms e2e 18/18;
   - before/after screenshots at 390 px, dpr 3, on Mahogany and Vacation (`docs/screenshots/club-deck-*`).
 - Not checked on a real phone.
+
+## 2.0.80 (4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7) Teach the TOUCH proof after the full alarm and let players solve a second case
+
+IntroRound, Board, Tutorial, lessons, language, table.css and table browser test. 26 focused tests, both tutorial paths and production build passed. At 844x390 a panel covered the call button. Reserved footer space and completed the independent proof at all four sizes. The alarm timing and art are unchanged.
 
 ## 2.0.79 (3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8) Practice foundation priority before reserve play without giving away the answer
 
