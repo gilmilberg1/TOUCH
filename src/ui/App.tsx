@@ -24,6 +24,7 @@ import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { TodaySheet } from './TodaySheet'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
+import { useNavPill } from './navPill'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
@@ -137,6 +138,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [])
   // Achievements earned since the Progress page was last open: a badge on its tab until then.
   const [unseen, setUnseen] = useState(() => unseenAchievements())
+  const navPill = useNavPill(tab)
   useEffect(() => {
     if (tab === 'progress') { markAchievementsSeen(); setUnseen(0) } else setUnseen(unseenAchievements())
   }, [tab])
@@ -767,10 +769,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {tab === 'skins' && <Skins key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} online={roomsEnabled} />}
           {tab === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
         </section>}
-        <nav className="lobby-nav" aria-label={t('Main')}>
+        <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref}>
+          <span className="nav-pill" aria-hidden="true" />
           {(['club', 'skins', 'play', 'progress'] as const).map(id => {
             const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
-            return <button key={id} data-tab={id} aria-label={t(label) + (badge ? ` (${badge})` : '')}
+            return <button key={id} data-tab={id} className={navPill.lit === id ? 'is-lit' : undefined} aria-label={t(label) + (badge ? ` (${badge})` : '')}
               aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
               <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>

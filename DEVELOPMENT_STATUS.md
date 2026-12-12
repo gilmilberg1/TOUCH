@@ -8,6 +8,12 @@
 
 
 
+## 2.0.74 — The bottom bar's gold pill travels between tabs
+
+- One gold pill (`.nav-pill`) now sits under the tabs instead of each tab painting its own background. On a tap it shrinks to a circle where it stands, glides to the chosen tab and opens there into the pill as that tab widens (about 0.58 s). `src/ui/navPill.ts` (`useNavPill`) draws it every frame from the tabs' live boxes, so it lands exactly while the widths ease; a second tap mid-way continues from where the pill is.
+- `aria-current` still changes at once, so the page switches immediately; the look follows a separate `is-lit` class. Reduced motion jumps straight to the tab; resizes re-place the pill.
+- Verified: unit tests 304/304; main e2e 78/78, with a new test for the circle mid-way, the double tap and the exact landing; frame captures at 390 px (English, Hebrew) and 320 px. Not checked on a real phone.
+
 ## 2.0.73 — The original bottom bar is back, with Rewards and small labels
 
 - The pill bar from before 2.0.69 is restored: the selected tab grows into the gold pill with its label beside the icon.

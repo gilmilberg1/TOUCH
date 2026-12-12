@@ -4178,29 +4178,36 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   border: 1px solid #e7c88647; border-radius: 999px; background: linear-gradient(180deg, #0b1f19d9, #050f0ce6);
   box-shadow: 0 18px 40px #000a, inset 0 1px #ffffff14, inset 0 0 0 1px #00000040; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
 /* Unselected tabs: the icon with a small label underneath. The selected tab grows into the gold pill with its label beside the icon. */
-nav.lobby-nav button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0 4px;
+nav.lobby-nav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0 4px;
   border: 0; border-radius: 999px; color: #c9cfc6; background: transparent; box-shadow: none;
   font: 700 .58rem/1 'Instrument Sans', 'Source Sans 3', sans-serif; letter-spacing: .02em; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: flex-grow .32s cubic-bezier(.3, .7, .2, 1), background-color .2s, color .2s; }
+  transition: flex-grow .2s ease-out, background-color .2s, color .2s; }
 nav.lobby-nav button:disabled { opacity: .45; cursor: default; }
 .nav-icon { position: relative; display: grid; place-items: center; }
 .nav-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lobby-nav svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-nav.lobby-nav button:not([aria-current='page']):hover:enabled { color: #f3d58a; background: #e7c88612; border: 0; }
-nav.lobby-nav button[aria-current='page'] { flex-grow: 2.1; flex-direction: row; gap: 8px; padding: 0 12px; color: #1d1608; border: 0; font-size: .82rem;
+@media (hover: hover) { nav.lobby-nav button:not(.is-lit):not([aria-current='page']):hover:enabled { color: #f3d58a; background: #e7c88612; border: 0; } }
+/* The lit tab: wider, its label beside the icon, dark on the gold pill that travels beneath it. */
+nav.lobby-nav button.is-lit { flex-grow: 2.1; flex-direction: row; gap: 8px; padding: 0 12px; color: #1d1608; border: 0; font-size: .82rem; }
+nav.lobby-nav button.is-lit svg { width: 23px; height: 23px; stroke-width: 1.7; }
+nav.lobby-nav button .nav-label { animation: nav-label-in .22s ease-out; }
+nav.lobby-nav button.is-lit .nav-label { animation: nav-label-lit .22s ease-out; }
+@keyframes nav-label-in { from { opacity: 0; } }
+@keyframes nav-label-lit { from { opacity: 0; } }
+/* The single gold pill: placed and resized on every frame by useNavPill (src/ui/navPill.ts). */
+.nav-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; border-radius: 999px; pointer-events: none; will-change: transform, width;
   background: linear-gradient(120deg, #f6dfa5, #d1ae66 55%, #b98f45); box-shadow: 0 6px 16px #0008, inset 0 1px #fff9, inset 0 -1px #6b4a2066; }
-nav.lobby-nav button[aria-current='page'] svg { width: 23px; height: 23px; stroke-width: 1.7; }
 .nav-badge { position: absolute; top: -6px; inset-inline-end: -10px; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center;
   border: 1px solid #f3d58a; border-radius: 8px; color: #2a1a0e; background: linear-gradient(120deg, #f6dfa5, #d1ae66); box-shadow: 0 2px 5px #0008;
   font: 800 .6rem/1 'Instrument Sans', sans-serif; }
-nav.lobby-nav button[aria-current='page'] .nav-badge { border-color: #1d1608; }
+nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 .lobby-nav button:focus-visible { outline: 2px solid #f3d58a; outline-offset: 2px; }
 /* Narrow phones: the selected pill keeps its label under the icon so no label is cut off. */
 @media (max-width: 359px) {
   .lobby-nav { gap: 2px; padding: 5px; }
   nav.lobby-nav button { font-size: .54rem; padding: 0 2px; }
-  nav.lobby-nav button[aria-current='page'] { flex-grow: 1.35; flex-direction: column; gap: 3px; padding: 0 6px; font-size: .58rem; }
-  nav.lobby-nav button[aria-current='page'] svg { width: 21px; height: 21px; }
+  nav.lobby-nav button.is-lit { flex-grow: 1.35; flex-direction: column; gap: 3px; padding: 0 6px; font-size: .58rem; }
+  nav.lobby-nav button.is-lit svg { width: 21px; height: 21px; }
 }
 .entry-lobby .entry-actions { margin-bottom: 12px; }
 /* The other tabs: the page scrolls between the header and the bar, over a darker room. */
