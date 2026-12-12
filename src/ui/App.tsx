@@ -25,6 +25,8 @@ import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWall
 import { RewardsPage } from './RewardsPage'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
 import { useNavPill } from './navPill'
+import { firstVisit, checkpoint, rememberLesson } from './learning'
+import { lessons } from './lessons'
 import { Tutorial } from './Tutorial'
 import { IntroRound, introSeen } from './IntroRound'
 import { go } from './transition'
@@ -97,6 +99,8 @@ function storedPreferences(): Preferences {
 // The coin wallet lives on the game server; without one it only shows its saved copy.
 configureWallet(roomsEnabled ? roomsApi : null, matchToken)
 // A friend's invitation link (?invite=CODE): kept, then sent once the wallet can talk to the server.
+const invited = new URLSearchParams(location.search).has('invite')
+const welcome = firstVisit()
 catchInvite()
 if (roomsEnabled) void sendInvite()
 function storedRoom() { try { return localStorage.getItem('touch-last-room') } catch { return null } }
@@ -189,8 +193,9 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [intro, setIntro] = useState(false)
   // Until the tutorial or the intro round is finished (or the tutorial skipped), the lobby points new players to them.
   const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' && localStorage.getItem('touch-intro-complete') !== '1' } catch { return false } }, [tutorial, intro])
-  // The one-minute intro round is offered once, on the first visit.
-  const [offerIntro, setOfferIntro] = useState(() => { try { return localStorage.getItem('touch-intro-seen') !== '1' } catch { return false } })
+  const [offerIntro, setOfferIntro] = useState(() => welcome || (!invited && !location.hash && checkpoint(lessons.length) !== undefined))
+  const resumeStep = useMemo(() => checkpoint(lessons.length), [tutorial])
+
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
   const [language,setLanguage] = useState<Language>(preferences.language)
@@ -712,7 +717,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     close={() => go(() => { setIntro(false); setOfferIntro(false) }, 'back')}
     play={() => go(() => { setIntro(false); setOfferIntro(false); startGame({}) }, 'table')}
     lessons={() => go(() => { setIntro(false); setOfferIntro(false); setTutorial(true) }, 'push')} />
-  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => setTutorial(false), 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
+  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => { setTutorial(false); setOfferIntro(false) }, 'back')} play={() => go(() => { setTutorial(false); startGame({}) }, 'table')} />
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
     // Maintenance outranks the owner's announcement; an announcement can be put away for this visit.
@@ -739,10 +744,20 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {roomsEnabled && <button className="entry-icon entry-coins" aria-label={`${t('Wallet')} · ${wallet.coins ?? '–'} ${t('coins')}`} onClick={()=>go(()=>setWalletOpen(true), 'open')}><span className="wallet-mark" aria-hidden="true" /><small aria-hidden="true" dir="ltr">{wallet.coins ?? '–'}</small></button>}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         {tab === 'play' ? <>
-          <div aria-hidden="true" />
+          {offerIntro && !saved && !lastRoom && firstEntry.current ? (
+            <section className="learn-welcome" aria-labelledby="welcome-title">
+              <h1 id="welcome-title">{t(resumeStep === undefined ? 'Welcome to TOUCH' : 'Continue learning')}</h1>
+              <p>{resumeStep === undefined ? t('Clear your cards first. Catch a missed move.') :
+                t('Lesson') + ' ' + (resumeStep + 1) + ' / ' + lessons.length + ' · ' + t(lessons[resumeStep].title)}</p>
+              <button className="gold" onClick={() => go(() => setTutorial(true), 'push')}>
+                {t(resumeStep === undefined ? 'Start guided play' : 'Resume lesson')}</button>
+              <button className="welcome-skip" onClick={() => { rememberLesson(); introSeen(); setOfferIntro(false) }}>
+                {t('Skip for now')}</button>
+            </section>
+          ) : <div aria-hidden="true" />}
           {saved ? <div className="entry-chip"><button onClick={()=>go(()=>{ if (!saved.daily) setDifficulty(saved.difficulty); startGame({ state: saved.state, elapsed: saved.elapsed, seed: saved.daily ? dailySeed(saved.daily) : undefined }, saved.daily) }, 'table')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your game')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{clearSaved();setSaved(undefined)}}>×</button></div>
             : roomsEnabled && lastRoom ? <div className="entry-chip"><button onClick={()=>go(()=>{location.hash='room='+lastRoom;setOnline(true)}, 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('Continue your table')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{try{localStorage.removeItem('touch-last-room')}catch{/* optional */};setLastRoom(null)}}>×</button></div>
-            : newPlayer && offerIntro ? <div className="entry-chip entry-intro"><button onClick={()=>go(()=>setIntro(true), 'push')}><i className="resume-hand" aria-hidden="true"><Back player={0}/><b>A<small>♥</small></b></i><span>{t('New here? Try a one-minute round')}</span></button><button aria-label={t('Dismiss')} onClick={()=>{introSeen();setOfferIntro(false)}}>×</button></div> : null}
+            : null}
           {features.daily && <button className={`daily-medal${dailyDone ? ' done' : ''}`} onClick={()=>go(()=>setBoardOpen(true), 'open')} aria-label={`${t('Daily deal')} · ${t(dailyDone ? 'Completed' : 'Available')}${dailyStreak ? ` · ${t('Day streak')} ${dailyStreak}` : ''}`}>
             <span className="daily-medal-face daily-ring-face" aria-hidden="true"><DailyRing done={streakCycle(dailyState).done} /></span>
             <small className="daily-ring-label" aria-hidden="true">{t('Daily')}</small>

@@ -1,14 +1,6 @@
 # Development status
 
-
-
-
-
-
-
-
-
-## 2.0.76 — Club deck: readable cards on the 3D tables
+## 2.0.78 — Club deck: readable cards on the 3D tables
 
 - A player found the far cards on the 3D tables hard to read. The classic deck's corner index is about 13% of the card's height in a thin font and muted colours, so on the far piles (about 40 CSS px wide) it was tiny.
 - New club deck (`src/ui/deck-club/`, 52 SVGs, 288 KB), used only while the piles lie on a photographed table in perspective (`table-plane`):
@@ -24,6 +16,27 @@
   - rooms e2e 18/18;
   - before/after screenshots at 390 px, dpr 3, on Mahogany and Vacation (`docs/screenshots/club-deck-*`).
 - Not checked on a real phone.
+
+
+## 2.0.77 (1.2, 1.3, 1.4, 1.5, 1.6) Welcome new players and offer lesson resume in the lobby
+
+App.tsx, language.ts, table.css, e2e/learning.spec.ts and table.spec.ts. 306 unit tests, 4 browser checks and build passed. Checked local production captures at four target sizes. Corrected landscape medal overlap. Local optional APK packaging could not download the file. Android 2.0.76 succeeded.
+
+## 2.0.76 (1.1) Remember the active tutorial lesson and identify first visits
+
+Tutorial.tsx, learning.ts and learning.test.ts. 306 unit tests and two tutorial browser tests passed. Production Cloudflare build passed. Optional APK download in the local packaging step failed. No layout change.
+
+## Release preparation
+
+- Added the English release checklist and handoff in RELEASE_PLAN.md, linked from AGENTS.md. Documentation only.
+
+
+
+
+
+
+
+
 
 ## 2.0.75 — Rewards is a full tab; the bar's pill moves more slowly
 

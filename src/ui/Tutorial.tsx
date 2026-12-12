@@ -1,9 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
 import { Board } from './Board'
 import { useTableClass } from './Settings'
 import { Symbols } from './Card'
 import { translate, type Language } from './language'
+import { checkpoint, rememberLesson } from './learning'
 import { lessons } from './lessons'
 import { Session, type Command, type Reply } from './session'
 
@@ -21,7 +22,8 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   language: Language; picker: ReactNode; tableColor?: string; close: () => void; play?: () => void
 }) {
   const roomTable = useTableClass(tableColor)
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => checkpoint(lessons.length) ?? 0)
+  useEffect(() => rememberLesson(step), [step])
   const [attempt, setAttempt] = useState(0)
   const [placement, setPlacement] = useState<'top' | 'bottom'>('bottom')
   const root = useRef<HTMLElement>(null)
@@ -68,7 +70,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
     }
   }, [lesson, current])
 
-  const complete = () => { try { localStorage.setItem('touch-tutorial-complete', '1') } catch { /* optional */ } }
+  const complete = () => { rememberLesson(); try { localStorage.setItem('touch-tutorial-complete', '1') } catch { /* optional */ } }
   const finish = () => { complete(); close() }
   const last = step === lessons.length - 1
   const touchLesson = !!lesson.setup
