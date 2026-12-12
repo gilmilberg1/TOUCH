@@ -4556,30 +4556,73 @@ li.done .gg-mid { color: #8ff0b8; }
 .laurel-stem { fill: none; stroke: #e2bf74; stroke-width: 1.1; stroke-linecap: round; }
 .laurel-leaves { fill: #e2bf74; stroke: #9a6f2e; stroke-width: .3; filter: drop-shadow(0 0 2px #e7c88655); }
 .streak-sub { margin: 6px 0 12px; color: #dcb86c; font: 700 .62rem/1.2 'Instrument Sans', sans-serif; letter-spacing: .24em; }
-.streak-days { list-style: none; margin: 0; padding: 10px 0 0; width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-/* Each card: a flat printed face, a thin outer edge, corner filigree and (dark cards) an inner frame. */
-.streak-day { position: relative; display: grid; justify-items: center; align-content: center; grid-auto-rows: min-content; gap: 3px; padding-bottom: 6%; aspect-ratio: 5 / 7; border-radius: 4px;
-  color: #d6c8a0; border: 1px solid #b8955a; box-shadow: 0 3px 6px #0006;
-  background: radial-gradient(90% 70% at 50% 40%, #17503c, #123f30 70%, #0e3426); --ornament: #b8955acc; }
-.card-ornament { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--ornament); stroke-width: .7; stroke-linecap: round; }
-.streak-day b { position: relative; font: 700 clamp(1.2rem, 5.6vw, 1.55rem)/1 'Bodoni 72', Didot, Georgia, 'Noto Serif', 'Times New Roman', serif; -webkit-text-stroke: .4px currentColor; }
-.streak-day .suit { position: relative; width: 38%; fill: currentColor; }
-.streak-day .corner { position: absolute; top: 3px; left: 4px; color: #6b4a1e; font: italic 700 .5rem/1 Georgia, 'Noto Serif', serif; }
-.streak-day.done, .streak-day.current { color: #171008; border-color: #f0d79c; --ornament: #8f663080;
-  background: radial-gradient(80% 60% at 50% 40%, #e2c385, #d4b06c 60%, #c49b57 100%); }
-.streak-day.current { border: 3px solid #fbd27a; box-shadow: 0 0 0 1px #c88a2a, 0 0 10px 3px #f6b84ae6, 0 0 26px 8px #f0a83a70; }
-.streak-day .tick { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; width: 31%; max-width: 16px; aspect-ratio: 1; border-radius: 50%;
-  background: #1d5b44; box-shadow: 0 0 0 1.5px #e7c886, 0 2px 3px #0008; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* The seventh day: a dark lacquered card, gold edge, brown-gold filigree, a crown riding the top edge and a wreath under the 7. */
-.streak-day.milestone { display: block; padding: 0; color: #f0cf83; border: 1.5px solid #f2c96f; --ornament: #9c7438d9;
-  background: radial-gradient(85% 65% at 50% 42%, #2b3127, #171c14 70%, #0f130d); box-shadow: 0 0 5px 1px #f0bd5caa, 0 0 10px #e7a93f44, inset 0 0 4px #f2c96f55, 0 3px 6px #0007; }
-.streak-day.milestone.done { color: #171008; --ornament: #9a7137b3; background: linear-gradient(165deg, #ecd096 0%, #e2c07d 50%, #d6ae67 100%); }
-.streak-day.milestone b { position: absolute; top: 25%; left: 0; right: 0; text-align: center; color: inherit; }
-.streak-day .streak-crown { position: absolute; z-index: 1; top: 0; left: 50%; width: 46%; translate: -50% -34%; fill: #e9c375; stroke: #8a6128; stroke-width: .5; filter: drop-shadow(0 1px 2px #000a); }
-.streak-day .streak-wreath { position: absolute; left: 14%; width: 72%; bottom: 9%; overflow: visible; }
-.wreath-knot { fill: #e2bf74; stroke: #9a6f2e; stroke-width: .3; stroke-linecap: round; }
+.streak-days { list-style: none; margin: 0; padding: 18px 0 8px; width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+/* Each card is SVG artwork (StreakCard.tsx); the list item only sizes it and leaves room for the crown and medallion. */
+.streak-day { position: relative; aspect-ratio: 100 / 140; }
+.sa-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sa-card { display: block; width: 100%; height: 100%; overflow: visible; }
+.sa-contact { fill: #000; opacity: .45; }
+.sa-halo-ring { fill: none; stroke: #ffe39a; stroke-width: 2.4; }
+.sa-halo { fill: none; stroke: #ffbe45; stroke-width: 18; opacity: 1; animation: sa-breathe 3.2s ease-in-out infinite; }
+.sa-halo.quiet { stroke: #e9b04a; stroke-width: 4; opacity: .55; animation: none; }
+.sa-lit-edge { fill: none; stroke: #FFF1C4; stroke-width: 1; opacity: .85; }
+@keyframes sa-breathe { 50% { opacity: .65; } }
+.sa-bevel { fill: none; stroke: url(#sa-bevel); stroke-width: .9; }
+.sa-bevel.lit { stroke: #FFF6D8; stroke-width: 1.6; }
+.sa-royal-ridge { fill: none; stroke: #FFF1C4; stroke-width: .55; opacity: .7; }
+.sa-grain { fill: #fff; opacity: .22; mix-blend-mode: multiply; }
+.sa-seam { fill: none; stroke: #493018; stroke-width: .6; opacity: .75; }
+.emerald .sa-seam, .royal .sa-seam { stroke: #020805; opacity: .9; }
+.sa-engrave-cut { fill: none; stroke: #79501F; stroke-width: .55; opacity: .8; }
+.sa-engrave-lift { fill: none; stroke: #FFF1C4; stroke-width: .4; opacity: .55; }
+.emerald .sa-engrave-cut { stroke: #A47B3C; opacity: .75; }
+.emerald .sa-engrave-lift { stroke: #020a06; opacity: .7; }
+.royal .sa-engrave-cut { stroke: #C49A50; stroke-width: .8; opacity: .95; }
+.royal .sa-engrave-lift { stroke: #000; opacity: .6; }
+/* Corner filigree: an engraved cut and a lifted highlight, toned per card. */
+.sa-filigree path, .sa-filigree circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sa-filigree .sa-leaf-lit, .sa-filigree .sa-leaf-shade, .sa-filigree .sa-bead { stroke: none; }
+.sa-filigree.gold .sa-cut { stroke: #79501F; opacity: .62; }
+.sa-filigree.gold .sa-cut :is(.sa-leaf-lit, .sa-leaf-shade, .sa-bead) { fill: #8a5f28; }
+.sa-filigree.gold .sa-lift { stroke: #FFF1C4; opacity: .5; }
+.sa-filigree.gold .sa-lift :is(.sa-leaf-lit, .sa-bead) { fill: #FFF1C4; } .sa-filigree.gold .sa-lift .sa-leaf-shade { fill: none; }
+.sa-filigree.emerald .sa-cut { stroke: #A47B3C; opacity: .85; }
+.sa-filigree.emerald .sa-cut :is(.sa-leaf-lit, .sa-leaf-shade, .sa-bead) { fill: #A47B3C; }
+.sa-filigree.emerald .sa-lift { stroke: #F1D69A; opacity: .28; }
+.sa-filigree.emerald .sa-lift :is(.sa-leaf-lit, .sa-bead) { fill: #F1D69A; } .sa-filigree.emerald .sa-lift .sa-leaf-shade { fill: none; }
+.sa-filigree.royal .sa-cut { stroke: #C49A50; opacity: .95; }
+.sa-filigree.royal .sa-cut .sa-leaf-lit { fill: #E5C17B; } .sa-filigree.royal .sa-cut :is(.sa-leaf-shade, .sa-bead) { fill: #A47B3C; }
+.sa-filigree.royal .sa-lift { stroke: #FFF1C4; opacity: .35; }
+.sa-filigree.royal .sa-lift :is(.sa-leaf-lit, .sa-bead) { fill: #FFF1C4; } .sa-filigree.royal .sa-lift .sa-leaf-shade { fill: none; }
+/* Numerals and spades: a light emboss line under the glyph on gold, a dark one on the dark cards. */
+.sa-num.gold .sa-glyph, .sa-spade.gold .sa-glyph, .sa-index .sa-glyph { fill: url(#sa-numeral-gold); }
+.sa-num :is(.sa-glyph, .sa-emboss) { stroke-width: 36; paint-order: stroke; stroke-linejoin: round; }
+.sa-num .sa-glyph { stroke: currentColor; } .sa-num .sa-emboss { stroke: #FFF1C4; stroke-opacity: .55; }
+.sa-num:is(.emerald, .royal) .sa-emboss { stroke: #020a06; stroke-opacity: .7; }
+.sa-num.gold { color: #1c1207; } .sa-num.emerald { color: #c8ae76; }
+.sa-num.gold .sa-emboss, .sa-spade.gold .sa-emboss, .sa-index .sa-emboss { fill: #FFF1C4; opacity: .55; }
+.sa-index .sa-glyph { fill: #5a3a17; }
+.sa-num.emerald .sa-glyph, .sa-spade.emerald .sa-glyph { fill: url(#sa-numeral-emerald); }
+.sa-num.emerald .sa-emboss, .sa-spade.emerald .sa-emboss, .sa-num.royal .sa-emboss { fill: #020a06; opacity: .7; }
+.sa-num.royal .sa-glyph { fill: url(#sa-numeral-royal); stroke: #d9b066; }
+/* Laurel and crown. */
+.sa-laurel-stem { fill: none; stroke: #C49A50; stroke-width: .9; stroke-linecap: round; }
+.sa-leaf-vein { fill: none; stroke: #79501F; stroke-width: .28; opacity: .75; }
+.sa-laurel-tie { fill: none; stroke: #E5C17B; stroke-width: .9; stroke-linecap: round; }
+.sa-crown-contact { fill: #000; opacity: .55; }
+.sa-crown-side { fill: #493018; }
+.sa-crown-edge { fill: none; stroke: #79501F; stroke-width: .45; stroke-linejoin: round; }
+.sa-crown-light { fill: none; stroke: #FFF1C4; stroke-width: .5; stroke-linecap: round; opacity: .9; }
+.sa-crown-dark { fill: none; stroke: #493018; stroke-width: .6; }
+/* Medallion. */
+.sa-medal-contact { fill: #000; opacity: .5; }
+.sa-medal-gap { fill: #3b2810; }
+.sa-medal-gloss { fill: #fff; opacity: .13; }
+.sa-check { fill: none; stroke: #FFF5DE; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.sa-check-shadow { fill: none; stroke: #020a06; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
 .streak-day.reveal { animation: streak-reveal .9s ease both; }
-@keyframes streak-reveal { 0% { transform: rotateY(90deg); } 60% { box-shadow: 0 0 22px #f3d58a; } 100% { transform: rotateY(0); } }
+@keyframes streak-reveal { 0% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .sa-halo { animation: none; } }
 .streak-foot { display: flex; align-items: center; gap: 12px; width: 100%; margin: 16px 0 0; color: #ecd9a8; font: 500 .9rem/1.2 'Instrument Sans', sans-serif; }
 .streak-foot::before, .streak-foot::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #c9a35b00, #c9a35b 40%, #c9a35b); }
 .streak-foot::after { background: linear-gradient(90deg, #c9a35b, #c9a35b 60%, #c9a35b00); }

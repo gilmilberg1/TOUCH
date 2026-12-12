@@ -8,6 +8,17 @@
 
 
 
+## 2.0.71 — Daily Streak cards redrawn as SVG artwork
+
+- Each Daily Streak card is now one SVG (`src/ui/StreakCard.tsx`, 100×140 grid) instead of CSS borders: layered metallic gradients lit from the upper left, bronze shading to the lower right, a fine grain, a contact shadow, a raised bevelled outer frame and an engraved inner frame.
+- One master corner filigree (scrolls, leaves, a bead) is mirrored into all four corners, cut and lifted for depth; richer on day 7.
+- Numerals are Libre Caslon Text Bold glyph outlines (`src/ui/streakDigits.ts`, SIL Open Font License 1.1); the spade is a dedicated SVG path.
+- Completed days carry an enamel-pin check medallion; today's card has a lit metal edge and a breathing amber halo; upcoming cards use a dark emerald material without opacity fading.
+- Day 7: thick royal frame, a sculpted three-point crown whose band crosses the frame line, an embossed gold 7 and a U-shaped laurel of individually shaded leaves.
+- Logic, state and classes are unchanged; `DailyStreak.tsx` only renders `StreakCard` per day.
+- Verified: unit tests 304/304; targeted e2e (club, Hebrew, lobby) 7/7; panel checked at 320/360/390/430 px with no horizontal scroll; enlarged side-by-side comparisons against the reference mockup were iterated.
+- Not verified: on a real phone. Remaining visible differences from the mockup: the reference's softer painted texture and a stronger glow on today's card.
+
 ## 2.0.70 — Daily Streak cards redrawn after the owner's mockup
 
 - Each card now has printed corner filigree in all four corners (brown-gold on the gold cards and the seventh card), an inner fine frame on the emerald and seventh cards, a small italic index on completed days, bold serif numerals and a larger spade.

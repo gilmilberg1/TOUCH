@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { translate, type Language } from './language'
 import { liveStreak, today, type Daily } from './progress'
+import { StreakArtDefs, StreakCard } from './StreakCard'
 
 /**
  * Where the player stands in the seven-day cycle of the daily deal. Both the Play shortcut and the Club panel
@@ -83,35 +84,11 @@ function laurelArc(cx: number, cy: number, r: number, from: number, to: number, 
   return { stem: `M${start.x.toFixed(2)} ${start.y.toFixed(2)}A${r} ${r} 0 0 ${turn > 0 ? 1 : 0} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`, leaves: leaves.join('') }
 }
 const TITLE_BRANCH = laurelArc(30, 20, 18, 116, 238, 6, 10.5)
-const WREATH_BRANCH = laurelArc(20, 9, 16, 100, 212, 6, 7.6, 0.45)
 
 /** The title's laurel: a half wreath leaning outward; the right one is mirrored in CSS. */
 const laurel = <svg className="laurel" viewBox="2 -2 32 40" aria-hidden="true">
   <path className="laurel-stem" d={TITLE_BRANCH.stem} /><path className="laurel-leaves" d={TITLE_BRANCH.leaves} />
 </svg>
-
-/** The seventh card's wreath: two branches meeting under the number. */
-const wreath = <svg className="streak-wreath" viewBox="-1 -4 42 36" aria-hidden="true">
-  {[1, -1].map(side => <g key={side} transform={side < 0 ? 'translate(40 0) scale(-1 1)' : undefined}>
-    <path className="laurel-stem" d={WREATH_BRANCH.stem} /><path className="laurel-leaves" d={WREATH_BRANCH.leaves} /></g>)}
-  <path className="wreath-knot" d="M20 26.2c-1.6-1.8-4-1.6-3.6.2s3.6.4 3.6-.2zM20 26.2c1.6-1.8 4-1.6 3.6.2s-3.6.4-3.6-.2zM19.4 26.6l-2.2 3.2M20.6 26.6l2.2 3.2" />
-</svg>
-
-/** Filigree for one corner (top-left, on the card's 50×70 grid); the other three corners mirror it. */
-const CORNER = 'M4.6 11.6C4.6 7.6 7.6 4.6 11.6 4.6M11.6 4.6c1.6 0 2.2 1.2 1.6 1.9-.6.6-1.6.3-1.4-.6M4.6 11.6c0 1.6 1.2 2.2 1.9 1.6.6-.6.3-1.6-.6-1.4M6.8 6.8c2 .2 3 1.2 3.2 3.2-2-.2-3-1.2-3.2-3.2z'
-
-/** The card's printed decoration: corner filigree, and on the darker cards a fine inner frame. */
-function ornament(framed: boolean) {
-  return <svg className="card-ornament" viewBox="0 0 50 70" preserveAspectRatio="none" aria-hidden="true">
-    {framed && <rect x="3.2" y="3.2" width="43.6" height="63.6" rx="2.2" />}
-    {['', 'translate(50 0) scale(-1 1)', 'translate(0 70) scale(1 -1)', 'translate(50 70) scale(-1 -1)'].map(t =>
-      <path key={t} d={CORNER} transform={t || undefined} />)}
-  </svg>
-}
-
-const spade = (className: string) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d={SPADE} /></svg>
-const crown = <svg className="streak-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2.6 15.4 1 4.6l5.8 4.2L12 .8l5.2 8 5.8-4.2-1.6 10.8z" /></svg>
-const tick = <svg className="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.4 8.3l2.4 2.4 4.9-5.2" /></svg>
 
 /** Club's Daily Streak: seven cards for the week's cycle, the current day lit, the seventh a crowned milestone. */
 export function DailyStreakPanel({ language, daily, play }: { language: Language; daily: Daily; play: () => void }) {
@@ -126,18 +103,14 @@ export function DailyStreakPanel({ language, daily, play }: { language: Language
       <span className="mirror">{laurel}</span>
     </div>
     <small className="streak-sub">{t('PLAY DAILY · 7-DAY REWARD')}</small>
+    <StreakArtDefs />
     <ol className="streak-days">
       {Array.from({ length: 7 }, (_, i) => {
         const finished = i < cycle.done, playing = i === cycle.current, milestone = i === 6
         const classes = ['streak-day', finished && 'done', playing && 'current', milestone && 'milestone',
           reveal && i === cycle.done - 1 && 'reveal'].filter(Boolean).join(' ')
         return <li key={i} className={classes} aria-label={`${t('Day')} ${i + 1}${finished ? ' ✓' : ''}`}>
-          {ornament(milestone || !(finished || playing))}
-          {milestone && crown}
-          {!milestone && finished && <i className="corner" aria-hidden="true">{i + 1}</i>}
-          <b>{i + 1}</b>
-          {milestone ? wreath : spade('suit')}
-          {finished && tick}
+          <StreakCard day={i + 1} state={finished ? 'done' : playing ? 'current' : 'upcoming'} />
         </li>
       })}
     </ol>
