@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.77. Local checks passed. Verify deployment.
+- Version 2.0.77. Code published. Cloudflare verification blocked by workspace proxy.
 
 ## Next Task
 
-Verify welcome release and extend the table tour.
+Spotlight the five table areas before guided moves.
 
 ## Development Rules
 
@@ -40,11 +40,11 @@ Verify welcome release and extend the table tour.
 
 ### 1. First visit
 - BLOCKED 1.1 Detect first visit and store local progress.
-- IN_PROGRESS 1.2 Present a welcome in the existing visual language.
-- IN_PROGRESS 1.3 Offer learn and skip actions. Preserve invitations and saves.
-- IN_PROGRESS 1.4 Resume interrupted learning.
-- IN_PROGRESS 1.5 Replay from Learn.
-- IN_PROGRESS 1.6 Verify both languages and mobile sizes.
+- BLOCKED 1.2 Present a welcome in the existing visual language.
+- BLOCKED 1.3 Offer learn and skip actions. Preserve invitations and saves.
+- BLOCKED 1.4 Resume interrupted learning.
+- BLOCKED 1.5 Replay from Learn.
+- BLOCKED 1.6 Verify both languages and mobile sizes.
 
 ### 2. Table tour
 - TODO 2.1 Dim the actual table except the current focus.
@@ -133,6 +133,8 @@ Verify welcome release and extend the table tour.
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- 2.0.77 pushed at 6315ad5. Check Actions and live deployment when available. 2.0.76 Android succeeded.
 
 - 2.0.77 App.tsx, language.ts, table.css, e2e/learning.spec.ts and table.spec.ts. 306 unit tests, 4 browser checks and build passed. Checked local production captures at four target sizes. Corrected landscape medal overlap. Local optional APK packaging could not download the file. Android 2.0.76 succeeded.
 
