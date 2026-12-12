@@ -10,11 +10,11 @@ GitHub runs before repeating work. A local pass does not confirm deployment.
 
 ## Current Status
 
-- Version 2.0.80. Local checks passed. Verify deployment.
+- Version 2.0.80. Code published. Cloudflare verification blocked by workspace proxy.
 
 ## Next Task
 
-Start the first assisted Easy round while preserving saved difficulty.
+Assist the first Easy game without affecting the saved difficulty or competitive tables.
 
 ## Development Rules
 
@@ -66,13 +66,13 @@ Start the first assisted Easy round while preserving saved difficulty.
 - BLOCKED 3.8 Check understanding without giving away the answer.
 
 ### 4. Calling TOUCH
-- IN_PROGRESS 4.1 Stage a missed route by the computer.
-- IN_PROGRESS 4.2 Let the learner spot it.
-- IN_PROGRESS 4.3 Offer progressive hints.
-- IN_PROGRESS 4.4 Preserve the full existing TOUCH alarm, rays, dimming and timing.
-- IN_PROGRESS 4.5 Wait for the alarm, then coach one proof action at a time.
-- IN_PROGRESS 4.6 Explain turn transfer and the three wrong calls.
-- IN_PROGRESS 4.7 Test a different mistake independently.
+- BLOCKED 4.1 Stage a missed route by the computer.
+- BLOCKED 4.2 Let the learner spot it.
+- BLOCKED 4.3 Offer progressive hints.
+- BLOCKED 4.4 Preserve the full existing TOUCH alarm, rays, dimming and timing.
+- BLOCKED 4.5 Wait for the alarm, then coach one proof action at a time.
+- BLOCKED 4.6 Explain turn transfer and the three wrong calls.
+- BLOCKED 4.7 Test a different mistake independently.
 
 ### 5. First assisted game
 - TODO 5.1 Start one Easy computer game without replacing saved difficulty.
@@ -139,6 +139,8 @@ Start the first assisted Easy round while preserving saved difficulty.
 - 0.1 Added RELEASE_PLAN.md and a discovery link in AGENTS.md.
 
 ## Verification
+
+- c3680c5 pushed. 2.0.79 Android succeeded. 2.0.79 Pages started. Check 2.0.80 Actions.
 
 - 2.0.80 IntroRound, Board, Tutorial, lessons, language, table.css and table browser test. 26 focused tests, both tutorial paths and production build passed. At 844x390 a panel covered the call button. Reserved footer space and completed the independent proof at all four sizes. The alarm timing and art are unchanged.
 
