@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { translate, type Language } from './language'
 import { liveStreak, today, type Daily } from './progress'
-import { StreakArtDefs, StreakCard } from './StreakCard'
+import { StreakCard } from './StreakCard'
 
 /**
  * Where the player stands in the seven-day cycle of the daily deal. Both the Play shortcut and the Club panel
@@ -103,14 +103,13 @@ export function DailyStreakPanel({ language, daily, play }: { language: Language
       <span className="mirror">{laurel}</span>
     </div>
     <small className="streak-sub">{t('PLAY DAILY · 7-DAY REWARD')}</small>
-    <StreakArtDefs />
     <ol className="streak-days">
       {Array.from({ length: 7 }, (_, i) => {
         const finished = i < cycle.done, playing = i === cycle.current, milestone = i === 6
         const classes = ['streak-day', finished && 'done', playing && 'current', milestone && 'milestone',
           reveal && i === cycle.done - 1 && 'reveal'].filter(Boolean).join(' ')
-        return <li key={i} className={classes} aria-label={`${t('Day')} ${i + 1}${finished ? ' ✓' : ''}`}>
-          <StreakCard day={i + 1} state={finished ? 'done' : playing ? 'current' : 'upcoming'} />
+        return <li key={i} className={classes} aria-current={playing ? 'step' : undefined} aria-label={`${t('Day')} ${i + 1}${finished ? ' ✓' : ''}`}>
+          <StreakCard day={i + 1} state={finished ? 'completed' : playing ? 'available' : 'upcoming'} />
         </li>
       })}
     </ol>

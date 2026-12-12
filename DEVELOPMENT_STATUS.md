@@ -2160,3 +2160,9 @@ Removed the circular surround from the lobby wallet button. Verified the product
 ## 2.0.37 — TOUCH stamp on the wallet
 
 Added a gold T with the coin's diamond tip to the front of the lobby card case. Verified the production build and the wallet opening at 360 × 800 in Hebrew and English.
+
+## 2.0.72 — Unified Daily Streak cards
+
+Integrated the five supplied PNGs byte-for-byte in the Club's Daily Streak panel. The existing cycle selects the face, completion check and available glow. Day seven always carries the royal face and crown. Day numbers are rendered as text.
+
+The production build and all 304 unit tests passed. Local mobile Chromium checks covered 320, 360, 390 and 430 CSS pixels, English and Hebrew, all three royal states, and opening the daily dialog. The 390px capture with seeded progress is in docs/screenshots/daily-streak-cards.png.
