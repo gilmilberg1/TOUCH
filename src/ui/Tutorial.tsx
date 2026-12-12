@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
+import { IntroRound } from './IntroRound'
 import { Board } from './Board'
 import { useTableClass } from './Settings'
 import { Symbols } from './Card'
@@ -47,7 +48,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
     setGame({ session: current.session, reply })
     setTried(true)
     const solved = lesson.done!(reply.view, reply.message)
-    setHint(solved ? '' : reply.message || (lesson.independent ? 'Good. What comes next?' : 'Try the highlighted move.'))
+    setHint(solved ? '' : reply.message || (lesson.independent && !lesson.setup ? 'Good. What comes next?' : ''))
   }
 
   useLayoutEffect(() => {
@@ -77,6 +78,8 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
   const last = step === lessons.length - 1
   const touchLesson = !!lesson.setup
   const proving = !!view.proof
+  if (lesson.intro) return <IntroRound guided language={language} picker={picker} tableColor={tableColor}
+    close={finish} lessons={() => setStep(step - 1)} play={() => setStep(step + 1)} />
   return <main ref={root} className={`room orientation-auto ${roomTable} tutorial-stage guided-lessons`} dir={language === 'he' ? 'rtl' : 'ltr'}>
     <Symbols /><header><div className="brand"><span>♠</span>TOUCH</div>{picker}</header>
     <Board key={`${step}-${attempt}`} language={language} view={view} send={send} busy={!task || done} guide={!lesson.independent} />
@@ -102,6 +105,7 @@ export function Tutorial({ language, picker, tableColor = 'emerald', close, play
       <nav>
         <button className="tutorial-skip" onClick={finish}>{t(last ? 'Close' : 'Skip')}</button>
         {step > 0 && <button onClick={() => setStep(step - 1)}>{t('Previous')}</button>}
+        {lesson.solution && !done && <button onClick={() => setHint(lesson.solution!)}>{t('Hint')}</button>}
         {task && tried && <button onClick={() => setAttempt(n => n + 1)}>{t('Try again')}</button>}
         <button className="gold" disabled={!done} onClick={() => last ? (complete(), (play ?? close)()) : setStep(step + 1)}>{t(last ? 'Start playing' : 'Next')}</button>
       </nav>

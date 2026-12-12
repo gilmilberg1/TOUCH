@@ -1,4 +1,5 @@
 import type { End, GameState, Pair, Personal, Pile, Player, Position } from '../engine'
+import { introState } from './intro'
 import type { Command, Screen } from './session'
 
 /**
@@ -20,6 +21,8 @@ export type Lesson = {
   guard?: (command: Command, view: Screen) => string | undefined
   done?: (view: Screen, message: string) => boolean
   independent?: boolean
+  intro?: boolean
+  solution?: string
   praise?: string
 }
 
@@ -52,8 +55,10 @@ function touchLesson(): Lesson {
   const foundations = empty(); foundations[4] = cards(8, 0)
   return {
     title: 'Call TOUCH',
-    body: 'Your partner just played their queen, but a foundation route was open: move the red eight aside, then the black nine climbs onto the clubs. Catch it!',
-    task: 'Tap Call TOUCH, show the route (8♦ to an empty pile, 9♣ to the foundation), then Submit proof.',
+    body: 'Your partner just played a queen. Did they miss a route to the center?',
+    independent: true,
+    task: 'Find and prove the shortest route on your own.',
+    solution: 'Tap Call TOUCH, show the route (8♦ to an empty pile, 9♣ to the foundation), then Submit proof.',
     target: `footer .touch, ${slot('tableau-3', 'tableau-2', 'foundation-4')}`,
     state: state({ players: [personal([50], [44]), personal([11], [42])], tableau, foundations, active: 1 }),
     setup: [{ kind: 'play', action: { kind: 'move', move: { from: { kind: 'reserve', player: 1 }, to: { kind: 'tableau', index: 4 } } } }],
@@ -179,6 +184,7 @@ export const lessons: readonly Lesson[] = [
     done: view => view.position.tableau[1].at(-1) === 33,
     praise: 'First the foundation, then the reserve. Now you can draw.',
   },
+  { title: 'Spot the missed move', intro: true, target: '.surface', body: '', state: introState() },
   touchLesson(),
   {
     title: 'You are ready',
