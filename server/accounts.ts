@@ -136,6 +136,13 @@ export class Accounts {
  * device statistics. Blocks set by the owner stay. Each table is cleared on its own, so a table the server never
  * created is skipped.
  */
+/** The owner's pre-launch reset: every player's account link, wallet, items, ledger, rating, name and device rows. */
+export async function eraseAllPlayers(store: Store) {
+  for (const table of ['accounts', 'wallets', 'owned', 'ledger', 'ratings', 'devices', 'device_days', 'invites', 'referrals']) {
+    try { await store.query('DELETE FROM ' + table) } catch (error) { if (!/no such table/i.test(String(error))) throw error }
+  }
+}
+
 export async function erasePlayer(store: Store, digest: string) {
   for (const sql of ['DELETE FROM accounts WHERE digest = ?', 'DELETE FROM wallets WHERE digest = ?', 'DELETE FROM owned WHERE digest = ?',
     'DELETE FROM ledger WHERE digest = ?', 'DELETE FROM ratings WHERE digest = ?', 'DELETE FROM devices WHERE digest = ?', 'DELETE FROM device_days WHERE digest = ?',

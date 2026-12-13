@@ -5,7 +5,7 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { Accounts, erasePlayer, googleKeys, googleProfile, verifyGoogle, type GoogleClaims } from './accounts'
+import { Accounts, eraseAllPlayers, erasePlayer, googleKeys, googleProfile, verifyGoogle, type GoogleClaims } from './accounts'
 import { Admin } from './admin'
 import { Moderation, type Area } from './moderation'
 import { profileHooks } from './matchmaking'
@@ -60,7 +60,8 @@ const googleClient = process.env.GOOGLE_CLIENT_ID?.trim() || ''
 const accounts = googleClient && (process.env.ACCOUNT_SECRET ?? '').length >= 32 ? new Accounts(store, process.env.ACCOUNT_SECRET!) : null
 const signingKeys = googleKeys()
 console.log('Accounts are ' + (accounts ? 'on (Google)' : 'off'))
-const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts })
+const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts,
+  resetPlayers: async () => { await eraseAllPlayers(store); daily.eraseAll(); telemetry.forgetNames(); ratings.forget() } })
 const digestOf = (token: string) => createHash('sha256').update(token).digest('hex')
 rooms.onGameEnd = game => {
   telemetry.game({ kind: game.tournament ? (tournaments.isEvent(game.tournament) ? 'event' : 'tournament') : game.rated ? 'rated' : 'friend',

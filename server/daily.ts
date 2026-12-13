@@ -34,6 +34,8 @@ export class Daily {
     return createHash('sha256').update('daily:' + token).digest('hex')
   }
   /** Removes the player's daily results (their account was deleted). */
+  /** The owner's pre-launch reset: every daily result. */
+  eraseAll() { this.db.prepare('DELETE FROM daily').run() }
   erase(token: string) { this.db.prepare('DELETE FROM daily WHERE player = ?').run(this.player(token)) }
   submit(date: string, token: string, input: Record<string, unknown>): DailyBoard {
     this.checkDate(date, true)

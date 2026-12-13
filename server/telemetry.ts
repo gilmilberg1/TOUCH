@@ -40,6 +40,8 @@ export class Telemetry {
     }).catch(error => { console.error('Statistics unavailable:', error instanceof Error ? error.message : error) })
   }
   private names = new Map<string, string>()
+  /** After the owner's reset: names are written again as players are seen. */
+  forgetNames() { this.names.clear() }
   /** The name a device plays under (seen when the server reads a profile); written only when it changes. */
   named(digest: string, profile: { name: string; tag: string }) {
     const label = profile.name + '#' + profile.tag

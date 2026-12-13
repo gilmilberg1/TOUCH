@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.94 — The owner's pre-launch reset of all players
+
+- Admin › Players ends with "Reset all players (pre-launch)": after typing RESET, the server deletes every player for good: account links, wallets, items, the coin ledger, ratings and names, invites and referrals, the device list and the daily results. Events, settings, moderation and the usage statistics stay. The feed records it. The server refuses it without RESET and without the admin key.
+- A device keeps its own data (its player token, local progress, the welcome screen answer) until that data is cleared on the device; it then starts as a new player.
+- Verified: unit 318/318; rooms e2e 22/22 (a new reset-players.spec on the admin server); production build; a screenshot of the card (`docs/screenshots/admin-reset-all-2.0.94.png`).
+- Not checked: the reset on the live server (Turso); only the owner runs it.
+
 ## 2.0.93 — No light box around Google's button
 
 - The page is a dark color scheme and Google's sign-in button is a light-scheme frame, so on phones the browser painted a light box around the black button. The welcome screen's and Settings › Account's Google buttons now sit in a light-scheme container, which removes it.

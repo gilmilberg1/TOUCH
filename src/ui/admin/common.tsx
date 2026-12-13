@@ -42,6 +42,7 @@ export function describe(a: Activity, say: Say): { icon: string; text: string } 
     case 'coins': { const n = Number(d.delta), k = d.currency === 'champion' ? say(' Champion', ' אלוף') : d.currency === 'ace' ? say(' Ace', ' אס') : ''
       return { icon: '🪙', text: n >= 0 ? say(`You gave ${who} ${n}${k} coins: ${d.reason}`, `נתת ל־${who} ${n} מטבעות${k}: ${d.reason}`)
       : say(`You took ${-n}${k} coins from ${who}: ${d.reason}`, `לקחת ${-n} מטבעות${k} מ־${who}: ${d.reason}`) } }
+    case 'players-reset': return { icon: '⟲', text: say('You reset all players (pre-launch)', 'איפסת את כל השחקנים (לפני השקה)') }
     case 'rating-reset': return { icon: '↺', text: say(`You reset ${who}'s rating`, `איפסת את הדירוג של ${who}`) }
     case 'settings': {
       const words = (d.changed as string[]).map(c => settingWord(c, say)).join(' · ')

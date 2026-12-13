@@ -55,9 +55,40 @@ export function Players() {
         </section>
       </>}
       {!lists.data && !lists.error && <div className="adm-skeleton" />}
+      <ResetAll done={() => { void lists.reload(); setBump(b => b + 1) }} />
     </>}
     {open && <PlayerSheet digest={open} close={() => setOpen(undefined)} changed={() => { void lists.reload(); setBump(b => b + 1) }} />}
   </div>
+}
+
+/** The owner's pre-launch reset: deletes every player from the server, after typing RESET. */
+function ResetAll({ done }: { done: () => void }) {
+  const { say, call } = useKit()
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [finished, setFinished] = useState(false)
+  async function reset() {
+    setBusy(true); setError('')
+    try { await call('players/reset-all', { confirm: 'RESET' }); setFinished(true); setOpen(false); setTyped(''); done() }
+    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  return <section className="adm-card" data-testid="reset-all">
+    <header className="adm-card-head"><h3>{say('Reset all players (pre-launch)', 'איפוס כל השחקנים (לפני השקה)')}</h3></header>
+    <p className="adm-muted">{say('Deletes every player from the server for good: accounts, coins, items, ratings, names, daily results and the device list. Events, settings and statistics stay. Devices keep their own data until it is cleared on them.',
+      'מוחק לצמיתות מהשרת את כל השחקנים: חשבונות, מטבעות, פריטים, דירוגים, שמות, תוצאות יומיות ורשימת המכשירים. אירועים, הגדרות וסטטיסטיקה נשארים. המכשירים שומרים את הנתונים שלהם עד שמנקים אותם במכשיר.')}</p>
+    {finished && <p role="status">{say('All players were deleted.', 'כל השחקנים נמחקו.')}</p>}
+    {!open ? <button className="adm-btn danger-text" onClick={() => { setOpen(true); setFinished(false) }}>{say('Reset all players…', 'איפוס כל השחקנים…')}</button>
+      : <div className="adm-stack">
+        <label>{say('Type RESET to confirm', 'הקלידו RESET לאישור')}<input value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" aria-label={say('Type RESET to confirm', 'הקלידו RESET לאישור')} /></label>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="adm-btn danger" disabled={busy || typed.trim() !== 'RESET'} onClick={() => void reset()}>{busy ? say('Deleting…', 'מוחק…') : say('Delete all players', 'מחיקת כל השחקנים')}</button>
+          <button className="adm-btn" onClick={() => { setOpen(false); setTyped('') }}>{say('Cancel', 'ביטול')}</button>
+        </div>
+        {error && <p className="adm-muted" role="alert">{error}</p>}
+      </div>}
+  </section>
 }
 
 function PlayerList({ rows, open, ranked }: { rows: PlayerRow[]; open: (digest: string) => void; ranked?: boolean }) {

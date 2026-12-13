@@ -15,7 +15,9 @@ import { zoneDay } from './clock'
 /** One line of the owner's activity feed. */
 export type Activity = { at: number; kind: string; by: 'owner' | 'server'; detail: Record<string, unknown> }
 type Deps = { events: ScheduledEvents; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
-  moderation?: Moderation; ratings?: Ratings; wallet?: Wallet; accounts?: Accounts | null }
+  moderation?: Moderation; ratings?: Ratings; wallet?: Wallet; accounts?: Accounts | null
+  /** The owner's pre-launch reset of every player (see eraseAllPlayers), with the daily results. */
+  resetPlayers?: () => Promise<void> }
 const RANGES = [7, 30, 90]
 type Body = () => Promise<Record<string, unknown>>
 
@@ -159,6 +161,13 @@ export class Admin {
       const saved = await this.deps.accounts?.linked(digests).catch(() => new Set<string>()) ?? new Set<string>()
       const flag = <T extends { digest: string }>(rows: T[]) => rows.map(p => ({ ...p, account: saved.has(String(p.digest)) }))
       return { top: flag(top), recent: flag(recent), blocked: moderation.blocked() }
+    }
+    if (id === 'reset-all' && method === 'POST') {
+      if (!this.deps.resetPlayers) throw new RoomError(503, 'Players are not available')
+      if ((await body()).confirm !== 'RESET') throw new RoomError(400, 'Type RESET to confirm')
+      await this.deps.resetPlayers()
+      this.log('players-reset', {})
+      return { ok: true }
     }
     if (id === 'search' && method === 'GET') {
       const text = decodeURIComponent(op ?? '').trim().slice(0, 30)

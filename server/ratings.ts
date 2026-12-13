@@ -125,6 +125,8 @@ export class Ratings {
     await this.serial(() => this.store.query('UPDATE ratings SET rating=?, games=0, wins=0, losses=0, draws=0, updated=? WHERE digest=?', [START, Date.now(), digest]))
     this.board = undefined
   }
+  /** After the owner's reset: the cached leaderboard is dropped. */
+  forget() { this.board = undefined }
   async rename(digest: string, name: string) {
     await this.ready()
     await this.serial(() => this.store.query('UPDATE ratings SET name=? WHERE digest=?', [name, digest]))
