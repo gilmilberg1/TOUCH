@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.93 — No light box around Google's button
+
+- The page is a dark color scheme and Google's sign-in button is a light-scheme frame, so on phones the browser painted a light box around the black button. The welcome screen's and Settings › Account's Google buttons now sit in a light-scheme container, which removes it.
+- The Android app keeps the original gold pill; only the website shows Google's black button (`docs/screenshots/welcome-web-and-app-2.0.93.png`).
+- Verified: unit 318/318; production build; screenshots of the website and of the app (the app's bridge simulated in the browser).
+- Not checked: the light box itself, which only shows with Google's real button on a phone (Google's button cannot load in the test browser here).
+
 ## 2.0.92 — Google's black button on the welcome screen
 
 - In the browser the welcome screen now uses Google's own black pill (Google Identity Services, theme filled_black, up to 400px wide) instead of the white button inside a gold pill: it suits the dark card and keeps to Google's rules. The Android app keeps the gold pill with the Google G, which opens the browser sign-in.

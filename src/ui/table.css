@@ -4907,3 +4907,5 @@ li.done .gg-mid { color: #8ff0b8; }
   .welcome-perks { margin:10px 0 12px } .welcome-card h2 { font-size:26px }
   .welcome-foot { grid-column:1 / -1; grid-row:2 }
 }
+/* Google's sign-in button is a light-scheme frame; on this dark page the browser would paint a white box behind it. */
+.welcome-google-button, .account-google { color-scheme: light }
