@@ -8,7 +8,7 @@ type Step = { kind: 'idle' } | { kind: 'busy' } | { kind: 'exists'; credential: 
 /**
  * Settings › Account: saving progress with Google. A guest's progress lives on this device; once saved, signing in
  * with the same Google account on another device continues there. Only a digest of Google's account id is kept,
- * never the email or name. The player can sign this device out, or delete their player and all its data.
+ * never the email; the first name only names a new player. The player can sign this device out, or delete their player and all its data.
  */
 /** The browser sign-in page for the Android app (served with the game, same origin as the Google client's allowed origin). */
 const LINK_PAGE = 'https://touch.gilmilberg1.workers.dev/TOUCH/link-google.html'
@@ -85,7 +85,7 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
           </div>
         </div>
           : <div className="account-google" ref={button} aria-busy={step.kind === 'busy'} />)}
-    <p className="account-note">{t('We keep no email, name or picture from Google.')}</p>
+    <p className="account-note">{t('We keep no email or picture from Google. Your first name names your player.')}</p>
     {message && <p className="account-message" role="status">{message}</p>}
     <div className="account-danger">
       {linked && (step.kind === 'confirm-signout'

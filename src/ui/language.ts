@@ -375,7 +375,7 @@ const hebrew: Record<string,string> = {
   "Gold coin TOUCH button": "כפתור TOUCH מטבע זהב",
   "Amethyst TOUCH button": "כפתור TOUCH אמטיסט",
   "Club green": "ירוק מועדון", "Black & gold": "שחור וזהב", "Sapphire": "ספיר", "Silver medallion": "מדליון כסף",
-  "Casino chip": "צ'יפ קזינו", "Royal spade": "ספייד מלכותי", "Clockwork": "מנגנון שעון", "Vault": "כספת", "Ivory ace": "אס השנהב", "Ruby heart": "לב אודם", "Silver club": "תלתן כסף", "Onyx spade": "ספייד אוניקס", "Emerald diamond": "יהלום אמרלד",
+  "Casino chip": "צ'יפ קזינו", "Royal spade": "ספייד מלכותי", "Clockwork": "מנגנון שעון", "Vault": "כספת", "Ivory ace": "אס השנהב", "Ruby heart": "לב אודם", "Silver club": "תלתן כסף", "Onyx spade": "ספייד אוניקס", "Emerald diamond": "יהלום אמרלד", "WELCOME": "ברוכים הבאים", "Sign in to save your progress and pick it up on any device.": "התחברו כדי לשמור את ההתקדמות ולהמשיך מכל מכשיר.", "Coins": "מטבעות", "Continue with Google": "המשך עם Google", "Continue as guest": "המשך כאורח", "You can sign in later in Settings ⚙ › Account": "אפשר להתחבר גם אחר כך, בהגדרות ⚙ › חשבון", "We keep no email or picture from Google. Your first name names your player.": "איננו שומרים מייל או תמונה מ-Google. השם הפרטי שלכם הופך לשם השחקן.",
   "Rose lattice": "סבכת ורדים", "Peacock": "טווס", "Sapphire facets": "פאות ספיר", "Black marble": "שיש שחור", "Silver filigree": "פיליגרן כסף",
   "Crown TOUCH button": "כפתור TOUCH כתר",
   "Classic blue": "כחול קלאסי",

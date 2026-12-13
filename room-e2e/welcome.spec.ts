@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test'
+// A fresh device: the one-time welcome screen, before the lobby.
+test.use({storageState:{cookies:[],origins:[]}})
+test('a new player sees the welcome screen once: guest goes to the lobby and it never shows again',async({page})=>{
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  const gate=page.getByTestId('welcome-gate')
+  await expect(gate).toBeVisible()
+  await expect(gate).toContainText('Your table is ready')
+  await expect(gate).toContainText('You can sign in later in Settings')
+  await expect(gate.locator('.welcome-google-slot')).toHaveCount(1)
+  await gate.getByRole('button',{name:'Continue as guest'}).click()
+  await expect(gate).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Settings'})).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button',{name:'Settings'})).toBeVisible()
+  await expect(page.getByTestId('welcome-gate')).toHaveCount(0)
+})
+test('the language picker on the welcome screen turns it to Hebrew, right to left',async({page})=>{
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  const gate=page.getByTestId('welcome-gate')
+  await gate.getByLabel('Language').selectOption('he')
+  await expect(gate).toHaveAttribute('dir','rtl')
+  await expect(gate).toContainText('השולחן שלכם מוכן')
+  await expect(gate.getByRole('button',{name:'המשך כאורח'})).toBeVisible()
+})

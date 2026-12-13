@@ -8,7 +8,7 @@ test('account page: a guest sees the Google option, and can delete their player 
   const account=page.getByTestId('account-page')
   await expect(account.locator('.account-state')).toHaveAttribute('data-state','guest')
   await expect(account).toContainText('Guest player')
-  await expect(account).toContainText('We keep no email, name or picture from Google.')
+  await expect(account).toContainText('We keep no email or picture from Google. Your first name names your player.')
   await expect(account.locator('.account-google')).toHaveCount(1)
   const before=await page.evaluate(()=>localStorage.getItem('touch-match-token'))
   expect(before).toMatch(/^[a-f0-9]{64}$/)

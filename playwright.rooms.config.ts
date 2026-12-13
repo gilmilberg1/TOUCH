@@ -1,7 +1,8 @@
 import {defineConfig} from '@playwright/test'
 export default defineConfig({
   testDir:'./room-e2e',
-  use:{baseURL:'http://127.0.0.1:4185/TOUCH/',launchOptions:{executablePath:process.env.TOUCH_CHROMIUM}},
+  // The one-time welcome screen (shown where the server offers Google sign-in) is answered already; welcome.spec opens it.
+  use:{baseURL:'http://127.0.0.1:4185/TOUCH/',storageState:{cookies:[],origins:[{origin:'http://127.0.0.1:4185',localStorage:[{name:'touch-welcome-seen',value:'1'}]}]},launchOptions:{executablePath:process.env.TOUCH_CHROMIUM}},
   webServer:[
     {command:'npm run rooms:start',env:{PORT:'4185',TOUCH_DB:':memory:',GOOGLE_CLIENT_ID:'e2e.apps.googleusercontent.com',ACCOUNT_SECRET:'e2e-account-secret-at-least-32-characters'},url:'http://127.0.0.1:4185/TOUCH/'},
     // Every table on this server is dealt one move from the host's win, to reach the end of a round.

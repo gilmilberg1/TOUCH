@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.91 — One-time welcome screen: Google or guest
+
+- A new device sees a welcome screen once, before the lobby (the owner's approved design): the splash table, the TOUCH wordmark and tagline, and a card with "Continue with Google", "Continue as guest", the perks (coins, skins, rating) and a note that sign-in is also in Settings › Account. Either answer closes it for good (`touch-welcome-seen`); a device already saved with Google skips it. It is not shown over a shared link (invitation, watched table, event) or where the server offers no Google sign-in.
+- Google's button is drawn by Google (its rules do not allow restyling), inside the gold pill. In the Android app the pill is the game's own button and opens the browser sign-in, as in Settings › Account. A Google account that already has a saved player asks before switching.
+- The language picker sits in the top corner; Hebrew is right to left. Landscape puts the wordmark beside the card. Terms of use and Privacy link to the site's pages.
+- Settings › Account now says the first name names the player (2.0.90), instead of "no name".
+- Verified: unit 318/318; main e2e 83/83; rooms e2e 21/21 (a new welcome.spec: guest to lobby, never again after a reload, Hebrew right to left); production build; screenshots at 390x844 in English and Hebrew and at 844x390 (`docs/screenshots/welcome-gate-2.0.91.png`).
+- Not checked: a real Google sign-in from this screen on a phone, and the Android app (the tests cannot reach Google).
+
 ## 2.0.90 — Google players are named after their account
 
 - A Google sign-in now reads the account's first name (never the email or picture) and names a player who has no name yet: the first name (up to 20 characters, "Player" when Google gives none) and a four-digit tag drawn from the account id, so the same account has the same tag on every device. The player no longer has to type a name before their first online game.

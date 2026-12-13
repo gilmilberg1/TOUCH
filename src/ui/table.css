@@ -4851,3 +4851,59 @@ li.done .gg-mid { color: #8ff0b8; }
 /* The three call marks over the button, a little smaller. */
 .touch-calls { gap: 4px; }
 .touch-calls svg { width: 12px; height: 14px; }
+
+/* The one-time welcome screen (2.0.91): the splash table, the TOUCH wordmark, and a card with Google or guest. */
+.welcome-gate { position:fixed; inset:0; overflow:hidden auto; color:#f8f2e5; font-family:'Instrument Sans', system-ui, sans-serif;
+  background:url('./touch-splash.png') center 54%/cover no-repeat, #07120f; display:flex; flex-direction:column; align-items:center;
+  padding:max(18px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); box-sizing:border-box }
+.welcome-shade { position:fixed; inset:0; pointer-events:none;
+  background:radial-gradient(120% 60% at 50% 46%, transparent 0 30%, #04100c66 70%),
+    linear-gradient(180deg, #030a08f2 0, #04100ccc 17%, #06130f40 36%, #06130f30 46%, #04100cd9 60%, #030a08 74%) }
+.welcome-picker { position:absolute; top:max(18px, env(safe-area-inset-top)); inset-inline-end:18px; z-index:2 }
+.welcome-head { position:relative; margin-top:74px; display:flex; flex-direction:column; align-items:center; text-align:center }
+.welcome-spade { color:#e2c27f; font-size:22px; line-height:1; margin-bottom:6px; text-shadow:0 2px 10px #000 }
+.welcome-mark { margin:0 0 0 .2em; font-family:'Instrument Serif', Georgia, serif; font-weight:400; font-size:64px; line-height:1; letter-spacing:.2em;
+  background:linear-gradient(180deg, #fbf0cf 0%, #f0d699 38%, #d6b06a 62%, #b48a45 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 3px 10px #000c) }
+.welcome-tagline { display:flex; align-items:center; gap:12px; margin:14px 0 0; color:#fff4dc; text-shadow:0 1px 4px #000; font-size:11px; font-weight:700; letter-spacing:.16em; white-space:nowrap }
+@media (max-width: 400px) { .welcome-tagline { font-size:10px; letter-spacing:.12em; gap:8px } .welcome-tagline i { width:22px } }
+.welcome-tagline i { width:34px; height:1px; background:linear-gradient(90deg, transparent, #e2c27fb0) }
+.welcome-tagline i:last-child { background:linear-gradient(270deg, transparent, #e2c27fb0) }
+.welcome-card { position:relative; margin-top:auto; margin-bottom:32px; width:100%; max-width:440px; box-sizing:border-box; padding:26px 22px 12px;
+  border-radius:28px; text-align:center; background:linear-gradient(180deg, #0c1d17f0, #06110df5); border:1px solid #d9b86a59;
+  box-shadow:0 30px 60px #000a, inset 0 1px #ffffff12 }
+.welcome-card::before { content:''; position:absolute; top:-1px; left:22%; right:22%; height:1px; background:linear-gradient(90deg, transparent, #f3d58a, transparent) }
+.welcome-eyebrow { margin:0; color:#d9bc7b; font-size:11px; font-weight:700; letter-spacing:.2em }
+.welcome-card h2 { margin:9px 0 0; font-family:'Instrument Serif', Georgia, serif; font-weight:400; font-size:30px; line-height:1.1; color:#fff6e3 }
+.welcome-body { margin:9px auto 0; max-width:280px; color:#b9c6be; font-size:14.5px; font-weight:500; line-height:1.45 }
+.welcome-perks { list-style:none; display:flex; justify-content:center; margin:16px 0 20px; padding:0 }
+.welcome-perks li { display:flex; align-items:center; gap:7px; padding:0 14px; color:#ecdcb4; font-size:13px; font-weight:600 }
+.welcome-perks li + li { border-inline-start:1px solid #d9b86a40 }
+.welcome-perks svg { width:18px; height:18px; fill:none; stroke:#e2c27f; stroke-width:1.5; stroke-linejoin:round; stroke-linecap:round }
+.welcome-google-pill { position:relative; display:flex; align-items:center; justify-content:center; width:100%; height:58px; box-sizing:border-box;
+  border-radius:999px; border:1px solid #f1d795; background:radial-gradient(120% 140% at 50% 0, #f8e9bd, #ead08f 46%, #cfa75f 82%, #b08742);
+  box-shadow:0 12px 26px #000b, inset 0 1px #fffa, inset 0 -2px #8a642855; color:#1c2a20; font:700 17px/1 'Instrument Sans', system-ui, sans-serif; cursor:pointer }
+.welcome-google-pill:active { transform:scale(.98) }
+.welcome-google-pill:disabled { opacity:.7 }
+/* Google draws its own button inside the gold pill (its rules do not allow restyling it). */
+.welcome-google-slot { padding:0 8px; cursor:default }
+.welcome-google-slot[aria-busy=true] { opacity:.7; pointer-events:none }
+.welcome-google-button { display:flex; justify-content:center; width:100%; min-height:44px; align-items:center }
+.welcome-g { position:absolute; inset-inline-start:7px; top:6px; width:44px; height:44px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px #6b4b1a66 }
+.welcome-g svg { width:22px; height:22px }
+.welcome-guest { display:block; width:100%; height:48px; margin-top:8px; border:0; background:transparent; color:#e6dcc6; font:600 15px/1 'Instrument Sans', system-ui, sans-serif; cursor:pointer }
+.welcome-note { margin:2px 0 0; color:#8ea59a; font-size:11.5px; font-weight:500; line-height:1.4 }
+.welcome-message { margin:4px 0; color:#f3c7a0; font-size:13px }
+.welcome-confirm { display:grid; gap:8px; text-align:center }
+.welcome-confirm b { color:#fff6e3 } .welcome-confirm small { color:#b9c6be; line-height:1.4 }
+.welcome-confirm-actions { display:grid; gap:4px; margin-top:6px }
+.welcome-foot { position:relative; display:flex; justify-content:center; gap:8px; color:#5f766a; font-size:11px; font-weight:500 }
+.welcome-foot a { color:#8ea59a; text-underline-offset:3px }
+[dir=rtl] .welcome-gate, .welcome-gate[dir=rtl] { font-family:'Instrument Sans', 'Noto Sans Hebrew', system-ui, sans-serif }
+@media (orientation: landscape) and (max-height: 540px) {
+  .welcome-gate { display:grid; grid-template-columns:1fr minmax(320px, 420px); grid-template-rows:1fr auto; align-items:center; gap:0 28px; padding-inline:24px }
+  .welcome-head { margin-top:0; grid-column:1; grid-row:1 }
+  .welcome-card { grid-column:2; grid-row:1; margin:44px 0 8px; padding:18px 20px 8px }
+  .welcome-perks { margin:10px 0 12px } .welcome-card h2 { font-size:26px }
+  .welcome-foot { grid-column:1 / -1; grid-row:2 }
+}

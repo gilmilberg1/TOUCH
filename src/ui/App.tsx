@@ -33,6 +33,7 @@ import { defaultPreferences, readPreferences, type Preferences } from './prefere
 import { WalletChip } from './WalletChip'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
+import { WelcomeGate, welcomeSeen } from './WelcomeGate'
 import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
 import { Back, Symbols, nameOf } from './Card'
@@ -50,6 +51,7 @@ import '@fontsource/instrument-serif/400.css'
 /** Permanent link to the newest signed APK published by the Android release workflow. */
 const ANDROID_DOWNLOAD = NEW_SITE + 'downloads/TOUCH.apk'
 const PRIVACY = NEW_SITE + 'privacy.html'
+const TERMS = NEW_SITE + 'terms.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
@@ -201,6 +203,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const findPlayer = () => { quick.again(); setMatching(true) }
   const [tutorial, setTutorial] = useState(false)
   const [intro, setIntro] = useState(false)
+  // The one-time welcome (Google or guest), not over a shared link (an invitation, a watched table, an event).
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !welcomeSeen() && !location.hash && !new URLSearchParams(location.search).has('invite'))
   // Until the tutorial or the intro round is finished (or the tutorial skipped), the lobby points new players to them.
   const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' && localStorage.getItem('touch-intro-complete') !== '1' } catch { return false } }, [tutorial, intro])
   const [offerIntro, setOfferIntro] = useState(() => welcome || (!invited && !location.hash && checkpoint(lessons.length, lessons.map(l => l.title)) !== undefined))
@@ -767,6 +771,9 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     play={() => go(() => { setIntro(false); setOfferIntro(false); startGame({}, undefined, firstGames()) }, 'table')}
     lessons={() => go(() => { setIntro(false); setOfferIntro(false); setTutorial(true) }, 'push')} />
   if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => { setTutorial(false); setOfferIntro(false) }, 'back')} play={() => go(() => { setTutorial(false); startGame({}, undefined, firstGames()) }, 'table')} />
+  const googleClient = serverConfig.account?.google
+  if (!playing && welcomeOpen && roomsEnabled && googleClient) return <WelcomeGate language={language} picker={languagePicker} client={googleClient}
+    inApp={inAndroidApp} termsUrl={TERMS} privacyUrl={PRIVACY} done={() => go(() => setWelcomeOpen(false), 'open')} />
   if (!playing) {
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
     // Maintenance outranks the owner's announcement; an announcement can be put away for this visit.
