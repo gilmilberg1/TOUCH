@@ -48,15 +48,15 @@ export function WelcomeGate({ language, picker, client, inApp, termsUrl, privacy
     } catch (error) { setBusy(false); setMessage(t((error as Error).message || 'Google sign-in failed')) }
   }
 
-  // Google draws its own button; it sits inside the gold pill so the screen keeps its look.
+  // Google draws its own button (its black pill, which suits the dark card; its rules do not allow restyling it).
   useEffect(() => {
     if (inApp || exists || !button.current) return
     let live = true
     googleId().then(id => {
       if (!live || !button.current) return
       id.initialize({ client_id: client, callback: ({ credential }) => { void answer(credential) }, ux_mode: 'popup', use_fedcm_for_prompt: true })
-      id.renderButton(button.current, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: language,
-        width: Math.min(320, Math.max(200, button.current.clientWidth - 16)) })
+      id.renderButton(button.current, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: language,
+        width: Math.min(400, Math.max(200, button.current.clientWidth)) })
     }, () => { if (live) setMessage(t('Google sign-in is not available right now')) })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps

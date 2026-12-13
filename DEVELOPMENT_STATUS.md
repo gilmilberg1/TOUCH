@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.92 — Google's black button on the welcome screen
+
+- In the browser the welcome screen now uses Google's own black pill (Google Identity Services, theme filled_black, up to 400px wide) instead of the white button inside a gold pill: it suits the dark card and keeps to Google's rules. The Android app keeps the gold pill with the Google G, which opens the browser sign-in.
+- Verified: unit 318/318; rooms e2e 21/21; production build; screenshots at 390x844 in English and Hebrew (`docs/screenshots/welcome-gate-2.0.91.png`, replaced).
+- Not checked: a real Google sign-in from this screen on a phone.
+
 ## 2.0.91 — One-time welcome screen: Google or guest
 
 - A new device sees a welcome screen once, before the lobby (the owner's approved design): the splash table, the TOUCH wordmark and tagline, and a card with "Continue with Google", "Continue as guest", the perks (coins, skins, rating) and a note that sign-in is also in Settings › Account. Either answer closes it for good (`touch-welcome-seen`); a device already saved with Google skips it. It is not shown over a shared link (invitation, watched table, event) or where the server offers no Google sign-in.
