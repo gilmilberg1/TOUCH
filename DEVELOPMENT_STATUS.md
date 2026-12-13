@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.96 — new app icon
+
+- New icon: a gold spade with a serif T on black. Web icon-512, icon-192, apple-touch-icon and store icon rendered from one SVG; favicon is the spade alone so it reads at 16px.
+- Android: adaptive icon (background, foreground, monochrome layers, 108dp at each density) plus a legacy ic_launcher fallback; the manifest uses @mipmap/ic_launcher. The old drawable icon is removed.
+- Checked: rendered preview (docs/screenshots/app-icon-2.0.96.png). Not checked on a device launcher.
+
 ## 2.0.95 — site review fixes
 
 - Find a player: a search clock; after 20 seconds with nobody online, the computer is offered while the search goes on.
