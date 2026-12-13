@@ -30,7 +30,8 @@ export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx'
   ['emeraldroyal', 'Royal emerald'], ['platinumdeco', 'Platinum deco'], ['tealstone', 'Teal stone'], ['amethystwave', 'Amethyst wave'], ['brassarcs', 'Brass arcs'],
   ['sunburst', 'Royal sunburst'], ['celestial', 'Celestial'],
   ['rosegold', 'Rose lattice'], ['peacock', 'Peacock'], ['sapphirecut', 'Sapphire facets'], ['goldmarble', 'Black marble'], ['filigree', 'Silver filigree'],
-  ['royalspade', 'Royal spade'], ['clockwork', 'Clockwork'], ['vault', 'Vault'], ['ivoryace', 'Ivory ace']] as const
+  ['royalspade', 'Royal spade'], ['clockwork', 'Clockwork'], ['vault', 'Vault'], ['ivoryace', 'Ivory ace'],
+  ['rubyheart', 'Ruby heart'], ['silverclub', 'Silver club'], ['onyxspade', 'Onyx spade'], ['emeralddiamond', 'Emerald diamond']] as const
 /** TOUCH button skins: the club green is free (`clubgreen`: `club` is the Club room table), the rest are earned or bought. */
 export const touchSkins = [['clubgreen', 'Club green'], ['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather'],
   ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion'], ['chip', 'Casino chip']] as const

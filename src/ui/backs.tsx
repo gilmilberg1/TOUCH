@@ -3,12 +3,16 @@ import royalSpadeArt from './art/backs/royalspade.svg'
 import clockworkArt from './art/backs/clockwork.svg'
 import vaultArt from './art/backs/vault.svg'
 import ivoryAceArt from './art/backs/ivoryace.svg'
+import rubyHeartArt from './art/backs/rubyheart.webp'
+import silverClubArt from './art/backs/silverclub.webp'
+import onyxSpadeArt from './art/backs/onyxspade.webp'
+import emeraldDiamondArt from './art/backs/emeralddiamond.webp'
 
 /**
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the
  * field at 4..96 x 4..136. Shared gradients and patterns live in <BackDefs/> (rendered once by Symbols).
  */
-export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial' | 'rosegold' | 'peacock' | 'sapphirecut' | 'goldmarble' | 'filigree' | 'royalspade' | 'clockwork' | 'vault' | 'ivoryace'
+export type BackDesign = 'classic' | 'jade' | 'onyx' | 'laurel' | 'deco' | 'guilloche' | 'crimson' | 'aurora' | 'zellige' | 'ivory' | 'silk' | 'obsidian' | 'heritage' | 'hologram' | 'pearl' | 'emeraldroyal' | 'platinumdeco' | 'tealstone' | 'amethystwave' | 'brassarcs' | 'sunburst' | 'celestial' | 'rosegold' | 'peacock' | 'sapphirecut' | 'goldmarble' | 'filigree' | 'royalspade' | 'clockwork' | 'vault' | 'ivoryace' | 'rubyheart' | 'silverclub' | 'onyxspade' | 'emeralddiamond'
 /** The opponent's backs: the classic design in red. */
 export type BackArtDesign = BackDesign | 'opponent'
 
@@ -455,6 +459,7 @@ const arts: Record<BackArtDesign, () => ReactNode> = {
   classic: () => classic('#16314a'), jade: () => classic('#1d5446'), onyx: () => classic('#26262b'), opponent: () => classic('#5e1f2a'),
   laurel, deco, guilloche, crimson, aurora, zellige, ivory, sunburst, celestial, rosegold, peacock, sapphirecut, goldmarble, filigree,
   royalspade: painted(royalSpadeArt), clockwork: painted(clockworkArt), vault: painted(vaultArt), ivoryace: painted(ivoryAceArt),
+  rubyheart: painted(rubyHeartArt), silverclub: painted(silverClubArt), onyxspade: painted(onyxSpadeArt), emeralddiamond: painted(emeraldDiamondArt),
   ...Object.fromEntries(['silk','obsidian','heritage','hologram','pearl','emeraldroyal','platinumdeco','tealstone','amethystwave','brassarcs'].map(name => [name, () => collectible(name)])) as Record<'silk'|'obsidian'|'heritage'|'hologram'|'pearl'|'emeraldroyal'|'platinumdeco'|'tealstone'|'amethystwave'|'brassarcs', () => ReactNode>,
 }
 export const BackArt = ({ design }: { design: BackArtDesign }) => <>{arts[design]()}</>

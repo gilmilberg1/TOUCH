@@ -38,6 +38,8 @@ export const shopItems: readonly ShopItem[] = [
   item('table', 'home', 600), item('table', 'vacation', 700), item('table', 'marble', 800),
   // Shop exclusives, only for Champion coins (one per official event won): the long goals.
   item('back', 'sunburst', 2, true, 'champion'), item('back', 'celestial', 2, true, 'champion'), item('table', 'velvet', 3, true, 'champion'),
+  // The suit backs, exclusive and only for Ace coins: the coin meant for money, never earned by play.
+  item('back', 'rubyheart', 1, true, 'ace'), item('back', 'silverclub', 1, true, 'ace'), item('back', 'onyxspade', 1, true, 'ace'), item('back', 'emeralddiamond', 1, true, 'ace'),
 ]
 
 export const shopItem = (id: string) => shopItems.find(i => i.id === id)

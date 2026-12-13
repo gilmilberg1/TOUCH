@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.89 — Four exclusive suit card backs
+
+- Ruby heart, Silver club, Onyx spade and Emerald diamond: the owner's four images, used as they are. Each is cropped just outside its gold frame and widened to the card field by repeating a plain strip of the cloth on each side, so the suit and the TOUCH lettering keep their shape. Saved as 552x792 WebP, 51–57 KB each.
+- Shop exclusives priced at 1 Ace coin each, the coin meant for money and never earned by play. There is no payment flow yet, so today they can only be given through the admin wallet.
+- Verified: unit 317/317; main e2e 83/83; production build; a screenshot of the card backs in Skins at 390x844.
+- Not checked: a real phone; room e2e.
+
 ## 2.0.88 — Four card backs as SVG
 
 - The Royal spade, Clockwork, Vault and Ivory ace backs were raster images. They are now SVG files, traced automatically from the same images (vtracer, default settings, 4 colours of precision 7). The raster files were removed.
