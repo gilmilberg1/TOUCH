@@ -1,8 +1,8 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
-import royalSpadeArt from './art/backs/royalspade.webp'
-import clockworkArt from './art/backs/clockwork.webp'
-import vaultArt from './art/backs/vault.webp'
-import ivoryAceArt from './art/backs/ivoryace.webp'
+import royalSpadeArt from './art/backs/royalspade.svg'
+import clockworkArt from './art/backs/clockwork.svg'
+import vaultArt from './art/backs/vault.svg'
+import ivoryAceArt from './art/backs/ivoryace.svg'
 
 /**
  * Card back designs. Each one is drawn in the card's own 100 x 140 units over the cream border, inside the

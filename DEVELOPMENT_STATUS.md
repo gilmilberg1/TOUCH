@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.88 — Four card backs as SVG
+
+- The Royal spade, Clockwork, Vault and Ivory ace backs were raster images. They are now SVG files, traced automatically from the same images (vtracer, default settings, 4 colours of precision 7). The raster files were removed.
+- The traced files are large (350–620 KB each) and lose some of the gold gradients. Mean pixel difference against the originals: 5–10 of 255. Not identical to the originals.
+- Verified: unit 317/317; main e2e 83/83; production build. Room e2e was not run for this version.
+- Not checked: a real phone; how the backs load on a slow connection.
+
 ## 2.0.87 — The same footer on every table
 
 - The flat tables had their own footer: a small TOUCH button at the end (portrait), a round 92px one in short landscape, and a right-hand cluster on a desktop. The photographed tables had Hint at the start, a large TOUCH pill in the middle and the rest at the end.
