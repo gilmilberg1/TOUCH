@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.90 — Google players are named after their account
+
+- A Google sign-in now reads the account's first name (never the email or picture) and names a player who has no name yet: the first name (up to 20 characters, "Player" when Google gives none) and a four-digit tag drawn from the account id, so the same account has the same tag on every device. The player no longer has to type a name before their first online game.
+- A name the player already chose is kept, on the device and in the admin.
+- The server also writes that name to the device's row at sign-in (only when the row has no name), so the owner finds the player in the admin before they play.
+- Verified: unit 318/318 (a new test for the first name and the stable tag); main e2e 83/83; rooms e2e 19/19; production build.
+- Not checked: a real Google sign-in on a phone (the tests use signed test tokens).
+
 ## 2.0.89 — Four exclusive suit card backs
 
 - Ruby heart, Silver club, Onyx spade and Emerald diamond: the owner's four images, used as they are. Each is cropped just outside its gold frame and widened to the card field by repeating a plain strip of the cloth on each side, so the suit and the TOUCH lettering keep their shape. Saved as 552x792 WebP, 51–57 KB each.

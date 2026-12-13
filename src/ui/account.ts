@@ -1,6 +1,8 @@
 /** Whether this device's player saved their progress with an account (from the server). */
 export type AccountStatus = { linked: boolean; provider: string | null }
-export type SignInResult = { status: 'saved' } | { status: 'exists' } | { status: 'switched'; token: string; profile: { name: string; tag: string } | null }
+/** A player name and tag; after a Google sign-in, the account's first name for a player who has none yet. */
+export type NamedProfile = { name: string; tag: string }
+export type SignInResult = { status: 'saved'; profile?: NamedProfile } | { status: 'exists' } | { status: 'switched'; token: string; profile: { name: string; tag: string } | null }
 
 type GoogleId = {
   initialize(options: { client_id: string; callback: (answer: { credential: string }) => void; ux_mode?: 'popup'; use_fedcm_for_prompt?: boolean }): void
@@ -26,6 +28,15 @@ export const accountStatus = () => call<AccountStatus>('/api/account')
 /** Sends Google's signed answer; with `adopt` the device takes over a player already saved with that account. */
 export const signInWithGoogle = (credential: string, adopt = false) => call<SignInResult>('/api/account/google', { credential, adopt }, 60_000)
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account/delete', {})
+
+/** Names this device's player after their Google account, unless they already chose a name. */
+export function nameFromAccount(profile: NamedProfile | undefined) {
+  try {
+    if (!profile || localStorage.getItem('touch-profile')) return
+    localStorage.setItem('touch-profile', JSON.stringify(profile))
+    window.dispatchEvent(new Event('touch-profile'))
+  } catch { /* storage is optional */ }
+}
 
 /** Makes this device the given saved player (their token and name), then reloads so every screen reads it. */
 export function becomePlayer(token: string, profile: { name: string; tag: string } | null) {

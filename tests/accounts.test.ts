@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
-import { Accounts, verifyGoogle } from '../server/accounts'
+import { Accounts, googleProfile, verifyGoogle } from '../server/accounts'
 import { localStore } from '../server/store'
 import { Wallet } from '../server/wallet'
 
@@ -20,10 +20,18 @@ const claims = (sub = '1234567890', extra: Record<string, unknown> = {}) =>
   ({ sub, aud: CLIENT, iss: 'https://accounts.google.com', exp: NOW / 1000 + 3600, email: 'someone@example.com', name: 'Someone', ...extra })
 
 describe('Google sign-in token', () => {
-  it('accepts a token signed by Google for this app, and reads only the account id', async () => {
+  it('accepts a token signed by Google for this app, and reads only the account id and first name', async () => {
     const got = await verifyGoogle(idToken(claims()), CLIENT, keys, NOW)
-    expect(got).toEqual({ sub: '1234567890', aud: CLIENT, iss: 'https://accounts.google.com', exp: NOW / 1000 + 3600 })
+    expect(got).toEqual({ sub: '1234567890', aud: CLIENT, iss: 'https://accounts.google.com', exp: NOW / 1000 + 3600, firstName: 'Someone' })
     expect(Object.keys(got)).not.toContain('email')
+    expect((await verifyGoogle(idToken(claims('1', { given_name: 'Dana', name: 'Dana Levi' })), CLIENT, keys, NOW)).firstName).toBe('Dana')
+  })
+  it('names a new player after the Google first name with a tag that is the same on every device', () => {
+    const one = googleProfile({ sub: 'abc', aud: CLIENT, iss: 'accounts.google.com', exp: 0, firstName: 'Dana' })
+    expect(one.name).toBe('Dana')
+    expect(one.tag).toMatch(/^[1-9]\d{3}$/)
+    expect(googleProfile({ sub: 'abc', aud: CLIENT, iss: 'accounts.google.com', exp: 0 })).toEqual({ name: 'Player', tag: one.tag })
+    expect(googleProfile({ sub: 'other', aud: CLIENT, iss: 'accounts.google.com', exp: 0, firstName: 'A very long first name indeed' }).name).toHaveLength(20)
   })
   it('refuses a token for another app, from another issuer, expired, with an unknown key or a bad signature', async () => {
     const other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey

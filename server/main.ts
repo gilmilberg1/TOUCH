@@ -5,7 +5,7 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve, sep, extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { Accounts, erasePlayer, googleKeys, verifyGoogle } from './accounts'
+import { Accounts, erasePlayer, googleKeys, googleProfile, verifyGoogle, type GoogleClaims } from './accounts'
 import { Admin } from './admin'
 import { Moderation, type Area } from './moderation'
 import { profileHooks } from './matchmaking'
@@ -313,21 +313,25 @@ const server = createServer(async (req,res) => {
       guard(bearer, 'wallet')
       const body = await bodyOf(req)
       // One line per attempt (no ids or tokens), so a failed sign-in on a phone can be traced in the server log.
-      let result: Awaited<ReturnType<Accounts['signIn']>>
+      let result: Awaited<ReturnType<Accounts['signIn']>>, claims: GoogleClaims
       try {
-        const claims = await verifyGoogle(String(body.credential ?? ''), googleClient, signingKeys)
+        claims = await verifyGoogle(String(body.credential ?? ''), googleClient, signingKeys)
         result = await coins(() => accounts.signIn(bearer, claims, body.adopt === true))
       } catch (error) {
         console.log('Account sign-in failed: ' + (error instanceof Error ? error.message : String(error)))
         throw error
       }
       console.log('Account sign-in: ' + result.status)
-      // A device that takes over a saved player also gets that player's name, so the lobby shows it at once.
+      // A device that takes over a saved player also gets that player's name, so the lobby shows it at once. A player
+      // with no name yet is named after their Google account (the game keeps a name the player already chose).
       if (result.status === 'switched') {
         const mine = await ratings.mine(digestOf(result.token)).catch(() => null)
-        return json({ ...result, profile: mine ? { name: mine.name, tag: mine.tag } : null })
+        return json({ ...result, profile: mine ? { name: mine.name, tag: mine.tag } : googleProfile(claims) })
       }
-      return json(result)
+      if (result.status !== 'saved') return json(result)
+      const named = googleProfile(claims)
+      telemetry.namedIfUnnamed(digestOf(bearer), named)
+      return json({ ...result, profile: named })
     }
     if (url.pathname === '/api/live') {
       if (req.method !== 'GET') throw new RoomError(405,'Invalid room request')

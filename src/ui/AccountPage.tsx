@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { accountStatus, becomePlayer, deleteAccount, forgetPlayer, googleId, signInWithGoogle, type AccountStatus } from './account'
+import { accountStatus, becomePlayer, nameFromAccount, deleteAccount, forgetPlayer, googleId, signInWithGoogle, type AccountStatus } from './account'
 import { translate, type Language } from './language'
 import { useServerConfig } from './serverConfig'
 
@@ -34,6 +34,7 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
       const result = await signInWithGoogle(credential, adopt)
       if (result.status === 'switched') { becomePlayer(result.token, result.profile); return }
       if (result.status === 'exists') { setStep({ kind: 'exists', credential }); return }
+      nameFromAccount(result.profile)
       setStatus({ linked: true, provider: 'google' }); setStep({ kind: 'idle' }); setMessage(t('Your progress is saved with Google.'))
     } catch (error) { setStep({ kind: 'idle' }); setMessage(t((error as Error).message || 'Google sign-in failed')) }
   }

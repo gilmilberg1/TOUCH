@@ -10,9 +10,10 @@ import type { Store } from './store'
  * the same token back and everything follows the player, with no change to the rest of the server.
  *
  * What is kept: a digest of Google's stable account id (never the id itself), the player's digest and their token
- * sealed with AES-256-GCM under the server's ACCOUNT_SECRET. No email, name or picture from Google is read or kept.
+ * sealed with AES-256-GCM under the server's ACCOUNT_SECRET. Google's email and picture are never read. The first
+ * name is read only to name a new player (see googleProfile) and is not kept with the account.
  */
-export type GoogleClaims = { sub: string; aud: string; iss: string; exp: number }
+export type GoogleClaims = { sub: string; aud: string; iss: string; exp: number; firstName?: string }
 type Jwks = { keys: (JsonWebKey & { kid?: string })[] }
 
 const GOOGLE_KEYS = 'https://www.googleapis.com/oauth2/v3/certs'
@@ -32,10 +33,21 @@ export async function verifyGoogle(credential: string, clientId: string, keys: (
   if (!jwk) throw new RoomError(401, 'Google sign-in failed')
   const good = verify('RSA-SHA256', Buffer.from(pieces[0] + '.' + pieces[1]), createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(pieces[2], 'base64url'))
   if (!good) throw new RoomError(401, 'Google sign-in failed')
-  const { sub, aud, iss, exp } = claims
+  const { sub, aud, iss, exp, given_name, name } = claims
   if (typeof sub !== 'string' || !sub || aud !== clientId || typeof iss !== 'string' || !ISSUERS.has(iss) || typeof exp !== 'number' || exp * 1000 < now - 60_000)
     throw new RoomError(401, 'Google sign-in failed')
-  return { sub, aud, iss, exp }
+  const first = typeof given_name === 'string' && given_name.trim() ? given_name : typeof name === 'string' ? name.trim().split(/\s+/)[0] : ''
+  return { sub, aud, iss, exp, ...(first ? { firstName: first } : {}) }
+}
+
+/**
+ * The player name a Google account starts with: its first name and a four-digit tag drawn from the account id, so
+ * the same account gets the same tag on every device and the owner can tell players with one name apart.
+ */
+export function googleProfile(claims: GoogleClaims) {
+  const name = Array.from((claims.firstName ?? '').normalize('NFKC').replace(/[\u0000-\u001f]/g, '').trim()).slice(0, 20).join('') || 'Player'
+  const tag = String(1000 + parseInt(sha('tag:' + claims.sub).slice(0, 8), 16) % 9000)
+  return { name, tag }
 }
 
 /** Google's signing keys, fetched once and kept for as long as Google's cache header allows (at most a day). */

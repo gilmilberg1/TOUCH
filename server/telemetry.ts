@@ -49,6 +49,11 @@ export class Telemetry {
     void this.ready.then(() => this.store.query(`INSERT INTO devices(digest,days,name,tag) VALUES (?,0,?,?) ON CONFLICT(digest) DO UPDATE SET name=excluded.name, tag=excluded.tag`,
       [digest, profile.name, profile.tag])).catch(error => console.error('Statistics write failed:', error instanceof Error ? error.message : error))
   }
+  /** Names a device that has no name yet (a Google sign-in), so the owner sees it before it plays. */
+  namedIfUnnamed(digest: string, profile: { name: string; tag: string }) {
+    void this.ready.then(() => this.store.query(`INSERT INTO devices(digest,days,name,tag) VALUES (?,0,?,?) ON CONFLICT(digest) DO UPDATE SET name=excluded.name, tag=excluded.tag WHERE devices.name IS NULL`,
+      [digest, profile.name, profile.tag])).catch(error => console.error('Statistics write failed:', error instanceof Error ? error.message : error))
+  }
   /** For the owner: the newest devices that opened the app, newest first (every player shows up, named or not). */
   async recent(limit = 40) {
     await this.ready

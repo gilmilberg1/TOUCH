@@ -173,6 +173,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
   const [profile,setProfile] = useState<Profile|null>(storedProfile)
+  // A Google sign-in names a player who had no name yet (account.ts).
+  useEffect(() => {
+    const read = () => setProfile(storedProfile())
+    window.addEventListener('touch-profile', read)
+    return () => window.removeEventListener('touch-profile', read)
+  }, [])
   const [token] = useState(() => { try { return matchToken() } catch { return '' } })
   const quick = useSearch(roomsApi, token, profile, matching && !!token)
   const [practice,setPractice] = useState(false)
