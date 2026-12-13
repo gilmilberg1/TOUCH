@@ -20,16 +20,16 @@ describe('coin wallet', () => {
     expect((await wallet.view(A)).coins).toBe(EARN.welcome)
     expect(EARN.welcome).toBe(50)
     expect(await wallet.earn(A, game(1))).toBe(EARN.computer.expert)
-    expect(EARN.computer.expert).toBe(1)
+    expect(EARN.computer.expert).toBe(10)
     // The game sends the same report again after losing its connection: nothing more.
     expect(await wallet.earn(A, game(1))).toBe(0)
-    // Only a win against the Expert pays: other levels and losses add nothing.
-    expect(await wallet.earn(A, game(2, { level: 'hard' }))).toBe(0)
+    // Every level pays a win, less on easier levels; a loss adds nothing.
+    expect(await wallet.earn(A, game(2, { level: 'hard' }))).toBe(EARN.computer.hard)
     expect(await wallet.earn(A, game(3, { result: 'loss' }))).toBe(0)
     const view = await wallet.view(A)
-    expect(view.coins).toBe(EARN.welcome + EARN.computer.expert)
-    expect(view.computerToday).toBe(1)
-    expect(view.recent[0]).toMatchObject({ reason: 'computer', delta: EARN.computer.expert })
+    expect(view.coins).toBe(EARN.welcome + EARN.computer.expert + EARN.computer.hard)
+    expect(view.computerToday).toBe(2)
+    expect(view.recent[0]).toMatchObject({ reason: 'computer', delta: EARN.computer.hard })
   })
 
   it('pays no short game, stops at the daily limit and starts again the next day', async () => {

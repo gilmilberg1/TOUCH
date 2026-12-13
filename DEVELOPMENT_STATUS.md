@@ -1,5 +1,16 @@
 # Development status
 
+## 2.0.95 — site review fixes
+
+- Find a player: a search clock; after 20 seconds with nobody online, the computer is offered while the search goes on.
+- Wallet: the balance never shows below zero; ledger lines for daily login, daily mission and friend invited are named (English and Hebrew).
+- Lessons on a short portrait phone: the table shrinks so Discard and Submit proof stay on screen (checked at 360x640: Discard bottom 628px, was 665px). No sideways page scroll.
+- Tips: the coached game after the lessons is now only the first game, not the first three; otherwise tips follow Beginner help.
+- Texts: the other side is "Opponent" everywhere; Hebrew address made plural in the TOUCH call and win lines; the Hebrew Home link points right.
+- Wins vs the computer pay by level: Easy 2, Normal 4, Hard 6, Expert 10 (cap 20 games a day).
+- Not done: desktop lobby image zoom and the menu over the table center. Not checked on a real phone.
+- Checks: unit 318/318, main e2e 83/83, rooms e2e 22/22, build OK.
+
 ## 2.0.94 — The owner's pre-launch reset of all players
 
 - Admin › Players ends with "Reset all players (pre-launch)": after typing RESET, the server deletes every player for good: account links, wallets, items, the coin ledger, ratings and names, invites and referrals, the device list and the daily results. Events, settings, moderation and the usage statistics stay. The feed records it. The server refuses it without RESET and without the admin key.

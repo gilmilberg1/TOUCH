@@ -52,7 +52,7 @@ export function WalletChip({ language, open }: { language: Language; open: () =>
   const label = `${t('Wallet')} · ${wallet.coins ?? '–'} ${t('coins')}` + (state === 'saved' ? ' · ' + t('saved balance, offline') : '')
   return <button className={'entry-icon entry-coins' + (gain ? ' coins-up' : '')} data-state={state} aria-label={label} title={label} onClick={open}>
     <span className="wallet-mark" aria-hidden="true" key={gain?.key} />
-    <small aria-hidden="true" dir="ltr">{shown === null ? '–' : shortCoins(shown)}</small>
+    <small aria-hidden="true" dir="ltr">{shown === null ? '–' : shortCoins(Math.max(0, shown))}</small>
     {gain && <b className="coins-gain" aria-hidden="true" dir="ltr" key={'g' + gain.key}>+{gain.amount}</b>}
   </button>
 }

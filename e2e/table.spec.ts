@@ -742,7 +742,7 @@ test('Hebrew persists on reload and the table menu follows it',async({page})=>{
   await expect(page.locator('.lobby-nav button')).toHaveText(['מועדון','סקינים','משחק','התקדמות','פרסים'])
   await page.getByRole('button',{name:'שחקו עכשיו'}).click()
   await page.getByRole('button',{name:'התחלת משחק'}).click()
-  await expect(page.locator('.seat-name strong')).toHaveText(['שותף', 'אני'])
+  await expect(page.locator('.seat-name strong')).toHaveText(['יריב', 'אני'])
   await page.getByRole('button',{name:'תפריט המשחק'}).click()
   await expect(page.getByRole('button',{name:'חזרה למשחק'})).toBeVisible()
   await expect(page.locator('.menu-options button').first()).toHaveText('התאמת השולחן')

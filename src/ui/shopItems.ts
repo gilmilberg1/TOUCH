@@ -50,8 +50,8 @@ export type Level = 'easy' | 'normal' | 'hard' | 'expert'
 /** What each kind of play earns, and the daily limits that keep coins worth saving for. */
 export const EARN = {
   welcome: 50,
-  /** Only a win against the Expert computer pays, and only a coin: the computer is practice, not income. */
-  computer: { easy: 0, normal: 0, hard: 0, expert: 1 } as Record<Level, number>,
+  /** A win against the computer pays by level; a loss pays nothing, and the daily cap keeps it modest. */
+  computer: { easy: 2, normal: 4, hard: 6, expert: 10 } as Record<Level, number>,
   computerLoss: 0,
   /** Games against the computer paid per day, and the shortest game that is paid. */
   computerCap: 20,

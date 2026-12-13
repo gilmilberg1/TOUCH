@@ -32,6 +32,21 @@ function noticeText(t: (key: string) => string, notice: SearchNotice | undefined
   return t(text).replace('{name}', name)
 }
 
+/** Seconds since the search started looking (it restarts when the search starts again). */
+function useSearchClock(searching: boolean) {
+  const [since, setSince] = useState(() => Date.now())
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!searching) return
+    const start = Date.now(); setSince(start); setNow(start)
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [searching])
+  return searching ? Math.max(0, Math.floor((now - since) / 1000)) : 0
+}
+/** After this long with no player found, the waiting room suggests a game against the computer. */
+export const QUIET_SEARCH_SECONDS = 20
+
 /** The quick match waiting room: searching, an invitation to answer, or a paused search. */
 export function QuickMatch({ language, picker, profile, setProfile, search, lastOpponent, answer, practice, again, exit }: {
   language: Language; picker: ReactNode; profile: Profile | null; setProfile: (profile: Profile) => void
@@ -40,6 +55,7 @@ export function QuickMatch({ language, picker, profile, setProfile, search, last
   const t = (key: string) => translate(language, key)
   const [draft, setDraft] = useState('')
   const seconds = useCountdown(search)
+  const waited = useSearchClock(!!profile && search.status === 'searching')
   const dir = language === 'he' ? 'rtl' : 'ltr'
   const top = <header className="entry-topbar"><button className="waiting-back" onClick={exit}>{t('‹ Home')}</button>{picker}</header>
   const near = profile ? { name: profile.name, tag: profile.tag, state: 'seated' as const } : { waiting: t('Your seat'), state: 'empty' as const }
@@ -55,7 +71,7 @@ export function QuickMatch({ language, picker, profile, setProfile, search, last
   if (search.status === 'offer' || search.status === 'matched') {
     const offer: Offer | undefined = search.status === 'offer' ? search.offer : undefined
     const them = offer?.opponent ?? (search.status === 'matched' ? search.opponent : undefined) ?? lastOpponent
-    const name = them?.name ?? t('Partner')
+    const name = them?.name ?? t('Opponent')
     const accepted = !offer || offer.accepted
     return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} near={near}
       title={t(accepted ? 'Waiting for {name}…' : '{name} is ready to play').replace('{name}', name)}
@@ -85,10 +101,14 @@ export function QuickMatch({ language, picker, profile, setProfile, search, last
       </div>
     </WaitingRoom>
   }
-  const notice = search.status === 'searching' ? search.offline ? t('Reconnecting…') : noticeText(t, search.notice, lastOpponent?.name ?? t('Partner')) : ''
+  const quiet = waited >= QUIET_SEARCH_SECONDS
+  const notice = search.status === 'searching' ? search.offline ? t('Reconnecting…')
+    : search.notice ? noticeText(t, search.notice, lastOpponent?.name ?? t('Opponent'))
+    : quiet ? t('Nobody else is looking right now. Play the computer meanwhile: the search goes on, and you are called when a player arrives.') : '' : ''
   return <WaitingRoom dir={dir} top={top} eyebrow={t('QUICK MATCH')} title={t('Finding a player')} quiet near={near}
     far={{ waiting: t('Looking for a player…'), state: 'empty' }} notice={notice}>
-    <div className="waiting-actions">
+    <span className="waiting-countdown" data-testid="search-clock">{t('Searching')} {Math.floor(waited / 60)}:{String(waited % 60).padStart(2, '0')}</span>
+    <div className={'waiting-actions' + (quiet ? ' quiet-search' : '')}>
       <RoundAction primary icon="cards" label={t('Play the computer meanwhile')} onClick={practice} />
       <RoundAction icon="close" label={t('Cancel search')} onClick={exit} />
     </div>
@@ -115,7 +135,7 @@ export function PracticeSearch({ language, search, lastOpponent, answer, cancel,
   const text = offer ? t('Waiting for {name}…').replace('{name}', offer.opponent.name)
     : search.status === 'matched' ? t('Taking your seat…')
     : search.status === 'stopped' ? t(search.refused ? 'Rated play is closed for you' : 'Search paused')
-    : search.status === 'searching' && search.notice ? noticeText(t, search.notice, lastOpponent?.name ?? t('Partner'))
+    : search.status === 'searching' && search.notice ? noticeText(t, search.notice, lastOpponent?.name ?? t('Opponent'))
     : t('Looking for a player…')
   return <section className="practice-search" dir={dir} role="status">
     {search.status !== 'stopped' && <i aria-hidden="true" />}<span>{text}</span>

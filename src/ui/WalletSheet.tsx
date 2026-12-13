@@ -9,7 +9,7 @@ import { refreshWallet, useWallet } from './wallet'
 export { Coin }
 const REASONS: Record<string, string> = {
   welcome: 'Welcome gift', computer: 'Game vs computer', achievement: 'Achievement', daily: 'Daily deal', rated: 'Rated game',
-  friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', champion: 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH',
+  friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', champion: 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH', login: 'Daily login', mission: 'Daily mission', invite: 'Friend invited',
 }
 
 /**

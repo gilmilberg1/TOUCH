@@ -51,6 +51,6 @@ test('invitation, opposite seats, shared play, disconnect and return',async({bro
     await clients[1-index].setOffline(false)
     await peer.reload()
     await expect(peer.locator('.active-seat')).toHaveAccessibleName(index===0?'Me':'אני')
-    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'שותף':/^Gil#\d{4}$/)
+    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'יריב':/^Gil#\d{4}$/)
   } finally {await Promise.all(clients.map(c=>c.close()))}
 })

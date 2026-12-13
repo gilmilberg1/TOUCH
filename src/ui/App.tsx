@@ -126,7 +126,7 @@ const NAV_ICONS: Record<LobbyTab, ReactNode> = {
 const NAV_LABELS = { club: 'Club', skins: 'Skins', play: 'Play', progress: 'Progress', rewards: 'Rewards' } as const
 function rememberEvent(id: string | null, room = '') { try { if (id) localStorage.setItem('touch-event-return', id + ':' + room); else localStorage.removeItem('touch-event-return') } catch { /* optional */ } }
 /** Players with fewer than three recorded computer games get the coached first game after the lessons. */
-const firstGames = () => totals().played < 3 ? { coaching: true } : undefined
+const firstGames = () => totals().played < 1 ? { coaching: true } : undefined
 
 export function App({ initial, preview = false }: { initial?: GameState; preview?: boolean }) {
   const [preferences] = useState(storedPreferences)
@@ -517,6 +517,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     launch.current = from
     setDaily(date)
     setLearner(!!assisted && !date)
+    // Beginner help off means no tips at all, even in the first games.
+    // Tips come only with beginner help on, or in the one game that follows the lessons.
     setCoaching((!!assisted?.coaching || beginnerHelpRef.current) && !date)
     setPlaying(true)
   }
