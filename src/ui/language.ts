@@ -392,6 +392,8 @@ const hebrew: Record<string,string> = {
   "Light graphics are on: simpler shadows and sharper cards for slower phones.": "גרפיקה קלה פעילה: צללים פשוטים וקלפים חדים יותר לטלפונים חלשים.",
   "Full graphics are on.": "גרפיקה מלאה פעילה.",
   "Large": "גדול",
+  "Card faces": "פני הקלפים",
+  "Black": "שחור",
   "With a friend": "עם חבר",
   "Learn": "למדו",
   "Game vs computer": "משחק נגד המחשב",

@@ -4953,3 +4953,6 @@ html, body { overflow-x: clip; }
   border: 1px solid #c9a35b8c; border-radius: 50%; color: #f3d58a; background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06); box-shadow: 0 2px 8px #0008; }
 .room > header nav button.table-leave svg { width: 20px; height: 20px; }
 [dir="rtl"] .room > header nav button.table-leave svg, .room[dir="rtl"] > header nav button.table-leave svg { transform: scaleX(-1); }
+/* The premium face skins: the picture carries its own rounded stock, bevel and border. */
+.face-art.skin-ivory, .face-art.skin-noir { background: transparent; }
+.face-art.skin-noir .court-picture { border-radius: 3%; }

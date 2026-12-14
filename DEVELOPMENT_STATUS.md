@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.102 — Ivory and Black card-face skins
+
+- Two new card-face skins, open to everyone for now, chosen in the table settings under "Card faces" (Classic / Ivory / Black); the choice is saved on the device.
+- Faces are pre-rendered WebP images (scripts/deck/skin_faces.py), drawn from the approved sketch script: ivory gradient or near-black gradient, double gold inner border, bevelled edge, embossed rank, suit and pips, soft sheen on the black skin. J/Q/K keep the classic court art laid over the centre; no crosses or chess symbols.
+- Verified: tsc clean, 318 unit tests passed, 85 main e2e tests passed; in-game screenshot at 390px of both skins (docs/screenshots/face-skins-2.0.102.png).
+- Not verified: on a real device; the 3D photo tables with these skins; rooms e2e not run.
+
 ## 2.0.101 — Android app ignores the phone's font-size setting
 
 - The owner saw the table jump between two sizes and positions in the Android app only (not in a browser), with the TOUCH button cut off at times. The app's WebView applied the phone's font-size setting to the page (text zoom), so the app's text and footer differed from the browser layout. The WebView now uses text zoom 100% and no page zoom.

@@ -21,6 +21,23 @@ export function holdClubDeck() {
   deckListeners.forEach(listener => listener())
   return () => { clubTables--; deckListeners.forEach(listener => listener()) }
 }
+// The two premium face skins (scripts/deck/skin_decks.py), chosen in the table settings and open to everyone for now.
+const skinFaces: Record<string, Record<string, string>> = {
+  ivory: import.meta.glob<string>('./deck-ivory/*.webp', { eager: true, query: '?url', import: 'default' }),
+  noir: import.meta.glob<string>('./deck-noir/*.webp', { eager: true, query: '?url', import: 'default' }),
+}
+export type FaceSkin = 'classic' | 'ivory' | 'noir'
+const FACE_SKIN_KEY = 'touch.faceSkin'
+const readFaceSkin = (): FaceSkin => { try { const v = localStorage.getItem(FACE_SKIN_KEY); return v === 'ivory' || v === 'noir' ? v : 'classic' } catch { return 'classic' } }
+let faceSkin = readFaceSkin()
+const skinListeners = new Set<() => void>()
+/** Saves the chosen face skin and redraws every face. */
+export function setFaceSkin(skin: FaceSkin) {
+  faceSkin = skin
+  try { localStorage.setItem(FACE_SKIN_KEY, skin) } catch { /* the choice still holds for this visit */ }
+  skinListeners.forEach(listener => listener())
+}
+export const useFaceSkin = () => useSyncExternalStore(listener => { skinListeners.add(listener); return () => { skinListeners.delete(listener) } }, () => faceSkin)
 const useClubDeck = () => useSyncExternalStore(listener => { deckListeners.add(listener); return () => { deckListeners.delete(listener) } }, () => clubTables > 0)
 
 // Warm a few faces at a time while the player is in the lobby.
@@ -92,15 +109,16 @@ export const BackEmblem = memo(function BackEmblem({ player }: { player: Player 
 export const Face = memo(function Face({ id }: { id: ID }) {
   const faceRank = ranks[rank(id) - 1]
   const faceSuit = suit(id)
-  const club = useClubDeck()
+  const skin = useFaceSkin()
+  const club = useClubDeck() || skin !== 'classic'
   const name = faceRank + 'CDSH'[faceSuit]
   const classic = faces['./deck/' + name + '.svg']
-  const src = club ? clubFaces['./deck-club/' + name + '.svg'] : classic
+  const src = skin !== 'classic' ? skinFaces[skin][`./deck-${skin}/${name}.webp`] : club ? clubFaces['./deck-club/' + name + '.svg'] : classic
   const court = rank(id) > 10
   const [readySrc, setReadySrc] = useState(() => loadedFaces.has(src) ? src : undefined)
   const loaded = readySrc === src || loadedFaces.has(src)
   return (
-    <span className={'face-art' + (court ? ' court' : '') + (club ? ' club-face' : '')} data-face-loaded={loaded}>
+    <span className={'face-art' + (court ? ' court' : '') + (club ? ' club-face' : '') + (skin !== 'classic' ? ' skin-' + skin : '')} data-face-loaded={loaded}>
       <span className={'card-index' + (faceSuit === 1 || faceSuit === 3 ? ' red' : '')} aria-hidden="true">
         <b>{faceRank}</b><i>{suitMarks[faceSuit]}</i>
       </span>

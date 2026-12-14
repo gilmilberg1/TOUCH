@@ -6,7 +6,7 @@ import { translate, type Language } from './language'
 
 export { cardBacks, photoTables, tableColors, touchSkins, type CardBack, type TableColor, type TouchSkin } from './cosmetics'
 import { photoTables } from './cosmetics'
-import { Face, holdClubDeck } from './Card'
+import { Face, holdClubDeck, setFaceSkin, useFaceSkin } from './Card'
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
 export const tableClass = (color: string) => 'table-' + color + (color !== 'photo' && photoTables.includes(color) ? ' table-photo' : '')
 /** Photo tables with a landscape photograph too, whose piles also lie on the table in landscape. */
@@ -151,9 +151,17 @@ export function TablePreferenceRows(props: TablePreferences) {
     <PreferenceRow icon="marks" title={t('Card marks')}>
       <MarksPreview large={props.largeIndices} />
       <Segments label={t('Card marks')} value={props.largeIndices} set={props.setLargeIndices} t={t} options={[[false, 'Normal'], [true, 'Large']]} /></PreferenceRow>
+    <FaceSkinRow t={t} />
     <PreferenceRow icon="graphics" title={t('Graphics')} note={t(props.lightNow ? 'Light graphics are on: simpler shadows and sharper cards for slower phones.' : 'Full graphics are on.')}>
       <Segments label={t('Graphics')} value={props.graphics} set={props.setGraphics} t={t} options={[['auto', 'Auto'], ['full', 'Full'], ['light', 'Light']]} /></PreferenceRow>
   </>
+}
+
+/** The card faces: the classic deck or one of the two premium skins. */
+function FaceSkinRow({ t }: { t: (text: string) => string }) {
+  const skin = useFaceSkin()
+  return <PreferenceRow icon="marks" title={t('Card faces')}>
+    <Segments label={t('Card faces')} value={skin} set={setFaceSkin} t={t} options={[['classic', 'Classic'], ['ivory', 'Ivory'], ['noir', 'Black']]} /></PreferenceRow>
 }
 
 /**
