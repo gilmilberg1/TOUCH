@@ -4947,3 +4947,9 @@ html, body { overflow-x: clip; }
   .table-menu-body .settings-row.inline:has(.preference-segments) { flex-wrap: wrap; row-gap: 8px; }
   :is(.room dialog, .settings-sheet) .table-menu-body .settings-row.inline .preference-segments { flex: 1 1 100%; width: 100%; min-width: 0; order: 9; }
 }
+/* The exit beside the table menu: the same round gold-rimmed button. */
+.room > header nav:has(.table-leave) { display: flex; align-items: center; gap: 8px; }
+.room > header nav button.table-leave { display: grid; place-items: center; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0;
+  border: 1px solid #c9a35b8c; border-radius: 50%; color: #f3d58a; background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06); box-shadow: 0 2px 8px #0008; }
+.room > header nav button.table-leave svg { width: 20px; height: 20px; }
+[dir="rtl"] .room > header nav button.table-leave svg, .room[dir="rtl"] > header nav button.table-leave svg { transform: scaleX(-1); }

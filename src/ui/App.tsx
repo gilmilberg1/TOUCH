@@ -523,7 +523,19 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     setCoaching((!!assisted?.coaching || beginnerHelpRef.current) && !date)
     setPlaying(true)
   }
+  // The phone's back gesture (Android back, a browser swipe back) at a computer table asks to leave instead of
+  // leaving the site: one history entry is held while the game is open.
+  const leaveHeld = useRef(false)
+  useEffect(() => {
+    if (!playing || mode !== 'computer' || preview || practice) return
+    if (!leaveHeld.current) { history.pushState({ ...(history.state ?? {}), touchGame: true }, ''); leaveHeld.current = true }
+    const back = () => { leaveHeld.current = false; setModal('leave') }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [playing, mode, preview, practice])
+  useEffect(() => { if (playing && mode === 'computer' && !practice && modal !== 'leave' && !leaveHeld.current && !preview) { history.pushState({ ...(history.state ?? {}), touchGame: true }, ''); leaveHeld.current = true } }, [modal, playing, mode, preview, practice])
   function leaveGame() {
+    if (leaveHeld.current) { leaveHeld.current = false; history.back() }
     if (preview) { location.assign(location.pathname); return }
     setModal(undefined)
     setBoardOpen(false)
@@ -892,6 +904,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         </div>
         {daily && view && <DailyClock language={language} date={daily} clock={gameClock.current} running={clockRunning} />}
         <nav>
+          {/* One tap to leave a computer game: the exit asks once, like the menu's Leave game. */}
+          {mode === 'computer' && <button className="table-leave" aria-label={t('Leave game')} title={t('Leave game')} onClick={() => go(() => setModal('leave'), 'open')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>}
           {/* The same round settings icon as the lobby, always in view at the end of the header. */}
           <button className="table-menu" aria-haspopup="dialog" aria-label={t('Table menu')} onClick={() => go(() => setModal('controls'), 'open')}><span aria-hidden="true">⚙</span></button>
         </nav>

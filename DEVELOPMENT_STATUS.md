@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.100 — leave a computer game in one tap
+
+- An exit button sits beside the table menu at the top of a computer game; it opens the same "Leave the table?" confirmation as the menu's Leave game.
+- The phone's back gesture (Android back, browser back) at a computer table opens that confirmation instead of leaving the site; Cancel keeps playing. Not applied to practice games during a player search or to online tables.
+- Checks: unit 318/318, main e2e 85/85 (new test covers the button and the back gesture), rooms e2e 22/22 (the first run failed on practice-during-search; fixed by leaving practice out). Screenshot docs/screenshots/leave-button-2.0.100.png. Not checked on a real phone.
+
 ## 2.0.99 — table menu fits narrow phones
 
 - The table menu's rows were wider than the panel on a 360px-wide phone (switches and choices cut at the right edge). The menu column no longer grows past the panel, and under 420px the choice buttons (Card marks, Graphics) take their own line under the label.
