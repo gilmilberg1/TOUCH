@@ -4932,3 +4932,10 @@ html, body { overflow-x: clip; }
 @keyframes pile-peek-in { from { opacity: 0 } }
 @keyframes pile-peek-card { from { opacity: 0; transform: rotate(0deg) translateY(18px) } }
 @media (prefers-reduced-motion: reduce) { .pile-peek, .pile-peek-card { animation: none; } }
+
+/* After a TOUCH ruling: a small "Why?" that shows what the computer checked. */
+.ruling-why { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px auto 0; max-width: min(420px, calc(100% - 24px)); }
+.ruling-why > button { min-height: 32px; padding: 0 14px; border: 1px solid #c9a45c; border-radius: 16px; background: #0d2f26; color: #f1d69a; font-size: .8rem; }
+.ruling-why-card { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid #c9a45c88; border-radius: 10px; background: #0b231cf2; color: #f3ead6; font-size: .84rem; line-height: 1.4; box-shadow: 0 8px 22px #0008; }
+.ruling-why-card p { margin: 0 0 4px; }
+.ruling-why-card p:last-child { margin: 0; }

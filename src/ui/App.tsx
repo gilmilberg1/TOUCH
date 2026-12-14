@@ -31,6 +31,7 @@ import { Tutorial } from './Tutorial'
 import { Coach } from './Coach'
 import { defaultPreferences, readPreferences, type Preferences } from './preferences'
 import { WalletChip } from './WalletChip'
+import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, welcomeSeen } from './WelcomeGate'
@@ -947,6 +948,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                 showMove={askHint} stop={stopCoaching} />}
               <TableToast tick={reply} text={busy || thinking ? undefined : playerRejections.has(reply.message) ? t(reply.message)
                 : reply.message.startsWith('Incorrect TOUCH') ? t('Wrong calls left') + ': ' + (3 - view.wrongCalls[mode === 'computer' ? 0 : view.challenger]) : undefined} />
+              {!proof && !busy && <RulingWhy language={language} history={view.history} names={mode === 'computer' ? [t('You'), t('Computer')] : [t('Me'), t('Opponent')]} />}
               <footer dir={language==="he"?"rtl":"ltr"} className={proof ? 'proof' : ''}>
                 <div className={'status' + (!proof ? ' turn-announcement' : '')} role="status">
                   {story && !busy && !reply.message ? <div className="proof-story">

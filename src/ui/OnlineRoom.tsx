@@ -1,3 +1,4 @@
+import { RulingWhy } from './RulingWhy'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
 import { canMove, movePublic, type Move, type Player } from '../engine'
@@ -326,6 +327,7 @@ export function OnlineRoom({language,picker,exit,findAnother,arriving,highlightL
         </div></div> : null}
       {menu==='customize' && <div className="controls"><button onClick={()=>setMenu('controls')}>{t('Back')}</button></div>}
     </dialog>
+    {view && view.phase !== 'proof' && <RulingWhy language={language} history={view.history} names={[names?.[0] ?? t('Opponent'), names?.[1] ?? t('Opponent')]} />}
     <Board highlightLastMove={highlightLastMove} key={data?.round ?? 1} language={language} view={guess ?? view} self={self} names={names} notes={notes} turnClock={turnClock} busy={blocked || actor!==self || !!end} send={send}/>
     {end ? <RoundEnd language={language} data={data!} self={self} opponentName={opponentName} busy={blocked}
       again={()=>void rematch()} leave={()=>depart()} findAnother={findAnother && (()=>depart(findAnother))}

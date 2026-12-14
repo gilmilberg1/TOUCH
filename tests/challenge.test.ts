@@ -30,7 +30,7 @@ describe('actor-specific TOUCH', () => {
     expect(result.position.tableau[1]).toEqual([20])
     expect(result.position.foundations[0].at(-1)).toBe(8)
     expect(result.wrongCalls).toEqual([0, 0])
-    expect(result.history.at(-1)).toMatchObject({ outcome: 'correct', retained: true, moves: shared })
+    expect(result.history.at(-1)).toMatchObject({ outcome: 'correct', retained: true, moves: shared, ruling: { reason: 'missed', shortest: shared.length, proved: shared.length } })
     expect(cards(result)).toEqual(cards(initial))
   })
 
@@ -78,7 +78,7 @@ describe('actor-specific TOUCH', () => {
       expect(result.position).toBe(interruption.position)
       expect(result.boundaries).toBe(interruption.boundaries)
       expect(result.wrongCalls).toEqual([0, 1])
-      expect(result.history.at(-1)).toMatchObject({ outcome: 'wrong', retained: false })
+      expect(result.history.at(-1)).toMatchObject({ outcome: 'wrong', retained: false, ruling: { reason: 'original-as-short', shortest: shared.length } })
     }
   })
 

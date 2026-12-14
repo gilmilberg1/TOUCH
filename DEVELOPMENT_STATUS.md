@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.98 — "Why?" after a TOUCH ruling
+
+- The engine records why each TOUCH proof was ruled as it was (missed route, route did not reach the center, a shorter route exists, or the original player was already on an equally short route), with the shortest route length it found. Old games without it still load.
+- After a ruling, a "Why?" button (vs the computer and online) shows that explanation in English and Hebrew. No appeal button: the owner chose an explanation, since the engine already checks both routes before ruling.
+- Checks: unit 318/318 (ruling fields asserted in the challenge tests), main e2e 84/84, rooms e2e 22/22, build OK. Screenshot docs/screenshots/ruling-why-2.0.98.png. Online "Why?" not exercised by an e2e test. Not checked on a real phone.
+
 ## 2.0.97 — side pile shown as a hand
 
 - A double tap on a side pile with two or more cards shows its cards large in the middle of the screen, overlapping on one arc like a held hand, so every corner index is readable. It closes on a tap or by itself after 5 seconds; a single tap still selects.

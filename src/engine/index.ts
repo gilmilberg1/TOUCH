@@ -15,6 +15,12 @@ type LiveEntry = {
 type TouchEntry = {
   readonly kind: 'touch'; readonly actor: Player; readonly outcome: 'correct' | 'wrong'
   readonly baseline: number; readonly moves: readonly Move[]; readonly retained: boolean
+  /** Why the computer ruled as it did, for the players to read: the reason, the shortest route it found and the routes' lengths. */
+  readonly ruling?: Ruling
+}
+export type Ruling = {
+  readonly reason: 'missed' | 'no-foundation' | 'not-shortest' | 'original-as-short'
+  readonly shortest?: number; readonly proved: number; readonly original: number
 }
 type Entry = LiveEntry | TouchEntry
 type Proof = {
@@ -243,8 +249,8 @@ function originalWasShortest(proof: Proof, shortest: number, options: SearchOpti
     : continuation.kind === 'found' && spent + continuation.cost <= shortest
 }
 
-function recordProof(state: GameState, proof: Proof, outcome: TouchEntry['outcome'], retained: boolean): readonly Entry[] {
-  return [...state.history, { kind: 'touch', actor: proof.challenger, baseline: proof.baseline, moves: proof.moves, outcome, retained }]
+function recordProof(state: GameState, proof: Proof, outcome: TouchEntry['outcome'], retained: boolean, ruling?: Ruling): readonly Entry[] {
+  return [...state.history, { kind: 'touch', actor: proof.challenger, baseline: proof.baseline, moves: proof.moves, outcome, retained, ...(ruling ? { ruling } : {}) }]
 }
 
 /** Resolve a submitted demonstration. An inconclusive bounded search leaves proof open and charges nothing. */
@@ -253,18 +259,21 @@ export function finishProof(state: GameState, challenger: Player, options: Searc
   if (!proof) return reject(state, 'wrong-phase')
   if (proof.challenger !== challenger) return reject(state, 'not-active')
   const baseline = proof.original[0].before
-  const wrong = () => {
+  const originalLength = proof.original.reduce((n, entry) => n + entry.moves.length, 0)
+  const ruled = (reason: Ruling['reason'], shortest?: number): Ruling =>
+    ({ reason, ...(shortest === undefined ? {} : { shortest }), proved: proof.moves.length, original: originalLength })
+  const wrong = (ruling: Ruling) => {
     const counts: [number, number] = [...state.wrongCalls]
     counts[challenger]++
-    return accept({ ...state, proof: undefined, wrongCalls: counts, history: recordProof(state, proof, 'wrong', false) })
+    return accept({ ...state, proof: undefined, wrongCalls: counts, history: recordProof(state, proof, 'wrong', false, ruling) })
   }
-  if (!proof.foundation) return wrong()
+  if (!proof.foundation) return wrong(ruled('no-foundation'))
   const shortest = findFoundationRoute(publicPosition(baseline), options)
   if (shortest.kind === 'unknown') return reject(state, 'search-unknown')
-  if (shortest.kind !== 'found' || shortest.cost !== proof.moves.length) return wrong()
+  if (shortest.kind !== 'found' || shortest.cost !== proof.moves.length) return wrong(ruled('not-shortest', shortest.kind === 'found' ? shortest.cost : undefined))
   const original = originalWasShortest(proof, shortest.cost, options)
   if (original === 'unknown') return reject(state, 'search-unknown')
-  if (original) return wrong()
+  if (original) return wrong(ruled('original-as-short', shortest.cost))
 
   // Roll back to the disputed decision. An exposed draw is spent and remains public in waste.
   let restored = baseline
@@ -286,7 +295,7 @@ export function finishProof(state: GameState, challenger: Player, options: Searc
     retained = alternative.kind === 'found' && alternative.cost === proof.moves.length
     if (retained) next = proof.moves.reduce(moveLive, next)
   }
-  const history = recordProof(state, proof, 'correct', retained)
+  const history = recordProof(state, proof, 'correct', retained, ruled('missed', shortest.cost))
   const settled = victory({ ...state, position: next, history, proof: undefined, discardWindow: undefined, turnStart: history.length })
   return accept(settled.end ? settled : boundary(settled))
 }

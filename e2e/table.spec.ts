@@ -570,6 +570,11 @@ test('wrong proof restores interruption and a correct shared proof is retained',
   await p.getByText('Submit proof', { exact: true }).click()
   await expect(p.getByRole('status')).toContainText('Incorrect TOUCH')
   await expect(pile(p, 'tableau-2')).toHaveAttribute('data-card', '11')
+  // "Why?" shows what the computer checked.
+  await p.getByRole('button', { name: 'Why?' }).click()
+  await expect(p.locator('.ruling-why-card')).toContainText('did not reach the center')
+  await p.screenshot({ path: 'docs/screenshots/ruling-why-2.0.98.png' })
+  await p.getByRole('button', { name: 'Why?' }).click()
   await expect(p.getByLabel('Partner · 2 calls left')).toBeVisible()
   // The calls left show as aces over the TOUCH button, and each plate wears its deck's back.
   await expect(p.locator('button.touch .touch-calls svg')).toHaveCount(3)
