@@ -1,4 +1,5 @@
 import {translate,type Language} from './language'
+import { createPortal } from 'react-dom'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { isLight } from './graphics'
 import { canMove, findChainTransfer, listMoves, rank, reserveObligations, type Player, type Slot } from '../engine'
@@ -176,6 +177,12 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   const drop = useRef<Drop | undefined>(undefined)
   const ignoreClick = useRef(false)
   const lastTap = useRef<{ id: number; time: number }>(undefined)
+  // A double tap on a side pile spreads all its cards large for a moment, instead of the small scroll.
+  const lastLaneTap = useRef<{ lane: number; time: number }>(undefined)
+  const [peek, setPeek] = useState<number>()
+  const peekTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(peekTimer.current), [])
+  const closePeek = () => { clearTimeout(peekTimer.current); setPeek(undefined) }
   // Foundations already complete when the table appeared: they show closed without the turn.
   const closedAtStart = useRef<Set<number>>(undefined)
   const [shake, setShake] = useState<number>()
@@ -501,6 +508,17 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
         clearTimeout(shakeTimer.current)
         shakeTimer.current = setTimeout(() => setShake(undefined), 450)
       }
+      return
+    }
+    const lane = target?.startsWith('tableau-') ? Number(target.slice(8)) : undefined
+    const laneTap = lastLaneTap.current
+    lastLaneTap.current = lane === undefined ? undefined : { lane, time: now }
+    if (lane !== undefined && laneTap?.lane === lane && now - laneTap.time < 300 && position.tableau[lane].length > 1) {
+      lastLaneTap.current = undefined
+      select(undefined)
+      clearTimeout(peekTimer.current)
+      setPeek(lane)
+      peekTimer.current = setTimeout(() => setPeek(undefined), 5000)
       return
     }
     if (selection && target && key(selection.slot) !== target) place(selection, parse(target))
@@ -843,6 +861,24 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const timers = [SETTLE_MS, 1200].map(ms => setTimeout(() => repaintTable(veil.current), ms))
     return () => timers.forEach(clearTimeout)
   }, [view, selection, moving, hint, targets, shake, openingDeal, celebrate, alarm])
+  // The pile as a hand: card size and overlap from the screen, so every corner index stays readable.
+  const peekFan = (n: number) => {
+    // Each card shows at least its corner index (about a quarter of a card); the hand shrinks only as far as it must to fit.
+    const room = Math.min(innerWidth, 720) - 48
+    const w = Math.min(118, (innerHeight - 140) * 0.5, room / (1 + 0.24 * Math.max(0, n - 1)))
+    const step = n > 1 ? Math.min(w * 0.5, (room - w) / (n - 1) * 0.92) : 0
+    // The cards turn about one point below the hand, like a held fan: the turn per card sets the overlap.
+    const radius = w * 1.4 * 2.6
+    return { '--n': n, '--w': w + 'px', '--turn': (step / radius) + 'rad' } as CSSProperties
+  }
+  const peekPile = peek === undefined ? undefined : position.tableau[peek]
+  const peekView = peekPile && peekPile.length > 1 && createPortal(
+    <div className="pile-peek" role="dialog" aria-label={label({ kind: 'tableau', index: peek! }, language)} onClick={(e) => { e.stopPropagation(); closePeek() }} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+      <div className="pile-peek-cards" style={peekFan(peekPile.length)}>
+        {peekPile.map((id, n) => <span key={id} className="pile-peek-card" style={{ '--i': n } as CSSProperties} aria-label={nameOf(id, language)}><Face id={id} /></span>)}
+      </div>
+      <small>{language === 'he' ? 'הקישו לסגירה' : 'Tap to close'}</small>
+    </div>, document.body)
   return (
     <div
       className={'surface' + (openingDeal ? ' opening-deal-active' : '') + (celebrate ? ' celebrating' : '')}
@@ -890,6 +926,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
           </>
         )}
       </div>
+      {peekView}
     </div>
   )
 }

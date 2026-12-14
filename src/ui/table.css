@@ -4919,3 +4919,16 @@ html, body { overflow-x: clip; }
   .room.tutorial-stage > .surface { flex: 1 1 auto; height: auto; min-height: 0; }
   .room.tutorial-stage > header, .room.tutorial-stage > footer { flex: none; }
 }
+
+/* Double tap on a side pile: its cards spread large over the table for a moment. */
+.pile-peek { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; background: radial-gradient(ellipse at center, #0b2a20e6, #050d0af2); animation: pile-peek-in .18s ease-out; cursor: pointer; }
+.pile-peek-cards {
+  /* The pile held as a hand: overlapping cards on one arc, each corner index readable. */
+  position: relative; width: var(--w); height: calc(var(--w) * 1.75);
+}
+.pile-peek-card { position: absolute; left: 0; top: calc(var(--w) * 0.3); width: var(--w); aspect-ratio: 100 / 140; border-radius: 8px; background: #fffdf6; box-shadow: 0 0 0 1px #c9a45c, -4px 6px 14px #0008; overflow: hidden;
+  transform-origin: 50% 260%; transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * var(--turn))); animation: pile-peek-card .32s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 22ms); }
+.pile-peek small { margin-top: calc(var(--peek-gap, 0px) + 28px); color: #e5c583; font-size: .8rem; letter-spacing: .06em; }
+@keyframes pile-peek-in { from { opacity: 0 } }
+@keyframes pile-peek-card { from { opacity: 0; transform: rotate(0deg) translateY(18px) } }
+@media (prefers-reduced-motion: reduce) { .pile-peek, .pile-peek-card { animation: none; } }

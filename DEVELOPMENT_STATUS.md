@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.97 — side pile shown as a hand
+
+- A double tap on a side pile with two or more cards shows its cards large in the middle of the screen, overlapping on one arc like a held hand, so every corner index is readable. It closes on a tap or by itself after 5 seconds; a single tap still selects.
+- Checks: the new e2e test (12-card pile at 390x844) passes; screenshot docs/screenshots/pile-peek-2.0.97.png. The full suites were not run for this change, at the owner's request. Not checked on a real phone.
+
 ## 2.0.96 — new app icon
 
 - New icon: a gold spade with a serif T on black. Web icon-512, icon-192, apple-touch-icon and store icon rendered from one SVG; favicon is the spade alone so it reads at 16px.
