@@ -4418,7 +4418,10 @@ nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 .daily-streaks { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin: 4px 0 10px; color: #2a1a0e; font-size: .84rem; }
 .computer-setup { max-width: 480px; }
 .computer-setup .preference-note { display: block; margin: 10px 2px 0; color: #7a654c; font-size: .78rem; }
-.table-menu-body { display: grid; gap: 12px; }
+.table-menu-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* Narrow phones: rows wrap their text instead of pushing switches and choices past the panel edge. */
+.table-menu-body .settings-row { min-width: 0; }
+.table-menu-body .settings-row > :not(.settings-switch):not(.preference-segments) { min-width: 0; }
 .table-menu-body .menu-resume { min-height: 50px; border-radius: 12px; font-size: 1rem; }
 .table-menu-body .menu-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .table-menu-body .menu-options button { min-height: 46px; }
@@ -4939,3 +4942,8 @@ html, body { overflow-x: clip; }
 .ruling-why-card { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid #c9a45c88; border-radius: 10px; background: #0b231cf2; color: #f3ead6; font-size: .84rem; line-height: 1.4; box-shadow: 0 8px 22px #0008; }
 .ruling-why-card p { margin: 0 0 4px; }
 .ruling-why-card p:last-child { margin: 0; }
+/* On a narrow phone the menu's choice buttons take their own line under the label. */
+@media (max-width: 420px) {
+  .table-menu-body .settings-row.inline:has(.preference-segments) { flex-wrap: wrap; row-gap: 8px; }
+  :is(.room dialog, .settings-sheet) .table-menu-body .settings-row.inline .preference-segments { flex: 1 1 100%; width: 100%; min-width: 0; order: 9; }
+}

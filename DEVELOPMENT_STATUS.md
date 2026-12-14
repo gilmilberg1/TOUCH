@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.99 — table menu fits narrow phones
+
+- The table menu's rows were wider than the panel on a 360px-wide phone (switches and choices cut at the right edge). The menu column no longer grows past the panel, and under 420px the choice buttons (Card marks, Graphics) take their own line under the label.
+- Checked at 360x800 (screenshot docs/screenshots/table-menu-360-2.0.99.png): no element past the panel edge. Main e2e 84/84. Not checked on the owner's phone.
+
 ## 2.0.98 — "Why?" after a TOUCH ruling
 
 - The engine records why each TOUCH proof was ruled as it was (missed route, route did not reach the center, a shorter route exists, or the original player was already on an equally short route), with the shortest route length it found. Old games without it still load.
