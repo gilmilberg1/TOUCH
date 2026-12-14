@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.101 — Android app ignores the phone's font-size setting
+
+- The owner saw the table jump between two sizes and positions in the Android app only (not in a browser), with the TOUCH button cut off at times. The app's WebView applied the phone's font-size setting to the page (text zoom), so the app's text and footer differed from the browser layout. The WebView now uses text zoom 100% and no page zoom.
+- Not verified: the cause could not be reproduced here (in a 360x640/740/800 browser, on the flat and all six 3D tables, the table kept one size and place while the footer changed). The APK was not built or run in this environment; the fix needs the owner's check on the phone after the release build.
+
 ## 2.0.100 — leave a computer game in one tap
 
 - An exit button sits beside the table menu at the top of a computer game; it opens the same "Leave the table?" confirmation as the menu's Leave game.

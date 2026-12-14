@@ -63,6 +63,10 @@ public final class TableActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        // The table is laid out in CSS pixels like the browser: the phone's font-size setting must not enlarge its
+        // text, which pushed the footer taller than the layout expects and moved the table between turns.
+        settings.setTextZoom(100);
+        settings.setSupportZoom(false);
         table.addJavascriptInterface(new ShareBridge(), "TouchAndroid");
         table.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
