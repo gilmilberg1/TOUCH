@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadAchievements } from './achievements'
-import { Back } from './Card'
+import { Back, faceImage, faceSkinOf } from './Card'
+
+/** The ace of spades shows a face skin in its previews. */
+const ACE = 26
 import { categories, cosmetic, cosmetics, photoTables, standing, type Category, type Cosmetic, type Standing } from './cosmetics'
 import { RevealCard } from './DeckReveal'
 import type { BackDesign } from './backs'
@@ -15,6 +18,7 @@ export const Coin = ({ kind = 'coins', big }: { kind?: Currency; big?: boolean }
 /** The item as it will look: a card back, a TOUCH button or a table. */
 export function ItemPreview({ item }: { item: Pick<Cosmetic, 'kind' | 'value'> }) {
   if (item.kind === 'back') return <span className="shop-preview back"><Back player={0} design={item.value as BackDesign} /></span>
+  if (item.kind === 'face') return <span className="shop-preview face"><img src={faceImage(faceSkinOf(item.value), ACE)} alt="" draggable={false} /></span>
   if (item.kind === 'skin') return <span className="shop-preview skin"><span className={'touch-swatch skin-' + item.value} /></span>
   return <span className="shop-preview table" data-color={item.value}><span className="color-swatch" /></span>
 }
@@ -29,17 +33,18 @@ function Scene({ item, equipped }: { item: Cosmetic; equipped: Equipped }) {
   const skin = item.kind === 'skin' ? item.value : equipped.skin
   return <span className="skins-scene shop-preview" data-color={table} aria-hidden="true">
     <span className="color-swatch" />
-    <span className="skins-scene-card"><Back player={0} design={back as BackDesign} /></span>
+    <span className="skins-scene-card">{item.kind === 'face' ? <img src={faceImage(faceSkinOf(item.value), ACE)} alt="" draggable={false} /> : <Back player={0} design={back as BackDesign} />}</span>
     <span className={'skins-scene-touch touch-swatch skin-' + skin} />
   </span>
 }
 
-export type Equipped = { skin: string; back: string; table: string }
+export type Equipped = { skin: string; back: string; face: string; table: string }
 
 /** A category's tile picture: what the player uses now in that category (or a sample of it). */
 function CategoryIcon({ category, equipped }: { category: Category; equipped: Equipped }) {
   const photo = photoTables.includes(equipped.table)
   if (category === 'skin') return <span className="skins-tile-art skin" aria-hidden="true"><span className={'touch-swatch skin-' + equipped.skin} /></span>
+  if (category === 'face') return <span className="skins-tile-art back face" aria-hidden="true"><img src={faceImage(faceSkinOf(equipped.face), ACE)} alt="" draggable={false} /></span>
   if (category === 'back') return <span className="skins-tile-art back" aria-hidden="true"><Back player={0} design={equipped.back as BackDesign} /></span>
   const table = category === 'table3d' ? (photo ? equipped.table : 'photo') : (photo ? 'emerald' : equipped.table)
   return <span className={'shop-preview skins-tile-art table ' + category} data-color={table} aria-hidden="true"><span className="color-swatch" /></span>
@@ -80,7 +85,7 @@ export function Skins({ language, equipped, equip, ownedOnly, focus, online }: {
   const [picked, setPicked] = useState<Cosmetic | undefined>(start)
   useEffect(() => { if (!ownedOnly && online) void refreshWallet(Object.keys(loadAchievements())) }, [])
   const earned = loadAchievements()
-  const using = [equipped.skin, equipped.back, equipped.table]
+  const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
   // The wallet's state is read so that a purchase re-renders the grid.
   const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])
   const shown = cosmetics.filter(c => c.category === category).filter(c => {

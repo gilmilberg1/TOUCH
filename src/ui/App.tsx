@@ -37,7 +37,7 @@ import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, welcomeSeen } from './WelcomeGate'
 import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
-import { Back, Symbols, nameOf } from './Card'
+import { Back, Symbols, nameOf, faceSkinOf, faceSkinValue, setFaceSkin, useFaceSkin } from './Card'
 import { setBackDesign } from './backs'
 import { cardAt, routeCards } from './proofStory'
 import { playerRejections, type Command, type Mode, type Reply, type Request } from './session'
@@ -288,6 +288,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [cardBack])
   useLayoutEffect(() => setBackDesign(cardBack), [cardBack])
   const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'clubgreen')
+  const faceSkin = useFaceSkin()
   useEffect(() => {
     const root = document.documentElement
     for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin)
@@ -737,10 +738,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   /** Puts an owned cosmetic to use. */
   const equip = (item: Cosmetic) => {
     if (item.kind === 'back') setCardBack(item.value as CardBack)
+    else if (item.kind === 'face') setFaceSkin(faceSkinOf(item.value))
     else if (item.kind === 'table') setTableColor(item.value as TableColor)
     else setTouchSkin(item.value as TouchSkin)
   }
-  const equipped = { skin: touchSkin, back: cardBack, table: tableColor }
+  const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId && !watching) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}

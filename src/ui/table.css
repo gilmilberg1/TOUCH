@@ -4260,7 +4260,7 @@ nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 .skins-tile-art.table3d { transform: perspective(60px) rotateX(18deg); }
 .skins-filter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .skins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px 12px; margin: 0; padding: 4px 0 0; list-style: none; }
-.skins-grid.back { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+.skins-grid.back, .skins-grid.face { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
 /* Items stand on the page itself: no card behind them; the equipped one has a gold ring on its art. */
 .skins-item { display: block; min-width: 0; padding: 0; background: none; box-shadow: none; }
 .skins-item > button { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; padding: 0; border: 0;
@@ -4955,4 +4955,7 @@ html, body { overflow-x: clip; }
 [dir="rtl"] .room > header nav button.table-leave svg, .room[dir="rtl"] > header nav button.table-leave svg { transform: scaleX(-1); }
 /* The premium face skins: the picture carries its own rounded stock, bevel and border. */
 .face-art.skin-ivory, .face-art.skin-noir { background: transparent; }
-.face-art.skin-noir .court-picture { border-radius: 3%; }
+/* Card faces in Skins: the ace of spades of each face skin. */
+.shop-preview.face { aspect-ratio: 167 / 243; }
+.shop-preview.face img, .skins-tile-art.face img, .skins-scene-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.skins-item.equipped .shop-preview.face { outline: 2.5px solid #d7ad55; outline-offset: 3px; }

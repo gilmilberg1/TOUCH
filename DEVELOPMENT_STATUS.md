@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.103 — Card faces in Skins; court figures on the face skins
+
+- Card faces moved out of Settings into Skins, as their own category next to Card backs (Classic faces, Ivory & gold, Black & gold), all owned by everyone for now.
+- Court cards on both face skins are baked into the images: the classic figure alone, its surrounding paper lifted and the cut at its frame faded; on black, the neutral line work turns gold. No frame or light panel behind the figure.
+- Courts are rendered with scripts/deck/render_courts.cjs, then scripts/deck/skin_faces.py <folder>.
+- Verified: tsc clean, 318 unit tests passed (catalogue test updated for the new category), 85 main e2e tests passed; screenshots docs/screenshots/noir-courts-2.0.103.png and skins-card-faces-2.0.103.png.
+- Not verified: on a real device; rooms e2e not run. The classic court art itself is unchanged (it still has its own small decorations).
+
 ## 2.0.102 — Ivory and Black card-face skins
 
 - Two new card-face skins, open to everyone for now, chosen in the table settings under "Card faces" (Classic / Ivory / Black); the choice is saved on the device.

@@ -393,6 +393,8 @@ const hebrew: Record<string,string> = {
   "Full graphics are on.": "גרפיקה מלאה פעילה.",
   "Large": "גדול",
   "Card faces": "פני הקלפים",
+  "Classic faces": "קלאסי",
+  "Ivory & gold": "שנהב וזהב",
   "Black": "שחור",
   "With a friend": "עם חבר",
   "Learn": "למדו",

@@ -35,13 +35,16 @@ export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx'
 /** TOUCH button skins: the club green is free (`clubgreen`: `club` is the Club room table), the rest are earned or bought. */
 export const touchSkins = [['clubgreen', 'Club green'], ['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather'],
   ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion'], ['chip', 'Casino chip']] as const
+/** Card faces (the front of the card): the classic deck and the two premium skins, open to everyone for now. */
+export const cardFaces = [['classicface', 'Classic faces'], ['ivoryface', 'Ivory & gold'], ['noirface', 'Black & gold']] as const
+export type CardFace = (typeof cardFaces)[number][0]
 export type CardBack = (typeof cardBacks)[number][0]
 export type TouchSkin = (typeof touchSkins)[number][0]
 export type TableColor = (typeof tableColors)[number][0]
 
 /** The Skins screen's categories, in order. */
-export type Category = 'skin' | 'back' | 'table2d' | 'table3d'
-export const categories: readonly [Category, string][] = [['skin', 'TOUCH buttons'], ['back', 'Card backs'], ['table2d', '2D tables'], ['table3d', '3D tables']]
+export type Category = 'skin' | 'back' | 'face' | 'table2d' | 'table3d'
+export const categories: readonly [Category, string][] = [['skin', 'TOUCH buttons'], ['back', 'Card backs'], ['face', 'Card faces'], ['table2d', '2D tables'], ['table3d', '3D tables']]
 
 export type Cosmetic = {
   /** `kind:value`, the same id the shop and the server use. */
@@ -68,6 +71,7 @@ const entry = (kind: ShopKind, category: Category, value: string, label: string)
 export const cosmetics: readonly Cosmetic[] = [
   ...touchSkins.map(([value, label]) => entry('skin', 'skin', value, label)),
   ...cardBacks.map(([value, label]) => entry('back', 'back', value, label)),
+  ...cardFaces.map(([value, label]) => entry('face', 'face', value, label)),
   ...tableColors.map(([value, label]) => entry('table', photoTables.includes(value) ? 'table3d' : 'table2d', value, label)),
 ]
 export const cosmetic = (id: string) => cosmetics.find(c => c.id === id)

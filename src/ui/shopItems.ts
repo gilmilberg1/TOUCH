@@ -5,7 +5,7 @@
  * tournaments pay nothing.
  */
 
-export type ShopKind = 'back' | 'table' | 'skin'
+export type ShopKind = 'back' | 'table' | 'skin' | 'face'
 /**
  * The three coins: `coins`, the everyday coin play earns; `champion`, one for each official event won;
  * `ace`, for very special items, with no way to earn it yet. None is ever bought with money.

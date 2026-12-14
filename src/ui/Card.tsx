@@ -37,6 +37,14 @@ export function setFaceSkin(skin: FaceSkin) {
   try { localStorage.setItem(FACE_SKIN_KEY, skin) } catch { /* the choice still holds for this visit */ }
   skinListeners.forEach(listener => listener())
 }
+/** The cosmetic value of each face skin, as the Skins screen lists them. */
+export const faceSkinValue: Record<FaceSkin, string> = { classic: 'classicface', ivory: 'ivoryface', noir: 'noirface' }
+export const faceSkinOf = (value: string): FaceSkin => value === 'ivoryface' ? 'ivory' : value === 'noirface' ? 'noir' : 'classic'
+/** The picture of one card in a face skin, for previews. */
+export const faceImage = (skin: FaceSkin, id: ID) => {
+  const name = ranks[rank(id) - 1] + 'CDSH'[suit(id)]
+  return skin === 'classic' ? faces['./deck/' + name + '.svg'] : skinFaces[skin][`./deck-${skin}/${name}.webp`]
+}
 export const useFaceSkin = () => useSyncExternalStore(listener => { skinListeners.add(listener); return () => { skinListeners.delete(listener) } }, () => faceSkin)
 const useClubDeck = () => useSyncExternalStore(listener => { deckListeners.add(listener); return () => { deckListeners.delete(listener) } }, () => clubTables > 0)
 
@@ -110,7 +118,8 @@ export const Face = memo(function Face({ id }: { id: ID }) {
   const faceRank = ranks[rank(id) - 1]
   const faceSuit = suit(id)
   const skin = useFaceSkin()
-  const club = useClubDeck() || skin !== 'classic'
+  const clubTable = useClubDeck()
+  const club = clubTable || skin !== 'classic'
   const name = faceRank + 'CDSH'[faceSuit]
   const classic = faces['./deck/' + name + '.svg']
   const src = skin !== 'classic' ? skinFaces[skin][`./deck-${skin}/${name}.webp`] : club ? clubFaces['./deck-club/' + name + '.svg'] : classic
@@ -145,7 +154,7 @@ export const Face = memo(function Face({ id }: { id: ID }) {
           }
         }}
       />
-      {club && court && <img className="court-picture" src={classic} alt="" draggable={false} decoding="sync" />}
+      {clubTable && skin === 'classic' && court && <img className="court-picture" src={classic} alt="" draggable={false} decoding="sync" />}
     </span>
   )
 })

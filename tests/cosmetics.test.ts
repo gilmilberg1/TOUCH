@@ -18,12 +18,12 @@ describe('cosmetics catalogue', () => {
   beforeEach(() => memoryStorage())
 
   it('lists every item once, in its own category', async () => {
-    const { cosmetics, cardBacks, touchSkins, tableColors, photoTables } = await load()
+    const { cosmetics, cardBacks, cardFaces, touchSkins, tableColors, photoTables } = await load()
     const ids = cosmetics.map(c => c.id)
     expect(new Set(ids).size).toBe(ids.length)
     // Prices and unlocks are looked up by value alone, so no two kinds may share one.
     expect(new Set(cosmetics.map(c => c.value)).size).toBe(cosmetics.length)
-    expect(cosmetics.length).toBe(cardBacks.length + touchSkins.length + tableColors.length)
+    expect(cosmetics.length).toBe(cardBacks.length + cardFaces.length + touchSkins.length + tableColors.length)
     for (const c of cosmetics) {
       if (c.kind === 'table') expect(c.category).toBe(photoTables.includes(c.value) ? 'table3d' : 'table2d')
       else expect(c.category).toBe(c.kind)

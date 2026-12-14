@@ -2,12 +2,14 @@
 Renders the two premium face skins approved as sketches: src/ui/deck-ivory (ivory and gold) and src/ui/deck-noir
 (black and gold), one WebP per card. The drawing follows the approved sketch script: diagonal or vertical face
 gradient, double gold inner border, bevelled edge (light top-left, dark bottom-right), embossed rank, suit and pips,
-and a soft sheen on the black skin. Court cards carry only their indices; the app lays the classic court picture
-over the centre, so no new court art (and no crosses or chess symbols) is drawn here.
+and a soft sheen on the black skin. Court cards take the classic deck's own court pictures (no new court art, so no crosses or chess symbols), cut at
+the figure alone with its paper lifted, set between the indices; on black its line work is gold.
 
-Run: python3 scripts/deck/skin_faces.py   (needs Pillow and the DejaVu fonts)
+Run: node scripts/deck/render_courts.cjs <folder> && python3 scripts/deck/skin_faces.py <folder>
+(needs Pillow, numpy and the DejaVu fonts)
 """
-import os
+import os, sys
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
 S = 1.5                       # render scale: 360 x 523 px per face
@@ -59,6 +61,36 @@ def emboss_text(base, xy, txt, f, fill, depth=2, hi=(255, 255, 255), lo=(0, 0, 0
     else:
         ImageDraw.Draw(base).text(xy, txt, font=f, fill=fill, anchor='mm')
 
+def court_picture(path, noir):
+    """The classic court figure alone, scaled to sit between the indices: the paper around it (the white connected
+    to the picture's edge) is lifted, the whites inside the figure stay, and the straight cut at the frame fades out.
+    On black, the dark line work turns gold so the figure's outline reads on the dark face."""
+    im = Image.open(path).convert('RGBA').resize((CW, CH), Image.LANCZOS)
+    im = im.crop((int(.138 * CW), int(.098 * CH), int(.862 * CW), int(.903 * CH)))
+    a = np.asarray(im).astype(np.float32)
+    rgb, alpha = a[..., :3], a[..., 3]
+    w, h = im.size
+    # Paper: light pixels reachable from the edge; a one-pixel light border lets the fill start everywhere.
+    light = Image.new('L', (w + 2, h + 2), 255)
+    light.paste(Image.fromarray(((rgb.min(axis=2) > 200) * 255).astype(np.uint8)), (1, 1))
+    ImageDraw.floodfill(light, (0, 0), 128)
+    paper = (np.asarray(light)[1:-1, 1:-1] == 128).astype(np.float32)
+    paper = np.asarray(Image.fromarray((paper * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8 * S))) / 255
+    alpha = alpha * (1 - paper)
+    # Fade the straight cut at the four edges.
+    fx = np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / (.035 * w), 0, 1)
+    fy = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / (.025 * h), 0, 1)
+    alpha = alpha * np.minimum(fx[None, :], fy[:, None])
+    if noir:
+        # Only neutral line work: dark and grey, never the red or blue of the robes and suit signs.
+        grey = np.clip((40 - (rgb.max(axis=2) - rgb.min(axis=2))) / 20, 0, 1)
+        dark = (np.clip((110 - rgb.mean(axis=2)) / 60, 0, 1) * grey)[..., None]
+        t = (np.arange(h) / (h - 1))[:, None, None]
+        gold = np.array([255, 236, 170]) * (1 - t) + np.array([176, 120, 30]) * t
+        rgb = rgb * (1 - dark) + gold * dark
+    out = Image.fromarray(np.dstack([rgb, alpha]).clip(0, 255).astype(np.uint8), 'RGBA')
+    return out.resize((int(out.width * .78), int(out.height * .78)), Image.LANCZOS)
+
 def bevel_masks():
     tl = Image.new('L', (CW, CH)); br = Image.new('L', (CW, CH)); tp = tl.load(); bp = br.load()
     for y in range(CH):
@@ -67,7 +99,7 @@ def bevel_masks():
             tp[x, y] = int(max(0, 1 - t * 2) * 255); bp[x, y] = int(max(0, t * 2 - 1) * 255)
     return tl, br
 
-def card(skin, rank, s, bevel):
+def card(skin, rank, s, bevel, courts):
     red = s in 'DH'
     sym = SUITS[s]
     noir = skin == 'noir'
@@ -100,7 +132,10 @@ def card(skin, rank, s, bevel):
             for r_, c in [(78, (220, 196, 128)), (74, (248, 240, 220))]:
                 d.ellipse([CW / 2 - r_ * S, CH / 2 - r_ * S, CW / 2 + r_ * S, CH / 2 + r_ * S], outline=c, width=int(2 * S))
         emboss_text(face, (CW // 2, CH // 2 + int(4 * S)), sym, font(SYM, 150), fill, depth=4, hi=hi, hia=170, loa=170)
-    elif rank.isdigit():
+    elif not rank.isdigit():
+        pic = court_picture(os.path.join(courts, rank + s + '.png'), noir)
+        face.alpha_composite(pic, ((CW - pic.width) // 2, (CH - pic.height) // 2))
+    else:
         n = int(rank)
         size = 46 if n < 9 else 40
         for col, f in LAYOUTS[n]:
@@ -126,11 +161,12 @@ def card(skin, rank, s, bevel):
     return face
 
 if __name__ == '__main__':
+    courts = sys.argv[1]
     bevel = bevel_masks()
     for skin in ('ivory', 'noir'):
         out = os.path.join(ROOT, 'deck-' + skin)
         os.makedirs(out, exist_ok=True)
         for s in 'CDHS':
             for r in RANKS:
-                card(skin, r, s, bevel).save(os.path.join(out, f'{r}{s}.webp'), quality=88, method=6)
+                card(skin, r, s, bevel, courts).save(os.path.join(out, f'{r}{s}.webp'), quality=88, method=6)
     print('wrote both skins')
