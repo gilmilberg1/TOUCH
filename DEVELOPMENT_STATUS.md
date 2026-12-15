@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.109 — Skin faces are decoded ahead of play
+
+- Card faces on a face skin (Ivory, Black & gold, Eclipse, Prism, Marble) appeared late the first time each card turned over: a plain placeholder showing only the rank, then the picture. The app warmed only the classic and club decks after load, so every skin face was fetched and decoded on first reveal. Now the chosen skin's 52 faces are queued first after load (three at a time, low priority), and choosing another skin queues its faces at once.
+- Not the phone and not the server: the faces are small WebP files (about 15-35 KB) served by Cloudflare with `cache-control: public, max-age=31536000, immutable` (checked live; cf-cache-status HIT), so the WebView keeps them once fetched.
+- Verified: in a browser with the Black & gold skin, 44 of its faces were fetched within 8 s of load on the slower dev server, before any game; unit tests 318 passed; main e2e 86 passed.
+- Not verified: on a real device.
+
 ## 2.0.108 — Marble card faces
 
 - New face skin "Marble" (שיש) in Skins → Card faces, free like the others: white marble with a gold double frame, charcoal and burgundy suits edged in gold, serif ranks, and the owner's sculpted marble court art for the 12 courts. Each court is cut inside its painted frame, trimmed to the deck's proportions, set at 90% of the card on a marble matched to its own tone, and the deck's frame and indices are drawn over it. Number cards and aces use a generated marble in the same tones.

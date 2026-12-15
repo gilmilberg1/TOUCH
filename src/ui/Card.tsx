@@ -41,6 +41,7 @@ export function setFaceSkin(skin: FaceSkin) {
   faceSkin = skin
   try { localStorage.setItem(FACE_SKIN_KEY, skin) } catch { /* the choice still holds for this visit */ }
   skinListeners.forEach(listener => listener())
+  if (skin !== 'classic') warm(Object.values(skinFaces[skin]))
 }
 /** The cosmetic value of each face skin, as the Skins screen lists them. */
 export const faceSkinValue: Record<FaceSkin, string> = { classic: 'classicface', ivory: 'ivoryface', noir: 'noirface', eclipse: 'eclipseface', prism: 'prismface', marble: 'marbleface' }
@@ -53,12 +54,19 @@ export const faceImage = (skin: FaceSkin, id: ID) => {
 export const useFaceSkin = () => useSyncExternalStore(listener => { skinListeners.add(listener); return () => { skinListeners.delete(listener) } }, () => faceSkin)
 const useClubDeck = () => useSyncExternalStore(listener => { deckListeners.add(listener); return () => { deckListeners.delete(listener) } }, () => clubTables > 0)
 
-// Warm a few faces at a time while the player is in the lobby.
+// Warm a few faces at a time while the player is in the lobby, the chosen face skin first: a face that is not yet
+// decoded shows a plain placeholder for a moment when it first turns over.
 const warmedFaces: HTMLImageElement[] = []
-export function warmDeck() {
-  const pending = [...Object.values(clubFaces), ...Object.values(faces)]
+const warmQueue: string[] = []
+let warmWorkers = 0, warmStarted = false
+/** Queues faces to decode; the last ones queued are decoded first. */
+function warm(sources: string[]) {
+  warmQueue.push(...sources.filter(src => !loadedFaces.has(src)))
+  if (!warmStarted) return
   async function decodeNext() {
-    for (let src = pending.pop(); src; src = pending.pop()) {
+    warmWorkers++
+    for (let src = warmQueue.pop(); src; src = warmQueue.pop()) {
+      if (loadedFaces.has(src)) continue
       const image = new Image()
       image.fetchPriority = 'low'
       image.src = src
@@ -68,8 +76,13 @@ export function warmDeck() {
         loadedFaces.add(src)
       } catch { /* A visible face retries through its normal image element. */ }
     }
+    warmWorkers--
   }
-  for (let i = 0; i < 3; i++) void decodeNext()
+  for (let i = warmWorkers; i < 3 && warmQueue.length > 0; i++) void decodeNext()
+}
+export function warmDeck() {
+  warmStarted = true
+  warm([...Object.values(clubFaces), ...Object.values(faces), ...(faceSkin === 'classic' ? [] : Object.values(skinFaces[faceSkin]))])
 }
 
 export function Symbols() {
