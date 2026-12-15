@@ -502,7 +502,8 @@ test('draw gate, reserve play, stock, discard and turn transfer', async ({ page:
   await expect(pile(p, 'waste-0')).toHaveAttribute('data-card', '42')
 })
 test('a covered card on a face skin shows the skin stock, not the table through it', async ({ page: p }) => {
-  await p.addInitScript(() => localStorage.setItem('touch.faceSkin', 'noir'))
+  const skin = process.env.TOUCH_SKIN ?? 'noir'
+  await p.addInitScript(s => localStorage.setItem('touch.faceSkin', s), skin)
   await open(p, fixture(routeBoard()))
   const bottom = p.locator('[data-card="8"]'), r = (await bottom.boundingBox())!
   await p.mouse.move(r.x + 4, r.y + 15)
@@ -511,7 +512,7 @@ test('a covered card on a face skin shows the skin stock, not the table through 
   await p.mouse.up()
   await expect(bottom).toHaveAttribute('data-count', '2')
   const art = bottom.locator('.face-art')
-  await expect(art).toHaveClass(/skin-noir/)
+  await expect(art).toHaveClass(new RegExp('skin-' + skin))
   await expect(art).not.toHaveCSS('background-image', 'none')
   if (process.env.TOUCH_SHOT) await p.waitForTimeout(1500), await p.locator('.surface').screenshot({ path: process.env.TOUCH_SHOT })
 })

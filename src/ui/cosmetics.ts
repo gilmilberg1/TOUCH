@@ -36,7 +36,7 @@ export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx'
 export const touchSkins = [['clubgreen', 'Club green'], ['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather'],
   ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion'], ['chip', 'Casino chip']] as const
 /** Card faces (the front of the card): the classic deck and the two premium skins, open to everyone for now. */
-export const cardFaces = [['classicface', 'Classic faces'], ['ivoryface', 'Ivory & gold'], ['noirface', 'Black & gold'], ['eclipseface', 'Eclipse'], ['prismface', 'Prism']] as const
+export const cardFaces = [['classicface', 'Classic faces'], ['ivoryface', 'Ivory & gold'], ['noirface', 'Black & gold'], ['eclipseface', 'Eclipse'], ['prismface', 'Prism'], ['marbleface', 'Marble']] as const
 export type CardFace = (typeof cardFaces)[number][0]
 export type CardBack = (typeof cardBacks)[number][0]
 export type TouchSkin = (typeof touchSkins)[number][0]

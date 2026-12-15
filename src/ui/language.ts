@@ -395,6 +395,7 @@ const hebrew: Record<string,string> = {
   "Card faces": "פני הקלפים",
   "Eclipse": "אקליפס",
   "Prism": "פריזמה",
+  "Marble": "שיש",
   "Classic faces": "קלאסי",
   "Ivory & gold": "שנהב וזהב",
   "Black": "שחור",

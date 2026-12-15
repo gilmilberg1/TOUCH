@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.108 — Marble card faces
+
+- New face skin "Marble" (שיש) in Skins → Card faces, free like the others: white marble with a gold double frame, charcoal and burgundy suits edged in gold, serif ranks, and the owner's sculpted marble court art for the 12 courts. Each court is cut inside its painted frame, trimmed to the deck's proportions, set at 90% of the card on a marble matched to its own tone, and the deck's frame and indices are drawn over it. Number cards and aces use a generated marble in the same tones.
+- `scripts/deck/marble_faces.py <court sheet> <serif bold font>` renders src/ui/deck-marble (52 WebP, about 0.85 MB); the source art and font are not stored in the repository.
+- A covered card in a fan shows the marble stock with charcoal or burgundy index, like the other skins (2.0.107).
+- Verified: unit tests 318 passed; main e2e 86 passed; screenshot of the deck docs/screenshots/marble-deck-2.0.108.png and of the skin on the table.
+- Not verified: on a real device.
+
 ## 2.0.107 — Covered cards on face skins are no longer see-through
 
 - On the Ivory, Black & gold, Eclipse and Prism faces, a card covered by the next one in a tableau fan hid its artwork (as on the classic deck) but kept the skin's transparent face, so the table showed through and dark indices nearly vanished. The covered strip now shows the skin's own stock, a thin edge and its corner index in the skin's ink (gold on Black & gold and Eclipse, ivory on Prism, dark on Ivory; red suits in the skin's red).
