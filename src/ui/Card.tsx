@@ -25,10 +25,14 @@ export function holdClubDeck() {
 const skinFaces: Record<string, Record<string, string>> = {
   ivory: import.meta.glob<string>('./deck-ivory/*.webp', { eager: true, query: '?url', import: 'default' }),
   noir: import.meta.glob<string>('./deck-noir/*.webp', { eager: true, query: '?url', import: 'default' }),
+  // Eclipse and Prism, composed from the owner's skin kit and court art (scripts/deck/skin-kit).
+  eclipse: import.meta.glob<string>('./deck-eclipse/*.webp', { eager: true, query: '?url', import: 'default' }),
+  prism: import.meta.glob<string>('./deck-prism/*.webp', { eager: true, query: '?url', import: 'default' }),
 }
-export type FaceSkin = 'classic' | 'ivory' | 'noir'
+export type FaceSkin = 'classic' | 'ivory' | 'noir' | 'eclipse' | 'prism'
+const FACE_SKINS: readonly FaceSkin[] = ['classic', 'ivory', 'noir', 'eclipse', 'prism']
 const FACE_SKIN_KEY = 'touch.faceSkin'
-const readFaceSkin = (): FaceSkin => { try { const v = localStorage.getItem(FACE_SKIN_KEY); return v === 'ivory' || v === 'noir' ? v : 'classic' } catch { return 'classic' } }
+const readFaceSkin = (): FaceSkin => { try { const v = localStorage.getItem(FACE_SKIN_KEY) as FaceSkin; return FACE_SKINS.includes(v) ? v : 'classic' } catch { return 'classic' } }
 let faceSkin = readFaceSkin()
 const skinListeners = new Set<() => void>()
 /** Saves the chosen face skin and redraws every face. */
@@ -38,8 +42,8 @@ export function setFaceSkin(skin: FaceSkin) {
   skinListeners.forEach(listener => listener())
 }
 /** The cosmetic value of each face skin, as the Skins screen lists them. */
-export const faceSkinValue: Record<FaceSkin, string> = { classic: 'classicface', ivory: 'ivoryface', noir: 'noirface' }
-export const faceSkinOf = (value: string): FaceSkin => value === 'ivoryface' ? 'ivory' : value === 'noirface' ? 'noir' : 'classic'
+export const faceSkinValue: Record<FaceSkin, string> = { classic: 'classicface', ivory: 'ivoryface', noir: 'noirface', eclipse: 'eclipseface', prism: 'prismface' }
+export const faceSkinOf = (value: string): FaceSkin => FACE_SKINS.find(skin => faceSkinValue[skin] === value) ?? 'classic'
 /** The picture of one card in a face skin, for previews. */
 export const faceImage = (skin: FaceSkin, id: ID) => {
   const name = ranks[rank(id) - 1] + 'CDSH'[suit(id)]

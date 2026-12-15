@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.104 — Eclipse and Prism card faces
+
+- Two new card-face skins in Skins → Card faces, owned by everyone for now: Eclipse (midnight cosmos and gold) and Prism (crystal frame, silver and ruby), 52 faces each, WebP 360 x 524 in src/ui/deck-eclipse and src/ui/deck-prism.
+- Composed from the owner's skin kit and generated court art (scripts/deck/skin-kit, README there): the kit's exact crops (Eclipse A♠ 7♥, Prism A♠ K♣) kept as drawn; other aces and numbered cards from the kit's plates and pips with standard pip layouts; Eclipse clubs and diamonds and Prism diamonds made from the same materials; all 23 other court cards from the owner's art, set into the deck's plate and frame. Corner indices are one style per deck, measured on the original crops.
+- Verified: tsc clean, 318 unit tests passed, 85 main e2e tests passed; in-game screenshots at 390px (docs/screenshots/eclipse-prism-2.0.104.png) and full contact sheets of both decks.
+- Not verified: on a real device; rooms e2e not run. Known look differences: the Eclipse King of Clubs and Diamonds art came square, so those figures are a little smaller; the Prism red courts' navy art background shows faintly against the burgundy plate; the original Prism King of Clubs keeps its own larger figure.
+
 ## 2.0.103 — Card faces in Skins; court figures on the face skins
 
 - Card faces moved out of Settings into Skins, as their own category next to Card backs (Classic faces, Ivory & gold, Black & gold), all owned by everyone for now.

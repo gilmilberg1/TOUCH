@@ -4954,7 +4954,7 @@ html, body { overflow-x: clip; }
 .room > header nav button.table-leave svg { width: 20px; height: 20px; }
 [dir="rtl"] .room > header nav button.table-leave svg, .room[dir="rtl"] > header nav button.table-leave svg { transform: scaleX(-1); }
 /* The premium face skins: the picture carries its own rounded stock, bevel and border. */
-.face-art.skin-ivory, .face-art.skin-noir { background: transparent; }
+.face-art.skin-ivory, .face-art.skin-noir, .face-art.skin-eclipse, .face-art.skin-prism { background: transparent; }
 /* Card faces in Skins: the ace of spades of each face skin. */
 .shop-preview.face { aspect-ratio: 167 / 243; }
 .shop-preview.face img, .skins-tile-art.face img, .skins-scene-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
