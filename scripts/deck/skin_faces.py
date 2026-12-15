@@ -90,6 +90,19 @@ def court_picture(path, noir):
     out = Image.fromarray(np.dstack([rgb, alpha]).clip(0, 255).astype(np.uint8), 'RGBA')
     return out.resize((int(out.width * .78), int(out.height * .78)), Image.LANCZOS)
 
+def blackgold_figure(path):
+    """The owner's Black & Gold court art (256 x 384, near-black field): the field lifted so the figure sits on the
+    face's own gradient, kept at its 2:3 proportions and sized to stay clear of both corner indices."""
+    im = Image.open(path).convert('RGB')
+    a = np.asarray(im).astype(np.float32)
+    field = np.median(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3)]), axis=0)
+    alpha = np.clip((np.abs(a - field).max(axis=2) - 10) / 26, 0, 1) * 255
+    out = Image.fromarray(np.dstack([a, alpha]).astype(np.uint8), 'RGBA')
+    h = int(FIGURE_H * CH); w = int(h * 2 / 3)
+    return out.resize((w, h), Image.LANCZOS)
+
+FIGURE_H = .78   # share of the card's height the Black & Gold court figure takes
+
 def bevel_masks():
     tl = Image.new('L', (CW, CH)); br = Image.new('L', (CW, CH)); tp = tl.load(); bp = br.load()
     for y in range(CH):
@@ -98,7 +111,7 @@ def bevel_masks():
             tp[x, y] = int(max(0, 1 - t * 2) * 255); bp[x, y] = int(max(0, t * 2 - 1) * 255)
     return tl, br
 
-def card(skin, rank, s, bevel, courts):
+def card(skin, rank, s, bevel, courts, blackgold=None):
     red = s in 'DH'
     sym = SUITS[s]
     noir = skin == 'noir'
@@ -132,15 +145,20 @@ def card(skin, rank, s, bevel, courts):
                 d.ellipse([CW / 2 - r_ * S, CH / 2 - r_ * S, CW / 2 + r_ * S, CH / 2 + r_ * S], outline=c, width=int(2 * S))
         emboss_text(face, (CW // 2, CH // 2 + int(4 * S)), sym, font(SYM, 150), fill, depth=4, hi=hi, hia=170, loa=170)
     elif not rank.isdigit():
-        pic = court_picture(os.path.join(courts, rank + s + '.png'), noir)
-        at = ((CW - pic.width) // 2, (CH - pic.height) // 2)
-        if noir:
+        if noir and blackgold:
+            fig = blackgold_figure(os.path.join(blackgold, f'blackgold-{rank}{s}.png'))
+            face.alpha_composite(fig, ((CW - fig.width) // 2, (CH - fig.height) // 2))
+            pic = None
+        else:
+            pic = court_picture(os.path.join(courts, rank + s + '.png'), noir)
+            at = ((CW - pic.width) // 2, (CH - pic.height) // 2)
+        if pic is not None and noir:
             # A thin gold line around the figure's outer silhouette, so it stands out from the black face.
             sil = pic.getchannel('A').point(lambda v: 255 if v > 90 else 0)
             ring = ImageChops.subtract(sil.filter(ImageFilter.MaxFilter(5)), sil).filter(ImageFilter.GaussianBlur(.6))
             line = vgrad(pic.width, pic.height, (255, 236, 170), (176, 120, 30)).convert('RGBA'); line.putalpha(ring)
             face.alpha_composite(line, at)
-        face.alpha_composite(pic, at)
+        if pic is not None: face.alpha_composite(pic, at)
     else:
         n = int(rank)
         size = 46 if n < 9 else 40
@@ -168,11 +186,13 @@ def card(skin, rank, s, bevel, courts):
 
 if __name__ == '__main__':
     courts = sys.argv[1]
+    # Optional folder with the owner's Black & Gold court art (blackgold-JS.png ... blackgold-KC.png).
+    blackgold = sys.argv[2] if len(sys.argv) > 2 else None
     bevel = bevel_masks()
     for skin in ('ivory', 'noir'):
         out = os.path.join(ROOT, 'deck-' + skin)
         os.makedirs(out, exist_ok=True)
         for s in 'CDHS':
             for r in RANKS:
-                card(skin, r, s, bevel, courts).save(os.path.join(out, f'{r}{s}.webp'), quality=88, method=6)
+                card(skin, r, s, bevel, courts, blackgold).save(os.path.join(out, f'{r}{s}.webp'), quality=88, method=6)
     print('wrote both skins')

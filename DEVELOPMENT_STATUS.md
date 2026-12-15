@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.106 — New court art on the Black & gold faces
+
+- The 12 Black & gold court cards use the owner's new gold-engraved court illustrations instead of the recoloured classic figures. Only the figure changed: the card's background, frame, corner indices and suit symbols are the existing ones. The art's near-black field is lifted so the figure sits directly on the face, kept at its 2:3 proportions (78% of the card's height) and clear of both index corners.
+- `scripts/deck/skin_faces.py` takes the art folder as an optional second argument; the source art is not stored in the repository.
+- Verified: the owner approved the 12-card preview (docs/screenshots/noir-courts-2.0.106.png); only the 12 noir court images changed in the regenerated decks, at the deck's 360 x 522 size. Images and the generator only, so the test suites were not rerun.
+- Not verified: on a real device.
+
 ## 2.0.105 — Clearer court figures on the Black & gold faces
 
 - The Black & gold court cards no longer turn the figures' line work gold (it merged with their yellow fills). The figures keep their own dark line work, their lemon yellow is warmed to the skin's gold, and a thin gold line runs around each figure's silhouette so it stands out from the black.
