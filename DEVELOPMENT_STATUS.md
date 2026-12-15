@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.107 — Covered cards on face skins are no longer see-through
+
+- On the Ivory, Black & gold, Eclipse and Prism faces, a card covered by the next one in a tableau fan hid its artwork (as on the classic deck) but kept the skin's transparent face, so the table showed through and dark indices nearly vanished. The covered strip now shows the skin's own stock, a thin edge and its corner index in the skin's ink (gold on Black & gold and Eclipse, ivory on Prism, dark on Ivory; red suits in the skin's red).
+- New e2e test: a covered card on the Black & gold skin has the skin stock behind it.
+- Verified: that test and the existing covered-card test pass (2 passed); screenshot docs/screenshots/covered-card-noir-2.0.107.png. CSS only, so the full suites were not rerun.
+- Not verified: on a real device.
+
 ## 2.0.106 — New court art on the Black & gold faces
 
 - The 12 Black & gold court cards use the owner's new gold-engraved court illustrations instead of the recoloured classic figures. Only the figure changed: the card's background, frame, corner indices and suit symbols are the existing ones. The art's near-black field is lifted so the figure sits directly on the face, kept at its 2:3 proportions (78% of the card's height) and clear of both index corners.

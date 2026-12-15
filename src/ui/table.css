@@ -4959,3 +4959,12 @@ html, body { overflow-x: clip; }
 .shop-preview.face { aspect-ratio: 167 / 243; }
 .shop-preview.face img, .skins-tile-art.face img, .skins-scene-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .skins-item.equipped .shop-preview.face { outline: 2.5px solid #d7ad55; outline-offset: 3px; }
+/* A covered card in a fan on a face skin: the artwork is hidden (as on the classic deck), so the strip shows the
+   skin's own stock and its corner index in the skin's ink instead of the transparent face. */
+.lane .piece:not([data-count="1"]) .face-art:is(.skin-ivory, .skin-noir, .skin-eclipse, .skin-prism) { background: var(--skin-stock); box-shadow: inset 0 0 0 1px var(--skin-edge); }
+.lane .piece:not([data-count="1"]) .face-art:is(.skin-ivory, .skin-noir, .skin-eclipse, .skin-prism) .card-index { color: var(--skin-ink); }
+.lane .piece:not([data-count="1"]) .face-art:is(.skin-ivory, .skin-noir, .skin-eclipse, .skin-prism) .card-index.red { color: var(--skin-red); }
+.face-art.skin-ivory { --skin-stock: linear-gradient(160deg, #fbf4e6, #f1e6cf); --skin-edge: #b8944f80; --skin-ink: #1d2221; --skin-red: #b3262f; }
+.face-art.skin-noir { --skin-stock: linear-gradient(160deg, #2a292f, #111018); --skin-edge: #c9a24f99; --skin-ink: #e9cf8f; --skin-red: #e8727c; }
+.face-art.skin-eclipse { --skin-stock: linear-gradient(160deg, #1b2436, #050d16); --skin-edge: #b8873f99; --skin-ink: #dcbd76; --skin-red: #e2606a; }
+.face-art.skin-prism { --skin-stock: linear-gradient(160deg, #26305a, #0d1324); --skin-edge: #cfd6e399; --skin-ink: #efe8da; --skin-red: #ec6b76; }
