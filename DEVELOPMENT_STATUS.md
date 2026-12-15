@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.110 — Marble courts coloured by suit
+
+- The owner found the Marble court cards too alike (all gold, beige and near-black). Only their colour changed: the figures' dark robes are now a clear red on hearts and diamonds and a deep navy on spades and clubs, with the art's shading kept. The gold, the marble and the sculpted faces are untouched; the corner indices and the frame are unchanged (no larger index, no outline). The art's painted frame is now cut a little deeper (5%), so its faint edge band is gone.
+- Verified: the 12 court images regenerated (docs/screenshots/marble-courts-2.0.110.png); only those 12 files changed. Images and the generator only, so the test suites were not rerun.
+- Not verified: on a real device.
+
 ## 2.0.109 — Skin faces are decoded ahead of play
 
 - Card faces on a face skin (Ivory, Black & gold, Eclipse, Prism, Marble) appeared late the first time each card turned over: a plain placeholder showing only the rank, then the picture. The app warmed only the classic and club decks after load, so every skin face was fetched and decoded on first reveal. Now the chosen skin's 52 faces are queued first after load (three at a time, low priority), and choosing another skin queues its faces at once.

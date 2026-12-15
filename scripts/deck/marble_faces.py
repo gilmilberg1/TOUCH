@@ -43,6 +43,24 @@ def marble(seed, base_rgb=(236, 232, 226)):
         out = out * (1 - vein[..., None] * strength) + np.array([140, 136, 134], np.float32) * vein[..., None] * strength
     return Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert('RGBA')
 
+def suit_colour(card, s):
+    """The figure's dark robes take the suit's colour, so the courts tell apart at a glance: a clear red on hearts and
+    diamonds, a deep navy on spades and clubs. Shading is kept by scaling the colour with each pixel's lightness;
+    the gold, the marble and the sculpted faces are left alone."""
+    a = np.asarray(card).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    lum = a.mean(axis=2)
+    if s in 'DH':
+        target, ref = np.array([186, 30, 42], np.float32), 86.0
+        # Burgundy, not the gold's warm shade: green stays well under two thirds of red.
+        mask = np.clip((r - g - 22) / 25, 0, 1) * np.clip((.6 - g / np.maximum(r, 1)) / .08, 0, 1) * np.clip((165 - lum) / 40, 0, 1)
+    else:
+        target, ref = np.array([26, 38, 78], np.float32), 62.0
+        mask = np.clip((125 - lum) / 45, 0, 1) * np.clip((40 - (r - b)) / 25, 0, 1)
+    tinted = target * np.clip(lum / ref, 0, 1.6)[..., None]
+    out = a * (1 - mask[..., None]) + tinted * mask[..., None]
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
+
 def court_art(sheet, rank, s):
     """One court card from the sheet: its painted frame cut away, trimmed at the sides to the deck's proportions."""
     a = np.asarray(sheet.convert('L')).astype(np.float32)
@@ -55,12 +73,12 @@ def court_art(sheet, rank, s):
     box = (x0 + xs[0], y0 + ys[0], x0 + xs[-1], y0 + ys[-1])
     card = sheet.crop(box)
     cw, ch = card.size
-    inset = .035
+    inset = .05
     card = card.crop((int(cw * inset), int(ch * inset), int(cw * (1 - inset)), int(ch * (1 - inset))))
     cw, ch = card.size
     keep = ch * CW / CH                     # the width the deck's proportions allow at this height
     cut = max(0, (cw - keep) / 2)
-    card = card.crop((int(cut), 0, int(cw - cut), ch)).convert('RGB')
+    card = suit_colour(card.crop((int(cut), 0, int(cw - cut), ch)).convert('RGB'), s)
     ref = np.asarray(card).reshape(-1, 3)
     tone = tuple(int(v) for v in np.median(ref[ref.mean(axis=1) > 215], axis=0))   # the art's own marble
     w, h = int(CW * ART), int(CH * ART)
