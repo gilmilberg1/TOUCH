@@ -2,8 +2,9 @@
 Renders the two premium face skins approved as sketches: src/ui/deck-ivory (ivory and gold) and src/ui/deck-noir
 (black and gold), one WebP per card. The drawing follows the approved sketch script: diagonal or vertical face
 gradient, double gold inner border, bevelled edge (light top-left, dark bottom-right), embossed rank, suit and pips,
-and a soft sheen on the black skin. Court cards take the classic deck's own court pictures (no new court art, so no crosses or chess symbols), cut at
-the figure alone with its paper lifted, set between the indices; on black its line work is gold.
+and a soft sheen on the black skin. Court cards take the classic deck's own court pictures (no new court art, so
+no crosses or chess symbols): the figure alone, its paper lifted, set between the indices. On black it keeps its own
+line work, its lemon yellow warmed to gold, with a thin gold line around its silhouette.
 
 Run: node scripts/deck/render_courts.cjs <folder> && python3 scripts/deck/skin_faces.py <folder>
 (needs Pillow, numpy and the DejaVu fonts)
@@ -82,12 +83,10 @@ def court_picture(path, noir):
     fy = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / (.025 * h), 0, 1)
     alpha = alpha * np.minimum(fx[None, :], fy[:, None])
     if noir:
-        # Only neutral line work: dark and grey, never the red or blue of the robes and suit signs.
-        grey = np.clip((40 - (rgb.max(axis=2) - rgb.min(axis=2))) / 20, 0, 1)
-        dark = (np.clip((110 - rgb.mean(axis=2)) / 60, 0, 1) * grey)[..., None]
-        t = (np.arange(h) / (h - 1))[:, None, None]
-        gold = np.array([255, 236, 170]) * (1 - t) + np.array([176, 120, 30]) * t
-        rgb = rgb * (1 - dark) + gold * dark
+        # The art keeps its own dark line work; only its harsh lemon yellow is warmed to the skin's gold.
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        lemon = np.clip((np.minimum(r, g) - b - 90) / 60, 0, 1)[..., None]
+        rgb = rgb * (1 - lemon) + np.array([214, 168, 70]) * lemon
     out = Image.fromarray(np.dstack([rgb, alpha]).clip(0, 255).astype(np.uint8), 'RGBA')
     return out.resize((int(out.width * .78), int(out.height * .78)), Image.LANCZOS)
 
@@ -134,7 +133,14 @@ def card(skin, rank, s, bevel, courts):
         emboss_text(face, (CW // 2, CH // 2 + int(4 * S)), sym, font(SYM, 150), fill, depth=4, hi=hi, hia=170, loa=170)
     elif not rank.isdigit():
         pic = court_picture(os.path.join(courts, rank + s + '.png'), noir)
-        face.alpha_composite(pic, ((CW - pic.width) // 2, (CH - pic.height) // 2))
+        at = ((CW - pic.width) // 2, (CH - pic.height) // 2)
+        if noir:
+            # A thin gold line around the figure's outer silhouette, so it stands out from the black face.
+            sil = pic.getchannel('A').point(lambda v: 255 if v > 90 else 0)
+            ring = ImageChops.subtract(sil.filter(ImageFilter.MaxFilter(5)), sil).filter(ImageFilter.GaussianBlur(.6))
+            line = vgrad(pic.width, pic.height, (255, 236, 170), (176, 120, 30)).convert('RGBA'); line.putalpha(ring)
+            face.alpha_composite(line, at)
+        face.alpha_composite(pic, at)
     else:
         n = int(rank)
         size = 46 if n < 9 else 40

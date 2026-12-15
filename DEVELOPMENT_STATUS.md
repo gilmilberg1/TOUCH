@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.105 — Clearer court figures on the Black & gold faces
+
+- The Black & gold court cards no longer turn the figures' line work gold (it merged with their yellow fills). The figures keep their own dark line work, their lemon yellow is warmed to the skin's gold, and a thin gold line runs around each figure's silhouette so it stands out from the black.
+- Verified: the 12 court images regenerated and compared before/after (docs/screenshots/noir-courts-2.0.105.png, the first card is the old King of Hearts). Images only; no code change, so the test suites were not rerun.
+- Not verified: on a real device.
+
 ## 2.0.104 — Eclipse and Prism card faces
 
 - Two new card-face skins in Skins → Card faces, owned by everyone for now: Eclipse (midnight cosmos and gold) and Prism (crystal frame, silver and ruby), 52 faces each, WebP 360 x 524 in src/ui/deck-eclipse and src/ui/deck-prism.
