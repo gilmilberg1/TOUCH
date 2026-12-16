@@ -1,4 +1,4 @@
-import { TableGallery, TablePicture, useTableMode } from './TableGallery'
+import { TableModes, TablePicture, TablePreview, useTableMode } from './TableGallery'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadAchievements } from './achievements'
 import { cosmetic, cosmetics, standing, type Cosmetic, type Standing } from './cosmetics'
@@ -112,18 +112,18 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     </button>
   }
 
+  const all = cosmetics.filter(c => tabOf(c) === tab && (tab !== 'tables' || mode.matches(c)))
+  const forSale = all.filter(c => !mine(c) && c.price !== undefined)
+    .map(c => ({ c, price: priceToday(c.id, wallet.owned).price })).sort((a, b) => a.price - b.price)
+  const owned = all.filter(mine)
+  const tables = tab === 'tables' ? [...forSale.map(x => x.c), ...owned] : []
+
   /** A category: affordable first, then the rest by price bands; owned items behind a button. */
   const shelf = (id: StoreTab) => {
-    const all = cosmetics.filter(c => tabOf(c) === id && (id !== 'tables' || mode.matches(c)))
-    const forSale = all.filter(c => !mine(c) && c.price !== undefined)
-      .map(c => ({ c, price: priceToday(c.id, wallet.owned).price })).sort((a, b) => a.price - b.price)
     const now = forSale.filter(x => x.price <= coins)
     const later = forSale.filter(x => x.price > coins)
-    const owned = all.filter(mine)
     return <>
-      {id === 'tables' && <TableGallery language={language} look={equipped} mode={mode} initial={start?.value}
-        items={[...forSale.map(x => x.c), ...owned]} open={item => setOpen({ item })}
-        detail={item => mine(item) ? <small>{t('You own this')}</small> : <Price price={priceToday(item.id, wallet.owned).price} />} />}
+      {id === 'tables' && <TableModes language={language} mode={mode} />}
       {forSale.length === 0 && <p className="store-empty">{t(id === 'face' ? 'Every card face is already yours. Choose one in Skins.' : 'You have everything in this category.')}</p>}
       {now.length > 0 && <section className="store-shelf"><h2>{t('You can buy now')}</h2><ul className={'store-grid ' + id}>{now.map(x => tile(x.c))}</ul></section>}
       {BANDS.map(([lo, hi, label]) => {
@@ -175,6 +175,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
       </> : shelf(tab)}
     </div>
     {open && <StoreSheet key={'item' in open ? open.item.id : open.set.id} open={open} standing={'item' in open ? states.get(open.item.id)! : undefined}
+      tables={tables} onTable={item => setOpen({ item })}
       equipped={equipped} language={language} online={online} close={() => setOpen(undefined)}
       equip={item => { equip(item); setOpen(undefined) }} play={() => { setOpen(undefined); play() }} />}
   </div>
@@ -184,7 +185,8 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
  * The detail sheet from the bottom: the item (or set) large on the table, its price, and what the player can do.
  * Not enough coins shows how far along they are and a way to go and earn more; a purchase asks once more.
  */
-function StoreSheet({ open, standing: s, equipped, language, online, close, equip, play }: {
+function StoreSheet({ open, standing: s, tables, onTable, equipped, language, online, close, equip, play }: {
+  tables: Cosmetic[]; onTable: (item: Cosmetic) => void
   open: Open; standing?: Standing; equipped: Equipped; language: Language; online: boolean
   close: () => void; equip: (item: Cosmetic) => void; play: () => void
 }) {
@@ -223,8 +225,10 @@ function StoreSheet({ open, standing: s, equipped, language, online, close, equi
     <section ref={sheet} tabIndex={-1} className="store-sheet" role="dialog" aria-modal="true" aria-labelledby="store-sheet-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
       <span className="store-sheet-grip" aria-hidden="true" />
       <div className="store-sheet-stage">
-        <TablePicture table={pick('table') ?? equipped.table} look={{ ...equipped, back: pick('back') ?? equipped.back,
-          skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }} />
+        {item?.kind === 'table' && tables.length > 0
+          ? <TablePreview item={item} language={language} look={equipped} items={confirming || busy || leaving ? [] : tables} onSelect={onTable} />
+          : <TablePicture table={pick('table') ?? equipped.table} look={{ ...equipped, back: pick('back') ?? equipped.back,
+            skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }} />}
       </div>
       {offer && offer.regular > offer.price && <p className="store-saves">{t('Saves {n}').replace('{n}', String(offer.regular - offer.price))}</p>}
       <div className="store-sheet-head">

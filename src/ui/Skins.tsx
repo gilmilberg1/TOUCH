@@ -1,4 +1,4 @@
-import { TableGallery, TablePicture, useTableMode } from './TableGallery'
+import { TableModes, TablePicture, TablePreview, useTableMode } from './TableGallery'
 import { useEffect, useMemo, useState } from 'react'
 import tableIcon from './art/table-icon.webp'
 import { loadAchievements } from './achievements'
@@ -110,8 +110,7 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
   useEffect(() => { if (start) document.querySelector(`.collection [data-item="${start.id}"]`)?.scrollIntoView({ block: 'center' }) }, [])
   return <div className="collection" dir={language === 'he' ? 'rtl' : 'ltr'}>
     <CategoryTabs language={language} tabs={COLLECTION} active={kind} onSelect={id => { setKind(id); setFilter('All') }} />
-    {kind === 'table' && <TableGallery language={language} look={equipped} mode={mode} items={visible}
-      initial={start?.value} open={setTrial} />}
+    {kind === 'table' && <TableModes language={language} mode={mode} />}
     <div className="collection-tools">
       <div className="collection-filter" role="group" aria-label={t('Show')}>
         {['All', 'Owned', 'Locked'].map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(f)}</button>)}
@@ -138,7 +137,7 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
     </ul>
     {trial && <dialog className="try-look" ref={node => { if (node && !node.open) node.showModal() }} onCancel={() => setTrial(undefined)}
       aria-label={t(trial.label)}>
-      {trial.kind === 'table' ? <TablePicture table={trial.value} look={equipped} /> : <Look look={{ ...equipped, [trial.kind]: trial.value }} />}
+      {trial.kind === 'table' ? <TablePreview item={trial} language={language} look={equipped} items={visible} onSelect={setTrial} /> : <Look look={{ ...equipped, [trial.kind]: trial.value }} />}
       <h2>{t(trial.label)}</h2>
       {states.get(trial.id)?.state === 'locked'
         ? <>

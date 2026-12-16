@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { Back, faceImage, faceSkinOf } from './Card'
 import type { BackDesign } from './backs'
 import { photoTables, type Cosmetic } from './cosmetics'
 import { translate, type Language } from './language'
 import type { Equipped } from './Skins'
-import tableIcon from './art/table-icon.webp'
 
 /** Use the same tableau for every surface so the player can compare contrast and perspective. */
 export function TablePicture({ table, look }: { table: string; look?: Equipped }) {
@@ -30,57 +29,39 @@ export function useTableMode(initial: string) {
   return { perspective, setPerspective, matches: (item: Cosmetic) => photoTables.includes(item.value) === perspective }
 }
 
-export function TableGallery({ language, look, items, mode, initial, detail, open }: {
+export function TableModes({ language, mode }: { language: Language; mode: ReturnType<typeof useTableMode> }) {
+  return <div className="table-modes">
+    {[false, true].map(photo => <button key={String(photo)} aria-pressed={mode.perspective === photo}
+      aria-label={translate(language, photo ? '3D tables' : '2D tables')} onClick={() => mode.setPerspective(photo)}>
+      <bdi dir="ltr">{photo ? '3D' : '2D'}</bdi>
+    </button>)}
+  </div>
+}
+
+/** Compare the current list in its display order without committing a selection. */
+export function TablePreview({ language, look, item, items, onSelect }: {
   language: Language
   look: Equipped
+  item: Cosmetic
   items: Cosmetic[]
-  mode: ReturnType<typeof useTableMode>
-  initial?: string
-  detail?: (item: Cosmetic) => ReactNode
-  open: (item: Cosmetic) => void
+  onSelect: (table: Cosmetic) => void
 }) {
-  const t = (key: string) => translate(language, key)
-  const [choice, setChoice] = useState(initial ?? look.table)
   const start = useRef<number | undefined>(undefined)
-  const selected = items.find(c => c.value === choice) ?? items.find(c => c.value === 'vacation') ?? items[0]
-  const step = (n: number) => setChoice(items[(items.indexOf(selected) + n + items.length) % items.length].value)
   const rtl = language === 'he'
-  const strip = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const row = strip.current
-    const tile = row?.querySelector('[aria-pressed="true"]')
-    if (!row || !tile) return
-    const a = row.getBoundingClientRect(), b = tile.getBoundingClientRect()
-    if (b.left < a.left || b.right > a.right) row.scrollLeft += b.left - a.left - (a.width - b.width) / 2
-  }, [selected, rtl])
-  return <div className="table-gallery">
-    <div className="table-modes">
-      {[false,true].map(photo => <button key={String(photo)} aria-pressed={mode.perspective === photo}
-        aria-label={t(photo ? '3D tables' : '2D tables')} onClick={() => mode.setPerspective(photo)}>
-        {photo ? <img src={tableIcon} alt="" /> : <span className="flat-icon">♠︎</span>}
-        <b dir="ltr">{photo ? '3D' : '2D'}</b>
-      </button>)}
-    </div>
-    {selected && <>
-      <div className="table-stage" onTouchStart={e => { start.current = e.touches[0].clientX }}
-        onTouchEnd={e => {
-          const dx = e.changedTouches[0].clientX - (start.current ?? e.changedTouches[0].clientX)
-          if (Math.abs(dx) > 48) step((dx > 0) === rtl ? 1 : -1)
-        }}>
-        <TablePicture table={selected.value} look={look} />
-        {items.length > 1 && <>
-          <button aria-label={t('Previous')} onClick={() => step(-1)}>{rtl ? '›' : '‹'}</button>
-          <button aria-label={t('Next')} onClick={() => step(1)}>{rtl ? '‹' : '›'}</button>
-        </>}
-      </div>
-      <div className="table-choice">
-        <strong aria-live="polite">{t(selected.label)}</strong>{detail?.(selected)}
-        <button onClick={() => open(selected)}>{t('Full preview')}</button>
-      </div>
-      <div ref={strip} className="table-strip">{items.map(c =>
-        <button key={c.id} aria-label={t(c.label)} aria-pressed={selected === c} onClick={() => setChoice(c.value)}>
-          <TablePicture table={c.value} />
-        </button>)}</div>
+  const index = items.findIndex(c => c.id === item.id)
+  const canStep = index >= 0 && items.length > 1
+  function step(n: number) {
+    if (canStep) onSelect(items[(index + n + items.length) % items.length])
+  }
+  return <div className="table-stage" onTouchStart={e => { start.current = e.touches[0].clientX }}
+    onTouchEnd={e => {
+      const dx = e.changedTouches[0].clientX - (start.current ?? e.changedTouches[0].clientX)
+      if (Math.abs(dx) > 48) step((dx > 0) === rtl ? 1 : -1)
+    }}>
+    <TablePicture table={item.value} look={look} />
+    {canStep && <>
+      <button aria-label={translate(language, 'Previous')} onClick={() => step(-1)}>{rtl ? '›' : '‹'}</button>
+      <button aria-label={translate(language, 'Next')} onClick={() => step(1)}>{rtl ? '‹' : '›'}</button>
     </>}
   </div>
 }
