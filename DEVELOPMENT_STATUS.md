@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.139 — Gift box from the owner's pictures (preview only)
+
+- The 3D case is gone (three.js removed). The TOUCH pack now shows the owner's six aligned pictures of the cream leather box, closed to open, stacked in one container cut to the same rectangle, so the box never moves or rescales between them. All six are decoded before the box shows; a tap while they load opens it once ready.
+- Closed: the seam glow breathes with round motes along the band. Any tap opens; only the soft "Tap to open" label and "Later" show.
+- Opening (about 1 s): a light 0.4 s tremble with a brighter seam, then the pictures step through 20°, 35°, 55°, 70° and open, quick at first and slowing at the end, as clean cuts.
+- Light in code (`src/ui/packLight.ts`, 2D canvas): soft champagne beams (drawn small and stretched for soft edges), haze, a bright core in the well's centre and warm light on the velvet. Metallic gold spade, heart, diamond and club rise one every 0.25 s, with round glowing motes on the same paths, in a widening arc, for as long as the screen is open. No crosses or four-point stars.
+- Prizes rise from the well one by one and rest above the lid; the end panel keeps "Use set" and "Continue".
+- Verified: unit 321 passed; main e2e 91 passed; rooms e2e 22 passed. Frames captured at 390x844 (blue table, English; dark lounge table, Hebrew), 360x640 and 844x390. Side by side with the source pictures, the light reference and the approved preview: `docs/screenshots/gift-box-2.0.139.jpg`.
+
 ## 2.0.138 — pack case interior matched to the reference (preview)
 - Only the inside changed; the outside of the 3D case is unchanged.
 - Darker emerald velvet with a fine pile; the lid quilting is two wide diamonds with a gold stud at each seam crossing; a velvet roll at the hinge.

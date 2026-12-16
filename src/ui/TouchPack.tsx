@@ -8,35 +8,43 @@ import { reducedMotion } from './motion'
 import { finishPack, keepPack, type Pack } from './packs'
 import { Coin, type Equipped } from './Skins'
 import { cue } from './sound'
-import closedCase from './pack/closed.webp'
-import openCase from './pack/open.webp'
-import type { PackScene } from './packScene'
+import box0 from './pack/box-0.webp'
+import box1 from './pack/box-1.webp'
+import box2 from './pack/box-2.webp'
+import box3 from './pack/box-3.webp'
+import box4 from './pack/box-4.webp'
+import box5 from './pack/box-5.webp'
+import { createPackLight, type PackLight } from './packLight'
 import './pack.css'
 
 /**
- * drop: the case lands. wait: it waits for a tap anywhere. charge: it shakes and light leaks from the seam.
- * open: the lid bursts open and the prizes rise one by one. end: the prizes rest above the open case.
+ * drop: the box lands. wait: it waits for a tap anywhere. charge: it trembles and the seam glows brighter.
+ * open: the lid lifts through the owner's frames, light rises from the well and the prizes come out one by one.
+ * end: the prizes rest above the open box while the light keeps rising.
  */
 type Phase = 'drop' | 'wait' | 'charge' | 'open' | 'end'
 /** What the pack holds, in the order it comes out: card back, card faces, table, chip, and coins last. */
 type Content = { kind: 'item'; item: Cosmetic } | { kind: 'coins'; coins: number }
 const ORDER = ['back', 'face', 'table', 'skin']
+/** The owner's six pictures of the box, closed to open, all cut to the same rectangle so the box never moves. */
+const FRAMES = [box0, box1, box2, box3, box4, box5]
+/** When each next picture shows after the opening starts: quick at first, slowing like a heavy lid coming to rest. */
+const FRAME_AT = [0, 80, 180, 300, 440]
+/** The light starts as the lid passes the third picture. */
+const LIGHT_AT = 180
 const DROP_MS = 550
-const CHARGE_MS = 620
-/** After the burst, the first prize leaves the case at RISE_MS and each next one STEP_MS later; each takes PRIZE_MS. */
-const RISE_MS = 260
+const CHARGE_MS = 400
+/** After the opening starts, the first prize leaves the well at RISE_MS and each next one STEP_MS later; each takes PRIZE_MS. */
+const RISE_MS = 900
 const STEP_MS = 420
 const PRIZE_MS = 760
-
-/** Gold suits that float up out of the case in the burst: [glyph, x drift, rise, delay ms, size]. */
-const SUITS: [string, number, number, number, number][] = [
-  ['♠', -46, 92, 0, 1], ['♥', 38, 104, 60, .85], ['♦', -18, 120, 140, .75], ['♣', 22, 86, 200, .9],
-  ['♥', -34, 70, 260, .7], ['♠', 50, 74, 320, .75], ['♣', -54, 110, 380, .65], ['♦', 8, 132, 420, .8],
-]
+/** The well's centre and the box's width, as fractions of the stage (from the open picture). */
+const WELL = { x: .5, y: .673 }
+const BOX_WIDTH = .63
 
 /** Where each prize rests over the open case, as % of the stage: centre x, art bottom y. */
 const SLOTS: Record<number, [number, number][]> = {
-  1: [[50, 36.5]], 2: [[34.5, 35.2], [66.5, 37.6]], 3: [[20, 35.6], [50, 37.6], [80, 35.6]], 4: [[13, 35.6], [37.5, 37.6], [62.5, 35.6], [87, 37.6]],
+  1: [[50, 27]], 2: [[34.5, 25.8], [66.5, 28]], 3: [[20, 26.2], [50, 28], [80, 26.2]], 4: [[13, 26.2], [37.5, 28], [62.5, 26.2], [87, 28]],
 }
 const slotsFor = (n: number) => SLOTS[Math.min(4, Math.max(1, n))]
 
@@ -76,49 +84,59 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const date = useMemo(() => new Date(pack.at).toLocaleDateString(language === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'numeric' }), [pack.at])
   const rowRef = useRef<HTMLUListElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
-  // The live 3D case loads only now; until it is ready, or where WebGL is missing, the pictures stand in for it.
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const sceneRef = useRef<PackScene | null>(null)
-  const [live, setLive] = useState(false)
-  const phaseRef = useRef({ phase, skipped })
-  phaseRef.current = { phase, skipped }
+  // Which of the box pictures shows, and the light drawn over it.
+  // Every picture is decoded before the box shows, so nothing flickers in.
+  const [ready, setReady] = useState(false)
   useEffect(() => {
-    let scene: PackScene | null = null, gone = false
-    const onResize = () => scene?.resize()
-    import('./packScene').then(({ createPackScene }) => {
-      if (gone || !canvasRef.current) return
-      try {
-        scene = createPackScene(canvasRef.current, phaseRef.current.phase, phaseRef.current.skipped)
-      } catch { return }
-      sceneRef.current = scene
-      window.addEventListener('resize', onResize)
-      return scene.ready.then(() => { if (!gone) setLive(true) })
-    }).catch(() => {})
-    return () => { gone = true; window.removeEventListener('resize', onResize); scene?.dispose(); sceneRef.current = null }
+    let gone = false
+    Promise.all(FRAMES.map(src => { const image = new Image(); image.src = src; return image.decode().catch(() => {}) }))
+      .then(() => { if (!gone) setReady(true) })
+    return () => { gone = true }
   }, [])
-  useEffect(() => { sceneRef.current?.phase(phase, skipped) }, [phase, skipped, live])
+  const [frame, setFrame] = useState(() => reducedMotion() ? FRAMES.length - 1 : 0)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const lightRef = useRef<PackLight | null>(null)
+  useEffect(() => {
+    if (!canvasRef.current) return
+    const light = createPackLight(canvasRef.current, WELL, BOX_WIDTH)
+    lightRef.current = light
+    if (reducedMotion()) light.still()
+    const onResize = () => light.resize()
+    window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('resize', onResize); light.dispose(); lightRef.current = null }
+  }, [])
 
   const skip = () => { setSkipped(true); setPhase('end') }
   // Any tap opens the case; a tap during the opening goes straight to the end.
+  // A tap while the pictures still load opens the box as soon as they are ready.
+  const early = useRef(false)
   const tap = () => {
+    if (!ready) { early.current = true; return }
     if (phase === 'drop' || phase === 'wait') setPhase('charge')
     else if (phase === 'charge' || phase === 'open') skip()
   }
   useEffect(() => {
+    if (!ready) return
+    if (early.current && (phase === 'drop' || phase === 'wait')) { early.current = false; setPhase('charge'); return }
     if (phase === 'drop') { const timer = setTimeout(() => setPhase('wait'), DROP_MS); return () => clearTimeout(timer) }
     if (phase === 'charge') { const timer = setTimeout(() => { cue('crack'); setPhase('open') }, CHARGE_MS); return () => clearTimeout(timer) }
     if (phase === 'open') {
       const last = RISE_MS + (contents.length - 1) * STEP_MS + PRIZE_MS
-      const chime = setTimeout(() => cue('chime'), RISE_MS + 200)
-      const finish = setTimeout(() => setPhase('end'), last + 150)
-      return () => { clearTimeout(chime); clearTimeout(finish) }
+      const timers = [
+        ...FRAME_AT.map((at, i) => setTimeout(() => setFrame(i + 1), at)),
+        setTimeout(() => lightRef.current?.open(), LIGHT_AT),
+        setTimeout(() => cue('chime'), RISE_MS + 200),
+        setTimeout(() => setPhase('end'), last + 150),
+      ]
+      return () => timers.forEach(clearTimeout)
     }
-  }, [phase])
+    if (phase === 'end') { setFrame(FRAMES.length - 1); if (!reducedMotion()) lightRef.current?.open() }
+  }, [phase, ready])
   // Each prize starts in the mouth of the case: the offset from its resting place to there.
   useLayoutEffect(() => {
     if (phase !== 'open' || !rowRef.current || !viewRef.current) return
     const view = viewRef.current.getBoundingClientRect()
-    const mouth = sceneRef.current?.mouth() ?? { x: .49, y: .707 }
+    const mouth = WELL
     const mouthX = view.left + view.width * mouth.x, mouthY = view.top + view.height * mouth.y
     rowRef.current.querySelectorAll<HTMLElement>('.pack-tile').forEach(tile => {
       const art = (tile.querySelector('.prize-art') ?? tile).getBoundingClientRect()
@@ -132,28 +150,22 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const useAll = () => { pieces.filter(item => !inUse.includes(item.value)).forEach(equip); setUsed(true) }
   const title = pack.seal === 'ivory' ? t("Today's reward") : t('It is yours!')
   const shown = phase === 'open' || phase === 'end'
-  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (skipped ? ' skipped' : '') + (live ? ' live' : '')} data-theme={theme}
+  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (skipped ? ' skipped' : '') + (ready ? ' ready' : '')} data-theme={theme}
     ref={node => { if (node && !node.open) node.showModal() }} onClick={tap}
     aria-label={t('TOUCH pack')} dir={language === 'he' ? 'rtl' : 'ltr'}
     onCancel={e => { e.preventDefault(); if (phase === 'end') finishPack(pack.id); else keepPack() }}>
     {phase !== 'end' && <button className="pack-skip" onClick={e => { e.stopPropagation(); skip() }}>{t('Skip')}</button>}
     <div className="pack-stage" ref={viewRef}>
       <span className="pk-shadow" aria-hidden="true" />
-      <canvas className="pk-live" ref={canvasRef} aria-hidden="true" />
-      {!shown && <span className="pk-closed" aria-hidden="true">
-        <img src={closedCase} alt="" draggable={false} />
-        {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
-        <span className="pk-leak" />
-        <span className="pk-glints">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}</span>
-      </span>}
-      {shown && <span className="pk-open" aria-hidden="true"><img src={openCase} alt="" draggable={false} /></span>}
-      {shown && <span className="pack-burst" aria-hidden="true">
-        <span className="pack-rays" /><span className="pack-core" /><span className="pack-flash" />
-        {SUITS.map(([suit, dx, rise, delay, size], i) => <i key={i} className="pack-suit"
-          style={{ '--dx': dx * .5 + 'cqw', '--rise': rise * .42 + 'cqw', '--r': dx * .6 + 'deg', '--d': delay * 2.2 + 'ms', '--s': size } as CSSProperties}>{suit + '\uFE0E'}</i>)}
-        {Array.from({ length: 12 }, (_, i) => <b key={i} className="pack-spark"
-          style={{ '--x': ((i * 37) % 44) - 22 + 'cqw', '--d': i * 130 + 'ms' } as CSSProperties} />)}
-      </span>}
+      <span className="pk-box" aria-hidden="true">
+        {FRAMES.map((src, i) => <img key={i} src={src} alt="" draggable={false} className={i === frame ? 'on' : undefined} />)}
+        {!shown && <>
+          {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
+          <span className="pk-leak" />
+          <span className="pk-glints">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}</span>
+        </>}
+      </span>
+      <canvas className="pk-light" ref={canvasRef} aria-hidden="true" />
       {shown && <ul className="pack-row" ref={rowRef}>{contents.map((c, i) => {
         const [x, y] = slotsFor(contents.length)[i] ?? [50, 36]
         return <li key={c.kind === 'item' ? c.item.id : 'coins'} className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : 'coins')}

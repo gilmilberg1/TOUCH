@@ -1,5 +1,5 @@
-/* ── The TOUCH pack: the cream leather case from the owner's reference images (closed and open cutouts) bursts open
-   and lets its prizes rise one by one. ── */
+/* ── The TOUCH pack: the owner's six pictures of the cream leather box, closed to open, stacked in one place; light,
+   suits and motes drawn in code rise from its well, and the prizes come out one by one. ── */
 .pack-screen[open] {
   position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0;
   border:none; border-radius:0; overflow:hidden; color:#f6ebcd; cursor:pointer; -webkit-tap-highlight-color:transparent;
@@ -26,26 +26,20 @@
   position:absolute; left:50%; top:var(--stage-top); width:var(--sw); aspect-ratio:756/1080;
   translate:-50% 0; container-type:inline-size; direction:ltr;
 }
-.pk-closed,.pk-open { position:absolute; display:block }
-.pk-live { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:0; transition:opacity .25s }
-/* Once the live case runs, it replaces the pictures and draws its own light and particles. */
-.live .pk-live { opacity:1 }
-.live .pk-closed,.live .pk-open,.live .pk-shadow { opacity:0; transition:opacity .2s .2s }
-.live .pk-open { display:none }
-.phase-open.live .pk-closed,.phase-charge.live .pk-closed { animation:none }
-.live .pack-rays,.live .pack-core,.live .pack-flash,.live .pack-suit,.live .pack-spark { display:none }
-.pk-closed img,.pk-open img { display:block; width:100%; height:auto; pointer-events:none }
-.pk-closed { left:13.75%; top:36.6%; width:74.5% }
-.pk-open { left:19%; top:40.2%; width:62.2% }
+.pk-box { position:absolute; left:14%; top:32%; width:72%; aspect-ratio:592/610; display:block }
+/* Every picture is cut to the same rectangle, so only the one showing changes. They switch in a clean cut: a fade
+   between two cutouts would show both lids at once. */
+.pk-box img { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; opacity:0 }
+.pk-box img.on { opacity:1 }
+.pk-light { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .pk-shadow {
-  position:absolute; left:14%; width:72%; top:66%; height:16%; border-radius:50%; pointer-events:none;
-  background:radial-gradient(closest-side,#000a,#0000); transition:all .4s;
+  position:absolute; left:18%; width:64%; top:79%; height:7%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side,#000a,#0000);
 }
-.phase-open .pk-shadow,.phase-end .pk-shadow { left:18%; width:66%; top:77%; height:14% }
-.pk-date { position:absolute; right:12%; bottom:12%; color:#8a6a3a; font:700 2.6cqw/1 'Instrument Sans',Arial,sans-serif }
+.pk-date { position:absolute; right:17%; bottom:9%; color:#8a6a3a; font:700 2.6cqw/1 'Instrument Sans',Arial,sans-serif }
 
-/* While it waits, sparkles drift along the glowing gold seam. */
-.pk-glints { position:absolute; left:8%; right:8%; top:69%; height:6%; pointer-events:none }
+/* While it waits, the glow already in the picture breathes around the band and seal, and motes drift along it. */
+.pk-glints { position:absolute; left:16%; right:16%; top:79%; height:4%; pointer-events:none }
 .pk-glints i {
   position:absolute; top:50%; width:1.6cqw; height:1.6cqw; margin:-.8cqw; border-radius:50%; opacity:0;
   background:radial-gradient(circle,#fffbe8 0 25%,#ffd77acc 45%,transparent 70%); animation:glint 2.2s ease-in-out infinite;
@@ -58,68 +52,22 @@
 .pk-glints i:nth-child(6) { left:94%; animation-delay:1s }
 @keyframes glint { 0%,100% { opacity:0; scale:.3 } 40% { opacity:1; scale:1.2 } 60% { opacity:.6; scale:.8 } }
 
-/* Arrival, then the build-up: the case trembles and gold light leaks from the seam. */
-.phase-drop .pk-closed { animation:box-drop .55s cubic-bezier(.3,.7,.4,1) both }
-@keyframes box-drop { from { translate:0 -110cqw; opacity:0 } 20% { opacity:1 } 78% { translate:0 2cqw } }
-.phase-charge .pk-closed { animation:box-shake .62s linear both }
+/* Arrival, then the build-up: the box trembles a little and the seam glows brighter. */
+.phase-drop .pk-box { animation:box-drop .55s cubic-bezier(.3,.7,.4,1) both }
+@keyframes box-drop { from { translate:0 -40cqw; opacity:0 } 30% { opacity:1 } 78% { translate:0 1cqw } }
+.phase-charge .pk-box { animation:box-shake .4s linear both }
 @keyframes box-shake {
-  10% { translate:-.5cqw 0; rotate:-.8deg } 20% { translate:.6cqw 0; rotate:1deg } 30% { translate:-.8cqw 0; rotate:-1.2deg }
-  40% { translate:.9cqw 0; rotate:1.3deg } 50% { translate:-1cqw 0; rotate:-1.5deg } 60% { translate:1.1cqw 0; rotate:1.5deg }
-  70% { translate:-1.2cqw -.4cqw; rotate:-1.7deg } 80% { translate:1.2cqw -.6cqw; rotate:1.7deg } 90% { translate:-.6cqw -1cqw; rotate:-.8deg }
-  to { translate:0 -1.4cqw; rotate:0deg; scale:1.03 }
+  15% { translate:-.35cqw 0; rotate:-.5deg } 30% { translate:.4cqw 0; rotate:.6deg } 45% { translate:-.45cqw 0; rotate:-.7deg }
+  60% { translate:.45cqw 0; rotate:.7deg } 75% { translate:-.35cqw 0; rotate:-.5deg } 90% { translate:.2cqw 0; rotate:.3deg }
 }
 .pk-leak {
-  position:absolute; left:2%; right:2%; top:64%; height:16%; pointer-events:none; opacity:0; mix-blend-mode:screen;
-  background:radial-gradient(ellipse 50% 50% at 50% 50%,#fff6d6 0%,#ffd77acc 35%,transparent 72%);
+  position:absolute; left:6%; right:6%; top:72%; height:20%; pointer-events:none; opacity:.35; mix-blend-mode:screen;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,#fff6d6 0%,#ffd77a99 35%,transparent 72%);
+  animation:breathe 2.6s ease-in-out infinite;
 }
-.phase-charge .pk-leak { animation:leak .62s ease-in both }
-@keyframes leak { from { opacity:0; scale:.4 .3 } to { opacity:1; scale:1.1 1.4 } }
-
-/* The case opens: a flash, the open case settles, and light fans up out of the velvet well; gold suits and
-   sparkles keep rising from it until the last prize is out. */
-.phase-open .pk-open { animation:case-open .5s cubic-bezier(.2,1.3,.4,1) both }
-@keyframes case-open { from { scale:.92 .8; translate:0 6%; opacity:0 } 30% { opacity:1 } }
-.pack-burst { position:absolute; inset:0; pointer-events:none; transition:opacity .8s }
-.phase-end .pack-burst { opacity:.0 }
-.phase-end.skipped .pack-burst { display:none }
-.pack-rays {
-  position:absolute; left:49%; top:70.7%; width:80cqw; height:62cqw; margin:-62cqw 0 0 -40cqw; transform-origin:50% 100%; mix-blend-mode:screen;
-  background:
-    radial-gradient(ellipse 16% 22% at 50% 100%,#fff8e0 0%,#ffe08a99 40%,transparent 100%),
-    repeating-conic-gradient(from -2deg at 50% 100%,#ffe9a6a0 0deg 1.4deg,transparent 1.4deg 5deg,#ffe2902a 5deg 6.5deg,transparent 6.5deg 9deg);
-  -webkit-mask:radial-gradient(ellipse 34% 100% at 50% 100%,#000 0%,#0008 45%,transparent 80%);
-  mask:radial-gradient(ellipse 34% 100% at 50% 100%,#000 0%,#0008 45%,transparent 80%);
-  opacity:.82; animation:rays-in .5s cubic-bezier(.2,.8,.3,1) both,rays-shimmer 1.8s .5s ease-in-out infinite;
-}
-@keyframes rays-in { from { scale:.3 0; opacity:0 } }
-@keyframes rays-shimmer { 50% { opacity:.6; scale:1.03 1.06 } }
-.pack-core {
-  position:absolute; left:49%; top:70.7%; width:26cqw; height:14cqw; margin:-7cqw 0 0 -13cqw; border-radius:50%; mix-blend-mode:screen;
-  background:radial-gradient(closest-side,#fffdf0 0%,#ffe08ad0 35%,transparent 100%); animation:core 1.4s ease-in-out infinite;
-}
-@keyframes core { 50% { opacity:.7; scale:.88 } }
-.pack-flash {
-  position:absolute; left:49%; top:66%; width:110cqw; height:110cqw; margin:-55cqw 0 0 -55cqw; border-radius:50%; mix-blend-mode:screen;
-  background:radial-gradient(closest-side,#fffdf0 0%,#ffe08ab3 30%,transparent 100%); animation:flash .7s ease-out both;
-}
-@keyframes flash { from { scale:.1; opacity:0 } 18% { opacity:1 } to { scale:1.2; opacity:0 } }
-.pack-suit {
-  position:absolute; left:49%; top:68%; font:400 calc(6.5cqw * var(--s)) / 1 Georgia,'Segoe UI Symbol',serif; font-style:normal;
-  color:#f0c977; text-shadow:0 0 1cqw #ffd77acc,0 .25cqw 0 #8a632b; translate:-50% 0; opacity:0;
-  animation:suit-float 1.8s var(--d) cubic-bezier(.2,.7,.4,1) infinite backwards;
-}
-@keyframes suit-float {
-  from { opacity:0; transform:translate(0,0) scale(.3) }
-  15% { opacity:1 }
-  70% { opacity:.9 }
-  to { opacity:0; transform:translate(var(--dx),calc(var(--rise) * -1)) scale(1) rotate(var(--r)) }
-}
-.pack-spark {
-  position:absolute; left:49%; top:69%; width:1.2cqw; height:1.2cqw; margin:-.6cqw; border-radius:50%; opacity:0;
-  background:radial-gradient(circle,#fffbe8 0 30%,#ffd77a 55%,transparent 72%);
-  animation:spark 1.4s var(--d) ease-out infinite backwards;
-}
-@keyframes spark { from { opacity:1; transform:translate(0,0) } to { opacity:0; transform:translate(var(--x),-40cqw) scale(.4) } }
+@keyframes breathe { 50% { opacity:.7; scale:1.04 1.1 } }
+.phase-charge .pk-leak { animation:leak .4s ease-in both }
+@keyframes leak { from { opacity:.5 } to { opacity:1; scale:1.12 1.5 } }
 
 /* The prizes rise out of the well one by one, turn once and rest where the reference shows them, each with its
    name in white and its kind under it. Sizes follow the reference: a card 14.8% of the stage high, a table 28%. */
@@ -163,7 +111,7 @@
 
 /* Under the stage: a quiet hint before the tap; afterwards a compact dark and gold close. */
 .pack-options {
-  position:absolute; left:0; right:0; top:calc(var(--stage-top) + var(--sw) / .7 * .765); display:flex; flex-direction:column;
+  position:absolute; left:0; right:0; top:calc(var(--stage-top) + var(--sw) / .7 * .86); display:flex; flex-direction:column;
   align-items:center; gap:12px; pointer-events:none;
 }
 .pack-options .pack-later { pointer-events:auto }
@@ -172,6 +120,8 @@
   animation:hint 2s ease-in-out infinite;
 }
 @keyframes hint { 50% { opacity:.45 } }
+/* Until all six pictures are ready the stage stays hidden, so nothing flickers in. */
+.pack-screen:not(.ready) .pack-stage,.pack-screen:not(.ready) .pack-options { visibility:hidden }
 .pack-end {
   position:absolute; left:50%; bottom:max(12px,calc(env(safe-area-inset-bottom) + 8px)); translate:-50% 0; width:min(94vw,420px); box-sizing:border-box;
   padding:10px 12px 12px; border-radius:18px; text-align:center; cursor:default;
