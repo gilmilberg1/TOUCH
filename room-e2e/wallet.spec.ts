@@ -90,11 +90,13 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   expect(card.wallet).toMatchObject({ coins: 75, owned: [{ item: 'back:silk', how: 'bought' }] })
   expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'achievement', 'welcome'])
 
-  // Sets: drawn together on a small table, with what they save.
+  // Sets: shown with their case, back and chip, with what they save.
   await wood.getByRole('button', { name: 'Back to the store' }).click()
   await page.getByRole('tab', { name: 'Deals' }).click()
   await expect(page.locator('.store-set').first()).toBeVisible()
-  await expect(page.locator('.store-set .table-scene').first()).toBeVisible()
+  for (const part of ['.set-case', '.shop-preview.back', '.touch-swatch']) {
+    await expect(page.locator('.store-set').first().locator(part)).toBeVisible()
+  }
   await expect(page.locator('.store-set .store-saves').first()).toContainText('Saves')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

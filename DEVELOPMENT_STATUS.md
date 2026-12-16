@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.118 — Themed sets and daily store display
+
+StorePage.tsx renders the real daily offer and set contents. SetCase.tsx draws the case with a hinged lid and pull tab. Production and rooms builds and both local wallet tests passed. Reviewed mobile 320 and 390. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview 2.0.117 — Illustrated category tabs and collection try-on
 
 Skins.tsx, StorePage.tsx and boutique.css share illustrated categories. Collection supports filters and preview without equipping. Build, rooms build, 320 unit, 3 collection and 2 wallet browser tests passed. Checked Hebrew 390 and English 320 locally. See PREVIEW_PROGRESS.md for the handoff.

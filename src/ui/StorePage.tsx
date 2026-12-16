@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadAchievements } from './achievements'
 import { cosmetic, cosmetics, standing, type Cosmetic, type Standing } from './cosmetics'
 import { translate, type Language } from './language'
-import { bundles, dailyOffer, EARN, priceToday, type Bundle } from './shopItems'
+import { bundles, dailyOffer, israelDay, EARN, priceToday, type Bundle } from './shopItems'
 import { CategoryTabs, Coin, ItemPreview, TableScene, type Equipped } from './Skins'
+import { SetCase } from './SetCase'
 import { buy, refreshWallet, useWallet } from './wallet'
 
 /** The store's categories: deals first, then one per kind of item. */
@@ -33,9 +34,13 @@ function Price({ price, regular }: { price: number; regular?: number }) {
 /** The value of a set's item of one kind. */
 const pieceOf = (set: Bundle, kind: Cosmetic['kind']) => set.items.map(cosmetic).find(c => c?.kind === kind)?.value
 
-/** A set's picture: its table with the card back and the chip laid on it, together. */
+/** The same three pieces that appear on the confirmation sheet. */
 function SetArt({ set }: { set: Bundle }) {
-  return <TableScene table={pieceOf(set, 'table') ?? 'emerald'} back={pieceOf(set, 'back') ?? 'classic'} skin={pieceOf(set, 'skin') ?? 'ace'} />
+  return <span className="set-display" data-theme={set.id} aria-hidden="true">
+    <SetCase theme={set.id} />
+    <ItemPreview item={{ kind: 'back', value: pieceOf(set, 'back')! }} />
+    <span className={'touch-swatch skin-' + pieceOf(set, 'skin')} />
+  </span>
 }
 
 /** What the store can open in its bottom sheet: one item, or a set. */
@@ -46,7 +51,7 @@ type Open = { item: Cosmetic } | { set: Bundle }
  * Five fixed category tabs with a sliding gold underline. Deals holds the offer of the day (one item or set,
  * the same for everyone, 20% off until midnight Israel time) and the sets, sold for less than their items.
  * A category lists what the player can afford first, then the rest by price; owned items wait behind
- * "What I have". An item or a set opens in a dark sheet from the bottom, shown on the table.
+ * "What I have". An item or a set opens in a sheet from the bottom, shown on the table.
  */
 export function StorePage({ language, equipped, equip, online, focus, play }: {
   language: Language
@@ -69,7 +74,12 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
   const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])
   const coins = wallet.coins ?? 0
-  const daily = dailyOffer()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15000)
+    return () => clearInterval(timer)
+  }, [])
+  const daily = dailyOffer(israelDay(now))
   const dailySet = bundles.find(b => b.id === daily)
   const dailyItem = dailySet ? undefined : cosmetic(daily)
   const mine = (c: Cosmetic) => states.get(c.id)!.state !== 'locked'
@@ -133,11 +143,11 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     if (!thing) return null
     const offer = priceToday(thing.id, wallet.owned)
     const owned = dailySet ? offer.missing.length === 0 : mine(dailyItem!)
-    return <button className="store-hero" data-item={thing.id} onClick={() => setOpen(dailySet ? { set: dailySet } : { item: dailyItem! })}>
+    return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => setOpen(dailySet ? { set: dailySet } : { item: dailyItem! })}>
       {!owned && <span className="store-hero-badge">{t('20% off')}</span>}
       <span className={'store-hero-art' + (dailySet ? ' set' : ' ' + dailyItem!.kind)}>{dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TableScene table={dailyItem!.value} bare /> : <ItemPreview item={dailyItem!} />}</span>
       <span className="store-hero-text">
-        <small>{t('Offer of the day')} · {t('changes in {t}').replace('{t}', untilMidnight())}</small>
+        <small>{t('Offer of the day')} · {t('changes in {t}').replace('{t}', untilMidnight(now))}</small>
         <strong>{t(thing.label)}</strong>
         <span className="store-hero-kind">{dailySet ? t('Card back, table and chip') : t(KIND_LABEL[dailyItem!.kind])}</span>
         {owned ? <span className="store-owned">{t('You own this')}</span> : <Price price={offer.price} regular={offer.regular} />}
@@ -173,7 +183,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
 }
 
 /**
- * The dark sheet from the bottom: the item (or set) large on the table, its price, and what the player can do.
+ * The detail sheet from the bottom: the item (or set) large on the table, its price, and what the player can do.
  * Not enough coins shows how far along they are and a way to go and earn more; a purchase asks once more.
  */
 function StoreSheet({ open, standing: s, equipped, language, online, close, equip, play }: {
