@@ -5035,21 +5035,6 @@ html, body { overflow-x: clip; }
 .store-price .coin-mark { width: 1.05em; height: 1.05em; align-self: center; }
 .store-was { color: #8e887b; font-weight: 500; font-size: .85em; }
 .store-owned { display: inline-block; padding: 3px 10px; border: 1px solid #6e5a2e; border-radius: 999px; color: var(--gold-hi); font: 600 .7rem/1.2 inherit; }
-/* The offer of the day. */
-.store-hero { position: relative; display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 8px; padding: 18px 16px 16px; text-align: start; color: inherit;
-  border: 1px solid #8c7036; border-radius: 18px; background: #123429; box-shadow: none; }
-.store-hero:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
-.store-hero-badge { position: absolute; top: -11px; inset-inline-start: 14px; z-index: 1; padding: 3px 9px; border-radius: 999px; color: #1a1408; background: var(--gold); font: 700 .72rem/1.2 inherit; }
-.store-hero-art { flex: none; display: grid; place-items: center; width: 104px; height: 146px; }
-.store-hero-art.set, .store-hero-art.table { width: 128px; height: 100px; }
-.store-hero-art .shop-preview.back, .store-hero-art .shop-preview.face { width: 100%; box-shadow: 0 10px 24px #0008; }
-.store-hero-art .shop-preview.skin { background: none; box-shadow: none; overflow: visible; }
-.store-hero-art .shop-preview.skin .touch-swatch { height: 56px; filter: drop-shadow(0 6px 9px #000a); }
-.store-hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-.store-hero-text small { color: var(--gold); font: 700 .72rem/1.3 inherit; letter-spacing: .04em; }
-.store-hero-text strong { font: 700 1.35rem/1.2 var(--serif, Georgia, serif); }
-.store-hero-kind { color: var(--muted); font-size: .8rem; }
-.store-hero-go { margin-top: 2px; padding: 10px 18px; border-radius: 12px; color: #1a1408; background: var(--gold); font: 700 .92rem/1.2 inherit; }
 .store-shelf { display: grid; gap: 10px; min-width: 0; }
 .store-shelf h2 { margin: 0; color: var(--ivory); font: 700 1.15rem/1.2 var(--serif, Georgia, serif); }
 .store-shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -5162,5 +5147,5 @@ html, body { overflow-x: clip; }
 .rewards-packs strong { display: block; color: #fbf4e4; font: 400 1.15rem/1.1 'Instrument Serif', Georgia, serif; }
 .rewards-packs small { color: #e7c886; font: 700 .8rem/1 'Instrument Sans', sans-serif; }
 .rewards-packs .settings-done { width: auto; min-width: 84px; }
-@media (max-width: 359px) { .store-hero { grid-template-columns: 1fr; } }
+
 .entry-rewards svg .fill { fill: currentColor; stroke: none; }

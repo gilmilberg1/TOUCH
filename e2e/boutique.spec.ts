@@ -106,3 +106,24 @@ test('category selection glides and follows a reversal in either reading directi
     await page.emulateMedia({ reducedMotion: 'no-preference' })
   }
 })
+
+test('the daily offer honors set credit and shows the same price at checkout on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 690 })
+  await page.clock.setFixedTime(new Date('2026-01-16T10:33:00Z'))
+  await page.addInitScript(() => {
+    localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 2500, owned: ['skin:sapphire'], synced: true }))
+  })
+  await page.goto('/')
+  await page.locator('.lobby-nav [data-tab=store]').click()
+  const hero = page.locator('.store-hero')
+  await expect(hero).toHaveAttribute('data-item', 'bundle:sapphire')
+  await expect(hero.locator('.daily-time')).toHaveText('11:27')
+  await expect(hero.locator('.store-was')).toHaveText('1300')
+  await expect(hero.locator('.store-price b')).toHaveText('780')
+  await expect(page.locator('.store-sets .store-set')).toHaveCount(3)
+  expect(await page.locator('.store-tabs button > span:last-child').evaluateAll(labels =>
+    labels.every(el => el.scrollWidth <= el.clientWidth))).toBe(true)
+  await hero.click()
+  await expect(page.locator('.store-sheet-price b')).toHaveText('780')
+  await expect(page.locator('.store-sheet-items li.owned')).toHaveCount(1)
+})

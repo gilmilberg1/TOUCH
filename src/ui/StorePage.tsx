@@ -103,7 +103,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   const setCard = (b: Bundle) => {
     const offer = priceToday(b.id, wallet.owned)
     const done = offer.missing.length === 0
-    return <button key={b.id} className={'store-set' + (done ? ' owned' : '')} data-item={b.id} onClick={() => setOpen({ set: b })}>
+    return <button key={b.id} className={'store-set' + (done ? ' owned' : '')} data-theme={b.id} data-item={b.id} onClick={() => setOpen({ set: b })}>
       <span className="store-set-art"><SetArt set={b} /></span>
       <span className="store-set-text">
         <strong>{t(b.label)}</strong>
@@ -145,12 +145,18 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     const offer = priceToday(thing.id, wallet.owned)
     const owned = dailySet ? offer.missing.length === 0 : mine(dailyItem!)
     return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => setOpen(dailySet ? { set: dailySet } : { item: dailyItem! })}>
-      <span className={'store-hero-art' + (dailySet ? ' set' : ' ' + dailyItem!.kind)}>{dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TablePicture table={dailyItem!.value} /> : <ItemPreview item={dailyItem!} />}</span>
-      <span className="store-hero-text">
-        <small>{t('Offer of the day')} · <bdi aria-label={t('changes in {t}').replace('{t}', untilMidnight(now))}>{untilMidnight(now)}</bdi></small>
-        <strong>{t(thing.label)}</strong>
+      <span className="daily-title">{t('Offer of the day')}</span>
+      <span className={'store-hero-art ' + (dailySet ? 'set' : dailyItem!.kind)}>
+        {dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TablePicture table={dailyItem!.value} /> : <ItemPreview item={dailyItem!} />}
       </span>
-      {owned ? <span className="store-owned">{t('You own this')}</span> : <Price price={offer.price} regular={offer.regular} />}
+      <span className="store-hero-text">
+        <strong>{t(thing.label)}</strong>
+        <span className="daily-time">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" /><path d="M10 5v5l3 2" /></svg>
+          <bdi dir="ltr" aria-label={t('changes in {t}').replace('{t}', untilMidnight(now))}>{untilMidnight(now)}</bdi>
+        </span>
+        {owned ? <span className="store-owned">{t('You own this')}</span> : <Price price={offer.price} regular={offer.regular} />}
+      </span>
     </button>
   }
 

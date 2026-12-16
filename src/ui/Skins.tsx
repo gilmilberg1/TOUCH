@@ -52,7 +52,8 @@ export function CategoryTabs<T extends string>({ language, tabs, active, onSelec
 }) {
   const t = (key: string) => translate(language, key)
   // Share the actual track proportions with the moving marker, including the wider TOUCH label.
-  const weights = tabs.map(([id]) => shop && id === 'chips' ? 1.36 : 1)
+  const buttonWidth = language === 'he' ? 1.36 : 1.68
+  const weights = tabs.map(([id]) => shop && id === 'chips' ? buttonWidth : 1)
   const total = weights.reduce((sum, weight) => sum + weight, 0)
   const index = tabs.findIndex(([id]) => id === active)
   const offset = weights.slice(0, index).reduce((sum, weight) => sum + weight, 0)
