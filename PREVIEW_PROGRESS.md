@@ -16,5 +16,6 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 ## Review of 2.0.122
 
 - DONE 7. 2.0.123. Rendered six transparent WebP assets with Blender 4.3 using scripts/store/render-tables.py. TablePicture preserves the real room and sample deal in details. Local build and three boutique browser tests passed including all six assets, swipe and packs. Reviewed the Hebrew mobile grid.
-- NEXT 8. Restore the existing bottom pill and animate the illustrated category marker and mode switch in both directions. Verify quick taps and reduced motion, then push preview only.
-- TODO 9. Frame the daily offer and reduce the set cards. Run builds, unit, boutique, collection, wallet and today tests. Capture the local result and recheck Render. Preview only.
+- DONE 8. 2.0.124. Removed the Blender assets and generator. TableMiniature clips seating, surfaces and front trim from each original room. Checked against all six sources and reviewed the 390px grid. Production build and three boutique tests passed.
+- NEXT 9. Restore bottom navigation motion and add sliding category and 2D or 3D markers. Cover interrupted selection, RTL and reduced motion in Playwright. Push only preview.
+- TODO 10. Frame the daily offer and reduce the set cards. Run builds, unit, boutique, collection, wallet and today tests. Capture the local result and recheck Render. Preview only.

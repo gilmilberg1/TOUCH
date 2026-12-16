@@ -1,3 +1,4 @@
+import { TableMiniature } from './TableMiniature'
 import { useRef, useState } from 'react'
 import { Back, faceImage, faceSkinOf } from './Card'
 import type { BackDesign } from './backs'
@@ -8,10 +9,7 @@ import type { Equipped } from './Skins'
 /** Use the same tableau for every surface so the player can compare contrast and perspective. */
 export function TablePicture({ table, look }: { table: string; look?: Equipped }) {
   const room = photoTables.includes(table)
-  if (room && !look) {
-    const src = new URL(`./art/tables/${table}.webp`, import.meta.url).href
-    return <img className="table-model perspective" src={src} data-color={table} alt="" draggable={false} />
-  }
+  if (room && !look) return <TableMiniature table={table} />
   const face = (id: number) => <img key={id} src={faceImage(faceSkinOf(look!.face), id)} alt="" draggable={false} />
   return <span className={'table-picture shop-preview ' + (room ? 'perspective' : 'flat')} data-color={table} aria-hidden="true">
     <span className="color-swatch" />

@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.124 — Use the actual room artwork for all six table silhouettes
+
+Removed the Blender assets and generator. TableMiniature clips seating, surfaces and front trim from each original room. Checked against all six sources and reviewed the 390px grid. Production build and three boutique tests passed. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview 2.0.123 — Show six sculpted table miniatures in the catalog
 
 Rendered six transparent WebP assets with Blender 4.3 using scripts/store/render-tables.py. TablePicture preserves the real room and sample deal in details. Local build and three boutique browser tests passed including all six assets, swipe and packs. Reviewed the Hebrew mobile grid. See PREVIEW_PROGRESS.md for the handoff.

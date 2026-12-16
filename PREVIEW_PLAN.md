@@ -25,7 +25,8 @@ This revision supersedes the light browsing design. Work on preview only.
 Keep the pine galleries, TOUCH buttons label and single tap for details. Work only on preview.
 
 7. Model six distinct small 3D tables for the gallery. Use transparent offline renders with materials derived from the corresponding playable rooms. Keep actual playable backgrounds inside details. Check both grids and mobile sizes.
-8. Restore the moving lobby selection in both screens. Slide a shared gold marker between the illustrated categories and a small selector between 2D and 3D. Check quick reversals, Hebrew, English, resizing and reduced motion.
-9. Feature the daily offer in a crafted gold frame with its real price, saving and countdown. Keep the remaining sets compact with smaller coordinated cases. Check all daily product types, set ownership and the purchase flow.
+8. Owner correction after 2.0.123. Retire the generic models. Use clipped layers of the real room art with its original surface, trim, seating and emblems. No new emblems, feet or room screenshot tiles.
+9. Restore the moving lobby selection in both screens. Slide a shared gold marker between the illustrated categories and a small selector between 2D and 3D. Check quick reversals, Hebrew, English, resizing and reduced motion.
+10. Feature the daily offer in a crafted gold frame with its real price, saving and countdown. Keep the remaining sets compact with smaller coordinated cases. Check all daily product types, set ownership and the purchase flow.
 
 After each checkpoint refresh the remote, push only preview and record the next action in PREVIEW_PROGRESS.md. No live release without approval.
