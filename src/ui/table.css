@@ -5017,9 +5017,7 @@ html, body { overflow-x: clip; }
 .entry-rewards.is-open { color: #1d1608; border-color: #f3d58a; background: linear-gradient(120deg, #f6dfa5, #d1ae66 55%, #b98f45); }
 .entry-dot { position: absolute; top: 1px; inset-inline-end: 1px; width: 10px; height: 10px; border: 1.5px solid #0b1f19; border-radius: 50%; background: #d8343e; box-shadow: 0 0 6px #d8343e99; }
 
-/* ── The Store, after the owner's mockup: plain deep green, five fixed tabs with a sliding gold underline,
-   the offer of the day, sets drawn on a small table, and a dark sheet from the bottom for an item. ─────── */
-.entry-lobby:is(.tab-store, .tab-skins)::before { background: #0c241d; }
+/* Shared store and collection layout. Illustrated treatments are in boutique.css. */
 .entry-lobby:is(.tab-store, .tab-skins) .lobby-page { scrollbar-width: none; padding-bottom: 36px; }
 .entry-lobby:is(.tab-store, .tab-skins) .lobby-page::-webkit-scrollbar { display: none; }
 .store, .collection { --gold: #c9a45c; --gold-hi: #e3c47e; --ivory: #f3ebdd; --muted: #b9b2a3; --line: #24453a; --card: #102f25;
@@ -5158,63 +5156,6 @@ html, body { overflow-x: clip; }
 .collection-foot { margin: 0; color: var(--muted); font-size: .84rem; text-align: center; }
 .collection-foot button { padding: 0; border: 0; color: var(--gold); background: none; box-shadow: none; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
-/* The TOUCH pack: the screen dims, the pack drops to the table, the seal cracks and the lid lifts in gold light. */
-.pack-screen { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background: radial-gradient(ellipse at 50% 55%, #0b2a1ef5, #010604fc 70%); animation: pack-dim .4s ease-out both; cursor: pointer; overflow: hidden; }
-.pack-stage { position: relative; display: grid; place-items: center; width: min(62vw, 240px); }
-.pack-art { position: relative; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 22px 26px #000c); }
-.phase-drop .pack-art { animation: pack-drop .75s cubic-bezier(.3, 1.4, .5, 1) both; }
-.phase-wait .pack-art { animation: pack-breathe 2.2s ease-in-out infinite; }
-.pack-ribbon text { fill: #3a2610; font: 400 17px 'Instrument Serif', Georgia, serif; letter-spacing: .32em; }
-.pack-date text { fill: #3a2610; font: 700 9px 'Instrument Sans', sans-serif; letter-spacing: .08em; }
-.pack-seal-t { font: 400 27px 'Instrument Serif', Georgia, serif; fill: #5a3a14; }
-.pack-seal-t.ivory { fill: #7a6640; }
-.pack-seal-half, .pack-lid { transform-box: view-box; transition: transform .7s cubic-bezier(.3, .7, .3, 1), opacity .6s ease; }
-.phase-open .pack-seal-half.left, .phase-reveal .pack-seal-half.left { transform: translate(-16px, 10px) rotate(-24deg); transform-origin: 100px 110px; opacity: 0; }
-.phase-open .pack-seal-half.right, .phase-reveal .pack-seal-half.right { transform: translate(16px, 10px) rotate(24deg); transform-origin: 100px 110px; opacity: 0; }
-.phase-open .pack-date, .phase-reveal .pack-date { opacity: 0; transition: opacity .3s; }
-.phase-open .pack-lid, .phase-reveal .pack-lid { transform: translateY(-90px) rotate(-7deg); transform-origin: 10px 92px; opacity: 0; transition-delay: .25s; }
-.pack-light { position: absolute; top: 2%; left: 50%; width: 170%; aspect-ratio: 1; translate: -50% -38%; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle, #fff1c4cc, #e5c17b55 35%, transparent 65%); }
-.phase-open .pack-light, .phase-reveal .pack-light { animation: pack-light 1.4s ease-out .3s both; }
-.phase-reveal .pack-art { opacity: .35; scale: .92; transition: opacity .4s, scale .4s; }
-.pack-hint { position: absolute; bottom: -42px; margin: 0; color: #f3e3bd; font: 600 .82rem/1 'Instrument Sans', sans-serif; letter-spacing: .08em; animation: pack-dim .6s .4s both; }
-.pack-later { position: absolute; bottom: -88px; padding: 8px 18px; border: 1px solid #e7c88655; border-radius: 999px; color: #e9dcc0; background: #07140fcc; font: 600 .78rem/1 'Instrument Sans', sans-serif; cursor: pointer; }
-.pack-skip { position: absolute; top: calc(16px + env(safe-area-inset-top)); inset-inline-end: 16px; min-height: 40px; padding: 0 16px; border: 1px solid #e7c88655; border-radius: 999px;
-  color: #e9dcc0; background: #07140fcc; font: 600 .8rem/1 'Instrument Sans', sans-serif; cursor: pointer; }
-/* Each item comes out as a card and turns over to show what it is. */
-.pack-card { position: absolute; top: 8%; width: 62%; aspect-ratio: 5 / 7; perspective: 700px; animation: pack-rise .45s cubic-bezier(.2, .9, .3, 1.15) both; }
-.pack-card > span { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; padding: 12px 10px; border-radius: 12px; backface-visibility: hidden;
-  transition: transform .5s cubic-bezier(.3, .7, .3, 1); }
-.pack-card-back { border: 3px solid #e5c17b; background: radial-gradient(circle at 50% 40%, #24503c, #09271d 75%); box-shadow: 0 14px 30px #000c, inset 0 0 0 5px #09271d, inset 0 0 0 6px #c49a50; }
-.pack-card-back::after { content: '♠'; color: #e5c17b; font: 400 44px/1 Georgia, serif; }
-.pack-card-face { transform: rotateY(180deg); border: 2px solid #e5c17b; background: linear-gradient(160deg, #123c2d, #07160f); box-shadow: 0 14px 30px #000c; text-align: center; }
-.pack-card.turned .pack-card-back { transform: rotateY(-180deg); }
-.pack-card.turned .pack-card-face { transform: rotateY(0); }
-.pack-card-face strong, .pack-tile strong { color: #fbf4e4; font: 400 1.15rem/1.1 'Instrument Serif', Georgia, serif; }
-.pack-card-face small, .pack-tile small { color: #e7c886; font: 700 .62rem/1 'Instrument Sans', sans-serif; letter-spacing: .16em; text-transform: uppercase; }
-.pack-card-face .store-art, .pack-tile .store-art { width: 100%; }
-.pack-card-face .shop-preview.back, .pack-tile .shop-preview.back, .pack-card-face .shop-preview.face, .pack-tile .shop-preview.face { width: 60%; margin: 0 auto; }
-.pack-card-face .shop-preview.skin, .pack-tile .shop-preview.skin { height: 70px; background: none; box-shadow: none; overflow: visible; }
-.pack-card-face .shop-preview.skin .touch-swatch, .pack-tile .shop-preview.skin .touch-swatch { height: 60px; }
-.pack-card-face .shop-preview.table, .pack-tile .shop-preview.table { height: 72px; }
-.pack-coins .coin-mark { width: 58px; height: 58px; }
-/* The end: everything the pack held, in a row, each ready to use. */
-.pack-end { display: grid; justify-items: center; gap: 16px; width: min(100%, 520px); cursor: default; animation: pack-dim .35s ease-out both; }
-.pack-end h2 { margin: 0; color: #fbf4e4; font: 400 clamp(1.7rem, 7vw, 2.3rem)/1 'Instrument Serif', Georgia, serif; }
-.pack-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.pack-tile { display: grid; justify-items: center; align-content: start; gap: 6px; width: 108px; padding: 10px 8px; border: 1px solid #e7c88655; border-radius: 14px;
-  background: linear-gradient(180deg, #123c2d, #07160f); box-shadow: 0 10px 20px #0009; text-align: center; }
-.pack-tile strong { max-width: 100%; overflow: hidden; font-size: .95rem; text-overflow: ellipsis; white-space: nowrap; }
-.pack-use { min-height: 32px; padding: 0 8px; white-space: nowrap; border: 0; border-radius: 999px; color: #1d1608; background: linear-gradient(120deg, #f6dfa5, #d1ae66 55%, #b98f45);
-  font: 700 .7rem/1 'Instrument Sans', sans-serif; cursor: pointer; }
-.pack-use:disabled { color: #cfe8d2; background: #1d3f2c; cursor: default; }
-.pack-continue { min-width: 180px; }
-@keyframes pack-dim { from { opacity: 0 } }
-@keyframes pack-drop { 0% { transform: translateY(-110vh) rotate(-8deg); } 70% { transform: translateY(0) rotate(1deg); } 85% { transform: translateY(-10px) rotate(0); } 100% { transform: none; } }
-@keyframes pack-breathe { 50% { transform: translateY(-4px); filter: drop-shadow(0 28px 30px #000c) drop-shadow(0 0 18px #e5c17b44); } }
-@keyframes pack-light { 0% { opacity: 0; scale: .4; } 35% { opacity: 1; } 100% { opacity: .35; scale: 1; } }
-@keyframes pack-rise { from { transform: translateY(40%) scale(.6); opacity: 0; } }
 /* Waiting packs on the rewards page. */
 .rewards-packs { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 14px; border: 1px solid #e7c88666;
   border-radius: 16px; background: linear-gradient(135deg, #1a3a2b, #07160f); }

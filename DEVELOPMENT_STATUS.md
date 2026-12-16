@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.120 — Open themed cases and equip confirmed items
+
+TouchPack.tsx animates SetCase, a ribbon, light and staggered purchased items. Wallet records the set theme in the pending pack. Skip, later, reduced motion, individual use and use set covered. Production and rooms builds, 320 unit tests, six focused UI tests and four wallet and daily browser tests passed locally. Checked narrow portrait, landscape and desktop screenshots. After adjusting page widths the production build and all three boutique tests passed again. No physical device test. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview 2.0.119 — Separate flat tables from perspective rooms
 
 TableGallery.tsx provides 2D and 3D groups, a sample deal, swipes, thumbnails and a full preview. Production and rooms builds, two wallet tests and the new table browsing test passed. Reviewed both modes at 320 and 390. See PREVIEW_PROGRESS.md for the handoff.

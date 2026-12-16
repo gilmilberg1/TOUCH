@@ -139,7 +139,7 @@ export async function buy(id: string, price?: number, seal: 'gold' | 'daily' = '
   try {
     const reply = await call('/buy', { item: id, ...(price !== undefined ? { price } : {}) }) as WalletView & { bought?: string[] }
     apply(reply)
-    if (reply.bought?.length) addPack({ seal, items: reply.bought })
+    if (reply.bought?.length) addPack({ seal, items: reply.bought, theme: id.startsWith('bundle:') ? id : undefined })
     return undefined
   } catch (error) {
     return (error as Error).message === 'offline' ? 'Connect to the internet to buy' : (error as Error).message

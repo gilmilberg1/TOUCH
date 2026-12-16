@@ -736,6 +736,7 @@ const hebrew: Record<string,string> = {
   "Use it": "להשתמש",
   "Play and earn coins": "לשחק ולצבור מטבעות",
   "Back to the store": "חזרה לחנות",
+  "Use set": "הפעלת הסט",
   "Full preview": "לתצוגה מלאה",
   "My collection": "האוסף שלי",
   "Try on": "תצוגה מקדימה",

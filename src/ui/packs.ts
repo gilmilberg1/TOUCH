@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
  * Seals: gold for a purchase, gold with a date ribbon for the offer of the day, ivory for a reward.
  */
 export type Seal = 'gold' | 'daily' | 'ivory'
-export type Pack = { id: string; seal: Seal; items: string[]; coins?: number; at: number }
+export type Pack = { id: string; seal: Seal; items: string[]; theme?: string; coins?: number; at: number }
 
 const KEY = 'touch-packs-v1'
 const read = (): Pack[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
