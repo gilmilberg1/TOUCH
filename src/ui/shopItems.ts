@@ -29,18 +29,60 @@ export const shopItems: readonly ShopItem[] = [
   item('back', 'rosegold', 300), item('back', 'peacock', 500), item('back', 'sapphirecut', 600), item('back', 'goldmarble', 700), item('back', 'filigree', 800),
   item('back', 'royalspade', 600), item('back', 'clockwork', 700), item('back', 'vault', 800), item('back', 'ivoryace', 900),
   // TOUCH button skins: leather, coin and amethyst can also still be earned by their achievement.
-  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1, false, 'champion'),
+  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1500),
   // The golden ace was the free button until 2.0.84; now it is earned online or bought.
   item('skin', 'ace', 500), item('skin', 'blackgold', 700), item('skin', 'sapphire', 900), item('skin', 'medallion', 1200), item('skin', 'chip', 800),
   // Tables: emerald and navy stay free.
   item('table', 'burgundy', 400), item('table', 'slate', 400), item('table', 'wood', 600), item('table', 'club', 900), item('table', 'photo', 1000),
   // Every 3D table is sold (the owner's call); these three were free until 2.0.61.
   item('table', 'home', 600), item('table', 'vacation', 700), item('table', 'marble', 800),
-  // Shop exclusives, only for Champion coins (one per official event won): the long goals.
-  item('back', 'sunburst', 2, true, 'champion'), item('back', 'celestial', 2, true, 'champion'), item('table', 'velvet', 3, true, 'champion'),
-  // The suit backs, exclusive and only for Ace coins: the coin meant for money, never earned by play.
-  item('back', 'rubyheart', 1, true, 'ace'), item('back', 'silverclub', 1, true, 'ace'), item('back', 'onyxspade', 1, true, 'ace'), item('back', 'emeralddiamond', 1, true, 'ace'),
+  // Shop exclusives, the long goals. Since 2.0.112 there is one coin: these were priced in Champion and Ace coins before.
+  item('back', 'sunburst', 1600, true), item('back', 'celestial', 1600, true), item('table', 'velvet', 2200, true),
+  item('back', 'rubyheart', 1200, true), item('back', 'silverclub', 1200, true), item('back', 'onyxspade', 1200, true), item('back', 'emeralddiamond', 1200, true),
 ]
+
+/** The coins an old Champion or Ace coin is worth when a wallet still holds some (exchanged once by the server). */
+export const EXCHANGE: Record<Exclude<Currency, 'coins'>, number> = { champion: 750, ace: 1200 }
+
+/** A themed set sold together for less than its items: a card back, a table and a TOUCH button (a chip). */
+export type Bundle = { id: string; label: string; items: readonly string[] }
+export const BUNDLE_RATIO = .75
+export const bundles: readonly Bundle[] = [
+  { id: 'bundle:midnight', label: 'Midnight set', items: ['back:obsidian', 'table:slate', 'skin:blackgold'] },
+  { id: 'bundle:mahogany', label: 'Mahogany club set', items: ['back:heritage', 'table:wood', 'skin:leather'] },
+  { id: 'bundle:sapphire', label: 'Sapphire set', items: ['back:sapphirecut', 'table:vacation', 'skin:sapphire'] },
+  { id: 'bundle:ivory', label: 'Ivory classic set', items: ['back:ivoryace', 'table:marble', 'skin:ace'] },
+]
+export const bundle = (id: string) => bundles.find(b => b.id === id)
+const round10 = (n: number) => Math.round(n / 10) * 10
+/** A bundle's items the player does not own yet, their full price and the bundle's price for them. */
+export function bundleOffer(b: Bundle, owned: readonly string[]) {
+  const missing = b.items.filter(id => !owned.includes(id))
+  const regular = missing.reduce((sum, id) => sum + (shopItem(id)?.price ?? 0), 0)
+  return { missing, regular, price: missing.length > 1 ? round10(regular * BUNDLE_RATIO) : regular }
+}
+
+/** The offer of the day: one item or bundle, the same for everyone, changing at midnight Israel time, 20% off. */
+export const DAILY_RATIO = .8
+/** "YYYY-MM-DD" in Israel, the day the daily offer follows. */
+export function israelDay(ms = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(ms).map(x => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}`
+}
+export function dailyOffer(day = israelDay()): string {
+  const pool = [...bundles.map(b => b.id), ...shopItems.filter(i => !i.exclusive && i.price >= 400).map(i => i.id)]
+  let h = 0
+  for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return pool[h % pool.length]
+}
+/** What an item or bundle costs this player today: the daily offer is 20% off. */
+export function priceToday(id: string, owned: readonly string[], day = israelDay()) {
+  const b = bundle(id)
+  const base = b ? bundleOffer(b, owned) : { missing: owned.includes(id) ? [] : [id], regular: shopItem(id)?.price ?? 0, price: shopItem(id)?.price ?? 0 }
+  const daily = dailyOffer(day) === id
+  return { ...base, daily, price: daily ? round10(base.price * DAILY_RATIO) : base.price }
+}
 
 export const shopItem = (id: string) => shopItems.find(i => i.id === id)
 /** The shop item for a card back, table color or TOUCH skin value, if it is sold. */

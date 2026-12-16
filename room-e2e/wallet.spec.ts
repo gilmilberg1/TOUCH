@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { test, expect } from '@playwright/test'
+import { dailyOffer } from '../src/ui/shopItems'
 
 // The server with an owner key, so the owner can give coins.
 const site = 'http://127.0.0.1:4186/TOUCH/'
@@ -17,9 +18,8 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   const wallet = page.getByRole('dialog', { name: 'Wallet' })
   await expect(wallet.getByTestId('wallet-coins')).toHaveText('50')
   await expect(wallet.locator('.shop-earn-list li').first()).toBeVisible()
-  // The Champion and Ace coins start at zero.
-  await expect(wallet.getByTestId('wallet-champion')).toHaveText('0')
-  await expect(wallet.getByTestId('wallet-ace')).toHaveText('0')
+  // One coin only: no Champion or Ace balances.
+  await expect(wallet.getByTestId('wallet-champion')).toHaveCount(0)
   await wallet.getByRole('button', { name: 'Browse skins' }).click()
   await expect(wallet).toHaveCount(0)
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'skins')
@@ -39,9 +39,6 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   const digest = createHash('sha256').update(token!).digest('hex')
   const grant = await page.request.post(api + 'admin/players/' + digest + '/coins', { headers: owner, data: { delta: 300, reason: 'E2E prize' } })
   expect(await grant.json()).toEqual({ coins: 375, moved: 300 })
-  // The owner can give a Champion coin too; it is kept apart from coins.
-  const champion = await page.request.post(api + 'admin/players/' + digest + '/coins', { headers: owner, data: { delta: 1, reason: 'E2E champion', currency: 'champion' } })
-  expect(await champion.json()).toEqual({ coins: 1, moved: 1, currency: 'champion' })
 
   await page.reload()
   await expect(chip).toContainText('375')
@@ -55,6 +52,13 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await expect(chip).toContainText('375')
   await detail.getByRole('button', { name: /Buy for/ }).click()
   await detail.getByRole('button', { name: 'Confirm purchase' }).click()
+  // The server confirmed it: a gold-sealed TOUCH pack opens; the end screen holds the back, ready to use.
+  const pack = page.getByRole('dialog', { name: 'TOUCH pack' })
+  await expect(pack).toHaveClass(/seal-gold/)
+  await pack.getByRole('button', { name: 'Skip' }).click()
+  await expect(pack.locator('.pack-tile strong')).toHaveText(['Blue silk'])
+  await pack.getByRole('button', { name: 'Continue' }).click()
+  await expect(pack).toHaveCount(0)
   await expect(detail.getByRole('status')).toHaveText('It is yours!')
   await detail.getByRole('button', { name: 'Equip' }).click()
   await expect(chip).toContainText('75')
@@ -65,18 +69,25 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await expect(page.locator('[data-item="table:wood"]')).toHaveClass(/locked/)
   await page.locator('[data-item="table:wood"] button').click()
   const wood = page.getByRole('dialog', { name: 'Wood' })
-  await expect(wood.locator('.shop-price b')).toHaveText('600')
-  await expect(wood.getByRole('button', { name: '525 more coins needed' })).toBeDisabled()
+  // The wood table costs 600, or 480 on a day it is the offer of the day.
+  const woodPrice = dailyOffer() === 'table:wood' ? 480 : 600
+  await expect(wood.locator('.shop-price b')).toHaveText(String(woodPrice))
+  await expect(wood.getByRole('button', { name: `${woodPrice - 75} more coins needed` })).toBeDisabled()
 
   // The owner's player card shows the balance, the item and the gift.
   const card = await (await page.request.get(api + 'admin/players/' + digest, { headers: owner })).json()
-  expect(card.wallet).toMatchObject({ coins: 75, champion: 1, ace: 0, owned: [{ item: 'back:silk', how: 'bought' }] })
-  expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'grant', 'achievement', 'welcome'])
-  expect(card.wallet.recent[1]).toMatchObject({ currency: 'champion', delta: 1 })
-  // The wallet shows the Champion coin beside the coins.
+  expect(card.wallet).toMatchObject({ coins: 75, owned: [{ item: 'back:silk', how: 'bought' }] })
+  expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'achievement', 'welcome'])
+
+  // The store: category buttons, owned items marked, and a set priced below its items, for what is still missing.
   await wood.getByRole('button', { name: 'Close' }).click()
-  await chip.click()
-  await expect(page.getByRole('dialog', { name: 'Wallet' }).getByTestId('wallet-champion')).toHaveText('1')
+  await page.locator('.lobby-nav [data-tab="store"]').click()
+  await expect(page.getByRole('tab')).toHaveText(['Deals', 'Card backs', 'Card faces', 'Tables', 'Chips'])
+  await page.getByRole('tab', { name: 'Card backs' }).click()
+  await expect(page.locator('.store-grid [data-item="back:silk"]')).toContainText('You own this')
+  await page.getByRole('tab', { name: 'Deals' }).click()
+  await expect(page.locator('.store-set').first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('the wallet chip: a 44px target, the saved balance dimmed while offline, long balances kept short', async ({ page }) => {

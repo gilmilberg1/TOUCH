@@ -18,6 +18,13 @@ test("today's rewards: the login reward is claimed once, and missions wait until
   if (process.env.SHOT) { await page.waitForTimeout(1200); await page.screenshot({ path: process.env.SHOT + '/today.png' }) }
   await sheet.getByRole('button', { name: 'Claim 2' }).click()
   await expect(sheet.getByRole('status')).toHaveText('+2')
+  // A claimed reward comes in an ivory-sealed TOUCH pack; Skip goes straight to what it holds.
+  const pack = page.getByRole('dialog', { name: 'TOUCH pack' })
+  await expect(pack).toHaveClass(/seal-ivory/)
+  await pack.getByRole('button', { name: 'Skip' }).click()
+  await expect(pack.locator('.pack-tile')).toHaveText(['+2Coins'])
+  await pack.getByRole('button', { name: 'Continue' }).click()
+  await expect(pack).toHaveCount(0)
   // The wallet chip shows the arrival and counts up to the confirmed balance.
   await expect(page.locator('.entry-coins .coins-gain')).toHaveText('+2')
   await expect(sheet.getByRole('button', { name: 'Come back tomorrow' })).toBeDisabled()

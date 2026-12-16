@@ -1,5 +1,15 @@
 # Development status
 
+## 2.0.112 — Store, stage 1 (coins only) and the TOUCH pack
+
+- One coin: everything is priced in regular coins, earned by play. Champion and Ace items now have coin prices (Champion crown 1500, Sunburst and Celestial 1600, Velvet 2200, the four suit backs 1200). A wallet that still holds Champion or Ace coins has them exchanged once into coins (750 and 1200 each) on its next sync. Official event winners get coins only; the Champion and Ace balances are gone from the store, the wallet and the event poster.
+- Store categories as buttons: Deals | Card backs | Card faces | Tables (2D and 3D) | Chips (TOUCH buttons). Each category lists what can be bought, then what the player owns, marked "You own this". Items earned only by an achievement stay on the Skins screen.
+- Deals: the offer of the day (one item or set, the same for everyone, 20% off, changing at midnight Israel time; the regular price is struck through) and four themed sets (card back, table, chip) at 75% of their items. A set counts only the items the player does not own yet; a fully owned set cannot be bought.
+- The server checks every purchase: today's price (the same calculation as the client), the price the player saw (409 "The price has changed" if they differ), ownership (409) and coins (402). One ledger row per purchase.
+- The TOUCH pack: after the server confirms a purchase or a claimed reward, the screen dims and an ivory card case with gold edges, a laurel wreath, a crown (no cross), a gold TOUCH ribbon and a wax T seal drops in. Seal: gold for a purchase, gold with the date for the offer of the day, ivory for a reward. On a tap or after 3 seconds the seal cracks and the lid lifts in gold light, and the items come out one at a time as cards that turn over (back, faces, table, chip, coins last) with a chime and a short vibration. The end screen lays them in a row with "Use now" and "Continue". Skip at any time; "Later" keeps a pack unopened under the rewards coin (counted in its red dot, opened from the rewards page, several in a row). With reduced motion the pack is meant to open straight to the end screen (not covered by a test).
+- Not in this stage: real-money purchases through Google Play Billing, which need a Play Console account, products, a merchant account and a server key. There are no money prices or buttons in the app.
+- Verified: `npm test` 320 passed; main e2e 86 passed; room e2e 22 passed (the wallet test buys through the pack and checks the store categories and "You own this"; the rewards test opens the ivory reward pack). Hebrew phone screenshots at 390 px: store, set detail, daily pack, end screen. No horizontal overflow.
+
 ## 2.0.111 — Store in the bottom bar, Rewards in the top bar
 
 - The bottom bar's fifth slot is now the Store (a shop-bag icon): an offer of the day (one locked everyday-coin item, the same all day) and one shelf per category (TOUCH buttons, card backs, 2D tables, 3D tables, exclusives) with only what the player does not own yet, cheapest first. A tap opens the same item detail as Skins, where a purchase is confirmed. Coins are still earned by play only; nothing costs money.

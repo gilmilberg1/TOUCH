@@ -24,6 +24,8 @@ import { Coin, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { RewardsPage } from './RewardsPage'
+import { PackOpening } from './TouchPack'
+import { usePacks } from './packs'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
 import { useNavPill } from './navPill'
 import { firstVisit, checkpoint, rememberLesson } from './learning'
@@ -746,6 +748,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     else setTouchSkin(item.value as TouchSkin)
   }
   const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
+  const packs = usePacks()
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId && !watching) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
@@ -818,11 +821,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
           {roomsEnabled && <WalletChip language={language} open={()=>go(()=>setWalletOpen(true), 'open')} />}
-          {(() => { const claim = rewardsToday ? waiting(rewardsToday) : 0
+          {(() => { const claim = (rewardsToday ? waiting(rewardsToday) : 0) + (packs.opening ? 0 : packs.packs.length)
             return <button className={'entry-icon entry-rewards' + (tab === 'rewards' ? ' is-open' : '')} aria-current={tab === 'rewards' ? 'page' : undefined}
               aria-label={t("Today's rewards") + (claim ? ` · ${claim} ${t('to claim')}` : '')} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab('rewards') }, 'open')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{REWARDS_ICON}</svg>{claim > 0 && <i className="entry-dot" aria-hidden="true" />}</button> })()}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
+        {packs.opening && <PackOpening key={packs.opening.id} pack={packs.opening} language={language} equip={equip} equipped={Object.values(equipped)} />}
         {tab === 'play' ? <>
           {offerIntro && !saved && !lastRoom && firstEntry.current ? (
             <section className="learn-welcome" aria-labelledby="welcome-title">
@@ -862,7 +866,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {tab === 'skins' && <Skins key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} online={roomsEnabled} />}
           {tab === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
           {tab === 'store' && <StorePage language={language} equipped={equipped} equip={equip} online={roomsEnabled} />}
-          {tab === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} />}
+          {tab === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} packs={packs.opening ? 0 : packs.packs.length} />}
         </section>}
         <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref}>
           <span className="nav-pill" aria-hidden="true" />

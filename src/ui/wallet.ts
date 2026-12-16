@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { EARN, forSale, type Level, type LedgerEntry, type WalletView } from './shopItems'
 import { today } from './progress'
+import { addPack } from './packs'
 
 /**
  * The coin wallet on this device: a copy of what the server keeps (coins and owned shop items) for showing
@@ -130,9 +131,17 @@ export function earnComputerGame(level: Level, result: 'win' | 'loss' | 'draw', 
 /** Reports achievements earned on this device (the server pays each once). */
 export function earnAchievements(ids: string[]) { for (const achievement of ids) send({ achievement }) }
 
-/** Buys a shop item; resolves with an error message when the server refuses. */
-export async function buy(id: string): Promise<string | undefined> {
-  try { apply(await call('/buy', { item: id })); return undefined } catch (error) {
+/**
+ * Buys a shop item or a bundle at the price the player was shown; resolves with an error message when the server
+ * refuses. A confirmed purchase queues a TOUCH pack with what it added.
+ */
+export async function buy(id: string, price?: number, seal: 'gold' | 'daily' = 'gold'): Promise<string | undefined> {
+  try {
+    const reply = await call('/buy', { item: id, ...(price !== undefined ? { price } : {}) }) as WalletView & { bought?: string[] }
+    apply(reply)
+    if (reply.bought?.length) addPack({ seal, items: reply.bought })
+    return undefined
+  } catch (error) {
     return (error as Error).message === 'offline' ? 'Connect to the internet to buy' : (error as Error).message
   }
 }
@@ -152,6 +161,7 @@ export async function claimReward(id: string): Promise<{ added: number; today: T
   try {
     const reply = await call('/claim', { id }) as WalletView & { added: number; today: TodayView }
     apply(reply)
+    if (reply.added > 0) addPack({ seal: 'ivory', items: [], coins: reply.added })
     return { added: reply.added, today: reply.today }
   } catch { return null }
 }

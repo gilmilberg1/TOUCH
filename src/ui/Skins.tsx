@@ -8,7 +8,7 @@ import { categories, cosmetic, cosmetics, photoTables, standing, type Category, 
 import { RevealCard } from './DeckReveal'
 import type { BackDesign } from './backs'
 import { translate, type Language } from './language'
-import type { Currency } from './shopItems'
+import { priceToday, type Currency } from './shopItems'
 import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
 
 /** One of the three coins (the everyday coin unless `kind` says otherwise), drawn from its picture in CSS. */
@@ -145,9 +145,10 @@ export function Skins({ language, equipped, equip, ownedOnly, focus, online }: {
 export function ItemDetail({ item, standing: s, equipped, language, online, wallet, equip, close }: {
   item: Cosmetic; standing: Standing; equipped: Equipped; language: Language; online: boolean; wallet: WalletState
   equip: () => void; close: () => void }) {
-  const currency = item.currency ?? 'coins'
-  // The balance of the coin this item is priced in; null until the server has answered.
-  const coins = wallet.coins === null ? null : currency === 'coins' ? wallet.coins : wallet[currency]
+  // One coin only: every item is priced in coins, earned by play. Today's price counts the offer of the day.
+  const coins = wallet.coins
+  const today = item.price === undefined ? undefined : priceToday(item.id, wallet.owned)
+  const price = today?.price
   const t = (text: string) => translate(language, text)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -160,12 +161,12 @@ export function ItemDetail({ item, standing: s, equipped, language, online, wall
   }, [close])
   async function purchase() {
     setBusy(true); setError(undefined)
-    const refused = await buy(item.id)
+    const refused = await buy(item.id, price, today?.daily ? 'daily' : 'gold')
     setBusy(false); setConfirming(false)
     if (refused) setError(t(refused)); else setBought(true)
   }
   const mine = s.state !== 'locked' || bought
-  const short = coins === null || item.price === undefined ? 0 : item.price - coins
+  const short = coins === null || price === undefined ? 0 : price - coins
   const a = item.achievement
   return <div className="shop-detail-backdrop" onClick={close}>
     <section className="shop-detail skins-detail" role="dialog" aria-modal="true" aria-labelledby="skins-detail-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
@@ -179,20 +180,20 @@ export function ItemDetail({ item, standing: s, equipped, language, online, wall
           {a && !a.soon && <><dt>{t(s.ways.includes('event') ? 'Event requirement' : 'Unlock requirement')}</dt><dd>{t(a.detail)}</dd>
             <dt>{t('Achievement')}</dt><dd>{t(a.title)}</dd></>}
           {a?.soon && <><dt>{t('Unlock requirement')}</dt><dd>{t(a.detail)}</dd></>}
-          {item.price !== undefined && <><dt>{t(a && !a.soon ? 'Or buy it' : 'Price')}</dt>
-            <dd className="shop-price"><Coin kind={currency} /><b>{item.price}</b>{coins !== null && <small>{t('You have')} {coins}</small>}</dd></>}
+          {price !== undefined && <><dt>{t(a && !a.soon ? 'Or buy it' : 'Price')}</dt>
+            <dd className="shop-price">{today!.daily && today!.regular > price && <s className="store-was"><Coin />{today!.regular}</s>}<Coin /><b>{price}</b>{coins !== null && <small>{t('You have')} {coins}</small>}</dd></>}
         </dl>}
       {error && <p className="shop-error" role="alert">{error}</p>}
       <div className="shop-detail-actions">
         {mine ? <button className="settings-done" disabled={s.state === 'equipped'} onClick={equip}>{t(s.state === 'equipped' ? 'Equipped' : 'Equip')}</button>
           : item.price === undefined ? null
           : !online || coins === null ? <button className="settings-done" disabled>{t('Connect to the internet to buy')}</button>
-          : short > 0 ? <button className="settings-done" disabled>{t(currency === 'coins' ? '{n} more coins needed' : currency === 'ace' ? '{n} more Ace coins needed' : '{n} more Champion coins needed').replace('{n}', String(short))}</button>
+          : short > 0 ? <button className="settings-done" disabled>{t('{n} more coins needed').replace('{n}', String(short))}</button>
           : confirming ? <div className="skins-confirm" role="group" aria-label={t('Confirm purchase')}>
-            <p>{t(currency === 'coins' ? 'Spend {n} coins on {item}?' : currency === 'ace' ? 'Spend {n} Ace coins on {item}?' : 'Spend {n} Champion coins on {item}?').replace('{n}', String(item.price)).replace('{item}', t(item.label))}</p>
+            <p>{t('Spend {n} coins on {item}?').replace('{n}', String(price)).replace('{item}', t(item.label))}</p>
             <button className="settings-done" disabled={busy} onClick={() => void purchase()}>{busy ? t('Buying…') : <>{t('Confirm purchase')}</>}</button>
           </div>
-          : <button className="settings-done" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin kind={currency} />{item.price}</button>}
+          : <button className="settings-done" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin />{price}</button>}
         <button className="shop-back" onClick={() => confirming ? setConfirming(false) : close()}>{t(confirming ? 'Cancel' : 'Close')}</button>
       </div>
     </section>

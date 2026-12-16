@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { translate, type Language } from './language'
+import { openNextPack } from './packs'
 import { Coin } from './Skins'
 import { claimReward, myInvite, type InviteView, type TodayView } from './wallet'
 
@@ -10,7 +11,7 @@ const MISSION_TEXT: Record<string, string> = { daily: 'Play the daily deal', onl
  * and three missions the server checks itself. Everything is claimed with a tap; nothing is lost by waiting
  * until the end of the day, but a missed day starts the calendar again.
  */
-export function RewardsPage({ language, site, today, change }: { language: Language; site: string; today: TodayView | null; change: (today: TodayView) => void }) {
+export function RewardsPage({ language, site, today, change, packs = 0 }: { language: Language; site: string; today: TodayView | null; change: (today: TodayView) => void; packs?: number }) {
   const t = (text: string) => translate(language, text)
   const [busy, setBusy] = useState<string | null>(null)
   const [gained, setGained] = useState<string | null>(null)
@@ -35,9 +36,16 @@ export function RewardsPage({ language, site, today, change }: { language: Langu
     change(reply.today)
     if (reply.added) setGained('+' + reply.added)
   }
-  if (!today) return <p className="rewards-page today-note" role="status">{t('Rewards need a connection. Try again in a moment.')}</p>
+  // TOUCH packs put away unopened wait here, and open one after another.
+  const waitingPacks = packs > 0 && <div className="rewards-packs">
+    <span className="rewards-packs-art" aria-hidden="true" />
+    <div><strong>{t('Unopened TOUCH packs')}</strong><small>{packs}</small></div>
+    <button className="settings-done" onClick={openNextPack}>{t('Open')}</button>
+  </div>
+  if (!today) return <>{waitingPacks}<p className="rewards-page today-note" role="status">{t('Rewards need a connection. Try again in a moment.')}</p></>
   const { login } = today
   return <div className="rewards-page">
+      {waitingPacks}
       <h3 className="progress-title">{t('Daily login')}</h3>
       <ol className="today-calendar" aria-label={t('Daily login')}>
         {login.rewards.map((reward, i) => {

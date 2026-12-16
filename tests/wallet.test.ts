@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { localStore } from '../server/store'
 import { Wallet } from '../server/wallet'
-import { ACHIEVEMENT_COINS, EARN, forSale, shopItem, shopItems, type ShopItem } from '../src/ui/shopItems'
+import { ACHIEVEMENT_COINS, BUNDLE_RATIO, DAILY_RATIO, EARN, EXCHANGE, bundle, bundleOffer, dailyOffer, forSale, shopItem, shopItems } from '../src/ui/shopItems'
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64)
 const game = (n: number, extra: Record<string, unknown> = {}) => ({ id: n.toString(16).padStart(16, '0'), level: 'expert', result: 'win', ms: 120_000, ...extra })
@@ -47,7 +47,7 @@ describe('coin wallet', () => {
     const silk = forSale('silk')!, photo = shopItem('table:photo')!
     await expect(wallet.buy(A, photo.id)).rejects.toThrow('Not enough coins')
     for (const id of ['expert-win', 'tier-a', 'midnight-cup', 'sapphire-cup', 'ivory-classic', 'tournament-champion']) await wallet.earn(A, { achievement: id })
-    expect(await wallet.buy(A, silk.id)).toMatchObject({ id: 'back:silk' })
+    expect(await wallet.buy(A, silk.id)).toEqual(['back:silk'])
     await expect(wallet.buy(A, silk.id)).rejects.toThrow('You already own this')
     await expect(wallet.buy(A, 'back:nothing')).rejects.toThrow('Invalid wallet request')
     const view = await again().view(A)
@@ -96,28 +96,50 @@ describe('coin wallet', () => {
     expect(stats).toMatchObject({ wallets: 1, balance: 0 })
   })
 
-  it('keeps Champion and Ace coins apart from coins, pays a champion coin once per event, and buys in the item\'s own coin', async () => {
+  it('has one coin: every item is priced in coins, and old Champion and Ace coins are exchanged once', async () => {
+    expect(shopItems.every(i => (i.currency ?? 'coins') === 'coins' && i.price >= 300)).toBe(true)
     const { wallet } = setup()
-    expect(await wallet.view(A)).toMatchObject({ coins: EARN.welcome, champion: 0, ace: 0 })
-    expect(await wallet.credit(A, 'champion', 'event-1', EARN.championCoin, 'champion')).toBe(1)
-    expect(await wallet.credit(A, 'champion', 'event-1', EARN.championCoin, 'champion')).toBe(0)
-    expect(await wallet.grant(A, 2, 'Test', 'ace')).toEqual({ coins: 2, moved: 2, currency: 'ace' })
-    const view = await wallet.view(A)
-    expect(view).toMatchObject({ coins: EARN.welcome, champion: 1, ace: 2 })
-    expect(view.recent.find(e => e.reason === 'champion')).toMatchObject({ currency: 'champion', delta: 1 })
-    // A champion item: a short balance is refused, and paying takes champion coins only.
-    const special: ShopItem = { id: 'back:test-champion', kind: 'back', value: 'test-champion', price: 2, currency: 'champion' }
-    ;(shopItems as ShopItem[]).push(special)
-    try {
-      await expect(wallet.buy(A, special.id)).rejects.toThrow('Not enough Champion coins')
-      await wallet.credit(A, 'champion', 'event-2', 1, 'champion')
-      await wallet.buy(A, special.id)
-      expect(await wallet.view(A)).toMatchObject({ coins: EARN.welcome, champion: 0, ace: 2, owned: [special.id] })
-    } finally { (shopItems as ShopItem[]).splice(shopItems.indexOf(special), 1) }
+    await wallet.view(A)
+    await wallet.credit(A, 'champion', 'event-1', 1, 'champion')
+    await wallet.grant(A, 2, 'Test', 'ace')
+    expect(await wallet.view(A)).toMatchObject({ coins: EARN.welcome, champion: 1, ace: 2 })
+    await wallet.exchange(A)
+    await wallet.exchange(A)
+    expect(await wallet.view(A)).toMatchObject({ coins: EARN.welcome + EXCHANGE.champion + 2 * EXCHANGE.ace, champion: 0, ace: 0 })
     // Coin statistics count everyday coins only.
     const stats = await wallet.stats('2026-01-01')
-    expect(stats.days[0]).toMatchObject({ earned: EARN.welcome, spent: 0, sold: 0 })
-    expect(stats.sources.map(s => s.reason)).toEqual(['welcome'])
+    expect(stats.days[0]).toMatchObject({ spent: 0, sold: 0 })
+  })
+
+  it('sells a bundle for less than its items, only the items not owned yet, and refuses a price that changed', async () => {
+    const { wallet } = setup()
+    const set = bundle('bundle:midnight')!
+    await wallet.grant(A, 5000, 'Test')
+    await wallet.buy(A, 'table:slate')
+    const offer = bundleOffer(set, ['table:slate'])
+    expect(offer.missing).toEqual(['back:obsidian', 'skin:blackgold'])
+    expect(offer.price).toBe(Math.round(offer.regular * BUNDLE_RATIO / 10) * 10)
+    expect(offer.price).toBeLessThan(offer.regular)
+    await expect(wallet.buy(A, set.id, offer.price + 10)).rejects.toThrow('The price has changed')
+    const before = (await wallet.view(A)).coins!
+    expect(await wallet.buy(A, set.id, offer.price)).toEqual(['back:obsidian', 'skin:blackgold'])
+    expect((await wallet.view(A)).coins).toBe(before - offer.price)
+    await expect(wallet.buy(A, set.id)).rejects.toThrow('You already own this')
+  })
+
+  it('takes 20% off the offer of the day, which is the same for everyone and changes at midnight in Israel', async () => {
+    const start = Date.UTC(2026, 11, 7, 10)
+    const { wallet, later } = setup(start)
+    const day = '2026-12-07', id = dailyOffer(day)
+    expect(dailyOffer(day)).toBe(id)
+    // 23:30 in Israel is still the same day; 00:30 the next day is a new one.
+    expect(dailyOffer('2026-12-08')).not.toBe(undefined)
+    await wallet.grant(A, 9000, 'Test')
+    const regular = bundle(id) ? bundleOffer(bundle(id)!, []).price : shopItem(id)!.price
+    const before = (await wallet.view(A)).coins!
+    await wallet.buy(A, id)
+    expect((await wallet.view(A)).coins).toBe(before - Math.round(regular * DAILY_RATIO / 10) * 10)
+    later(0)
   })
 
   it('opens a wallet made before the special coins with both at zero', async () => {

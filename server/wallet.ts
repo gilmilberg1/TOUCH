@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { ACHIEVEMENT_COINS, EARN, currencyOf, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
+import { ACHIEVEMENT_COINS, EARN, EXCHANGE, bundle, priceToday, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
 import { RoomError } from './rooms'
 import type { Row, Store } from './store'
@@ -270,24 +270,47 @@ export class Wallet {
       wallets: num(totals?.wallets), balance: num(totals?.coins),
     }
   }
-  /** Buys a shop item: the price comes off the balance in the same transaction that records the item. */
-  buy(digest: string, id: unknown) {
+  /**
+   * Buys a shop item or a bundle with coins: the price comes off the balance in the same transaction that records
+   * the items. A bundle takes only the items not owned yet, for less than they cost apart; the offer of the day is
+   * 20% off. `expected` is the price the player was shown: when it no longer holds, nothing is charged.
+   * Returns the ids of the items added.
+   */
+  buy(digest: string, id: unknown, expected?: unknown) {
     return this.serial(async () => {
       await this.ready()
-      const item = typeof id === 'string' ? shopItem(id) : undefined
-      if (!item) throw new RoomError(400, 'Invalid wallet request')
-      const currency = currencyOf(item), column = COLUMN[currency]
-      const balance = (await this.open(digest))[currency]
-      const [owned] = await this.store.query('SELECT 1 AS yes FROM owned WHERE digest=? AND item=?', [digest, item.id])
-      if (owned) throw new RoomError(409, 'You already own this')
-      if (balance < item.price) throw new RoomError(402, currency === 'coins' ? 'Not enough coins' : currency === 'ace' ? 'Not enough Ace coins' : 'Not enough Champion coins')
+      if (typeof id !== 'string' || (!shopItem(id) && !bundle(id))) throw new RoomError(400, 'Invalid wallet request')
+      const rows = await this.store.query('SELECT item FROM owned WHERE digest=?', [digest])
+      const offer = priceToday(id, rows.map(row => String(row.item)), zoneDay(this.now()))
+      if (!offer.missing.length) throw new RoomError(409, 'You already own this')
+      if (typeof expected === 'number' && expected !== offer.price) throw new RoomError(409, 'The price has changed. Please look again.')
+      const balance = (await this.open(digest)).coins
+      if (balance < offer.price) throw new RoomError(402, 'Not enough coins')
       const at = this.now()
       await this.store.transaction([
-        { sql: 'INSERT INTO owned(digest,item,how,at) VALUES (?,?,?,?)', args: [digest, item.id, 'bought', at] },
-        { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,currency) VALUES (?,?,?,?,?,?,?,?)', args: [digest, 'buy', item.id, -item.price, 'play', zoneDay(at), at, currency] },
-        { sql: `UPDATE wallets SET ${column}=${column}-?,spent=spent+?,updated=? WHERE digest=? AND ${column}>=?`, args: [item.price, currency === 'coins' ? item.price : 0, at, digest, item.price] },
+        ...offer.missing.map(item => ({ sql: 'INSERT INTO owned(digest,item,how,at) VALUES (?,?,?,?)', args: [digest, item, 'bought', at] })),
+        { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,currency) VALUES (?,?,?,?,?,?,?,?)', args: [digest, 'buy', id, -offer.price, 'play', zoneDay(at), at, 'coins'] },
+        { sql: 'UPDATE wallets SET coins=coins-?,spent=spent+?,updated=? WHERE digest=? AND coins>=?', args: [offer.price, offer.price, at, digest, offer.price] },
       ])
-      return item
+      return offer.missing
+    })
+  }
+  /** One coin since 2.0.112: Champion and Ace coins a wallet still holds are exchanged for coins, once. */
+  exchange(digest: string) {
+    return this.serial(async () => {
+      await this.ready()
+      const wallet = await this.open(digest)
+      const moves = (['champion', 'ace'] as const).filter(c => wallet[c] > 0)
+      if (!moves.length) return
+      const at = this.now()
+      await this.store.transaction(moves.flatMap(c => {
+        const coins = wallet[c] * EXCHANGE[c]
+        return [
+          { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,note,currency) VALUES (?,?,?,?,?,?,?,?,?)', args: [digest, 'grant', 'exchange:' + c + ':' + at, -wallet[c], 'grant', zoneDay(at), at, 'One coin: exchanged', c] },
+          { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,note,currency) VALUES (?,?,?,?,?,?,?,?,?)', args: [digest, 'grant', 'exchange:coins:' + c + ':' + at, coins, 'grant', zoneDay(at), at, 'One coin: exchanged', 'coins'] },
+          { sql: `UPDATE wallets SET ${COLUMN[c]}=0,coins=coins+?,updated=? WHERE digest=?`, args: [coins, at, digest] },
+        ]
+      }))
     })
   }
 }

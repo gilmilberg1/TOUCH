@@ -80,7 +80,6 @@ tournaments.onDone = state => {
   for (const entrant of state.entrants) if (!isBot(entrant.digest)) void wallet.credit(entrant.digest, 'event', state.event, EARN.eventSeat)
   if (champion) {
     void wallet.credit(champion, 'event-champion', state.event, EARN.eventChampion)
-    void wallet.credit(champion, 'champion', state.event, EARN.championCoin, 'champion')
   }
 }
 setInterval(()=>{ void durable.flush() },1000).unref()
@@ -294,7 +293,8 @@ const server = createServer(async (req,res) => {
         if (op === 'claim') { const added = await wallet.claim(digest, body.id); return { ...await wallet.view(digest), added, today: await wallet.today(digest) } }
         if (op === 'sync') await wallet.sync(digest, body)
         const added = op === 'earn' ? await wallet.earn(digest, body) : 0
-        const bought = op === 'buy' ? (await wallet.buy(digest, body.item)).id : undefined
+        if (!op || op === 'sync') await wallet.exchange(digest)
+        const bought = op === 'buy' ? await wallet.buy(digest, body.item, body.price) : undefined
         return { ...await wallet.view(digest), ...(op === 'earn' ? { added } : {}), ...(bought ? { bought } : {}) }
       })
       json(result)
