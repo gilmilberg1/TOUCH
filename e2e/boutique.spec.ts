@@ -75,3 +75,34 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('touch-wallet-v1')!).coins)).toBe(75)
   })
 }
+
+test('category selection glides and follows a reversal in either reading direction', async ({ page }) => {
+  await page.goto('/')
+  for (const locale of ['en', 'he']) {
+    await page.evaluate(lang => localStorage.setItem('touch-language', lang), locale)
+    await page.reload()
+    await page.locator('.lobby-nav [data-tab=store]').click()
+    const nav = page.locator('.store-tabs')
+    await expect(nav).toHaveCSS('direction', locale === 'he' ? 'rtl' : 'ltr')
+    const marker = nav.locator('.store-tabs-line')
+    const aligned = () => nav.evaluate(el => {
+      const mid = (sel: string) => {
+        const rect = el.querySelector(sel)!.getBoundingClientRect()
+        return rect.x + rect.width / 2
+      }
+      return Math.abs(mid('.store-tabs-line') - mid('[aria-selected=true]'))
+    })
+    await expect.poll(aligned).toBeLessThan(1)
+    await nav.locator('[data-tab=chips]').click()
+    await expect.poll(() => marker.evaluate(el => el.getAnimations().length)).toBeGreaterThan(0)
+    await nav.locator('[data-tab=back]').click()
+    await expect.poll(aligned).toBeLessThan(1)
+    await page.setViewportSize({ width: locale === 'en' ? 320 : 390, height: 760 })
+    await expect.poll(aligned).toBeLessThan(1)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await nav.locator('[data-tab=tables]').click()
+    expect(await aligned()).toBeLessThan(1)
+    expect(await marker.evaluate(el => el.getAnimations().length)).toBe(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+  }
+})

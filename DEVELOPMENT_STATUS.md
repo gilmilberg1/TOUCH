@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.125 — Restore the traveling lobby selection and slide between categories
+
+Removed the overrides hiding the existing lobby animation. A single moving gold marker tracks the category widths and the 2D and 3D control slides in both directions. Production build and three focused Playwright checks passed. Rechecked direction, resizing, quick reversals and reduced motion with explicit Hebrew and English assertions. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview 2.0.124 — Use the actual room artwork for all six table silhouettes
 
 Removed the Blender assets and generator. TableMiniature clips seating, surfaces and front trim from each original room. Checked against all six sources and reviewed the 390px grid. Production build and three boutique tests passed. See PREVIEW_PROGRESS.md for the handoff.

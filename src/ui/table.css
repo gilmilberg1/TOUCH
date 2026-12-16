@@ -5022,14 +5022,12 @@ html, body { overflow-x: clip; }
 .entry-lobby:is(.tab-store, .tab-skins) .lobby-page::-webkit-scrollbar { display: none; }
 .store, .collection { --gold: #c9a45c; --gold-hi: #e3c47e; --ivory: #f3ebdd; --muted: #b9b2a3; --line: #24453a; --card: #102f25;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; color: var(--ivory); font-family: 'Instrument Sans', 'Heebo', sans-serif; }
-.store-tabs { --tabs: 5; position: relative; display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.store-tabs { position: relative; display: grid; border-bottom: 1px solid var(--line); }
 .store-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 52px; padding: 8px 0 10px;
   border: 0; border-radius: 0; color: var(--muted); background: none; box-shadow: none; font: 500 .74rem/1.1 inherit; transition: color .2s; }
 .store-tabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .store-tabs button[aria-selected="true"] { color: var(--gold-hi); font-weight: 700; }
 .store-tabs button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: -2px; }
-.store-tabs-line { position: absolute; bottom: -1px; inset-inline-start: calc(var(--tab-i) * 100% / var(--tabs)); width: calc(100% / var(--tabs)); height: 2px;
-  background: var(--gold); border-radius: 2px; transition: inset-inline-start .3s cubic-bezier(.3, .7, .3, 1); }
 .store-panel { display: grid; gap: 18px; min-width: 0; animation: store-fade .26s ease-out both; }
 @keyframes store-fade { from { opacity: 0; transform: translateY(6px); } }
 .store-price { display: inline-flex; align-items: baseline; gap: 8px; color: var(--gold-hi); font: 700 1rem/1 inherit; }

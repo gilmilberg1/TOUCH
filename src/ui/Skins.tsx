@@ -51,7 +51,13 @@ export function CategoryTabs<T extends string>({ language, tabs, active, onSelec
   shop?: boolean
 }) {
   const t = (key: string) => translate(language, key)
-  return <div className={shop ? 'store-tabs' : 'store-tabs collection-tabs'} role="tablist" aria-label={t(shop ? 'Store' : 'Skins')}>
+  // Share the actual track proportions with the moving marker, including the wider TOUCH label.
+  const weights = tabs.map(([id]) => shop && id === 'chips' ? 1.36 : 1)
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  const index = tabs.findIndex(([id]) => id === active)
+  const offset = weights.slice(0, index).reduce((sum, weight) => sum + weight, 0)
+  return <div style={{ gridTemplateColumns: weights.map(w => `minmax(0, ${w}fr)`).join(' ') }}
+    className={shop ? 'store-tabs' : 'store-tabs collection-tabs'} role="tablist" aria-label={t(shop ? 'Store' : 'Skins')}>
     {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={id === active}
       data-tab={shop ? id : undefined} data-category={shop ? undefined : id} onClick={e => {
         e.currentTarget.closest('.lobby-page')?.scrollTo(0, 0)
@@ -66,6 +72,9 @@ export function CategoryTabs<T extends string>({ language, tabs, active, onSelec
       </span>
       <span>{t(label)}</span>
     </button>)}
+    <span aria-hidden="true" className="store-tabs-line" style={{
+      insetInlineStart: `${100 * offset / total}%`, width: `${100 * weights[index] / total}%`
+    }} />
   </div>
 }
 
@@ -118,7 +127,7 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
       <span className="collection-count" dir="ltr" aria-label={t('{n} of {m} ' + plural).replace('{n}', String(have)).replace('{m}', String(items.length))}>{have} / {items.length}</span>
     </div>
     {!visible.length && <p className="collection-foot">{t('Nothing here yet.')}</p>}
-    <ul key={kind} className={'collection-grid store-panel ' + kind} role="tabpanel">
+    <ul key={kind === 'table' ? String(mode.perspective) : kind} className={'collection-grid store-panel ' + kind} role="tabpanel">
       {visible.map(c => {
         const st = states.get(c.id)!
         const locked = st.state === 'locked'
