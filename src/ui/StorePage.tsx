@@ -1,9 +1,10 @@
+import { TableGallery, TablePicture, useTableMode } from './TableGallery'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadAchievements } from './achievements'
 import { cosmetic, cosmetics, standing, type Cosmetic, type Standing } from './cosmetics'
 import { translate, type Language } from './language'
 import { bundles, dailyOffer, israelDay, EARN, priceToday, type Bundle } from './shopItems'
-import { CategoryTabs, Coin, ItemPreview, TableScene, type Equipped } from './Skins'
+import { CategoryTabs, Coin, ItemPreview, type Equipped } from './Skins'
 import { SetCase } from './SetCase'
 import { buy, refreshWallet, useWallet } from './wallet'
 
@@ -66,6 +67,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   const t = (text: string) => translate(language, text)
   const wallet = useWallet()
   const start = focus ? cosmetic(focus) : undefined
+  const mode = useTableMode(start?.kind === 'table' ? start.value : equipped.table)
   const [tab, setTab] = useState<StoreTab>(start ? tabOf(start) : 'deals')
   const [open, setOpen] = useState<Open | undefined>(start ? { item: start } : undefined)
   const [mineOpen, setMineOpen] = useState(false)
@@ -91,7 +93,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     const state = states.get(c.id)!.state
     return <li key={c.id} data-item={c.id} className={owned ? 'owned' : today && today.price <= coins ? 'affordable' : undefined}>
       <button onClick={() => setOpen({ item: c })} aria-label={`${t(c.label)} · ${owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today?.price}`}>
-        <span className={'store-art ' + c.kind}>{c.kind === 'table' ? <TableScene table={c.value} bare /> : <ItemPreview item={c} />}</span>
+        <span className={'store-art ' + c.kind}>{c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}</span>
         <strong>{t(c.label)}</strong>
         {owned ? <span className="store-owned">{t(state === 'equipped' ? 'In use' : 'You own this')}</span>
           : today && <Price price={today.price} regular={today.daily ? today.regular : undefined} />}
@@ -116,13 +118,16 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
 
   /** A category: affordable first, then the rest by price bands; owned items behind a button. */
   const shelf = (id: StoreTab) => {
-    const all = cosmetics.filter(c => tabOf(c) === id)
+    const all = cosmetics.filter(c => tabOf(c) === id && (id !== 'tables' || mode.matches(c)))
     const forSale = all.filter(c => !mine(c) && c.price !== undefined)
       .map(c => ({ c, price: priceToday(c.id, wallet.owned).price })).sort((a, b) => a.price - b.price)
     const now = forSale.filter(x => x.price <= coins)
     const later = forSale.filter(x => x.price > coins)
     const owned = all.filter(mine)
     return <>
+      {id === 'tables' && <TableGallery language={language} look={equipped} mode={mode} initial={start?.value}
+        items={[...forSale.map(x => x.c), ...owned]} open={item => setOpen({ item })}
+        detail={item => mine(item) ? <small>{t('You own this')}</small> : <Price price={priceToday(item.id, wallet.owned).price} />} />}
       {forSale.length === 0 && <p className="store-empty">{t(id === 'face' ? 'Every card face is already yours. Choose one in Skins.' : 'You have everything in this category.')}</p>}
       {now.length > 0 && <section className="store-shelf"><h2>{t('You can buy now')}</h2><ul className={'store-grid ' + id}>{now.map(x => tile(x.c))}</ul></section>}
       {BANDS.map(([lo, hi, label]) => {
@@ -145,7 +150,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     const owned = dailySet ? offer.missing.length === 0 : mine(dailyItem!)
     return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => setOpen(dailySet ? { set: dailySet } : { item: dailyItem! })}>
       {!owned && <span className="store-hero-badge">{t('20% off')}</span>}
-      <span className={'store-hero-art' + (dailySet ? ' set' : ' ' + dailyItem!.kind)}>{dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TableScene table={dailyItem!.value} bare /> : <ItemPreview item={dailyItem!} />}</span>
+      <span className={'store-hero-art' + (dailySet ? ' set' : ' ' + dailyItem!.kind)}>{dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TablePicture table={dailyItem!.value} /> : <ItemPreview item={dailyItem!} />}</span>
       <span className="store-hero-text">
         <small>{t('Offer of the day')} · {t('changes in {t}').replace('{t}', untilMidnight(now))}</small>
         <strong>{t(thing.label)}</strong>
@@ -225,7 +230,8 @@ function StoreSheet({ open, standing: s, equipped, language, online, close, equi
     <section ref={sheet} tabIndex={-1} className="store-sheet" role="dialog" aria-modal="true" aria-labelledby="store-sheet-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
       <span className="store-sheet-grip" aria-hidden="true" />
       <div className="store-sheet-stage">
-        <TableScene table={pick('table') ?? equipped.table} back={pick('back') ?? equipped.back} skin={pick('skin') ?? equipped.skin} face={pick('face')} large />
+        <TablePicture table={pick('table') ?? equipped.table} look={{ ...equipped, back: pick('back') ?? equipped.back,
+          skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }} />
       </div>
       <p className="store-sheet-caption">{t('This is how it will look on your table')}</p>
       <div className="store-sheet-head">

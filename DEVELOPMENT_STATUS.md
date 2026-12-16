@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.119 — Separate flat tables from perspective rooms
+
+TableGallery.tsx provides 2D and 3D groups, a sample deal, swipes, thumbnails and a full preview. Production and rooms builds, two wallet tests and the new table browsing test passed. Reviewed both modes at 320 and 390. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview 2.0.118 — Themed sets and daily store display
 
 StorePage.tsx renders the real daily offer and set contents. SetCase.tsx draws the case with a hinged lid and pull tab. Production and rooms builds and both local wallet tests passed. Reviewed mobile 320 and 390. See PREVIEW_PROGRESS.md for the handoff.
