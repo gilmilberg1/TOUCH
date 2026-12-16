@@ -1101,8 +1101,8 @@ test('the gold pill shrinks to a circle, glides to the chosen tab and opens ther
   await fits('play')
   await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'play')
   await page.locator('.lobby-nav [data-tab="club"]').click()
-  // Mid-way the pill is a circle and no tab is drawn as selected.
-  await page.waitForTimeout(220)
+  // Mid-way the pill is a circle and no tab is drawn as selected (the screen's own slide starts a frame later).
+  await page.waitForTimeout(320)
   const mid = (await pill.boundingBox())!
   expect(Math.abs(mid.width - mid.height)).toBeLessThan(2)
   await expect(page.locator('.lobby-nav .is-lit')).toHaveCount(0)

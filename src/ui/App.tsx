@@ -38,7 +38,7 @@ import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, welcomeSeen } from './WelcomeGate'
-import { go } from './transition'
+import { go, moveTab } from './transition'
 import { Board, seats, type Hint } from './Board'
 import { Back, Symbols, nameOf, faceSkinOf, faceSkinValue, setFaceSkin, useFaceSkin } from './Card'
 import { setBackDesign } from './backs'
@@ -142,6 +142,15 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [watching, setWatching] = useState(() => roomsEnabled ? location.hash.match(/^#watch=([0-9a-f]{32})$/)?.[1] ?? null : null)
   // The lobby's four destinations (Play, Club, Skins, Progress), Skins opened at an item, and the wallet sheet.
   const [tab, setTab] = useState<LobbyTab>('play')
+  const tabNow = useRef(tab)
+  tabNow.current = tab
+  // Which side the next screen comes from: the side of its tab in the bar (0 for a page with no tab there).
+  const sideOf = (next: LobbyTab): -1 | 0 | 1 => {
+    const at = (id: LobbyTab) => document.querySelector<HTMLElement>(`.lobby-nav [data-tab="${id}"]`)?.getBoundingClientRect().left
+    const a = at(tabNow.current), b = at(next)
+    return a === undefined || b === undefined ? 0 : b > a ? 1 : -1
+  }
+  const changeTab = (next: LobbyTab) => { if (next !== tabNow.current) moveTab(() => setTab(next), sideOf(next)) }
   const [skinsFocus, setSkinsFocus] = useState<string>()
   const [storeFocus, setStoreFocus] = useState<string>()
   const [walletOpen, setWalletOpen] = useState(false)
@@ -149,7 +158,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [computerSetup, setComputerSetup] = useState(false)
   // Browser and Android back from Club, Skins or Progress return to Play (one history entry while away from it).
   useEffect(() => {
-    const back = () => setTab((history.state as { touchTab?: LobbyTab } | null)?.touchTab ?? 'play')
+    const back = () => changeTab((history.state as { touchTab?: LobbyTab } | null)?.touchTab ?? 'play')
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
@@ -160,10 +169,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [tab])
   const showTab = (next: LobbyTab) => {
     const away = (history.state as { touchTab?: LobbyTab } | null)?.touchTab
-    if (next === 'play') { if (away) history.back(); setTab('play'); return }
+    if (next === 'play') { if (away) history.back(); changeTab('play'); return }
     if (away) history.replaceState({ touchTab: next }, '', location.href)
     else history.pushState({ touchTab: next }, '', location.href)
-    setTab(next)
+    changeTab(next)
   }
   const wallet = useWallet()
   // Today's login reward and missions, read again whenever the balance changes (a game just paid, a claim).

@@ -40,3 +40,31 @@ export function go(update: () => void, motion: Motion): void {
     entering = setTimeout(() => { delete root.dataset.enter }, ENTER_MS)
   }, LEAVE_MS[motion])
 }
+
+let settling: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Moves between the lobby's tabs. The new screen slides in from the side of the tab that was chosen
+ * (`from`: 1 from the right, -1 from the left, 0 from below for a page with no tab in the bar) while
+ * the old one recedes and dims under it; the new screen's title and items then rise in one by one.
+ * The bar and the top bar stay where they are, so the gold pill is seen gliding ahead of the screen.
+ * Browsers without view transitions slide the new screen in alone; with reduced motion it only fades.
+ */
+export function moveTab(update: () => void, from: -1 | 0 | 1): void {
+  const root = typeof document === 'undefined' ? undefined : document.documentElement
+  const start = root && (document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } }).startViewTransition
+  if (!root) { update(); return }
+  clearTimeout(settling)
+  root.style.setProperty('--tab-x', String(from))
+  root.style.setProperty('--tab-y', from ? '0' : '1')
+  // The stagger starts only once the old screen has been captured, so the old screen is seen whole as it recedes.
+  const apply = () => { if (!reducedMotion()) root.dataset.tabMove = ''; flushSync(update) }
+  const settle = (ms: number) => { settling = setTimeout(() => { delete root.dataset.tabMove; delete root.dataset.tabEnter }, ms) }
+  if (start) {
+    start.call(document, apply).finished.finally(() => settle(450))
+  } else {
+    if (!reducedMotion()) root.dataset.tabEnter = ''
+    apply()
+    settle(750)
+  }
+}

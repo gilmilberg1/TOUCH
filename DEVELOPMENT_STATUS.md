@@ -1,5 +1,10 @@
 # Development status
 
+## Preview 2.0.129 — Elegant moves between the lobby's tabs
+
+- Choosing a tab in the bottom bar (or going back) slides the new screen in from the side of its tab, about a third of a second, while the old screen recedes and dims under it (view transitions, moveTab() in transition.ts). The top bar and the bottom bar stay in place, so the gold pill glides ahead of the screen. The new screen's title and items then rise in one after another. Browsers without view transitions slide the new screen in alone; with reduced motion it only fades. No new assets.
+- Verified locally: 321 unit tests, 91 main and 22 rooms browser tests passed (the pill test samples its circle a little later, as the screen's slide starts a frame after the tap). Frames checked in English and Hebrew at 390×844. No physical device test.
+
 ## Preview 2.0.128 — Item models, a half sheet with swipe, and Try it on
 
 - An item opens in a half-height sheet over the dimmed store or Skins page (ModelSheet.tsx). Arrows, arrow keys and a horizontal swipe move to the next or previous item of the same category without closing it. No close cross: Escape, a tap outside or the text buttons close it.
