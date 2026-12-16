@@ -1,5 +1,13 @@
 # Development status
 
+## Preview 2.0.130 — Light tab moves and a smooth gold pill
+
+- The gold pill's move between tabs (shrink to a circle, glide, open) now runs as transform and opacity animations on the graphics chip, with a true circle (`.nav-bead`) for the glide. The bar takes its new layout at once; the chosen tab's face gets its final width immediately, so the pill lands on the size it keeps.
+- Pages change with a short fade (0.25 s) and a 14 px shift in the direction of travel; the view-transition snapshot, the dimming filter and the staggered rise-in are gone. Reduced motion: a plain quick fade.
+- The new page is rendered as a deferred value, so the bar's move starts before a heavy page (Skins, Store) is built.
+- Checked: recording at CPU 4x shows intermediate pill frames throughout the glide (before: about 0.6 s stall, then a jump). Unit 321 passed, main e2e 91 passed, rooms e2e 22 passed.
+- Preview branch only; not live.
+
 ## Preview 2.0.129 — Elegant moves between the lobby's tabs
 
 - Choosing a tab in the bottom bar (or going back) slides the new screen in from the side of its tab, about a third of a second, while the old screen recedes and dims under it (view transitions, moveTab() in transition.ts). The top bar and the bottom bar stay in place, so the gold pill glides ahead of the screen. The new screen's title and items then rise in one after another. Browsers without view transitions slide the new screen in alone; with reduced motion it only fades. No new assets.

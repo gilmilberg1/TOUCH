@@ -2928,35 +2928,13 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 @keyframes screen-in-push { from { opacity: 0; transform: translateX(calc(var(--vt-dir) * 28px)); } }
 @keyframes screen-in-back { from { opacity: 0; transform: translateX(calc(var(--vt-dir) * -28px)); } }
 @keyframes screen-fade-in { from { opacity: 0; } }
-/* Moving between the lobby's tabs (moveTab() in transition.ts): the new screen slides in from the side of
-   its tab (--tab-x, or from below with --tab-y) over the old one, which recedes and dims. The top bar and
-   the bottom bar keep their places, so the gold pill glides ahead of the screen. */
-:root { --tab-x: 1; --tab-y: 0; }
-.entry-topbar { view-transition-name: lobby-top; }
-.lobby-nav { view-transition-name: lobby-nav; }
-::view-transition-old(lobby-nav) { display: none; }
-::view-transition-new(lobby-nav) { animation: none; }
-::view-transition-group(lobby-nav) { animation: none; }
-::view-transition-group(root) { animation-duration: .34s; }
-::view-transition-old(root) { animation: tab-recede .34s cubic-bezier(.4,0,.6,1) both; }
-::view-transition-new(root) { animation: tab-arrive .34s .06s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes tab-recede { to { opacity: .3; transform: translate(calc(var(--tab-x) * -6%), calc(var(--tab-y) * -2%)) scale(.94); filter: brightness(.7); } }
-@keyframes tab-arrive { from { opacity: 0; transform: translate(calc(var(--tab-x) * 34%), calc(var(--tab-y) * 9%)); } }
-/* Without view transitions the new screen slides in alone. */
-:root[data-tab-enter] :is(.lobby-page, .entry-actions) { animation: tab-arrive .34s cubic-bezier(.2,.8,.2,1) both; }
-/* Then its title and items rise in one by one. */
-:root[data-tab-move] :is(.lobby-page-head > *, .lobby-page > :not(.lobby-page-head), .entry-actions > *, .daily-medal) {
-  animation: tab-rise .3s cubic-bezier(.2,.8,.2,1) both; animation-delay: .14s;
-}
-:root[data-tab-move] .lobby-page-head > :nth-child(2) { animation-delay: .19s; }
-:root[data-tab-move] .lobby-page > :nth-child(2), :root[data-tab-move] .entry-actions > :nth-child(2) { animation-delay: .22s; }
-:root[data-tab-move] .lobby-page > :nth-child(3), :root[data-tab-move] .entry-actions > :nth-child(3) { animation-delay: .27s; }
-:root[data-tab-move] .lobby-page > :nth-child(4), :root[data-tab-move] .entry-actions > :nth-child(4) { animation-delay: .32s; }
-:root[data-tab-move] .lobby-page > :nth-child(n+5), :root[data-tab-move] .entry-actions > :nth-child(n+5) { animation-delay: .36s; }
-@keyframes tab-rise { from { opacity: 0; transform: translateY(9px); } }
+/* Moving between the lobby's tabs (moveTab() and fadeInPage() in transition.ts): the gold pill glides at once,
+   and the new page fades in with a small shift from its tab's side. Only opacity and transform animate. */
+:root { --tab-x: 1; }
+:root[data-tab-fade] :is(.lobby-page, .learn-welcome, .entry-chip, .daily-medal, .entry-actions) { animation: tab-fade .25s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes tab-fade { from { opacity: 0; transform: translateX(calc(var(--tab-x) * 14px)); } }
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root), ::view-transition-new(root) { animation: screen-fade-in .18s ease-out reverse both; }
-  ::view-transition-new(root) { animation-direction: normal; }
+  :root[data-tab-fade] :is(.lobby-page, .learn-welcome, .entry-chip, .daily-medal, .entry-actions) { animation: screen-fade-in .15s ease-out both; }
 }
 /* Sheets and the table menu rise in when they open, and fall away when they close or the screen changes. */
 .settings-backdrop { animation: screen-fade-in .2s ease-out backwards; }
@@ -4223,7 +4201,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; align-items: start; width: 100%; margin: 10px 0 0;
   padding: 0 max(3%, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(3%, env(safe-area-inset-left));
   border-radius: 18px 18px 0 0; background: linear-gradient(180deg, #253530 0, #1b2d2a 14%, #142321 60%, #0c1514);
-  box-shadow: 0 -12px 28px #0008; transition: grid-template-columns .28s ease-out; }
+  box-shadow: 0 -12px 28px #0008; }
 .lobby-nav[data-lit="club"] { grid-template-columns: 2.3fr 1fr 1fr 1fr 1fr; }
 .lobby-nav[data-lit="skins"] { grid-template-columns: 1fr 2.3fr 1fr 1fr 1fr; }
 .lobby-nav[data-lit="play"] { grid-template-columns: 1fr 1fr 2.3fr 1fr 1fr; }
@@ -4238,8 +4216,10 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   border-radius: 999px; pointer-events: none; background: linear-gradient(180deg, #2b3f3b, #1f322d 70%, #1a2b27);
   box-shadow: inset 0 0 0 1px #8fb0a52e, inset 0 -3px 6px #0005, 0 2px 4px #0005; }
 /* The single gold pill, placed on every frame by useNavPill (src/ui/navPill.ts). */
-.nav-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none; will-change: transform, width;
+.nav-pill, .nav-bead { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none; will-change: transform; transform-origin: 0 0;
   background: linear-gradient(180deg, #f6dfa6 0, #ecc988 40%, #ddb872 78%, #c99f58); box-shadow: 0 3px 6px #0008, inset 0 1px #fff3cf, inset 0 -2px #a57c3999; }
+/* The circle the pill becomes while it travels: a true circle, shown only during a move. */
+.nav-bead { opacity: 0; }
 /* A tab: its face is the pill's size, so the pill lands on it exactly; icon above a small label. */
 nav.lobby-nav button { position: relative; min-width: 0; height: calc(var(--pill-top) * 2 + var(--pill-h)); padding: 0; display: block;
   border: 0; border-radius: 0; color: #e8dfcc; background: transparent; box-shadow: none;
@@ -4261,7 +4241,9 @@ nav.lobby-nav button:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) { nav.lobby-nav button:not(.is-lit):hover { color: #f3d58a; } }
 /* The chosen tab, on the gold pill: dark glyph and word side by side, like the mockup's PLAY. */
 nav.lobby-nav button.is-lit { color: #1e1c15; }
-nav.lobby-nav button.is-lit .nav-face { width: 92%; flex-direction: row; gap: 6px; padding: 0 6px; font: 800 .82rem/1 'Instrument Sans', sans-serif; letter-spacing: .02em; }
+/* The chosen tab's face takes its final width at once, so the pill's move lands on the size it keeps. */
+nav.lobby-nav button[aria-current="page"] .nav-face { width: 92%; }
+nav.lobby-nav button.is-lit .nav-face { flex-direction: row; gap: 6px; padding: 0 6px; font: 800 .82rem/1 'Instrument Sans', sans-serif; letter-spacing: .02em; }
 nav.lobby-nav button.is-lit .nav-label { animation: nav-label-in .22s ease-out; }
 nav.lobby-nav button.nav-play.is-lit .nav-face { font-size: 1.04rem; text-transform: uppercase; }
 :lang(he) nav.lobby-nav button.nav-play.is-lit .nav-face, [dir=rtl] nav.lobby-nav button.nav-play.is-lit .nav-face { font-size: .95rem; }

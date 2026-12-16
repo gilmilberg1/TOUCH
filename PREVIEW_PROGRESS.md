@@ -31,4 +31,5 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 - DONE 13. 2.0.128. On the owner's request: the item sheet is a half-height sheet over the dimmed page with swipe and arrows between items of the same category, Try it on (the player's game with the item for five seconds), and a moving model for each kind (card dealt and turned with the player's own other side, TOUCH button spun like a coin, table turned in place from src/ui/turntables). The TOUCH pack shows the same models as the prizes rise. 321 unit tests, 91 main and 22 rooms browser tests passed locally.
 - DONE 14. 2.0.129. On the owner's request: tab changes slide in from the tab's side over the receding old screen, the pill leads, and the new screen's items rise in one by one; reduced motion fades. 321 unit, 91 main and 22 rooms browser tests passed locally.
 - OPEN The owner has not yet decided on converting the PNG images to WebP (about 8 MB smaller app).
-- NEXT Wait for the owner's review of the preview.
+- DONE 15 Light tab moves: compositor pill glide, short page fade, deferred page build (2.0.130).
+NEXT Wait for the owner's review of the preview.

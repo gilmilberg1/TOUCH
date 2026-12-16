@@ -41,30 +41,23 @@ export function go(update: () => void, motion: Motion): void {
   }, LEAVE_MS[motion])
 }
 
-let settling: ReturnType<typeof setTimeout> | undefined
+let fading: ReturnType<typeof setTimeout> | undefined
 
 /**
- * Moves between the lobby's tabs. The new screen slides in from the side of the tab that was chosen
- * (`from`: 1 from the right, -1 from the left, 0 from below for a page with no tab in the bar) while
- * the old one recedes and dims under it; the new screen's title and items then rise in one by one.
- * The bar and the top bar stay where they are, so the gold pill is seen gliding ahead of the screen.
- * Browsers without view transitions slide the new screen in alone; with reduced motion it only fades.
+ * Moves between the lobby's tabs. The tab changes at once, so the gold pill starts gliding; the page
+ * follows (see fadeInPage). `from` is the side of the chosen tab: 1 right, -1 left, 0 no tab in the bar.
  */
 export function moveTab(update: () => void, from: -1 | 0 | 1): void {
-  const root = typeof document === 'undefined' ? undefined : document.documentElement
-  const start = root && (document as Document & { startViewTransition?: (callback: () => void) => { finished: Promise<void> } }).startViewTransition
-  if (!root) { update(); return }
-  clearTimeout(settling)
-  root.style.setProperty('--tab-x', String(from))
-  root.style.setProperty('--tab-y', from ? '0' : '1')
-  // The stagger starts only once the old screen has been captured, so the old screen is seen whole as it recedes.
-  const apply = () => { if (!reducedMotion()) root.dataset.tabMove = ''; flushSync(update) }
-  const settle = (ms: number) => { settling = setTimeout(() => { delete root.dataset.tabMove; delete root.dataset.tabEnter }, ms) }
-  if (start) {
-    start.call(document, apply).finished.finally(() => settle(450))
-  } else {
-    if (!reducedMotion()) root.dataset.tabEnter = ''
-    apply()
-    settle(750)
-  }
+  if (typeof document !== 'undefined') document.documentElement.style.setProperty('--tab-x', String(from))
+  update()
+}
+
+/** The new page fades in with a small shift from its tab's side (a plain quick fade with reduced motion). */
+export function fadeInPage(): void {
+  const root = document.documentElement
+  clearTimeout(fading)
+  delete root.dataset.tabFade
+  void root.offsetWidth
+  root.dataset.tabFade = ''
+  fading = setTimeout(() => { delete root.dataset.tabFade }, 300)
 }
