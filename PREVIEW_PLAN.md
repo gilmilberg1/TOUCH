@@ -30,3 +30,10 @@ Keep the pine galleries, TOUCH buttons label and single tap for details. Work on
 10. Feature the daily offer in a crafted gold frame with its real price, saving and countdown. Keep the remaining sets compact with smaller coordinated cases. Check all daily product types, set ownership and the purchase flow.
 
 After each checkpoint refresh the remote, push only preview and record the next action in PREVIEW_PROGRESS.md. No live release without approval.
+
+## Compact galleries after 2.0.126
+
+Use the new owner reference for the dark green surface, small illustrated menu, gold selection, ownership and 3D table miniatures. Work on preview only.
+
+11. Compact browsing. Reduce shared menu and gaps, use denser responsive grids for card backs, faces, TOUCH buttons and tables, and tighten the deals page. Keep readable names and prices, the full tile as the hit target, existing filters, focus links, navigation motion and full detail sheets. Count visible items on short phones. Keep six perspective tables in view on common portrait phones.
+12. Table art and validation. Match the separate angled tabletop illustrations in the supplied reference. Carry the surface finish and trim of each of the six rooms into its own illustration. Keep game artwork in the preview dialog. Verify both languages, narrow and wide layouts, category transitions, ownership, prices, wallet and pack behavior. Attach local screenshots. No live changes without approval.

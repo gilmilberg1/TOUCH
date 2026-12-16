@@ -20,4 +20,7 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 - DONE 9. 2.0.125. Removed the overrides hiding the existing lobby animation. A single moving gold marker tracks the category widths and the 2D and 3D control slides in both directions. Production build and three focused Playwright checks passed. Rechecked direction, resizing, quick reversals and reduced motion with explicit Hebrew and English assertions.
 - DONE 10. 2.0.126. StorePage and boutique.css use a gold daily frame with the actual offer, strike price, time and smaller set cases. Landscape places sets alongside the offer. Widened the English TOUCH buttons tab on narrow phones. Local web and rooms builds, 320 unit tests and 13 browser tests passed. Rebuilt and reran five boutique tests after landscape changes. Verified partial ownership pricing and the six daily artwork variants using a local clock. Reviewed local mobile, landscape and desktop screenshots and a browser recording. No physical device test.
 
-Next step. Confirm Render shows 2.0.126 if accessible. Collect owner feedback on the room silhouettes, moving selections and daily layout. Remain on preview and wait for approval before any live changes. Refresh origin preview and merge before editing. See PREVIEW_PLAN.md.
+## Compact galleries
+
+- NEXT 11. See PREVIEW_PLAN.md. Start with boutique.css and the collection tools in Skins.tsx. Measure mobile rows, label fit and scroll distance in both catalogs. Refresh preview before publishing.
+- TODO 12. Replace the room silhouettes with the six separate reference-style tables. Validate builds, unit and targeted browser tests, take screenshots and check Render if reachable. Only push preview.

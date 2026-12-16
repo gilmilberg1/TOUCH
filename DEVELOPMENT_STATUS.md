@@ -1,5 +1,9 @@
 # Development status
 
+## Compact gallery review
+
+The owner supplied a new visual reference and requested shorter menus and denser browsing across the catalog. Follow PREVIEW_PLAN.md and PREVIEW_PROGRESS.md on preview only.
+
 ## Preview 2.0.126 — Frame the daily offer and compact the set gallery
 
 StorePage and boutique.css use a gold daily frame with the actual offer, strike price, time and smaller set cases. Landscape places sets alongside the offer. Widened the English TOUCH buttons tab on narrow phones. Local web and rooms builds, 320 unit tests and 13 browser tests passed. Rebuilt and reran five boutique tests after landscape changes. Verified partial ownership pricing and the six daily artwork variants using a local clock. Reviewed local mobile, landscape and desktop screenshots and a browser recording. No physical device test. See PREVIEW_PROGRESS.md for the handoff.
