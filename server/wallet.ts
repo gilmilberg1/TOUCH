@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { ACHIEVEMENT_COINS, EARN, EXCHANGE, bundle, priceToday, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
+import { ACHIEVEMENT_COINS, EARN, bundle, priceToday, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
 import { RoomError } from './rooms'
 import type { Row, Store } from './store'
@@ -296,33 +296,18 @@ export class Wallet {
       const offer = priceToday(id, rows.map(row => String(row.item)), zoneDay(this.now()))
       if (!offer.missing.length) throw new RoomError(409, 'You already own this')
       if (typeof expected === 'number' && expected !== offer.price) throw new RoomError(409, 'The price has changed. Please look again.')
-      const balance = (await this.open(digest)).coins
-      if (balance < offer.price) throw new RoomError(402, 'Not enough coins')
+      // Items marked with the Champion or the Ace coin are bought only with that coin.
+      const currency = offer.currency, column = COLUMN[currency]
+      const balance = (await this.open(digest))[currency]
+      if (balance < offer.price) throw new RoomError(402, currency === 'coins' ? 'Not enough coins' : currency === 'ace' ? 'Not enough Ace coins' : 'Not enough Champion coins')
       const at = this.now()
       await this.store.transaction([
         ...offer.missing.map(item => ({ sql: 'INSERT INTO owned(digest,item,how,at) VALUES (?,?,?,?)', args: [digest, item, 'bought', at] })),
-        { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,currency) VALUES (?,?,?,?,?,?,?,?)', args: [digest, 'buy', id, -offer.price, 'play', zoneDay(at), at, 'coins'] },
-        { sql: 'UPDATE wallets SET coins=coins-?,spent=spent+?,updated=? WHERE digest=? AND coins>=?', args: [offer.price, offer.price, at, digest, offer.price] },
+        { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,currency) VALUES (?,?,?,?,?,?,?,?)', args: [digest, 'buy', id, -offer.price, 'play', zoneDay(at), at, currency] },
+        { sql: `UPDATE wallets SET ${column}=${column}-?,spent=spent+?,updated=? WHERE digest=? AND ${column}>=?`, args: [offer.price, currency === 'coins' ? offer.price : 0, at, digest, offer.price] },
       ])
       return offer.missing
     })
   }
-  /** One coin since 2.0.112: Champion and Ace coins a wallet still holds are exchanged for coins, once. */
-  exchange(digest: string) {
-    return this.serial(async () => {
-      await this.ready()
-      const wallet = await this.open(digest)
-      const moves = (['champion', 'ace'] as const).filter(c => wallet[c] > 0)
-      if (!moves.length) return
-      const at = this.now()
-      await this.store.transaction(moves.flatMap(c => {
-        const coins = wallet[c] * EXCHANGE[c]
-        return [
-          { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,note,currency) VALUES (?,?,?,?,?,?,?,?,?)', args: [digest, 'grant', 'exchange:' + c + ':' + at, -wallet[c], 'grant', zoneDay(at), at, 'One coin: exchanged', c] },
-          { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,note,currency) VALUES (?,?,?,?,?,?,?,?,?)', args: [digest, 'grant', 'exchange:coins:' + c + ':' + at, coins, 'grant', zoneDay(at), at, 'One coin: exchanged', 'coins'] },
-          { sql: `UPDATE wallets SET ${COLUMN[c]}=0,coins=coins+?,updated=? WHERE digest=?`, args: [coins, at, digest] },
-        ]
-      }))
-    })
-  }
+
 }

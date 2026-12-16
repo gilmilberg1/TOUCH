@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.140 — Championship box, crown symbol, Ace and Champion coins back (preview only)
+
+- Championship box: when an official event is won, the server pays the Champion coin again (`EARN.championCoin`, 1) with the 100 coins, and the client opens a box with seal `champion` once per event (remembered on the device; wins older than a week are not celebrated). It uses the owner's four pictures (closed, lid lifted, open, open wide), checked aligned (base and seal on the same pixels) and cut to one rectangle, with the same opening, light and prizes as the gift box; its prizes are the coins and the Champion coin, title "Tournament champion!".
+- A gold crown (three points ending in round jewels, no cross) now flies out with the four suits, in both boxes.
+- Ace and Champion coins are back (removed in 2.0.112): the crown TOUCH button and the Royal sunburst and Celestial backs and the Velvet table are bought only with Champion coins (1, 2, 2, 3); the four suit backs only with Ace coins (1 each). The server charges the item's own coin; the one-time exchange to coins is gone. The store shows each price with its coin, files those items on their own shelves, and asks for the right coin; the wallet shows both balances again; the event poster shows the Champion coin prize. Regular coins are unchanged.
+- Verified: unit 321 passed (the one-coin test replaced by one for the special coins); main e2e 91 passed (the daily-offer test moved to a date whose offer is still the Sapphire set, because the crown button left the regular pool); rooms e2e 22 passed (the wallet test now expects both balances). Frames at 390x844 on the blue and dark tables: `docs/screenshots/champion-box-2.0.140.jpg`.
+
 ## 2.0.139 — Gift box from the owner's pictures (preview only)
 
 - The 3D case is gone (three.js removed). The TOUCH pack now shows the owner's six aligned pictures of the cream leather box, closed to open, stacked in one container cut to the same rectangle, so the box never moves or rescales between them. All six are decoded before the box shows; a tap while they load opens it once ready.

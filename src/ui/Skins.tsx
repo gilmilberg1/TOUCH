@@ -275,10 +275,11 @@ export function Skins({ language, equipped, equip, ownedOnly, focus, online }: {
 export function ItemDetail({ item, standing: s, equipped, language, online, wallet, equip, close }: {
   item: Cosmetic; standing: Standing; equipped: Equipped; language: Language; online: boolean; wallet: WalletState
   equip: () => void; close: () => void }) {
-  // One coin only: every item is priced in coins, earned by play. Today's price counts the offer of the day.
-  const coins = wallet.coins
+  // Today's price counts the offer of the day; items marked with the Champion or Ace coin take only that coin.
   const today = item.price === undefined ? undefined : priceToday(item.id, wallet.owned)
   const price = today?.price
+  const currency = today?.currency ?? 'coins'
+  const coins = wallet.coins === null ? null : currency === 'coins' ? wallet.coins : wallet[currency]
   const t = (text: string) => translate(language, text)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -311,19 +312,19 @@ export function ItemDetail({ item, standing: s, equipped, language, online, wall
             <dt>{t('Achievement')}</dt><dd>{t(a.title)}</dd></>}
           {a?.soon && <><dt>{t('Unlock requirement')}</dt><dd>{t(a.detail)}</dd></>}
           {price !== undefined && <><dt>{t(a && !a.soon ? 'Or buy it' : 'Price')}</dt>
-            <dd className="shop-price">{today!.daily && today!.regular > price && <s className="store-was"><Coin />{today!.regular}</s>}<Coin /><b>{price}</b>{coins !== null && <small>{t('You have')} {coins}</small>}</dd></>}
+            <dd className="shop-price">{today!.daily && today!.regular > price && <s className="store-was"><Coin />{today!.regular}</s>}<Coin kind={currency} /><b>{price}</b>{coins !== null && <small>{t('You have')} {coins}</small>}</dd></>}
         </dl>}
       {error && <p className="shop-error" role="alert">{error}</p>}
       <div className="shop-detail-actions">
         {mine ? <button className="settings-done" disabled={s.state === 'equipped'} onClick={equip}>{t(s.state === 'equipped' ? 'Equipped' : 'Equip')}</button>
           : item.price === undefined ? null
           : !online || coins === null ? <button className="settings-done" disabled>{t('Connect to the internet to buy')}</button>
-          : short > 0 ? <button className="settings-done" disabled>{t('{n} more coins needed').replace('{n}', String(short))}</button>
+          : short > 0 ? <button className="settings-done" disabled>{t(currency === 'coins' ? '{n} more coins needed' : currency === 'ace' ? '{n} more Ace coins needed' : '{n} more Champion coins needed').replace('{n}', String(short))}</button>
           : confirming ? <div className="skins-confirm" role="group" aria-label={t('Confirm purchase')}>
-            <p>{t('Spend {n} coins on {item}?').replace('{n}', String(price)).replace('{item}', t(item.label))}</p>
+            <p>{t(currency === 'coins' ? 'Spend {n} coins on {item}?' : currency === 'ace' ? 'Spend {n} Ace coins on {item}?' : 'Spend {n} Champion coins on {item}?').replace('{n}', String(price)).replace('{item}', t(item.label))}</p>
             <button className="settings-done" disabled={busy} onClick={() => void purchase()}>{busy ? t('Buying…') : <>{t('Confirm purchase')}</>}</button>
           </div>
-          : <button className="settings-done" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin />{price}</button>}
+          : <button className="settings-done" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin kind={currency} />{price}</button>}
         <button className="shop-back" onClick={() => confirming ? setConfirming(false) : close()}>{t(confirming ? 'Cancel' : 'Close')}</button>
       </div>
     </section>

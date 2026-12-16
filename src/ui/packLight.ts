@@ -1,6 +1,6 @@
 /**
  * The light of the TOUCH gift box, drawn in code over the owner's box pictures: soft champagne beams fanning up
- * from the centre well, a bright core, warm light on the velvet, and gold suits and glowing motes that keep rising
+ * from the centre well, a bright core, warm light on the velvet, and gold suits, a crown and glowing motes that keep rising
  * out of the well in a widening arc for as long as the box stays open.
  */
 
@@ -13,6 +13,14 @@ function club() {
   for (const [x, y] of [[50, 27], [28, 55], [72, 55]]) { path.moveTo(x + 21, y); path.arc(x, y, 21, 0, Math.PI * 2) }
   path.moveTo(44, 46); path.lineTo(56, 46); path.lineTo(57, 70); path.quadraticCurveTo(60, 88, 70, 96); path.lineTo(30, 96)
   path.quadraticCurveTo(40, 88, 43, 70); path.closePath()
+  return path
+}
+
+/** A crown: three points ending in round jewels over a band. No cross on top. */
+function crown() {
+  const path = new Path2D('M14 76L8 34L31 54L50 24L69 54L92 34L86 76Z')
+  path.moveTo(14, 80); path.lineTo(86, 80); path.lineTo(86, 92); path.lineTo(14, 92); path.closePath()
+  for (const [x, y, r] of [[8, 30, 7], [50, 18, 8], [92, 30, 7]]) { path.moveTo(x + r, y); path.arc(x, y, r, 0, Math.PI * 2) }
   return path
 }
 
@@ -84,7 +92,7 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
     scale = width * boxWidth / 100
     const suitSize = Math.max(24, Math.round(scale * 9))
     suits.length = 0
-    for (const path of [new Path2D(SPADE), new Path2D(HEART), new Path2D(DIAMOND), club()]) suits.push(suitSprite(path, suitSize))
+    for (const path of [new Path2D(SPADE), new Path2D(HEART), new Path2D(DIAMOND), club(), crown()]) suits.push(suitSprite(path, suitSize))
     mote = moteSprite(Math.max(12, Math.round(scale * 3)))
   }
 
@@ -160,7 +168,7 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
 
     if (!rest) {
       // A suit every quarter second, and motes on the same paths between them.
-      if (t > 120 && now >= nextSuit) { launch(now, suitTurn++ % 4, .82 + Math.random() * .28); nextSuit = now + 250 }
+      if (t > 120 && now >= nextSuit) { launch(now, suitTurn++ % suits.length, .82 + Math.random() * .28); nextSuit = now + 250 }
       if (t > 60 && now >= nextMote) { launch(now, -1, .5 + Math.random() * .7); nextMote = now + 45 + Math.random() * 30 }
     }
     for (let i = flyers.length - 1; i >= 0; i--) {

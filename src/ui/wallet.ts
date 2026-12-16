@@ -87,7 +87,24 @@ async function call(path: string, body?: object): Promise<WalletView & { added?:
   if (!res.ok) throw Object.assign(new Error(reply.error || 'Wallet unavailable'), { status: res.status })
   return reply
 }
+/** Official events already celebrated on this device, so each win opens the championship box once. */
+const CELEBRATED = 'touch-champion-seen'
+const WEEK = 7 * 864e5
+function celebrate(recent: LedgerEntry[]) {
+  const wins = recent.filter(e => e.reason === 'champion' && e.currency === 'champion' && e.delta > 0 && Date.now() - e.at < WEEK)
+  if (!wins.length) return
+  let seen: string[] = []
+  try { const saved = JSON.parse(localStorage.getItem(CELEBRATED) ?? '[]'); if (Array.isArray(saved)) seen = saved } catch { /* Start a fresh list. */ }
+  for (const win of wins) {
+    if (seen.includes(win.ref)) continue
+    seen = [...seen, win.ref].slice(-20)
+    const coins = recent.find(e => e.reason === 'event-champion' && e.ref === win.ref)?.delta ?? 0
+    addPack({ seal: 'champion', items: [], coins, champion: win.delta })
+  }
+  try { localStorage.setItem(CELEBRATED, JSON.stringify(seen)) } catch { /* The box may show again next visit. */ }
+}
 function apply(view: WalletView) {
+  celebrate(view.recent ?? [])
   update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today(), fresh: true })
 }
 

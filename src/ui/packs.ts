@@ -4,10 +4,11 @@ import { useSyncExternalStore } from 'react'
  * TOUCH packs: what a confirmed purchase or a claimed reward added, wrapped to be opened. The items are already the
  * player's when a pack is made (the server confirmed them); the pack only presents them. Unopened packs wait on this
  * device, under the rewards coin, until they are opened.
- * Seals: gold for a purchase, gold with a date ribbon for the offer of the day, ivory for a reward.
+ * Seals: gold for a purchase, gold with a date ribbon for the offer of the day, ivory for a reward, and champion for
+ * an official event won, which opens the championship box with the coins and the Champion coin it paid.
  */
-export type Seal = 'gold' | 'daily' | 'ivory'
-export type Pack = { id: string; seal: Seal; items: string[]; theme?: string; coins?: number; at: number }
+export type Seal = 'gold' | 'daily' | 'ivory' | 'champion'
+export type Pack = { id: string; seal: Seal; items: string[]; theme?: string; coins?: number; champion?: number; at: number }
 
 const KEY = 'touch-packs-v1'
 const read = (): Pack[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }

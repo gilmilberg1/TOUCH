@@ -84,7 +84,7 @@ export function EventPoster({ language, open }: { language: Language; open: (id:
       <span className="event-poster-card" aria-hidden="true"><Back player={0} design={theme.back as BackDesign} /></span>
       <div><small>{t('Champion’s prize')}</small>
         <b>{t(theme.deck)}</b>
-        <span className="event-poster-coins"><Coin />{EARN.eventChampion}</span></div>
+        <span className="event-poster-coins"><Coin />{EARN.eventChampion} · <Coin kind="champion" />{EARN.championCoin}</span></div>
     </div>
     <div className="event-poster-foot">
       <span className="event-poster-seats"><b dir="ltr">{event.registered}/{event.size}</b> {t('registered')}{event.joined && <> · <em>{t('You are in')}</em></>}</span>

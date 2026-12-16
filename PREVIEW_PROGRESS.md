@@ -41,4 +41,5 @@ DONE 21 2.0.136 TOUCH pack case cut from the owner's reference images.
 DONE 2.0.137 Live 3D TOUCH pack case: hinged lid, straightening camera, live light and particles.
 DONE 2.0.138 Pack case interior matched to the open-case reference.
 DONE 2.0.139 Gift box built from the owner's six pictures with coded light, suits and motes; 3D case removed.
+DONE 2.0.140 Championship box, crown among the flying symbols, Ace and Champion coins with their own items.
 NEXT Wait for the owner's review of the preview.

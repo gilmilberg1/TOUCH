@@ -29,20 +29,18 @@ export const shopItems: readonly ShopItem[] = [
   item('back', 'rosegold', 300), item('back', 'peacock', 500), item('back', 'sapphirecut', 600), item('back', 'goldmarble', 700), item('back', 'filigree', 800),
   item('back', 'royalspade', 600), item('back', 'clockwork', 700), item('back', 'vault', 800), item('back', 'ivoryace', 900),
   // TOUCH button skins: leather, coin and amethyst can also still be earned by their achievement.
-  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000), item('skin', 'crown', 1500),
+  item('skin', 'leather', 600), item('skin', 'coin', 800), item('skin', 'crystal', 1000),
   // The golden ace was the free button until 2.0.84; now it is earned online or bought.
   item('skin', 'ace', 500), item('skin', 'blackgold', 700), item('skin', 'sapphire', 900), item('skin', 'medallion', 1200), item('skin', 'chip', 800),
   // Tables: emerald and navy stay free.
   item('table', 'burgundy', 400), item('table', 'slate', 400), item('table', 'wood', 600), item('table', 'club', 900), item('table', 'photo', 1000),
   // Every 3D table is sold (the owner's call); these three were free until 2.0.61.
   item('table', 'home', 600), item('table', 'vacation', 700), item('table', 'marble', 800),
-  // Shop exclusives, the long goals. Since 2.0.112 there is one coin: these were priced in Champion and Ace coins before.
-  item('back', 'sunburst', 1600, true), item('back', 'celestial', 1600, true), item('table', 'velvet', 2200, true),
-  item('back', 'rubyheart', 1200, true), item('back', 'silverclub', 1200, true), item('back', 'onyxspade', 1200, true), item('back', 'emeralddiamond', 1200, true),
+  // Only for Champion coins (one for each official event won): the long goals.
+  item('skin', 'crown', 1, false, 'champion'), item('back', 'sunburst', 2, true, 'champion'), item('back', 'celestial', 2, true, 'champion'), item('table', 'velvet', 3, true, 'champion'),
+  // The suit backs, only for Ace coins.
+  item('back', 'rubyheart', 1, true, 'ace'), item('back', 'silverclub', 1, true, 'ace'), item('back', 'onyxspade', 1, true, 'ace'), item('back', 'emeralddiamond', 1, true, 'ace'),
 ]
-
-/** The coins an old Champion or Ace coin is worth when a wallet still holds some (exchanged once by the server). */
-export const EXCHANGE: Record<Exclude<Currency, 'coins'>, number> = { champion: 750, ace: 1200 }
 
 /** A themed set sold together for less than its items: a card back, a table and a TOUCH button (a chip). */
 export type Bundle = { id: string; label: string; items: readonly string[] }
@@ -79,9 +77,11 @@ export function dailyOffer(day = israelDay()): string {
 /** What an item or bundle costs this player today: the daily offer is 20% off. */
 export function priceToday(id: string, owned: readonly string[], day = israelDay()) {
   const b = bundle(id)
-  const base = b ? bundleOffer(b, owned) : { missing: owned.includes(id) ? [] : [id], regular: shopItem(id)?.price ?? 0, price: shopItem(id)?.price ?? 0 }
+  const sale = b ? undefined : shopItem(id)
+  const currency: Currency = sale ? currencyOf(sale) : 'coins'
+  const base = b ? bundleOffer(b, owned) : { missing: owned.includes(id) ? [] : [id], regular: sale?.price ?? 0, price: sale?.price ?? 0 }
   const daily = dailyOffer(day) === id
-  return { ...base, daily, price: daily ? round10(base.price * DAILY_RATIO) : base.price }
+  return { ...base, currency, daily, price: daily ? round10(base.price * DAILY_RATIO) : base.price }
 }
 
 export const shopItem = (id: string) => shopItems.find(i => i.id === id)

@@ -125,7 +125,7 @@ test('category selection glides and follows a reversal in either reading directi
 
 test('the daily offer honors set credit and shows the same price at checkout on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 690 })
-  await page.clock.setFixedTime(new Date('2026-01-16T10:33:00Z'))
+  await page.clock.setFixedTime(new Date('2026-01-30T10:33:00Z'))
   await page.addInitScript(() => {
     localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 2500, owned: ['skin:sapphire'], synced: true }))
   })

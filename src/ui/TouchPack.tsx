@@ -14,6 +14,10 @@ import box2 from './pack/box-2.webp'
 import box3 from './pack/box-3.webp'
 import box4 from './pack/box-4.webp'
 import box5 from './pack/box-5.webp'
+import champion0 from './pack/champion-0.webp'
+import champion1 from './pack/champion-1.webp'
+import champion2 from './pack/champion-2.webp'
+import champion3 from './pack/champion-3.webp'
 import { createPackLight, type PackLight } from './packLight'
 import './pack.css'
 
@@ -24,29 +28,36 @@ import './pack.css'
  */
 type Phase = 'drop' | 'wait' | 'charge' | 'open' | 'end'
 /** What the pack holds, in the order it comes out: card back, card faces, table, chip, and coins last. */
-type Content = { kind: 'item'; item: Cosmetic } | { kind: 'coins'; coins: number }
+type Content = { kind: 'item'; item: Cosmetic } | { kind: 'coins' | 'champion'; coins: number }
 const ORDER = ['back', 'face', 'table', 'skin']
-/** The owner's six pictures of the box, closed to open, all cut to the same rectangle so the box never moves. */
-const FRAMES = [box0, box1, box2, box3, box4, box5]
-/** When each next picture shows after the opening starts: quick at first, slowing like a heavy lid coming to rest. */
-const FRAME_AT = [0, 80, 180, 300, 440]
-/** The light starts as the lid passes the third picture. */
-const LIGHT_AT = 180
+/**
+ * A box from the owner's pictures, closed to open, all cut to the same rectangle so the box never moves.
+ * `at`: when each next picture shows after the opening starts, quick at first and slowing like a heavy lid.
+ * `light`: when the light starts to rise. `well`: the well's centre and `width` the box's width, as fractions of
+ * the stage. `place`: where the pictures sit on the stage.
+ */
+type Box = { frames: string[]; at: number[]; light: number; well: { x: number; y: number }; width: number; place: CSSProperties }
+const GIFT: Box = {
+  frames: [box0, box1, box2, box3, box4, box5], at: [0, 80, 180, 300, 440], light: 180,
+  well: { x: .5, y: .673 }, width: .63, place: { left: '14%', top: '32%', width: '72%', aspectRatio: '592/610' },
+}
+/** The championship box, for an official event won: the same opening with its own four pictures. */
+const CHAMPION: Box = {
+  frames: [champion0, champion1, champion2, champion3], at: [0, 160, 360], light: 160,
+  well: { x: .5, y: .657 }, width: .63, place: { left: '15.75%', top: '33.5%', width: '68.5%', aspectRatio: '640/660' },
+}
 const DROP_MS = 550
 const CHARGE_MS = 400
 /** After the opening starts, the first prize leaves the well at RISE_MS and each next one STEP_MS later; each takes PRIZE_MS. */
 const RISE_MS = 900
 const STEP_MS = 420
 const PRIZE_MS = 760
-/** The well's centre and the box's width, as fractions of the stage (from the open picture). */
-const WELL = { x: .5, y: .673 }
-const BOX_WIDTH = .63
-
 /** Where each prize rests over the open case, as % of the stage: centre x, art bottom y. */
 const SLOTS: Record<number, [number, number][]> = {
   1: [[50, 27]], 2: [[34.5, 25.8], [66.5, 28]], 3: [[20, 26.2], [50, 28], [80, 26.2]], 4: [[13, 26.2], [37.5, 28], [62.5, 26.2], [87, 28]],
+  5: [[11, 26.2], [30.5, 28], [50, 26.2], [69.5, 28], [89, 26.2]],
 }
-const slotsFor = (n: number) => SLOTS[Math.min(4, Math.max(1, n))]
+const slotsFor = (n: number) => SLOTS[Math.min(5, Math.max(1, n))]
 
 /** A prize's art: a card or a TOUCH button shows the same art on both sides, so its turn never shows a mirrored side. */
 function PrizeArt({ item, delay }: { item: Cosmetic; delay: number }) {
@@ -73,7 +84,10 @@ export function PackOpening({ pack, language, equip, equipped }: {
     ...pack.items.map(cosmetic).filter((c): c is Cosmetic => !!c)
       .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).map(item => ({ kind: 'item' as const, item })),
     ...(pack.coins ? [{ kind: 'coins' as const, coins: pack.coins }] : []),
+    ...(pack.champion ? [{ kind: 'champion' as const, coins: pack.champion }] : []),
   ], [pack.id])
+  const box = pack.seal === 'champion' ? CHAMPION : GIFT
+  const FRAMES = box.frames
   const [phase, setPhase] = useState<Phase>(() => reducedMotion() ? 'end' : 'drop')
   // Skipped: the end shows everything at rest, with no rise.
   const [skipped, setSkipped] = useState(() => reducedMotion())
@@ -98,7 +112,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const lightRef = useRef<PackLight | null>(null)
   useEffect(() => {
     if (!canvasRef.current) return
-    const light = createPackLight(canvasRef.current, WELL, BOX_WIDTH)
+    const light = createPackLight(canvasRef.current, box.well, box.width)
     lightRef.current = light
     if (reducedMotion()) light.still()
     const onResize = () => light.resize()
@@ -123,8 +137,8 @@ export function PackOpening({ pack, language, equip, equipped }: {
     if (phase === 'open') {
       const last = RISE_MS + (contents.length - 1) * STEP_MS + PRIZE_MS
       const timers = [
-        ...FRAME_AT.map((at, i) => setTimeout(() => setFrame(i + 1), at)),
-        setTimeout(() => lightRef.current?.open(), LIGHT_AT),
+        ...box.at.map((at, i) => setTimeout(() => setFrame(i + 1), at)),
+        setTimeout(() => lightRef.current?.open(), box.light),
         setTimeout(() => cue('chime'), RISE_MS + 200),
         setTimeout(() => setPhase('end'), last + 150),
       ]
@@ -136,7 +150,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   useLayoutEffect(() => {
     if (phase !== 'open' || !rowRef.current || !viewRef.current) return
     const view = viewRef.current.getBoundingClientRect()
-    const mouth = WELL
+    const mouth = box.well
     const mouthX = view.left + view.width * mouth.x, mouthY = view.top + view.height * mouth.y
     rowRef.current.querySelectorAll<HTMLElement>('.pack-tile').forEach(tile => {
       const art = (tile.querySelector('.prize-art') ?? tile).getBoundingClientRect()
@@ -148,7 +162,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const inUse = Object.values(equipped)
   const allActive = used || pieces.every(item => inUse.includes(item.value))
   const useAll = () => { pieces.filter(item => !inUse.includes(item.value)).forEach(equip); setUsed(true) }
-  const title = pack.seal === 'ivory' ? t("Today's reward") : t('It is yours!')
+  const title = pack.seal === 'ivory' ? t("Today's reward") : pack.seal === 'champion' ? t('Tournament champion!') : t('It is yours!')
   const shown = phase === 'open' || phase === 'end'
   return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (skipped ? ' skipped' : '') + (ready ? ' ready' : '')} data-theme={theme}
     ref={node => { if (node && !node.open) node.showModal() }} onClick={tap}
@@ -157,7 +171,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
     {phase !== 'end' && <button className="pack-skip" onClick={e => { e.stopPropagation(); skip() }}>{t('Skip')}</button>}
     <div className="pack-stage" ref={viewRef}>
       <span className="pk-shadow" aria-hidden="true" />
-      <span className="pk-box" aria-hidden="true">
+      <span className="pk-box" aria-hidden="true" style={box.place}>
         {FRAMES.map((src, i) => <img key={i} src={src} alt="" draggable={false} className={i === frame ? 'on' : undefined} />)}
         {!shown && <>
           {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
@@ -168,12 +182,12 @@ export function PackOpening({ pack, language, equip, equipped }: {
       <canvas className="pk-light" ref={canvasRef} aria-hidden="true" />
       {shown && <ul className="pack-row" ref={rowRef}>{contents.map((c, i) => {
         const [x, y] = slotsFor(contents.length)[i] ?? [50, 36]
-        return <li key={c.kind === 'item' ? c.item.id : 'coins'} className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : 'coins')}
+        return <li key={c.kind === 'item' ? c.item.id : c.kind} className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : 'coins')}
           style={{ '--d': RISE_MS + i * STEP_MS + 'ms', left: x + '%', bottom: 100 - y + '%' } as CSSProperties}>
-          <span className="prize-art">{c.kind === 'coins'
-            ? <span className="prize-turn chip"><span className="prize-side"><Coin big /></span><span className="prize-side flip"><Coin big /></span></span>
+          <span className="prize-art">{c.kind !== 'item'
+            ? <span className="prize-turn chip">{[0, 1].map(i => <span key={i} className={'prize-side' + (i ? ' flip' : '')}><Coin big kind={c.kind === 'champion' ? 'champion' : undefined} /></span>)}</span>
             : <PrizeArt item={c.item} delay={RISE_MS + i * STEP_MS} />}</span>
-          {c.kind === 'coins' ? <span className="prize-label"><strong>+{c.coins}</strong><small>{t('Coins')}</small></span>
+          {c.kind !== 'item' ? <span className="prize-label"><strong>+{c.coins}</strong><small>{t(c.kind === 'champion' ? 'Champion coins' : 'Coins')}</small></span>
             : <span className="prize-label"><strong>{t(c.item.label)}</strong><small>{t(KIND_LABEL[c.item.kind])}</small></span>}
         </li>
       })}</ul>}

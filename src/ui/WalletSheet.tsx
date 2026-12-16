@@ -32,6 +32,18 @@ export function WalletSheet({ language, close, browse }: { language: Language; c
         <div><small>{t('Your coins')}</small><b data-testid="wallet-coins">{coins ?? '–'}</b></div>
         {coins === null && <p>{t('Connect to the internet to see your coins.')}</p>}
       </div>
+      <ul className="wallet-special">
+        <li className="champion">
+          <Coin kind="champion" big />
+          <div><small>{t('Champion coins')}</small><b data-testid="wallet-champion">{coins === null ? '–' : wallet.champion}</b>
+            <p>{t('One for each official event you win. Buys items marked with it.')}</p></div>
+        </li>
+        <li className="ace">
+          <Coin kind="ace" big />
+          <div><small>{t('Ace coins')}</small><b data-testid="wallet-ace">{coins === null ? '–' : wallet.ace}</b>
+            <p>{t('For very special cards. How to get it: coming soon.')}</p></div>
+        </li>
+      </ul>
       <button className="settings-done wallet-browse" onClick={browse}>{t('Open the store')}</button>
       <h3 className="progress-title">{t('How to earn coins')}</h3>
       <ul className="shop-earn-list">

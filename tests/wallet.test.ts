@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { localStore } from '../server/store'
 import { Wallet } from '../server/wallet'
-import { ACHIEVEMENT_COINS, BUNDLE_RATIO, DAILY_RATIO, EARN, EXCHANGE, bundle, bundleOffer, dailyOffer, forSale, shopItem, shopItems } from '../src/ui/shopItems'
+import { ACHIEVEMENT_COINS, BUNDLE_RATIO, DAILY_RATIO, EARN, bundle, bundleOffer, dailyOffer, forSale, shopItem, shopItems } from '../src/ui/shopItems'
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64)
 const game = (n: number, extra: Record<string, unknown> = {}) => ({ id: n.toString(16).padStart(16, '0'), level: 'expert', result: 'win', ms: 120_000, ...extra })
@@ -96,16 +96,22 @@ describe('coin wallet', () => {
     expect(stats).toMatchObject({ wallets: 1, balance: 0 })
   })
 
-  it('has one coin: every item is priced in coins, and old Champion and Ace coins are exchanged once', async () => {
-    expect(shopItems.every(i => (i.currency ?? 'coins') === 'coins' && i.price >= 300)).toBe(true)
+  it('sells the Champion and Ace items only for their own coin, and keeps those coins apart', async () => {
+    const special = shopItems.filter(i => i.currency && i.currency !== 'coins')
+    expect(special.filter(i => i.currency === 'champion').map(i => i.id)).toEqual(['skin:crown', 'back:sunburst', 'back:celestial', 'table:velvet'])
+    expect(special.filter(i => i.currency === 'ace').length).toBe(4)
+    expect(shopItems.filter(i => !i.currency).every(i => i.price >= 300)).toBe(true)
     const { wallet } = setup()
-    await wallet.view(A)
+    await wallet.grant(A, 5000, 'Test')
+    await expect(wallet.buy(A, 'back:sunburst')).rejects.toThrow('Not enough Champion coins')
+    await expect(wallet.buy(A, 'back:rubyheart')).rejects.toThrow('Not enough Ace coins')
     await wallet.credit(A, 'champion', 'event-1', 1, 'champion')
-    await wallet.grant(A, 2, 'Test', 'ace')
-    expect(await wallet.view(A)).toMatchObject({ coins: EARN.welcome, champion: 1, ace: 2 })
-    await wallet.exchange(A)
-    await wallet.exchange(A)
-    expect(await wallet.view(A)).toMatchObject({ coins: EARN.welcome + EXCHANGE.champion + 2 * EXCHANGE.ace, champion: 0, ace: 0 })
+    await wallet.credit(A, 'champion', 'event-2', 1, 'champion')
+    await wallet.grant(A, 1, 'Test', 'ace')
+    const coins = (await wallet.view(A)).coins
+    expect(await wallet.buy(A, 'back:sunburst', 2)).toEqual(['back:sunburst'])
+    expect(await wallet.buy(A, 'back:rubyheart', 1)).toEqual(['back:rubyheart'])
+    expect(await wallet.view(A)).toMatchObject({ coins, champion: 0, ace: 0 })
     // Coin statistics count everyday coins only.
     const stats = await wallet.stats('2026-01-01')
     expect(stats.days[0]).toMatchObject({ spent: 0, sold: 0 })

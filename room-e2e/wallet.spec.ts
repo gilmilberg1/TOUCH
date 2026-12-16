@@ -18,8 +18,9 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   const wallet = page.getByRole('dialog', { name: 'Wallet' })
   await expect(wallet.getByTestId('wallet-coins')).toHaveText('50')
   await expect(wallet.locator('.shop-earn-list li').first()).toBeVisible()
-  // One coin only: no Champion or Ace balances.
-  await expect(wallet.getByTestId('wallet-champion')).toHaveCount(0)
+  // The Champion and Ace coins have their own balances.
+  await expect(wallet.getByTestId('wallet-champion')).toHaveText('0')
+  await expect(wallet.getByTestId('wallet-ace')).toHaveText('0')
   await wallet.getByRole('button', { name: 'Open the store' }).click()
   await expect(wallet).toHaveCount(0)
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'store')
