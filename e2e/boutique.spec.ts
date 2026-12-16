@@ -8,7 +8,7 @@ test('table modes and previews are independent of the equipped surface', async (
     await expect(page.locator('.sample-deal, .model-sheet')).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'TOUCH buttons', exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Tables', exact: true }).click()
-    const grid = page.locator('.store-grid, .collection-grid')
+    const grid = page.locator('[data-screen]:not([aria-hidden])').locator('.store-grid, .collection-grid')
     await expect(grid.locator('.flat').first()).toBeVisible()
     await page.getByRole('button', { name: '3D tables' }).click()
     await expect(grid.locator('.flat')).toHaveCount(0)
@@ -25,7 +25,7 @@ test('table modes and previews are independent of the equipped surface', async (
     const model = sheet.locator('.model-stage .model-table')
     await expect(model).toHaveAttribute('data-color', first!)
     await expect(model).toHaveClass(/ready/)
-    await expect(page.locator('.lobby-page')).toBeVisible()
+    await expect(page.locator('[data-screen]:not([aria-hidden]) .lobby-page')).toBeVisible()
     // The arrows and a swipe move along the same category without closing the sheet.
     await sheet.getByRole('button', { name: 'Next' }).click()
     await expect(model).toHaveAttribute('data-color', (await rooms.nth(1).getAttribute('data-color'))!)
@@ -44,7 +44,7 @@ test('table modes and previews are independent of the equipped surface', async (
     await expect(sheet).toHaveCount(0)
     await page.getByRole('button', { name: '2D tables' }).click()
     await expect(grid.locator('.perspective')).toHaveCount(0)
-    expect(await page.locator('.lobby-page').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    expect(await page.locator('[data-screen]:not([aria-hidden]) .lobby-page').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
   const filters = page.locator('.collection-filter')
   await filters.getByRole('button', { name: 'Locked' }).click()
@@ -98,7 +98,7 @@ test('category selection glides and follows a reversal in either reading directi
     await page.evaluate(lang => localStorage.setItem('touch-language', lang), locale)
     await page.reload()
     await page.locator('.lobby-nav [data-tab=store]').click()
-    const nav = page.locator('.store-tabs')
+    const nav = page.locator('[data-screen]:not([aria-hidden]) .store-tabs')
     await expect(nav).toHaveCSS('direction', locale === 'he' ? 'rtl' : 'ltr')
     const marker = nav.locator('.store-tabs-line')
     const aligned = () => nav.evaluate(el => {
@@ -137,7 +137,7 @@ test('the daily offer honors set credit and shows the same price at checkout on 
   await expect(hero.locator('.store-was')).toHaveText('1300')
   await expect(hero.locator('.store-price b')).toHaveText('780')
   await expect(page.locator('.store-sets .store-set')).toHaveCount(3)
-  expect(await page.locator('.store-tabs button > span:last-child').evaluateAll(labels =>
+  expect(await page.locator('[data-screen]:not([aria-hidden]) .store-tabs button > span:last-child').evaluateAll(labels =>
     labels.every(el => el.scrollWidth <= el.clientWidth))).toBe(true)
   await hero.click()
   await expect(page.locator('.store-sheet-price b')).toHaveText('780')

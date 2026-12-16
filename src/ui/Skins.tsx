@@ -85,7 +85,7 @@ const COLLECTION: readonly [Cosmetic['kind'], string, string][] = [['back', 'Bac
 const LOCK = <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="4.5" y="10" width="13" height="9" rx="2" /><path d="M7.5 10V7a3.5 3.5 0 0 1 7 0v3" /></svg>
 
 /** Changes to the preview are local until the player explicitly chooses an owned item. */
-export function Collection({ language, equipped, equip, focus, openStore }: {
+export function Collection({ language, equipped, equip, focus, openStore, away }: {
   language: Language
   equipped: Equipped
   equip: (item: Cosmetic) => void
@@ -93,6 +93,8 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
   focus?: string
   /** Opens the store at an item (or at its front page). */
   openStore: (id?: string) => void
+  /** True while another lobby screen is showing (this one stays built): its sheets close. */
+  away?: boolean
 }) {
   const t = (text: string) => translate(language, text)
   const wallet = useWallet()
@@ -104,6 +106,7 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
   const [by, setBy] = useState(0)
   const [trying, setTrying] = useState(false)
   const show = (c: Cosmetic | undefined, step = 0) => { setBy(step); setTrial(c) }
+  useEffect(() => { if (away) { setTrial(undefined); setTrying(false) } }, [away])
   const earned = loadAchievements()
   const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
   const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])

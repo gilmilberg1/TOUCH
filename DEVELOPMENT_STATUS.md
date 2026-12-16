@@ -1,5 +1,14 @@
 # Development status
 
+## Preview 2.0.131 — The lobby's screens as one sliding strip
+
+- The lobby's screens (Club, Skins, Play, Progress, Store, then Rewards) sit side by side in one strip, in the bar's order (mirrored in Hebrew). Each is built the first time it is needed, or one by one while the phone is idle, and then kept, so a move only slides screens that already exist.
+- Changing tab: the gold pill tucks in (90 ms), then the strip and the pill travel together with the same timing (340 ms, a small soft overshoot at the end), and the pill opens on arrival. The bar's columns widen on the same beat. At rest the strip sits on a plain offset, so the pages' full-screen sheets still cover the window.
+- A sideways drag on a screen moves the strip with the finger and the pill follows; past 50 px or a quick flick it changes screen, otherwise it settles back; it gives way like a rubber band at the ends. Vertical scrolling, fields and sideways-scrolling rows keep their own gestures.
+- Leaving Skins or the Store closes their sheets (the screens stay built). The 2.0.130 page fade and pill circle are gone. Reduced motion: an instant switch.
+- Checked: frame capture at CPU 4x shows the move complete with in-between frames; unit 321 passed, main e2e 91 passed (the pill test rewritten for the strip and a drag; locators of shared page classes scoped to the current screen), rooms e2e 22 passed.
+- Preview branch only; not live.
+
 ## Preview 2.0.130 — Light tab moves and a smooth gold pill
 
 - The gold pill's move between tabs (shrink to a circle, glide, open) now runs as transform and opacity animations on the graphics chip, with a true circle (`.nav-bead`) for the glide. The bar takes its new layout at once; the chosen tab's face gets its final width immediately, so the pill lands on the size it keeps.

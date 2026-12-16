@@ -1,14 +1,13 @@
 /* The gallery has one continuous surface. Detail views carry actions and previews. */
-.entry-lobby:is(.tab-store,.tab-skins) {
+.entry-lobby {
   --pine:#03251d;
   --champagne:#efd49a;
-  background:var(--pine);
 }
-.entry-lobby:is(.tab-store,.tab-skins)::before { background:none }
+.lobby-screen:is(.screen-store,.screen-skins) { background:var(--pine) }
 :is(.tab-store,.tab-skins) .entry-topbar { background:var(--pine); color:var(--champagne); min-height:50px; padding-block:max(6px,env(safe-area-inset-top)) 2px }
 :is(.tab-store,.tab-skins) .entry-brand { font:600 16px Georgia,serif; letter-spacing:.24em }
 :is(.tab-store,.tab-skins) .entry-icon { border:none; background:none }
-:is(.tab-store,.tab-skins) .lobby-page-head,.store-shelf > h2:not(.sets-heading) {
+:is(.screen-store,.screen-skins) .lobby-page-head,.store-shelf > h2:not(.sets-heading) {
   position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%);
 }
 .store-tabs {
@@ -353,9 +352,9 @@
   .pack-end { gap:8px; padding:10px }
 }
 /* Keep the page width stable when the selected category changes. */
-.entry-lobby:is(.tab-store,.tab-skins) .lobby-page { width:min(100%,590px); box-sizing:border-box; justify-self:center }
+:is(.screen-store,.screen-skins) .lobby-page { width:min(100%,590px); box-sizing:border-box; justify-self:center }
 @media(max-height:520px) and (min-width:620px) {
-  .entry-lobby:is(.tab-store,.tab-skins) .lobby-page { width:min(100%,790px) }
+  :is(.screen-store,.screen-skins) .lobby-page { width:min(100%,790px) }
   .collection-grid,.store-grid,.store-panel:has(> .store-shelf .store-grid) { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .store-panel:has(> .store-hero) {
     grid-template-columns:1fr 1.1fr; column-gap:14px; align-items:start;

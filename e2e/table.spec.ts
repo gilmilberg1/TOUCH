@@ -1089,7 +1089,7 @@ test('undo on Easy takes back a placement before drawing', async ({ page: p }) =
   await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(0)
   await expect(undo).toBeDisabled()
 })
-test('the gold pill shrinks to a circle, glides to the chosen tab and opens there, even when tapped again mid-way, Store included; Rewards opens from the top bar', async ({ page }) => {
+test('the screens slide as one strip with the gold pill: it tucks in, travels with the screen and opens on arrival; a drag moves the strip; Rewards opens from the top bar', async ({ page }) => {
   await page.goto('./')
   const pill = page.locator('.lobby-nav .nav-pill')
   const fits = async (tab: string) => expect.poll(async () => page.evaluate(id => {
@@ -1098,21 +1098,41 @@ test('the gold pill shrinks to a circle, glides to the chosen tab and opens ther
     const p = document.querySelector('.lobby-nav .nav-pill')!.getBoundingClientRect(), b = (tab.querySelector('[data-pill-target]') ?? tab).getBoundingClientRect()
     return Math.max(Math.abs(p.x - b.x), Math.abs(p.width - b.width), Math.abs(p.y - b.y), Math.abs(p.height - b.height))
   }, tab)).toBeLessThan(1)
+  // The screen in view fills the viewport exactly.
+  const inView = (id: string) => expect.poll(async () => page.evaluate(id => {
+    const s = document.querySelector(`[data-screen="${id}"]`)!.getBoundingClientRect(), v = document.querySelector('.lobby-viewport')!.getBoundingClientRect()
+    return Math.abs(s.x - v.x) + Math.abs(s.width - v.width)
+  }, id)).toBeLessThan(1)
   await fits('play')
+  await inView('play')
   await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'play')
+  const full = (await pill.boundingBox())!
   await page.locator('.lobby-nav [data-tab="club"]').click()
-  // Mid-way the pill is a circle and no tab is drawn as selected (the screen's own slide starts a frame later).
-  await page.waitForTimeout(320)
+  // Mid-way the pill is tucked in (well narrower than it was) and no tab is drawn as selected.
+  await page.waitForTimeout(200)
   const mid = (await pill.boundingBox())!
-  expect(Math.abs(mid.width - mid.height)).toBeLessThan(2)
+  expect(mid.width).toBeLessThan(full.width * .7)
   await expect(page.locator('.lobby-nav .is-lit')).toHaveCount(0)
   await page.locator('.lobby-nav [data-tab="progress"]').click()
   await fits('progress')
+  await inView('progress')
   await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'progress')
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'progress')
-  // The Store is a tab like the others: the pill travels there and the page has its own title.
-  await page.locator('.lobby-nav [data-tab="store"]').click()
+  // A drag to the left moves to the next tab in the bar (the Store), screen and pill together.
+  const box = (await page.locator('.lobby-viewport').boundingBox())!
+  await page.mouse.move(box.x + box.width * .7, box.y + 300)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width * .7 - i * 16, box.y + 302)
+  await page.mouse.up()
   await fits('store')
+  await inView('store')
+  await expect(page.locator('#lobby-page-title')).toHaveText('Store')
+  // A short drag goes back to where it was.
+  await page.mouse.move(box.x + box.width * .3, box.y + 300)
+  await page.mouse.down()
+  for (let i = 1; i <= 2; i++) await page.mouse.move(box.x + box.width * .3 + i * 12, box.y + 301)
+  await page.mouse.up()
+  await inView('store')
   await expect(page.locator('#lobby-page-title')).toHaveText('Store')
   // Rewards opens from the coin in the top bar: no tab is lit and the pill steps aside until a tab is chosen.
   await page.locator('.entry-rewards').click()
@@ -1192,7 +1212,7 @@ test('the club holds the daily calendar, progress holds records and achievements
   await page.locator('.model-sheet').getByRole('button', { name: 'In the store' }).click()
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'store')
   await expect(page.locator('.store-sheet')).toBeVisible()
-  await expect(page.locator('.store-tabs [aria-selected="true"]')).toHaveAttribute('data-tab', 'back')
+  await expect(page.locator('[data-screen]:not([aria-hidden]) .store-tabs [aria-selected="true"]')).toHaveAttribute('data-tab', 'back')
 })
 test('seven taps on the game version open the hidden card backs without earning their achievements', async ({ page }) => {
   await page.goto('/')

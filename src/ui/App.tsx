@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, useMemo, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo, type ReactNode } from 'react'
 import { TouchCalls } from './TouchCalls'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
@@ -19,7 +19,7 @@ import { Stopwatch } from './stopwatch'
 import { ProgressPage } from './ProgressPage'
 import { WalletSheet } from './WalletSheet'
 import { StorePage } from './StorePage'
-import { useNavPill } from './navPill'
+import { useLobbyStrip } from './lobbyStrip'
 import { ClubPage } from './ClubPage'
 import { Coin, Collection, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
@@ -38,7 +38,7 @@ import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, welcomeSeen } from './WelcomeGate'
-import { fadeInPage, go, moveTab } from './transition'
+import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
 import { Back, Symbols, nameOf, faceSkinOf, faceSkinValue, setFaceSkin, useFaceSkin } from './Card'
 import { setBackDesign } from './backs'
@@ -120,6 +120,8 @@ function eventReturn() {
   } catch { return null }
 }
 type LobbyTab = 'play' | 'club' | 'skins' | 'progress' | 'store' | 'rewards'
+/** The lobby's screens in the order of the bottom bar, then Rewards (opened from the top bar). */
+const LOBBY_SCREENS: readonly LobbyTab[] = ['club', 'skins', 'play', 'progress', 'store', 'rewards']
 const NAV_ICONS: Record<Exclude<LobbyTab, 'rewards'>, ReactNode> = {
   // A spade for Play; filled gold glyphs for the rest: a crown with a diamond, two cards with a spade, three bars, a briefcase.
   play: <><path d="M12 3.2C9.6 6.4 5 9 5 12.7a3.6 3.6 0 0 0 6.2 2.5c-.2 1.8-.8 3.4-2.2 4.6h6c-1.4-1.2-2-2.8-2.2-4.6a3.6 3.6 0 0 0 6.2-2.5C19 9 14.4 6.4 12 3.2z" /></>,
@@ -144,18 +146,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [tab, setTab] = useState<LobbyTab>('play')
   const tabNow = useRef(tab)
   tabNow.current = tab
-  // Which side the next screen comes from: the side of its tab in the bar (0 for a page with no tab there).
-  const sideOf = (next: LobbyTab): -1 | 0 | 1 => {
-    const at = (id: LobbyTab) => document.querySelector<HTMLElement>(`.lobby-nav [data-tab="${id}"]`)?.getBoundingClientRect().left
-    const a = at(tabNow.current), b = at(next)
-    return a === undefined || b === undefined ? 0 : b > a ? 1 : -1
-  }
-  const changeTab = (next: LobbyTab) => { if (next !== tabNow.current) moveTab(() => setTab(next), sideOf(next)) }
-  // The page follows the tab a moment later: React builds it in small slices, so the gold pill keeps gliding
-  // while a heavy page (the Skins grid, the store's pictures) is made, and the page then fades in.
-  const page = useDeferredValue(tab)
-  const shownPage = useRef(page)
-  useLayoutEffect(() => { if (shownPage.current !== page) { shownPage.current = page; fadeInPage() } }, [page])
+  const changeTab = (next: LobbyTab) => { if (next !== tabNow.current) setTab(next) }
+  // Each screen is built the first time it is needed (or while the phone is idle) and then kept, so a move
+  // between tabs only slides screens that already exist.
+  const [built, setBuilt] = useState<ReadonlySet<LobbyTab>>(() => new Set([tab]))
+  useEffect(() => { setBuilt(was => was.has(tab) ? was : new Set([...was, tab])) }, [tab])
   const [skinsFocus, setSkinsFocus] = useState<string>()
   const [storeFocus, setStoreFocus] = useState<string>()
   const [walletOpen, setWalletOpen] = useState(false)
@@ -764,7 +759,21 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
   const packs = usePacks()
-  const navPill = useNavPill(tab)
+  const strip = useLobbyStrip<LobbyTab>(tab, LOBBY_SCREENS, 5, next => { setSkinsFocus(undefined); setStoreFocus(undefined); showTab(next) })
+  // While the phone is idle after the lobby shows, the other screens are built one by one, ready for a move.
+  useEffect(() => {
+    const idle = (run: () => void) => typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 2500 }) : setTimeout(run, 400) as unknown as number
+    const cancel = (id: number) => typeof cancelIdleCallback === 'function' ? cancelIdleCallback(id) : clearTimeout(id)
+    let pending = 0
+    const next = () => { pending = idle(() => setBuilt(was => {
+      const missing = LOBBY_SCREENS.find(id => !was.has(id))
+      if (!missing) return was
+      next()
+      return new Set([...was, missing])
+    })) }
+    const wait = setTimeout(next, 1500)
+    return () => { clearTimeout(wait); cancel(pending) }
+  }, [])
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId && !watching) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
@@ -832,7 +841,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     const openSkins = (item?: string) => go(()=>{ setWalletOpen(false); setSkinsFocus(item); showTab('skins') }, 'open')
     const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['My collection', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'], store: ['Store', 'OFFERS FOR YOUR TABLE'], rewards: ['Rewards', 'COME BACK EVERY DAY'] }
     return (
-      <main className={'lobby entry-lobby tab-' + page + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
+      <main className={'lobby entry-lobby lobby-slides tab-' + tab + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
         {firstEntry.current && <div className="entry-wordmark" aria-hidden="true"><b>{'♠  T O U C H'}</b>{inAndroidApp && <small>PREPARING YOUR TABLE</small>}</div>}
         <header className="entry-topbar"><div className="entry-brand"><span>♠</span> TOUCH</div><div>
@@ -843,7 +852,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
               <svg viewBox="0 0 24 24" aria-hidden="true">{REWARDS_ICON}</svg>{claim > 0 && <i className="entry-dot" aria-hidden="true" />}</button> })()}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         {packs.opening && <PackOpening key={packs.opening.id} pack={packs.opening} language={language} equip={equip} equipped={equipped} />}
-        {page === 'play' ? <>
+        <div className="lobby-viewport" ref={strip.viewportRef}><div className="lobby-strip" ref={strip.stripRef}>
+          {LOBBY_SCREENS.map(id => {
+            const here = id === tab, made = built.has(id)
+            return <div key={id} data-screen={id} className={'lobby-screen screen-' + id} aria-hidden={here ? undefined : true} inert={!here}>
+              {!made ? null : id === 'play' ? <>
           {offerIntro && !saved && !lastRoom && firstEntry.current ? (
             <section className="learn-welcome" aria-labelledby="welcome-title">
               <h1 id="welcome-title">{t(resumeStep === undefined ? 'Welcome to TOUCH' : 'Continue learning')}</h1>
@@ -875,16 +888,19 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
               {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
           </section>
-        </> : <section className="lobby-page" aria-labelledby="lobby-page-title">
-          <div className="lobby-page-head"><small>{t(pages[page][1])}</small><h1 id="lobby-page-title">{t(pages[page][0])}</h1></div>
-          {page === 'club' && <ClubPage language={language} features={features} openDaily={()=>go(()=>setBoardOpen(true), 'open')} openEvent={openEvent}
-            openTournament={()=>go(()=>setCupSheet(true), 'open')} watch={id=>go(()=>{ history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
-          {page === 'skins' && <Collection key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} openStore={id=>go(()=>{ setStoreFocus(id); showTab('store') }, 'open')} />}
-          {page === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
-          {page === 'store' && <StorePage key={storeFocus ?? 'all'} language={language} equipped={equipped} equip={equip} online={roomsEnabled} focus={storeFocus} play={()=>go(()=>showTab('play'), 'open')} />}
-          {page === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} packs={packs.opening ? 0 : packs.packs.length} />}
-        </section>}
-        <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref} data-lit={navPill.cols}>
+              </> : <section className="lobby-page" aria-labelledby={here ? 'lobby-page-title' : undefined}>
+                <div className="lobby-page-head"><small>{t(pages[id][1])}</small><h1 id={here ? 'lobby-page-title' : undefined}>{t(pages[id][0])}</h1></div>
+                {id === 'club' && <ClubPage language={language} features={features} openDaily={()=>go(()=>setBoardOpen(true), 'open')} openEvent={openEvent}
+                  openTournament={()=>go(()=>setCupSheet(true), 'open')} watch={id=>go(()=>{ history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
+                {id === 'skins' && <Collection key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} away={!here} openStore={id=>go(()=>{ setStoreFocus(id); showTab('store') }, 'open')} />}
+                {id === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
+                {id === 'store' && <StorePage key={storeFocus ?? 'all'} language={language} equipped={equipped} equip={equip} online={roomsEnabled} focus={storeFocus} away={!here} play={()=>go(()=>showTab('play'), 'open')} />}
+                {id === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} packs={packs.opening ? 0 : packs.packs.length} />}
+              </section>}
+            </div>
+          })}
+        </div></div>
+        <nav className="lobby-nav" aria-label={t('Main')} ref={strip.navRef}>
           {/* The chosen tab's setting, which travels with the gold pill: a recessed well, and a low dome in the bar's gold line. */}
           <svg className="nav-defs" aria-hidden="true" focusable="false"><defs>
             <linearGradient id="nav-gold" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stopColor="#f7e3ad" /><stop offset=".5" stopColor="#dcb971" /><stop offset="1" stopColor="#a87b3b" /></linearGradient>
@@ -901,12 +917,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <path d="M0 9.5C16 9.5 21 1.5 38 1.5S60 9.5 76 9.5" fill="none" stroke="#e2d7bb" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           </svg>
           <span className="nav-pill" aria-hidden="true" />
-          <span className="nav-bead" aria-hidden="true" />
           {(['club', 'skins', 'play', 'progress', 'store'] as const).map(id => {
             const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
             const name = t(label) + (badge ? ` (${badge})` : '')
             // The chosen tab widens; the gold pill, its well and the bar's dome travel to it and open there.
-            return <button key={id} data-tab={id} className={(id === 'play' ? 'nav-play' : '') + (navPill.lit === id ? ' is-lit' : '') || undefined} aria-label={name}
+            return <button key={id} data-tab={id} className={(id === 'play' ? 'nav-play' : '') + (strip.lit === id ? ' is-lit' : '') || undefined} aria-label={name}
               aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); setStoreFocus(undefined); showTab(id) }, 'open')}>
               <span className="nav-face" data-pill-target><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>

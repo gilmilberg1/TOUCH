@@ -4201,7 +4201,8 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; align-items: start; width: 100%; margin: 10px 0 0;
   padding: 0 max(3%, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(3%, env(safe-area-inset-left));
   border-radius: 18px 18px 0 0; background: linear-gradient(180deg, #253530 0, #1b2d2a 14%, #142321 60%, #0c1514);
-  box-shadow: 0 -12px 28px #0008; }
+  box-shadow: 0 -12px 28px #0008;
+  transition: grid-template-columns .34s cubic-bezier(.25,1,.4,1) .09s; }
 .lobby-nav[data-lit="club"] { grid-template-columns: 2.3fr 1fr 1fr 1fr 1fr; }
 .lobby-nav[data-lit="skins"] { grid-template-columns: 1fr 2.3fr 1fr 1fr 1fr; }
 .lobby-nav[data-lit="play"] { grid-template-columns: 1fr 1fr 2.3fr 1fr 1fr; }
@@ -4216,10 +4217,8 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   border-radius: 999px; pointer-events: none; background: linear-gradient(180deg, #2b3f3b, #1f322d 70%, #1a2b27);
   box-shadow: inset 0 0 0 1px #8fb0a52e, inset 0 -3px 6px #0005, 0 2px 4px #0005; }
 /* The single gold pill, placed on every frame by useNavPill (src/ui/navPill.ts). */
-.nav-pill, .nav-bead { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none; will-change: transform; transform-origin: 0 0;
+.nav-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none; will-change: transform, translate, scale; transform-origin: 50% 50%;
   background: linear-gradient(180deg, #f6dfa6 0, #ecc988 40%, #ddb872 78%, #c99f58); box-shadow: 0 3px 6px #0008, inset 0 1px #fff3cf, inset 0 -2px #a57c3999; }
-/* The circle the pill becomes while it travels: a true circle, shown only during a move. */
-.nav-bead { opacity: 0; }
 /* A tab: its face is the pill's size, so the pill lands on it exactly; icon above a small label. */
 nav.lobby-nav button { position: relative; min-width: 0; height: calc(var(--pill-top) * 2 + var(--pill-h)); padding: 0; display: block;
   border: 0; border-radius: 0; color: #e8dfcc; background: transparent; box-shadow: none;
@@ -4275,9 +4274,27 @@ nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
   .lobby-nav { justify-self: center; width: min(520px, 100%); padding-inline: 22px; }
 }
 .entry-lobby .entry-actions { margin-bottom: 12px; }
+/* The lobby's screens sit side by side in one strip under the header, which slides between them; the bar
+   stays below. Each screen starts at the top of the room (behind the header) so its own background reaches
+   the edge, and keeps its content clear of the header with the header's measured height. */
+.entry-lobby.lobby-slides { height: 100svh; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.lobby-slides > .entry-topbar { position: absolute; top: 0; left: 0; right: 0; }
+.lobby-slides > .lobby-nav { grid-row: 2; }
+.lobby-viewport { grid-row: 1; grid-column: 1 / -1; place-self: stretch; width: 100%; height: 100%; margin: 0; position: relative; min-height: 0; overflow: hidden; touch-action: pan-y; }
+.lobby-strip { display: flex; height: 100%; position: relative; }
+.lobby-screen { flex: 0 0 100%; min-width: 0; height: 100%; box-sizing: border-box; padding-top: var(--top-h, 64px); position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.lobby-screen:not([data-shown]) { visibility: hidden; }
 /* The other tabs: the page scrolls between the header and the bar, over a darker room. */
-.entry-lobby:not(.tab-play) { height: 100svh; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-.entry-lobby:not(.tab-play)::before { background: linear-gradient(180deg, #04100cf0, #06130fd9 30%, #04100ff7); }
+.lobby-screen:not(.screen-play) { background: linear-gradient(180deg, #04100cf0, #06130fd9 30%, #04100ff7); }
+.screen-play { grid-template-rows: minmax(250px, 1fr) auto; overflow: hidden auto; scrollbar-width: none; }
+.screen-play::-webkit-scrollbar { display: none; }
+@media (max-width: 700px) { .screen-play { grid-template-rows: minmax(260px, 1fr) auto; } }
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen-play { grid-template-columns: 1fr minmax(320px, 42%); grid-template-rows: minmax(0, 1fr); }
+  .screen-play > .entry-actions { grid-column: 2; grid-row: 1; align-self: center; }
+  .screen-play > :is(.learn-welcome, div[aria-hidden]) { grid-column: 1; grid-row: 1; }
+}
 .lobby-page { grid-column: 1 / -1; align-self: stretch; margin: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 24px; }
 .lobby-page > * { box-sizing: border-box; width: 100%; max-width: 760px; margin-inline: auto; }
 .lobby-page-head { display: grid; gap: 4px; padding: 4px 4px 14px; }
@@ -5030,8 +5047,8 @@ html, body { overflow-x: clip; }
 .entry-dot { position: absolute; top: 1px; inset-inline-end: 1px; width: 10px; height: 10px; border: 1.5px solid #0b1f19; border-radius: 50%; background: #d8343e; box-shadow: 0 0 6px #d8343e99; }
 
 /* Shared store and collection layout. Illustrated treatments are in boutique.css. */
-.entry-lobby:is(.tab-store, .tab-skins) .lobby-page { scrollbar-width: none; padding-bottom: 36px; }
-.entry-lobby:is(.tab-store, .tab-skins) .lobby-page::-webkit-scrollbar { display: none; }
+:is(.screen-store, .screen-skins) .lobby-page { scrollbar-width: none; padding-bottom: 36px; }
+:is(.screen-store, .screen-skins) .lobby-page::-webkit-scrollbar { display: none; }
 .store, .collection { --gold: #c9a45c; --gold-hi: #e3c47e; --ivory: #f3ebdd; --muted: #b9b2a3; --line: #24453a; --card: #102f25;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; color: var(--ivory); font-family: 'Instrument Sans', 'Heebo', sans-serif; }
 .store-tabs { position: relative; display: grid; border-bottom: 1px solid var(--line); }

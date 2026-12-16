@@ -55,7 +55,7 @@ type Open = { item: Cosmetic } | { set: Bundle }
  * A category lists what the player can afford first, then the rest by price; owned items wait behind
  * "What I have". An item or a set opens in a sheet from the bottom, shown on the table.
  */
-export function StorePage({ language, equipped, equip, online, focus, play }: {
+export function StorePage({ language, equipped, equip, online, focus, play, away }: {
   language: Language
   equipped: Equipped
   equip: (item: Cosmetic) => void
@@ -64,6 +64,8 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   focus?: string
   /** Leaves the store for the Play screen, to earn coins. */
   play: () => void
+  /** True while another lobby screen is showing (this one stays built): its sheets close. */
+  away?: boolean
 }) {
   const t = (text: string) => translate(language, text)
   const wallet = useWallet()
@@ -74,6 +76,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   /** Which way the last swipe went in the sheet, so the next item slides in from that side. */
   const [by, setBy] = useState(0)
   const show = (next: Open | undefined, step = 0) => { setBy(step); setOpen(next) }
+  useEffect(() => { if (away) setOpen(undefined) }, [away])
   const [mineOpen, setMineOpen] = useState(false)
   useEffect(() => { if (online) void refreshWallet(Object.keys(loadAchievements())) }, [])
   const earned = loadAchievements()
