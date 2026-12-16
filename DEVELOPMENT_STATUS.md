@@ -1,5 +1,9 @@
 # Development status
 
+## Preview review after 2.0.122
+
+The owner requested modeled tables, sliding selections and a stronger daily offer. Follow PREVIEW_PLAN.md and PREVIEW_PROGRESS.md. Work on preview only.
+
 ## Preview 2.0.122 — Keep table comparisons inside item details
 
 Skins and StorePage share compact 2D and 3D controls. TableGallery now offers arrows and horizontal swipes in details only. Confirmation locks navigation. Local production and rooms builds, 320 unit tests, six UI tests and four rooms tests passed. Rebuilt and repeated all three boutique tests with filter coverage after adjusting landscape navigation. Reviewed local Chromium screenshots at widths 320, 390, 844 and 1440 in Hebrew and English across the set. No physical device check. Live branches untouched. See PREVIEW_PROGRESS.md for the handoff.

@@ -13,4 +13,8 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 - DONE 5. 2.0.121. Both galleries now use pine, unframed artwork, detail actions on tap and localized TOUCH buttons. The Casino design retains its existing item ID. Production and rooms builds, three collection and two wallet tests passed locally. Reviewed corrected contrast and the narrow Hebrew category row.
 - DONE 6. 2.0.122. Skins and StorePage share compact 2D and 3D controls. TableGallery now offers arrows and horizontal swipes in details only. Confirmation locks navigation. Local production and rooms builds, 320 unit tests, six UI tests and four rooms tests passed. Rebuilt and repeated all three boutique tests with filter coverage after adjusting landscape navigation. Reviewed local Chromium screenshots at widths 320, 390, 844 and 1440 in Hebrew and English across the set. No physical device check. Live branches untouched.
 
-Next step. Check Render for 2.0.122 when accessible. Await owner review on preview before any live work. For further edits fetch preview, merge it first and use the next free patch. Recheck npm run build, npm run rooms:build, npm test, Playwright boutique and table collection tests plus wallet and today in playwright.rooms.config.ts.
+## Review of 2.0.122
+
+- NEXT 7. Build miniature tables for TableGallery. Keep the full deal in details, the flat category and gameplay unchanged.
+- TODO 8. Restore navigation motion in boutique.css, Skins.tsx and TableGallery.tsx.
+- TODO 9. Frame the daily offer and reduce the set cards. Run builds, unit, boutique, collection, wallet and today tests. Capture the local result and recheck Render. Preview only.

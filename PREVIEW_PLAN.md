@@ -19,3 +19,13 @@ This revision supersedes the light browsing design. Work on preview only.
 
 - 5. Store and collection. Deep pine background, small illustrated categories with a thin gold active line, no visible page title or default try-on. Show two columns of actual products without panels. Name and price in the shop, name and subtle status in the collection. Put actions and unlock information inside the item dialog. Use TOUCH buttons in both languages. Keep the real catalog, pricing and pack flow.
 - 6. Tables and final review. Use a compact 2D / 3D switch and one grid per page. Move the deal and swipe controls into item details. Verify narrow Hebrew, English, landscape, selection, filters, table navigation and the wallet flow. Publish to preview only and wait for the owner.
+
+## Owner review after 2.0.122
+
+Keep the pine galleries, TOUCH buttons label and single tap for details. Work only on preview.
+
+7. Model six distinct small 3D tables for the gallery. Use transparent offline renders with materials derived from the corresponding playable rooms. Keep actual playable backgrounds inside details. Check both grids and mobile sizes.
+8. Restore the moving lobby selection in both screens. Slide a shared gold marker between the illustrated categories and a small selector between 2D and 3D. Check quick reversals, Hebrew, English, resizing and reduced motion.
+9. Feature the daily offer in a crafted gold frame with its real price, saving and countdown. Keep the remaining sets compact with smaller coordinated cases. Check all daily product types, set ownership and the purchase flow.
+
+After each checkpoint refresh the remote, push only preview and record the next action in PREVIEW_PROGRESS.md. No live release without approval.
