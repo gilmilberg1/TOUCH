@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.138 — pack case interior matched to the reference (preview)
+- Only the inside changed; the outside of the 3D case is unchanged.
+- Darker emerald velvet with a fine pile; the lid quilting is two wide diamonds with a gold stud at each seam crossing; a velvet roll at the hinge.
+- The floor has puffy velvet cushions either side of a recessed velvet well; a soft warm glow sits at the bottom of the well and lights the velvet around it.
+- Soft golden beams fan up from across the well's mouth; gold spade, heart, diamond and club (drawn as paths, in turn) drift up slowly with round motes of light; the light stays strong at rest.
+- Open view: the lid stands nearly upright and the camera comes closer with a wider lens, so the proportions of lid and base match the reference.
+- Verified: unit 321 passed; e2e 91 passed; rooms 22 passed. Frames from the animation compared side by side with the owner's open-case image.
+
 ## 2.0.137 — live 3D TOUCH pack case (preview)
 - The pack case is now a live 3D model (three.js 0.187, loaded only when a pack opens, about 148 KB gzipped): rounded cream stitched leather, gold band, corner caps, hasp, hinges and a round T/spade seal, an embossed gold spade and TOUCH on the lid, quilted green velvet inside with a square well.
 - The lid turns on its hinge, the camera straightens as it opens, and light rays, gold suits and sparks rise from the well as live particles; a gentle trickle continues at the end.

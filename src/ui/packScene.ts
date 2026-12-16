@@ -7,7 +7,7 @@
 import {
   AdditiveBlending, AmbientLight, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide,
   ExtrudeGeometry, Group, NeutralToneMapping, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, RepeatWrapping, Scene, Shape, SRGBColorSpace,
+  Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping, Scene, Shape, SRGBColorSpace,
   Sprite, SpriteMaterial, Vector3, WebGLRenderer, type BufferGeometry,
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -26,8 +26,9 @@ export interface PackScene {
 
 /** Case size in scene units: width, depth, corner radius, wall, base and lid height. */
 const W = 2, D = 1.22, R = .17, T = .06, BASE = .4, LID = .3
-const LID_OPEN = -2.12
-const WELL_W = .7, WELL_D = .46, WELL_Z = -.04, WELL_DEPTH = .12
+const LID_OPEN = -1.66
+const OPEN_VIEW = { elevation: .74, distance: 6.6, lift: 1.84, fov: 38 }
+const WELL_W = .76, WELL_D = .56, WELL_Z = .12, WELL_DEPTH = .14
 
 const ease = (t: number) => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
 const clamp = (t: number) => t < 0 ? 0 : t > 1 ? 1 : t
@@ -87,31 +88,33 @@ function leatherGrain() {
   texture.repeat.set(6, 6)
   return texture
 }
-/** Quilted velvet: diamond seams with small gold studs where they cross. */
-function quilt(cells: number) {
+/**
+ * Emerald velvet: a soft sheen falling from the top left and a fine pile. With seams, it is the lid's quilting from
+ * the reference: two wide diamonds with a gold stud where the stitched seams meet.
+ */
+function quilt(seams: boolean) {
   const [element, g] = canvas(512)
-  const grad = g.createRadialGradient(256, 256, 40, 256, 256, 380)
-  grad.addColorStop(0, '#145440'); grad.addColorStop(1, '#082c21')
+  const grad = g.createRadialGradient(190, 170, 30, 256, 256, 420)
+  grad.addColorStop(0, '#1a5544'); grad.addColorStop(.55, '#103f31'); grad.addColorStop(1, '#072519')
   g.fillStyle = grad; g.fillRect(0, 0, 512, 512)
   const next = random(11)
-  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${next() > .5 ? '255,255,255' : '0,0,0'},.05)`; g.fillRect(next() * 512, next() * 512, 1.5, 1.5) }
-  if (cells) {
-    const step = 512 / cells
-    g.lineWidth = 3
-    for (let k = -cells; k <= cells * 2; k++) {
-      for (const dir of [1, -1]) {
-        g.strokeStyle = '#06261c'; g.setLineDash([]); g.beginPath()
-        g.moveTo(k * step, dir > 0 ? 0 : 512); g.lineTo(k * step + 512, dir > 0 ? 512 : 0); g.stroke()
-        g.strokeStyle = '#b7934e'; g.lineWidth = 1.6; g.setLineDash([7, 6]); g.beginPath()
-        g.moveTo(k * step + 2, dir > 0 ? 0 : 512); g.lineTo(k * step + 514, dir > 0 ? 512 : 0); g.stroke(); g.lineWidth = 3
-      }
+  // The pile: tiny light and dark flecks, so the velvet never looks like flat paint.
+  for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(${next() > .5 ? '200,255,230' : '0,20,10'},.045)`; g.fillRect(next() * 512, next() * 512, 1.4, 1.4) }
+  if (seams) {
+    // Seams run between the top and bottom edges and meet at (1/4, 1/2) and (3/4, 1/2).
+    const lines: [number, number, number, number][] = []
+    for (const c of [0, .5, 1]) { lines.push([c, 0, c + .5, 1], [c, 0, c - .5, 1]) }
+    for (const [x1, y1, x2, y2] of lines) {
+      g.setLineDash([]); g.lineWidth = 5; g.strokeStyle = 'rgba(4,30,22,.75)'
+      g.beginPath(); g.moveTo(x1 * 512, y1 * 512); g.lineTo(x2 * 512, y2 * 512); g.stroke()
+      g.setLineDash([9, 7]); g.lineWidth = 1.8; g.strokeStyle = '#c9a35f'
+      g.beginPath(); g.moveTo(x1 * 512 + 1.5, y1 * 512); g.lineTo(x2 * 512 + 1.5, y2 * 512); g.stroke()
     }
     g.setLineDash([])
-    for (let i = 0; i <= cells; i++) for (let j = 0; j <= cells; j++) {
-      const x = i * step, y = j * step
-      const stud = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7)
+    for (const x of [128, 384]) {
+      const stud = g.createRadialGradient(x - 3, 253, 1, x, 256, 10)
       stud.addColorStop(0, '#fff3c4'); stud.addColorStop(.5, '#d4a54e'); stud.addColorStop(1, '#5c3f12')
-      g.fillStyle = stud; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill()
+      g.fillStyle = stud; g.beginPath(); g.arc(x, 256, 9, 0, Math.PI * 2); g.fill()
     }
   }
   const texture = new CanvasTexture(element)
@@ -176,19 +179,20 @@ function glow(inner: string, outer: string) {
   texture.colorSpace = SRGBColorSpace
   return texture
 }
-/** A fan of light rays opening upward from the bottom centre. */
+/** Soft beams of light rising from across the well's mouth, wide at the top and blurred like light in dust. */
 function rays() {
   const [element, g] = canvas(256, 512)
   g.globalCompositeOperation = 'lighter'
-  const next = random(5)
-  for (let i = 0; i < 26; i++) {
-    const angle = (next() - .5) * 1.05, spread = .02 + next() * .05
-    const grad = g.createLinearGradient(128, 512, 128 + Math.sin(angle) * 512, 512 - Math.cos(angle) * 512)
-    const a = .12 + next() * .22
-    grad.addColorStop(0, `rgba(255,246,210,${a * 2})`); grad.addColorStop(.45, `rgba(255,214,120,${a})`); grad.addColorStop(1, 'rgba(255,200,90,0)')
-    g.fillStyle = grad; g.beginPath(); g.moveTo(128, 512)
-    g.lineTo(128 + Math.sin(angle - spread) * 600, 512 - Math.cos(angle - spread) * 600)
-    g.lineTo(128 + Math.sin(angle + spread) * 600, 512 - Math.cos(angle + spread) * 600); g.closePath(); g.fill()
+  g.filter = 'blur(3px)'
+  const next = random(9)
+  for (let i = 0; i < 24; i++) {
+    const from = 128 + (next() - .5) * 70, lean = (from - 128) * 2.6 + (next() - .5) * 150
+    const half = 1.5 + next() * 4, spread = 5 + next() * 11, a = .12 + next() * .2
+    const grad = g.createLinearGradient(0, 512, 0, 0)
+    grad.addColorStop(0, `rgba(255,232,170,${Math.min(1, a * 2.8)})`); grad.addColorStop(.45, `rgba(240,188,84,${a * 1.5})`); grad.addColorStop(1, 'rgba(225,165,60,0)')
+    g.fillStyle = grad; g.beginPath()
+    g.moveTo(from - half, 512); g.lineTo(from + half, 512)
+    g.lineTo(from + lean + spread, 0); g.lineTo(from + lean - spread, 0); g.closePath(); g.fill()
   }
   const texture = new CanvasTexture(element)
   texture.colorSpace = SRGBColorSpace
@@ -198,18 +202,23 @@ function rays() {
 const SUITS: Record<string, Path2D> = {
   spade: SPADE,
   heart: new Path2D('M50 92C50 92 6 62 6 34C6 18 18 8 31 8C40 8 47 13 50 21C53 13 60 8 69 8C82 8 94 18 94 34C94 62 50 92 50 92Z'),
-  diamond: new Path2D('M50 4L86 50L50 96L14 50Z'),
-  club: new Path2D('M50 6A19 19 0 0 1 66 36A19 19 0 1 1 58 70C60 80 64 88 70 96H30C36 88 40 80 42 70A19 19 0 1 1 34 36A19 19 0 0 1 50 6Z'),
+  diamond: new Path2D('M50 6Q66 30 88 50Q66 70 50 94Q34 70 12 50Q34 30 50 6Z'),
+  club: (() => {
+    const path = new Path2D()
+    for (const [x, y] of [[50, 27], [28, 55], [72, 55]]) { path.moveTo(x + 21, y); path.arc(x, y, 21, 0, Math.PI * 2) }
+    path.moveTo(44, 46); path.lineTo(56, 46); path.lineTo(57, 70); path.quadraticCurveTo(60, 88, 70, 96); path.lineTo(30, 96)
+    path.quadraticCurveTo(40, 88, 43, 70); path.closePath()
+    return path
+  })(),
 }
 /** A gold suit symbol with a little bevel, for the suits that float out of the well. */
 function suitArt(suit: string) {
   const [element, g] = canvas(128)
-  const grad = g.createLinearGradient(20, 10, 108, 118)
-  grad.addColorStop(0, '#fff1c4'); grad.addColorStop(.4, '#e5c17b'); grad.addColorStop(.75, '#b98a3e'); grad.addColorStop(1, '#7a5120')
-  g.shadowColor = 'rgba(255,210,120,.8)'; g.shadowBlur = 10
+  const grad = g.createLinearGradient(24, 14, 104, 114)
+  grad.addColorStop(0, '#ffeab0'); grad.addColorStop(.4, '#e6bb66'); grad.addColorStop(1, '#a8752c')
+  g.shadowColor = 'rgba(255,214,130,.55)'; g.shadowBlur = 6
   g.fillStyle = grad
   g.translate(14, 14); g.fill(SUITS[suit])
-  g.shadowBlur = 0; g.lineWidth = 2.5; g.strokeStyle = 'rgba(122,81,32,.8)'; g.stroke(SUITS[suit])
   const texture = new CanvasTexture(element)
   texture.colorSpace = SRGBColorSpace
   return texture
@@ -242,10 +251,10 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
   const gold = keep(new MeshStandardMaterial({ color: 0xe2b965, roughness: .26, metalness: 1, envMapIntensity: 1.25 }))
   const goldBand = keep(new MeshStandardMaterial({ color: 0xe8c078, roughness: .2, metalness: 1, envMapIntensity: 1.3, emissive: new Color(0xffc861), emissiveIntensity: 0 }))
   const thread = keep(new MeshStandardMaterial({ color: 0xd5ad62, roughness: .55, metalness: .3 }))
-  const quiltTexture = keep(quilt(4))
-  const velvetTexture = keep(quilt(0))
-  const velvet = keep(new MeshStandardMaterial({ color: 0xa9bdb3, map: velvetTexture, roughness: .95, envMapIntensity: .15 }))
-  const quilted = keep(new MeshStandardMaterial({ color: 0xa9bdb3, map: quiltTexture, roughness: .95, envMapIntensity: .15, side: DoubleSide }))
+  const quiltTexture = keep(quilt(true))
+  const velvetTexture = keep(quilt(false))
+  const velvet = keep(new MeshStandardMaterial({ color: 0xffffff, map: velvetTexture, roughness: .95, envMapIntensity: .05 }))
+  const quilted = keep(new MeshStandardMaterial({ color: 0xffffff, map: quiltTexture, roughness: .95, envMapIntensity: .05, side: DoubleSide }))
   const art = lidArt(); [art.map, art.metal, art.bump].forEach(keep)
   const lidTop = keep(new MeshStandardMaterial({ map: art.map, metalnessMap: art.metal, metalness: 1, roughness: .45, bumpMap: art.bump, bumpScale: 3, envMapIntensity: .9 }))
   const sealTexture = keep(sealArt())
@@ -269,18 +278,27 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
   wellHole.moveTo(-WELL_W / 2, -WELL_Z - WELL_D / 2); wellHole.lineTo(WELL_W / 2, -WELL_Z - WELL_D / 2)
   wellHole.lineTo(WELL_W / 2, -WELL_Z + WELL_D / 2); wellHole.lineTo(-WELL_W / 2, -WELL_Z + WELL_D / 2); wellHole.closePath()
   velvetFloor.holes.push(wellHole)
-  const shelf = new Mesh(geometry(upright(velvetFloor, .05, .012)), velvet)
-  shelf.position.y = .05 + WELL_DEPTH
+  const shelf = new Mesh(geometry(upright(velvetFloor, .07, .03)), velvet)
+  shelf.position.y = .04 + WELL_DEPTH
+  // The velvet roll along the hinge, between the lid and the base.
+  const roll = new Mesh(geometry(new CylinderGeometry(.075, .075, W - 2 * T - .02, 20)), velvet)
+  roll.rotation.z = Math.PI / 2
+  roll.position.set(0, BASE - .03, -D / 2 + T + .07)
+  box.add(roll)
   box.add(shelf)
   const wellGeometry = geometry(new BoxGeometry(WELL_W, WELL_DEPTH + .02, WELL_D))
-  const wellMaterial = keep(new MeshStandardMaterial({ color: 0x072a1f, roughness: 1, side: 1 }))
+  const wellMaterial = keep(new MeshStandardMaterial({ color: 0x8a9a90, map: velvetTexture, roughness: .95, envMapIntensity: .05, side: 1 }))
   const well = new Mesh(wellGeometry, wellMaterial)
   well.position.set(0, .05 + WELL_DEPTH / 2 + .01, WELL_Z)
   box.add(well)
-  const wellLight = new Mesh(geometry(new PlaneGeometry(WELL_W * .96, WELL_D * .96)), keep(new MeshBasicMaterial({ color: 0xffb54a, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })))
+  const wellLight = new Mesh(geometry(new PlaneGeometry(WELL_W * 1.05, WELL_D * 1.25)), keep(new MeshBasicMaterial({ map: keep(glow('rgba(255,250,232,1)', 'rgba(255,206,120,.7)')), color: 0xffe6b0, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })))
   wellLight.rotation.x = -Math.PI / 2
-  wellLight.position.set(0, .07, WELL_Z)
+  wellLight.position.set(0, .08, WELL_Z - WELL_D * .12)
   box.add(wellLight)
+  // The well's light falls on the velvet around it and on the lid's quilting.
+  const glowLight = new PointLight(0xffb048, 0, 2.2, 2)
+  glowLight.position.set(0, .3, WELL_Z)
+  box.add(glowLight)
 
   // Gold corner caps on the base's lower corners.
   const corners: [number, number, number][] = [[W / 2 - R, D / 2 - R, 0], [-(W / 2 - R), D / 2 - R, -Math.PI / 2], [-(W / 2 - R), -(D / 2 - R), Math.PI], [W / 2 - R, -(D / 2 - R), Math.PI / 2]]
@@ -387,33 +405,37 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
   box.add(leak)
 
   // The burst: rays, a core and a flash over the well.
-  const rayMaterial = keep(new SpriteMaterial({ map: keep(rays()), color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false }))
+  const rayMaterial = keep(new SpriteMaterial({ map: keep(rays()), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }))
   const ray = new Sprite(rayMaterial)
   ray.center.set(.5, 0)
-  ray.position.set(0, .1, WELL_Z)
+  ray.position.set(0, .06, WELL_Z)
   box.add(ray)
-  const coreMaterial = keep(new SpriteMaterial({ map: sparkTexture, color: 0xfff0c0, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))
+  const coreMaterial = keep(new SpriteMaterial({ map: sparkTexture, color: 0xffe0a0, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }))
   const core = new Sprite(coreMaterial)
-  core.position.set(0, .2, WELL_Z)
+  core.position.set(0, .16, WELL_Z)
   box.add(core)
 
   // Particles: gold suits and sparks that rise out of the well.
   type Particle = { sprite: Sprite; born: number; life: number; vx: number; vy: number; vz: number; spin: number; size: number; suit: boolean }
   const suitTextures = Object.keys(SUITS).map(suit => keep(suitArt(suit)))
   const particles: Particle[] = []
+  let nextSuit = 0
   const pool: Sprite[] = []
   const spawn = (suit: boolean, now: number) => {
     const sprite = pool.pop() ?? new Sprite(new SpriteMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false }))
     const material = sprite.material
-    material.map = suit ? suitTextures[(Math.random() * 4) | 0] : sparkTexture
+    // Suits come in turn, so all four always show.
+    material.map = suit ? suitTextures[nextSuit++ % 4] : sparkTexture
     material.blending = suit ? 1 : AdditiveBlending
+    material.color.set(suit ? 0xffffff : 0xffcf70)
     material.needsUpdate = true
-    sprite.position.set((Math.random() - .5) * WELL_W * .7, .14, WELL_Z + (Math.random() - .5) * WELL_D * .6)
+    sprite.position.set((Math.random() - .5) * WELL_W * (suit ? 1.6 : .8), suit ? .45 : .14, WELL_Z + (Math.random() - .5) * WELL_D * .5)
     box.add(sprite)
+    // Suits drift up slowly and turn a little; sparks are small round motes of light, some larger and softer.
     particles.push({
-      sprite, born: now, life: suit ? 1300 + Math.random() * 500 : 900 + Math.random() * 700,
-      vx: (Math.random() - .5) * (suit ? .9 : 1.4), vy: suit ? .9 + Math.random() * .5 : 1 + Math.random() * 1.2, vz: (Math.random() - .3) * .4,
-      spin: (Math.random() - .5) * 3, size: suit ? .17 + Math.random() * .07 : .04 + Math.random() * .05, suit,
+      sprite, born: now, life: suit ? 2600 + Math.random() * 700 : 1400 + Math.random() * 1200,
+      vx: (Math.random() - .5) * (suit ? .6 : 2.2), vy: suit ? .46 + Math.random() * .16 : .35 + Math.random() * .8, vz: suit ? -.3 - Math.random() * .2 : -.15 - Math.random() * .25,
+      spin: (Math.random() - .5) * .7, size: suit ? .23 + Math.random() * .05 : .02 + Math.random() ** 3 * .06, suit,
     })
   }
 
@@ -421,9 +443,11 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
   const camera = new PerspectiveCamera(26, 1, .1, 50)
   const target = new Vector3()
   const view = (k: number) => {
-    const elevation = .47 + (.56 - .47) * k
-    const distance = 9.3 + (10.2 - 9.3) * k
-    const lift = .55 + (1.75 - .55) * k
+    // Open, the camera comes closer with a wider lens, so the front of the case looms and the lid recedes.
+    const elevation = .47 + (OPEN_VIEW.elevation - .47) * k
+    const distance = 9.3 + (OPEN_VIEW.distance - 9.3) * k
+    const lift = .55 + (OPEN_VIEW.lift - .55) * k
+    camera.fov = 26 + (OPEN_VIEW.fov - 26) * k
     camera.position.set(0, lift + Math.sin(elevation) * distance, Math.cos(elevation) * distance)
     target.set(0, lift - .05 * k, .02 + (-.04) * k)
     camera.lookAt(target)
@@ -440,7 +464,7 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
   let current: ScenePhase = startPhase
   let since = performance.now()
   let skipped = startSkipped
-  let lastSpawn = 0
+  let lastSpawn = 0, lastSuit = 0
   let frame = 0
   let lastFrame = 0
 
@@ -468,17 +492,17 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
       lidAngle = LID_OPEN * backOut(p)
       k = ease(current === 'end' || skipped ? 1 : t / 760)
       yaw = -.2 * (1 - k)
-      burst = current === 'open' ? ease(t / 260) : Math.max(0, 1 - t / 900) * .5 + .5
+      burst = current === 'open' ? ease(t / 260) : Math.max(0, 1 - t / 900) * .15 + .85
       flash = current === 'open' ? Math.max(0, 1 - t / 280) : 0
-      if (current === 'open' && now - lastSpawn > 70) {
+      if (current === 'open' && now - lastSpawn > 60) {
         lastSpawn = now
-        spawn(false, now); spawn(false, now)
-        if (Math.random() < .42) spawn(true, now)
-      } else if (current === 'end' && now - lastSpawn > 240) {
+        spawn(false, now); spawn(false, now); spawn(false, now)
+        if (now - lastSuit > 380) { lastSuit = now; spawn(true, now) }
+      } else if (current === 'end' && now - lastSpawn > 150) {
         // A gentle trickle keeps the open case alive while the player looks at the prizes.
         lastSpawn = now
-        spawn(false, now)
-        if (Math.random() < .3) spawn(true, now)
+        spawn(false, now); spawn(false, now)
+        if (now - lastSuit > 460) { lastSuit = now; spawn(true, now) }
       }
     }
     hinge.rotation.x = lidAngle
@@ -491,11 +515,12 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
     ;(shadow.material as MeshBasicMaterial).opacity = 1 - Math.min(.7, drop * .3)
     goldBand.emissiveIntensity = leakOpacity * 1.4 + (current === 'wait' || current === 'drop' ? .22 + Math.sin(t / 500) * .1 : 0)
     leak.material.opacity = leakOpacity * .9
-    rayMaterial.opacity = burst * .75
-    ray.scale.set(1.5 + Math.sin(now / 300) * .05, 2.4 * (.6 + .4 * burst), 1)
-    coreMaterial.opacity = Math.min(1, burst * .8 + flash)
-    core.scale.setScalar(.55 + flash * 2.4)
-    ;(wellLight.material as MeshBasicMaterial).opacity = burst * .3
+    rayMaterial.opacity = burst * .8
+    ray.scale.set(2.5 + Math.sin(now / 420) * .05, 2.5 * (.6 + .4 * burst), 1)
+    coreMaterial.opacity = Math.min(1, burst * .5 + flash)
+    core.scale.setScalar(1.3 + flash * 1.8)
+    ;(wellLight.material as MeshBasicMaterial).opacity = burst * .75
+    glowLight.intensity = burst * 1.4 + flash * 2
     for (let i = particles.length - 1; i >= 0; i--) {
       const particle = particles[i]
       const age = (now - particle.born) / 1000, life = particle.life / 1000
@@ -505,8 +530,8 @@ export function createPackScene(element: HTMLCanvasElement, startPhase: ScenePha
       particle.sprite.position.y += particle.vy * .016 * (1 - p * .5)
       particle.sprite.position.z += particle.vz * .016
       particle.sprite.material.rotation = particle.spin * age
-      particle.sprite.material.opacity = Math.min(1, p * 6) * (1 - p) ** .7
-      const size = particle.size * (particle.suit ? .6 + .4 * Math.min(1, p * 4) : 1 + Math.sin(age * 20) * .25)
+      particle.sprite.material.opacity = Math.min(1, p * 8) * (p > .75 ? (1 - p) / .25 : 1)
+      const size = particle.size * (particle.suit ? .7 + .3 * Math.min(1, p * 4) : 1 + Math.sin(age * 9 + i) * .2)
       particle.sprite.scale.set(size, size, 1)
     }
     renderer.render(scene, camera)

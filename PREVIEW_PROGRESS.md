@@ -39,4 +39,5 @@ DONE 19 Gold pill narrows to a true circle and opens again, within the strip's m
 DONE 20 2.0.135 TOUCH pack opening redone after the owner's reference images.
 DONE 21 2.0.136 TOUCH pack case cut from the owner's reference images.
 DONE 2.0.137 Live 3D TOUCH pack case: hinged lid, straightening camera, live light and particles.
+DONE 2.0.138 Pack case interior matched to the open-case reference.
 NEXT Wait for the owner's review of the preview.
