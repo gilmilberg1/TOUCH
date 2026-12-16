@@ -1,5 +1,15 @@
 # Development status
 
+## 2.0.116 — the store and Skins after the owner's mockup
+
+- Store: five fixed tabs (Deals, Backs, Faces, Tables, Chips) with stroke icons and a sliding gold underline; plain deep green behind the store and Skins, no visible scrollbar, room above the bar; tabs fade in.
+- Deals: the offer of the day with its countdown and a "See it on the table" button; sets (Hebrew "סט", no longer "מארז") drawn together on a small table, with what they save.
+- A category lists what the player can afford first, then the rest in price bands; owned items wait behind "What I have".
+- An item or a set opens in a dark sheet from the bottom, large on a table. Without enough coins it shows a progress bar and "Play and earn coins" instead of "X more coins needed"; buying still asks once more.
+- Tables are drawn as a small table (wooden rim, felt). The coin balance shows once, in the top bar.
+- Skins is the player's collection only: owned items have Choose (or In use); locked ones are dimmed with a lock and an "In the store" link that opens that item in the store; items earned by an achievement name it. The wallet's button now opens the store.
+- Verified: unit 320 passed, main e2e 86 passed, rooms e2e 22 passed (the Skins and wallet tests were rewritten for the new screens). Screenshots checked at 390 px in Hebrew and English.
+
 ## 2.0.115 — the chosen tab carries the bar's setting
 
 - The dome in the gold line, the recessed well and the gold pill now belong to whichever tab is chosen, not to Play. Choosing a tab shrinks the pill to a circle, glides it there and opens it; the dome and the well follow its centre and width (`src/ui/navPill.ts` sets `--sel-x`, `--sel-w`, `--sel-o` on the bar).

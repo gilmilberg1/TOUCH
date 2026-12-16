@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { loadAchievements } from './achievements'
 import { Back, faceImage, faceSkinOf } from './Card'
 
@@ -39,6 +39,73 @@ function Scene({ item, equipped }: { item: Cosmetic; equipped: Equipped }) {
 }
 
 export type Equipped = { skin: string; back: string; face: string; table: string }
+
+/**
+ * A small table seen from above: a wooden rim around the felt (or the 3D room's cloth), two cards and the
+ * TOUCH chip on it. The store and the collection draw items and sets this way, so a table looks like a table.
+ */
+export function TableScene({ table, back, skin, face, large, bare }: { table: string; back?: string; skin?: string; face?: string; large?: boolean; bare?: boolean }) {
+  const card = (tilt: string) => <span className={'table-scene-card ' + tilt}>
+    {face ? <img src={faceImage(faceSkinOf(face), ACE)} alt="" draggable={false} /> : <Back player={0} design={back as BackDesign} />}</span>
+  return <span className={'table-scene shop-preview' + (large ? ' large' : '')} data-color={table} aria-hidden="true">
+    <span className="table-scene-rim"><span className="color-swatch" /></span>
+    {!bare && <>{card('left')}{card('right')}<span className={'table-scene-chip touch-swatch skin-' + skin} /></>}
+  </span>
+}
+
+/** The collection's tabs: one per kind of item, with the 2D and 3D tables together. */
+const COLLECTION: readonly [Cosmetic['kind'], string, string][] = [['back', 'Backs', 'card backs'], ['face', 'Faces', 'card faces'], ['table', 'Tables', 'tables'], ['skin', 'Chips', 'chips']]
+const LOCK = <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="4.5" y="10" width="13" height="9" rx="2" /><path d="M7.5 10V7a3.5 3.5 0 0 1 7 0v3" /></svg>
+
+/**
+ * Skins: the player's own collection, to choose and use. Nothing is bought here: what is owned has a Choose
+ * button (or In use); what is not owned is dimmed with a lock and a small "In the store" link to that item.
+ */
+export function Collection({ language, equipped, equip, focus, openStore }: {
+  language: Language
+  equipped: Equipped
+  equip: (item: Cosmetic) => void
+  /** An item to show at once, for example from an achievement's reward. */
+  focus?: string
+  /** Opens the store at an item (or at its front page). */
+  openStore: (id?: string) => void
+}) {
+  const t = (text: string) => translate(language, text)
+  const wallet = useWallet()
+  const start = focus ? cosmetic(focus) : undefined
+  const [kind, setKind] = useState<Cosmetic['kind']>(start?.kind ?? 'back')
+  const earned = loadAchievements()
+  const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
+  const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])
+  const items = cosmetics.filter(c => c.kind === kind)
+    .sort((a, b) => Number(states.get(a.id)!.state === 'locked') - Number(states.get(b.id)!.state === 'locked'))
+  const have = items.filter(c => states.get(c.id)!.state !== 'locked').length
+  const index = COLLECTION.findIndex(([id]) => id === kind)
+  const [, , plural] = COLLECTION[index]
+  useEffect(() => { if (start) document.querySelector(`.collection [data-item="${start.id}"]`)?.scrollIntoView({ block: 'center' }) }, [])
+  return <div className="collection" dir={language === 'he' ? 'rtl' : 'ltr'}>
+    <p className="collection-count">{t('Your collection')} · {t('{n} of {m} ' + plural).replace('{n}', String(have)).replace('{m}', String(items.length))}</p>
+    <div className="store-tabs collection-tabs" role="tablist" aria-label={t('Skins')} style={{ '--tab-i': index, '--tabs': COLLECTION.length } as CSSProperties}>
+      {COLLECTION.map(([id, label]) => <button key={id} role="tab" aria-selected={kind === id} data-category={id} onClick={() => setKind(id)}><span>{t(label)}</span></button>)}
+      <span className="store-tabs-line" aria-hidden="true" />
+    </div>
+    <ul key={kind} className={'collection-grid store-panel ' + kind} role="tabpanel">
+      {items.map(c => {
+        const st = states.get(c.id)!
+        const locked = st.state === 'locked'
+        return <li key={c.id} data-item={c.id} className={'collection-item ' + st.state + (c.id === start?.id ? ' focus' : '')}>
+          <span className="collection-art">{c.kind === 'table' ? <TableScene table={c.value} bare /> : <ItemPreview item={c} />}{locked && <span className="collection-lock">{LOCK}</span>}</span>
+          <strong>{t(c.label)}</strong>
+          {st.state === 'equipped' ? <span className="collection-using">{t('In use')}</span>
+            : !locked ? <button className="collection-choose" onClick={() => equip(c)} aria-label={`${t('Choose')} ${t(c.label)}`}>{t('Choose')}</button>
+            : c.price !== undefined ? <button className="collection-store" onClick={() => openStore(c.id)} aria-label={`${t(c.label)} · ${t('In the store')}`}>{t('In the store')}</button>
+            : <small className="collection-how">{t(c.achievement?.title ?? 'Coming soon')}</small>}
+        </li>
+      })}
+    </ul>
+    <p className="collection-foot">{t('Item locked?')} <button onClick={() => openStore()}>{t('Everything in the store')}</button></p>
+  </div>
+}
 
 /** A category's tile picture: what the player uses now in that category (or a sample of it). */
 function CategoryIcon({ category, equipped }: { category: Category; equipped: Equipped }) {

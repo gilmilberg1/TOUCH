@@ -32,7 +32,7 @@ export function WalletSheet({ language, close, browse }: { language: Language; c
         <div><small>{t('Your coins')}</small><b data-testid="wallet-coins">{coins ?? '–'}</b></div>
         {coins === null && <p>{t('Connect to the internet to see your coins.')}</p>}
       </div>
-      <button className="settings-done wallet-browse" onClick={browse}>{t('Browse skins')}</button>
+      <button className="settings-done wallet-browse" onClick={browse}>{t('Open the store')}</button>
       <h3 className="progress-title">{t('How to earn coins')}</h3>
       <ul className="shop-earn-list">
         <li><span>{t('Win a rated game')}</span><b>{EARN.ratedWin}</b></li>

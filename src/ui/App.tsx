@@ -21,7 +21,7 @@ import { WalletSheet } from './WalletSheet'
 import { StorePage } from './StorePage'
 import { useNavPill } from './navPill'
 import { ClubPage } from './ClubPage'
-import { Coin, Skins } from './Skins'
+import { Coin, Collection, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { RewardsPage } from './RewardsPage'
@@ -142,6 +142,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   // The lobby's four destinations (Play, Club, Skins, Progress), Skins opened at an item, and the wallet sheet.
   const [tab, setTab] = useState<LobbyTab>('play')
   const [skinsFocus, setSkinsFocus] = useState<string>()
+  const [storeFocus, setStoreFocus] = useState<string>()
   const [walletOpen, setWalletOpen] = useState(false)
   // The computer game's setup (difficulty, pace, highlight) before a game starts.
   const [computerSetup, setComputerSetup] = useState(false)
@@ -823,7 +824,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {roomsEnabled && <WalletChip language={language} open={()=>go(()=>setWalletOpen(true), 'open')} />}
           {(() => { const claim = (rewardsToday ? waiting(rewardsToday) : 0) + (packs.opening ? 0 : packs.packs.length)
             return <button className={'entry-icon entry-rewards' + (tab === 'rewards' ? ' is-open' : '')} aria-current={tab === 'rewards' ? 'page' : undefined}
-              aria-label={t("Today's rewards") + (claim ? ` · ${claim} ${t('to claim')}` : '')} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab('rewards') }, 'open')}>
+              aria-label={t("Today's rewards") + (claim ? ` · ${claim} ${t('to claim')}` : '')} onClick={()=>go(()=>{ setSkinsFocus(undefined); setStoreFocus(undefined); showTab('rewards') }, 'open')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{REWARDS_ICON}</svg>{claim > 0 && <i className="entry-dot" aria-hidden="true" />}</button> })()}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
         {packs.opening && <PackOpening key={packs.opening.id} pack={packs.opening} language={language} equip={equip} equipped={Object.values(equipped)} />}
@@ -863,9 +864,9 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           <div className="lobby-page-head"><small>{t(pages[tab][1])}</small><h1 id="lobby-page-title">{t(pages[tab][0])}</h1></div>
           {tab === 'club' && <ClubPage language={language} features={features} openDaily={()=>go(()=>setBoardOpen(true), 'open')} openEvent={openEvent}
             openTournament={()=>go(()=>setCupSheet(true), 'open')} watch={id=>go(()=>{ history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
-          {tab === 'skins' && <Skins key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} online={roomsEnabled} />}
+          {tab === 'skins' && <Collection key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} openStore={id=>go(()=>{ setStoreFocus(id); showTab('store') }, 'open')} />}
           {tab === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}
-          {tab === 'store' && <StorePage language={language} equipped={equipped} equip={equip} online={roomsEnabled} />}
+          {tab === 'store' && <StorePage key={storeFocus ?? 'all'} language={language} equipped={equipped} equip={equip} online={roomsEnabled} focus={storeFocus} play={()=>go(()=>showTab('play'), 'open')} />}
           {tab === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} packs={packs.opening ? 0 : packs.packs.length} />}
         </section>}
         <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref} data-lit={navPill.lit ?? ''}>
@@ -890,13 +891,13 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             const name = t(label) + (badge ? ` (${badge})` : '')
             // The chosen tab widens; the gold pill, its well and the bar's dome travel to it and open there.
             return <button key={id} data-tab={id} className={(id === 'play' ? 'nav-play' : '') + (navPill.lit === id ? ' is-lit' : '') || undefined} aria-label={name}
-              aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
+              aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); setStoreFocus(undefined); showTab(id) }, 'open')}>
               <span className="nav-face" data-pill-target><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>
               <span className="nav-label" aria-hidden="true">{t(label)}</span></span></button>
           })}
         </nav>
-        {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
+        {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>go(()=>{ setWalletOpen(false); setStoreFocus(undefined); showTab('store') }, 'open')} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
           open={id=>go(()=>{ setCupSheet(false); history.replaceState(null, '', '#tournament=' + id); setCup(id) }, 'push')} />}

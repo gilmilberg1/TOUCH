@@ -20,15 +20,19 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await expect(wallet.locator('.shop-earn-list li').first()).toBeVisible()
   // One coin only: no Champion or Ace balances.
   await expect(wallet.getByTestId('wallet-champion')).toHaveCount(0)
-  await wallet.getByRole('button', { name: 'Browse skins' }).click()
+  await wallet.getByRole('button', { name: 'Open the store' }).click()
   await expect(wallet).toHaveCount(0)
-  await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'skins')
-  const backs = () => page.locator('.skins-categories [data-category="back"]').click()
+  await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'store')
+  await expect(page.getByRole('tab')).toHaveText(['Deals', 'Backs', 'Faces', 'Tables', 'Chips'])
+  const backs = () => page.getByRole('tab', { name: 'Backs' }).click()
   await backs()
-  await page.locator('[data-item="back:silk"] button').click()
+  // Not enough coins: the sheet shows how far along the player is and a way to go and earn more.
+  await page.locator('.store-grid [data-item="back:silk"] button').click()
   const detail = page.getByRole('dialog', { name: 'Blue silk' })
-  await expect(detail.getByRole('button', { name: '250 more coins needed' })).toBeDisabled()
-  await detail.getByRole('button', { name: 'Close' }).click()
+  await expect(detail.locator('.store-progress')).toContainText('250 more to buy')
+  await expect(detail.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+  await detail.getByRole('button', { name: 'Back to the store' }).click()
+  await expect(detail).toHaveCount(0)
 
   // An achievement pays its coins once, through the server.
   const token = await page.evaluate(() => localStorage.getItem('touch-match-token'))
@@ -42,9 +46,12 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
 
   await page.reload()
   await expect(chip).toContainText('375')
-  await page.locator('.lobby-nav [data-tab="skins"]').click()
+  await page.locator('.lobby-nav [data-tab="store"]').click()
   await backs()
-  await page.locator('[data-item="back:silk"] button').click()
+  // Affordable items come first, under their own heading.
+  await expect(page.locator('.store-shelf').first().locator('h2')).toHaveText('You can buy now')
+  await expect(page.locator('.store-shelf').first().locator('[data-item="back:silk"]')).toHaveClass(/affordable/)
+  await page.locator('.store-grid [data-item="back:silk"] button').click()
   // Buying asks once more before spending.
   await detail.getByRole('button', { name: /Buy for/ }).click()
   await expect(detail).toContainText('Spend 300 coins on Blue silk?')
@@ -59,34 +66,36 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await expect(pack.locator('.pack-tile strong')).toHaveText(['Blue silk'])
   await pack.getByRole('button', { name: 'Continue' }).click()
   await expect(pack).toHaveCount(0)
-  await expect(detail.getByRole('status')).toHaveText('It is yours!')
-  await detail.getByRole('button', { name: 'Equip' }).click()
   await expect(chip).toContainText('75')
-  await expect(page.locator('[data-item="back:silk"]')).toHaveClass(/equipped/)
+  // Owned items wait behind "What I have"; Skins is where they are chosen.
+  await page.getByRole('button', { name: /What I have/ }).click()
+  await expect(page.locator('.store-grid [data-item="back:silk"]')).toContainText('You own this')
+  await page.locator('.lobby-nav [data-tab="skins"]').click()
+  await page.locator('.collection [data-item="back:silk"]').getByRole('button', { name: 'Choose Blue silk' }).click()
+  await expect(page.locator('.collection [data-item="back:silk"]')).toHaveClass(/equipped/)
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1')!).cardBack)).toBe('silk')
-  // The wood table is still locked, with its price and what is missing.
-  await page.locator('.skins-categories [data-category="table2d"]').click()
+  // The wood table is still locked in Skins, with a link to it in the store.
+  await page.locator('.collection-tabs [data-category="table"]').click()
   await expect(page.locator('[data-item="table:wood"]')).toHaveClass(/locked/)
-  await page.locator('[data-item="table:wood"] button').click()
+  await page.locator('[data-item="table:wood"]').getByRole('button', { name: /In the store/ }).click()
   const wood = page.getByRole('dialog', { name: 'Wood' })
   // The wood table costs 600, or 480 on a day it is the offer of the day.
   const woodPrice = dailyOffer() === 'table:wood' ? 480 : 600
-  await expect(wood.locator('.shop-price b')).toHaveText(String(woodPrice))
-  await expect(wood.getByRole('button', { name: `${woodPrice - 75} more coins needed` })).toBeDisabled()
+  await expect(wood.locator('.store-sheet-price b')).toHaveText(String(woodPrice))
+  await expect(wood.locator('.store-progress')).toContainText(`${woodPrice - 75} more to buy`)
+  await expect(wood.getByRole('button', { name: 'Play and earn coins' })).toBeEnabled()
 
   // The owner's player card shows the balance, the item and the gift.
   const card = await (await page.request.get(api + 'admin/players/' + digest, { headers: owner })).json()
   expect(card.wallet).toMatchObject({ coins: 75, owned: [{ item: 'back:silk', how: 'bought' }] })
   expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'achievement', 'welcome'])
 
-  // The store: category buttons, owned items marked, and a set priced below its items, for what is still missing.
-  await wood.getByRole('button', { name: 'Close' }).click()
-  await page.locator('.lobby-nav [data-tab="store"]').click()
-  await expect(page.getByRole('tab')).toHaveText(['Deals', 'Card backs', 'Card faces', 'Tables', 'Chips'])
-  await page.getByRole('tab', { name: 'Card backs' }).click()
-  await expect(page.locator('.store-grid [data-item="back:silk"]')).toContainText('You own this')
+  // Sets: drawn together on a small table, with what they save.
+  await wood.getByRole('button', { name: 'Back to the store' }).click()
   await page.getByRole('tab', { name: 'Deals' }).click()
   await expect(page.locator('.store-set').first()).toBeVisible()
+  await expect(page.locator('.store-set .table-scene').first()).toBeVisible()
+  await expect(page.locator('.store-set .store-saves').first()).toContainText('Saves')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 

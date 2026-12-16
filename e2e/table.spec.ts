@@ -1170,23 +1170,24 @@ test('the club holds the daily calendar, progress holds records and achievements
   // A medal still to win shows how far along it is: three wins out of ten.
   await expect(progress.locator('.medal-card').filter({ hasText: 'Ten wins' }).locator('.medal-bar b')).toHaveText('3/10')
   await page.screenshot({ path: 'test-results/my-progress.png' })
-  // An achievement's reward opens in Skins at that item: Jade is owned (touch-call), so it can be equipped.
+  // An achievement's reward opens in Skins at that item: Jade is owned (touch-call), so it can be chosen there.
   await progress.getByRole('button', { name: /^Reward: Jade/ }).click()
-  const detail = page.getByRole('dialog', { name: 'Jade' })
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'skins')
-  await detail.getByRole('button', { name: 'Equip' }).click()
+  const jade = page.locator('.collection [data-item="back:jade"]')
+  await expect(jade).toHaveClass(/focus/)
+  await jade.getByRole('button', { name: 'Choose Jade' }).click()
   await expect(page.locator('html')).toHaveClass(/back-jade/)
-  // A locked item shows how it opens and is not chosen.
-  await page.locator('[data-item="back:onyx"] button').click()
-  const onyx = page.getByRole('dialog', { name: 'Onyx' })
-  await expect(onyx).toContainText('Win a game in under five minutes.')
-  await expect(onyx.getByRole('button', { name: 'Equip' })).toHaveCount(0)
-  await onyx.getByRole('button', { name: 'Close' }).click()
-  await expect(page.locator('html')).not.toHaveClass(/back-onyx/)
-  // Locked items stay in full color, with only a small lock.
-  await expect(page.locator('[data-item="back:onyx"]')).toHaveClass(/locked/)
-  await expect(page.locator('[data-item="back:onyx"] .skins-lock')).toBeVisible()
-  expect(await page.locator('[data-item="back:onyx"] .shop-preview').evaluate(el => getComputedStyle(el).opacity + getComputedStyle(el).filter)).toBe('1none')
+  await expect(jade).toContainText('In use')
+  // A locked item earned by an achievement is dimmed with a lock and says how it opens; it cannot be chosen.
+  const onyx = page.locator('.collection [data-item="back:onyx"]')
+  await expect(onyx).toHaveClass(/locked/)
+  await expect(onyx.locator('.collection-lock')).toBeVisible()
+  await expect(onyx.getByRole('button')).toHaveCount(0)
+  // A locked item that is sold links to it in the store, where it opens in the sheet.
+  await page.locator('.collection [data-item="back:silk"]').getByRole('button', { name: /In the store/ }).click()
+  await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'store')
+  await expect(page.locator('.store-sheet')).toBeVisible()
+  await expect(page.locator('.store-tabs [aria-selected="true"]')).toHaveAttribute('data-tab', 'back')
 })
 test('seven taps on the game version open the hidden card backs without earning their achievements', async ({ page }) => {
   await page.goto('/')
@@ -1199,11 +1200,10 @@ test('seven taps on the game version open the hidden card backs without earning 
   await expect(page.getByText('Hidden card backs unlocked')).toBeVisible()
   await page.reload()
   await lobbyTab(page, 'skins')
-  await page.locator('.skins-categories [data-category="back"]').click()
+  await page.locator('.collection-tabs [data-category="back"]').click()
   for (const [item, name] of [['onyx', 'Onyx'], ['jade', 'Jade']] as const) {
     await expect(page.locator(`[data-item="back:${item}"]`)).toHaveClass(/owned/)
-    await page.locator(`[data-item="back:${item}"] button`).click()
-    await page.getByRole('dialog', { name }).getByRole('button', { name: 'Equip' }).click()
+    await page.locator(`[data-item="back:${item}"]`).getByRole('button', { name: 'Choose ' + name }).click()
     await expect(page.locator('html')).toHaveClass(new RegExp('back-' + item))
   }
   expect(await page.evaluate(() => localStorage.getItem('touch-achievements-v1'))).toBeNull()
@@ -1212,38 +1212,27 @@ test('TOUCH button skins: the club green is free, the others are locked until ow
   await page.goto('/')
   await page.setViewportSize({ width: 360, height: 800 })
   await lobbyTab(page, 'skins')
-  // All four categories are in view at once, with nothing to scroll sideways.
-  for (const tile of await page.locator('.skins-categories [role="tab"]').all()) await expect(tile).toBeInViewport({ ratio: 1 })
-  const grid = page.locator('.skins-grid')
+  // All four kinds are in view at once, with nothing to scroll sideways.
+  for (const tile of await page.locator('.collection-tabs [role="tab"]').all()) await expect(tile).toBeInViewport({ ratio: 1 })
+  await page.locator('.collection-tabs [data-category="skin"]').click()
+  const grid = page.locator('.collection-grid')
   // A TOUCH button is shown as itself, with no felt behind it.
   expect(await grid.locator('[data-item="skin:clubgreen"] .shop-preview').evaluate(el => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor)).toBe('nonergba(0, 0, 0, 0)')
-  // Each TOUCH button is a row: no card behind the item, and its name beside the button, not under it.
-  const ace = grid.locator('[data-item="skin:clubgreen"]')
-  expect(await ace.evaluate(el => getComputedStyle(el).backgroundColor + getComputedStyle(el.querySelector('button')!).backgroundColor)).toBe('rgba(0, 0, 0, 0)rgba(0, 0, 0, 0)')
-  const art = (await ace.locator('.touch-swatch').boundingBox())!, name = (await ace.locator('strong').boundingBox())!
-  expect(Math.abs(art.y + art.height / 2 - (name.y + name.height / 2))).toBeLessThan(art.height / 2)
-  expect(name.x).toBeGreaterThan(art.x + art.width)
-  await expect(page.locator('.skins-categories [aria-selected="true"]')).toHaveAttribute('data-category', 'skin')
   // The club green button is the free one; the golden ace is now earned online or bought.
   await expect(grid.locator('[data-item="skin:clubgreen"]')).toHaveClass(/equipped/)
   await expect(grid.locator('[data-item="skin:ace"]')).toHaveClass(/locked/)
-  await expect(grid.locator('.skins-item.locked')).toHaveCount(9)
-  // The filters split owned and locked items.
-  const filter = page.getByRole('group', { name: 'Show' })
-  await filter.getByRole('button', { name: 'Owned' }).click()
-  await expect(grid.locator('.skins-item')).toHaveCount(1)
-  await filter.getByRole('button', { name: 'Locked' }).click()
-  await expect(grid.locator('.skins-item')).toHaveCount(9)
+  await expect(grid.locator('.collection-item.locked')).toHaveCount(9)
+  await expect(page.locator('.collection-count')).toContainText('1 of 10 chips')
   const sold = ['ace', 'coin', 'crown', 'crystal', 'leather', 'blackgold', 'sapphire', 'chip', 'medallion']
   await ownItems(page, sold.map(value => 'skin:' + value))
   await page.evaluate(() => localStorage.removeItem('touch-wallet-v1'))
   await page.reload()
   await lobbyTab(page, 'skins')
+  await page.locator('.collection-tabs [data-category="skin"]').click()
   await expect(grid.locator('.touch-swatch')).toHaveCount(10)
-  await expect(grid.locator('.skins-item.locked')).toHaveCount(0)
+  await expect(grid.locator('.collection-item.locked')).toHaveCount(0)
   for (const value of sold) {
-    await grid.locator(`[data-item="skin:${value}"] button`).click()
-    await page.locator('.skins-detail').getByRole('button', { name: 'Equip' }).click()
+    await grid.locator(`[data-item="skin:${value}"] .collection-choose`).click()
     await expect(grid.locator(`[data-item="skin:${value}"]`)).toHaveClass(/equipped/)
     const art = await grid.locator(`[data-item="skin:${value}"] .touch-swatch`).evaluate(async el => {
       const image = new Image()
