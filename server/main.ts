@@ -54,7 +54,8 @@ profileHooks.rename = digest => moderation.nameOf(digest)
 profileHooks.seen = (digest, profile) => telemetry.named(digest, profile)
 const guard = (token: string, area: Area) => { if (/^[a-f0-9]{64}$/.test(token)) moderation.check(createHash('sha256').update(token).digest('hex'), area) }
 // Coins earned by playing, kept by device identity next to the ratings.
-const wallet = new Wallet(store)
+// TOUCH_TEST_COINS is set on the preview server only, never in production.
+const wallet = new Wallet(store, Date.now, Number(process.env.TOUCH_TEST_COINS) || 0)
 // Optional accounts ("Save progress with Google") when GOOGLE_CLIENT_ID and ACCOUNT_SECRET (32+ characters) are set.
 const googleClient = process.env.GOOGLE_CLIENT_ID?.trim() || ''
 const accounts = googleClient && (process.env.ACCOUNT_SECRET ?? '').length >= 32 ? new Accounts(store, process.env.ACCOUNT_SECRET!) : null

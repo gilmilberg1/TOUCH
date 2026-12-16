@@ -15,8 +15,9 @@ test('table modes and previews are independent of the equipped surface', async (
     await expect(page.locator('.sample-deal, .table-stage')).toHaveCount(0)
     const rooms = grid.locator('.perspective')
     await expect(grid.locator('.color-swatch')).toHaveCount(0)
-    expect(await rooms.evaluateAll(items => items.length > 0 && items.every(el =>
-      el.querySelector('image')?.getAttribute('href')?.includes(el.getAttribute('data-color')! + '-table.webp')))).toBe(true)
+    // Each 3D miniature is the angled render of its own room's table, loaded in full.
+    expect(await rooms.evaluateAll(items => items.length > 0 && items.every(el => el instanceof HTMLImageElement &&
+      el.complete && el.naturalWidth > 0 && el.src.includes('/' + el.getAttribute('data-color')!)))).toBe(true)
     const first = await rooms.first().getAttribute('data-color')
     await rooms.first().click()
     const dialog = page.getByRole('dialog')

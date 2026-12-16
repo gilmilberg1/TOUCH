@@ -392,3 +392,47 @@
   .store-sets .store-set { padding:0 3px 6px }
   .store-earn { grid-column:1/-1 }
 }
+
+/* Compact galleries: a shorter shared menu and three items a row on phones, so a short phone
+   shows two full rows of cards and all six perspective tables at once. */
+.store-tabs button { padding:5px 0 7px; gap:3px; font-size:clamp(10.5px,3.1vw,14px) }
+.store-tabs .category-picture { height:clamp(22px,6.2vw,32px) }
+.collection,.store { gap:10px; --art-height:clamp(92px,min(31vw,17svh),168px) }
+.collection-tools { min-height:0 }
+.collection-filter button { min-height:32px; padding:0 9px; font-size:.82rem }
+.table-modes button { min-width:62px; min-height:32px; font-size:.86rem }
+.collection .table-modes { margin-bottom:-4px }
+.collection-grid,.store-grid,.store-panel:has(> .store-shelf .store-grid) {
+  grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px; padding-inline:2%;
+}
+.collection-open,.store-grid button,.store-set { gap:3px; font-size:.82rem }
+.collection-open strong,.store-grid strong,.store-set-text strong {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-width:100%;
+  font:500 clamp(.74rem,3.3vw,.86rem)/1.2 Arial,sans-serif; text-align:center;
+}
+.store-price,.store-grid .store-price,.collection-open small { font-size:.8rem }
+.collection-art,.store-grid .store-art { margin-bottom:1px }
+.collection-grid.skin .collection-art,.store-grid.chips .store-art { height:clamp(44px,13vw,64px) }
+.collection-grid.table .collection-art,.store-grid.tables .store-art { height:clamp(64px,21vw,104px) }
+.collection-lock,.collection-check { width:18px; height:18px; font-size:11px }
+.collection-lock svg { width:11px; height:11px }
+/* Deals: a lower offer frame and three sets a row. */
+.store-hero { margin-top:13px; padding:17px 4% 10px }
+.store-hero-art { height:clamp(96px,27vw,140px) }
+.store-hero-text { gap:6px }
+.store-hero .store-price { padding:6px 11px }
+.store-shelf .sets-heading { margin:2px 0 -2px; font-size:.88rem }
+.store-sets,.store-sets:has(> :last-child:nth-child(3)) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.store-sets:has(> :last-child:nth-child(3)) > :last-child { grid-column:auto; width:100% }
+.store-sets .store-set { padding:2px 2px 8px; border-radius:12px }
+.store-set-art { width:min(92%,118px) }
+.store-saves { font-size:.78rem }
+@media (min-width:520px) {
+  .collection-grid,.store-grid,.store-panel:has(> .store-shelf .store-grid) { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@media (max-height:520px) and (min-width:620px) {
+  .collection-grid,.store-grid,.store-panel:has(> .store-shelf .store-grid) { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .store-panel:has(> .store-hero) { grid-template-columns:1fr 1.1fr }
+  .store-tabs button { padding:3px 0 5px; gap:2px; font-size:12.5px }
+  .store-tabs .category-picture { height:22px }
+}

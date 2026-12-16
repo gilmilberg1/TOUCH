@@ -153,3 +153,17 @@ describe('coin wallet', () => {
     expect(view.recent[0].currency).toBeUndefined()
   })
 })
+
+describe('preview test coins', () => {
+  it('tops a wallet back up after purchases, only when the preview server asks for it', async () => {
+    const db = new DatabaseSync(':memory:')
+    const wallet = new Wallet(localStore(db), Date.now, 100_000)
+    expect((await wallet.view(A)).coins).toBe(100_000)
+    const item = shopItems.find(i => i.price > 0)!
+    await wallet.buy(A, item.id)
+    expect((await wallet.view(A)).coins).toBe(100_000 - item.price)
+    await db.exec('UPDATE wallets SET coins=10')
+    expect((await wallet.view(A)).coins).toBe(100_000)
+    expect((await new Wallet(localStore(db)).view(B)).coins).toBe(EARN.welcome)
+  })
+})

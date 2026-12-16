@@ -1,5 +1,12 @@
 # Development status
 
+## Preview 2.0.127 — Compact galleries, angled tables and preview coins
+
+- Shop and Skins show three items a row on phones (four from 520px, five in landscape) with a shorter category menu, smaller switches and a lower daily frame. At 360×640: six card backs instead of four, all TOUCH buttons, all six 3D tables in Skins.
+- The six 3D table miniatures are new renders in the owner's angled reference style (scripts/store/render-tables.py, Blender's Python module). Each takes its surface, rim colour, inner line and spade badge from its playable room.
+- The preview server only (TOUCH_TEST_COINS) tops wallets up to 1,000,000 coins so the owner can buy everything and watch the packs open. Production does not set it.
+- Verified locally: 321 unit tests (one new wallet test), 91 main and 22 rooms browser tests passed. Screenshots checked in Hebrew and English at 360 and 390 and in landscape 844×390. No physical device test.
+
 ## Compact gallery review
 
 The owner supplied a new visual reference and requested shorter menus and denser browsing across the catalog. Follow PREVIEW_PLAN.md and PREVIEW_PROGRESS.md on preview only.

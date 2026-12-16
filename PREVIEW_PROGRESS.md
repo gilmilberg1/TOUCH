@@ -22,5 +22,7 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 
 ## Compact galleries
 
-- NEXT 11. See PREVIEW_PLAN.md. Start with boutique.css and the collection tools in Skins.tsx. Measure mobile rows, label fit and scroll distance in both catalogs. Refresh preview before publishing.
-- TODO 12. Replace the room silhouettes with the six separate reference-style tables. Validate builds, unit and targeted browser tests, take screenshots and check Render if reachable. Only push preview.
+- DONE 11. 2.0.127. boutique.css shows three items a row on phones (four from 520px, five in landscape), a shorter category menu, smaller 2D and 3D switch and filters, and a lower daily frame with three sets a row. At 360 by 640 the shop shows six card backs instead of four, all eight TOUCH buttons and all five 3D tables for sale; Skins shows all six 3D tables. Checked Hebrew and English at 360, Hebrew at 390 and English landscape at 844 by 390.
+- DONE 12. 2.0.127. The owner sent the angled reference again. scripts/store/render-tables.py (Blender's Python module) models six standalone tables in that style and takes the felt, marble or wood, rim colour, inner line and spade badge from each playable room. src/ui/tables/*.webp replace the clipped room layers; details still show the real room with the sample deal. 321 unit tests, 91 main and 22 rooms browser tests passed locally (the boutique test now checks the new pictures).
+- DONE Preview coins. On the owner's request the preview server sets TOUCH_TEST_COINS=1000000: a wallet below half is topped up again, so every item and set can be bought to watch the cases open. Production does not set it. Verified locally by buying a set and seeing the case.
+- NEXT Wait for the owner's review of the preview.

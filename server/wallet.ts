@@ -38,7 +38,11 @@ const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap
 export class Wallet {
   private schema?: Promise<void>
   private queue: Promise<unknown> = Promise.resolve()
-  constructor(private store: Store, private now = Date.now) {}
+  /**
+   * `testCoins` is for the preview server only (TOUCH_TEST_COINS): every wallet is topped up to this
+   * many coins whenever it falls below half, so the owner can buy everything and watch the packs open.
+   */
+  constructor(private store: Store, private now = Date.now, private testCoins = 0) {}
   private ready() {
     this.schema ??= (async () => {
       await this.store.query('CREATE TABLE IF NOT EXISTS wallets (digest TEXT PRIMARY KEY, coins INTEGER NOT NULL, earned INTEGER NOT NULL, spent INTEGER NOT NULL, migrated INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL)')
@@ -62,6 +66,14 @@ export class Wallet {
   }
   /** Opens a wallet on first use, with the welcome coins. */
   private async open(digest: string): Promise<Balances & { migrated: boolean }> {
+    const wallet = await this.opened(digest)
+    if (this.testCoins > 0 && wallet.coins < this.testCoins / 2) {
+      await this.store.query('UPDATE wallets SET coins=? WHERE digest=?', [this.testCoins, digest])
+      return { ...wallet, coins: this.testCoins }
+    }
+    return wallet
+  }
+  private async opened(digest: string): Promise<Balances & { migrated: boolean }> {
     const [row] = await this.store.query('SELECT coins, ace, champion, migrated FROM wallets WHERE digest=?', [digest])
     if (row) return { coins: num(row.coins), ace: num(row.ace), champion: num(row.champion), migrated: num(row.migrated) === 1 }
     const at = this.now()
