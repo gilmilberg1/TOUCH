@@ -1,5 +1,11 @@
 # Development status
 
+## Preview 2.0.132 — Swiping is as easy from every screen
+
+- On a phone, a swipe from any screen but Play needed a hard, very flat stroke: on the screens that scroll, the browser claimed the finger for scrolling at its first move and cancelled the drag. While a finger reads as sideways its moves are now kept from the browser (touchmove prevented), so the strip takes it; a mostly vertical finger still scrolls the page.
+- Checked with real touch events on a Pixel 7 emulation: diagonal thumb swipes (90 px across with 35 px down, 70/30, 120/14, 110/50) now change screen from Play, Club, Skins, Progress and Store alike (before, 90/35 worked only from Play); a vertical touch scroll still scrolls Skins (scrollTop 0 → 429) without changing screen. Unit 321 passed, main e2e 91 passed, rooms e2e 22 passed.
+- Preview branch only; not live.
+
 ## Preview 2.0.131 — The lobby's screens as one sliding strip
 
 - The lobby's screens (Club, Skins, Play, Progress, Store, then Rewards) sit side by side in one strip, in the bar's order (mirrored in Hebrew). Each is built the first time it is needed, or one by one while the phone is idle, and then kept, so a move only slides screens that already exist.

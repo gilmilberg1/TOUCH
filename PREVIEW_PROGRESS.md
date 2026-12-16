@@ -33,4 +33,5 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 - OPEN The owner has not yet decided on converting the PNG images to WebP (about 8 MB smaller app).
 - DONE 15 Light tab moves: compositor pill glide, short page fade, deferred page build (2.0.130).
 DONE 16 The lobby as one sliding strip: kept screens, pill travelling with the screen, finger drag (2.0.131).
+DONE 17 Swiping from every screen as easy as from Play (2.0.132).
 NEXT Wait for the owner's review of the preview.

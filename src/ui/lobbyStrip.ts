@@ -263,11 +263,27 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
       if (target !== here && target >= 0 && target < swipeable) { tuckedByDrag.current = true; swipeTo.current(order[target]) }
       else travel(current.current, true)
     }
+    // On a touch screen the browser claims a finger for scrolling as soon as it moves, on any screen that
+    // scrolls (all but Play), and then cancels the drag. While a finger reads as sideways, its moves are kept
+    // from the browser, so swiping is as easy from every screen; a mostly vertical finger still scrolls.
+    let finger: { x: number; y: number } | null = null
+    const touchStart = (e: TouchEvent) => { finger = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null }
+    const touchMove = (e: TouchEvent) => {
+      if (!finger || e.touches.length !== 1 || !e.cancelable) return
+      if (decided === 'drag') { e.preventDefault(); return }
+      if (decided === 'scroll' || !start) return
+      const mx = e.touches[0].clientX - finger.x, my = e.touches[0].clientY - finger.y
+      if (Math.abs(mx) > 3 && Math.abs(mx) > Math.abs(my)) e.preventDefault()
+    }
     view.addEventListener('pointerdown', down)
     view.addEventListener('pointermove', move, { passive: false })
     view.addEventListener('pointerup', up)
     view.addEventListener('pointercancel', up)
+    view.addEventListener('touchstart', touchStart, { passive: true })
+    view.addEventListener('touchmove', touchMove, { passive: false })
     return () => {
+      view.removeEventListener('touchstart', touchStart)
+      view.removeEventListener('touchmove', touchMove)
       view.removeEventListener('pointerdown', down)
       view.removeEventListener('pointermove', move)
       view.removeEventListener('pointerup', up)
