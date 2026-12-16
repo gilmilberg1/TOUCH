@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.117 — Illustrated category tabs and collection try-on
+
+Skins.tsx, StorePage.tsx and boutique.css share illustrated categories. Collection supports filters and preview without equipping. Build, rooms build, 320 unit, 3 collection and 2 wallet browser tests passed. Checked Hebrew 390 and English 320 locally. See PREVIEW_PROGRESS.md for the handoff.
+
 ## 2.0.116 — the store and Skins after the owner's mockup
 
 - Store: five fixed tabs (Deals, Backs, Faces, Tables, Chips) with stroke icons and a sliding gold underline; plain deep green behind the store and Skins, no visible scrollbar, room above the bar; tabs fade in.

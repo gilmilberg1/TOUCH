@@ -1178,11 +1178,14 @@ test('the club holds the daily calendar, progress holds records and achievements
   await jade.getByRole('button', { name: 'Choose Jade' }).click()
   await expect(page.locator('html')).toHaveClass(/back-jade/)
   await expect(jade).toContainText('In use')
-  // A locked item earned by an achievement is dimmed with a lock and says how it opens; it cannot be chosen.
+  // A locked item earned by an achievement has a corner lock and says how it opens; it cannot be chosen.
   const onyx = page.locator('.collection [data-item="back:onyx"]')
   await expect(onyx).toHaveClass(/locked/)
   await expect(onyx.locator('.collection-lock')).toBeVisible()
-  await expect(onyx.getByRole('button')).toHaveCount(0)
+  await expect(onyx.getByRole('button', { name: /Choose/ })).toHaveCount(0)
+  await onyx.getByRole('button', { name: /Try on/ }).click()
+  await page.locator('.try-look').getByRole('button', { name: 'Close' }).click()
+  await expect(page.locator('html')).toHaveClass(/back-jade/)
   // A locked item that is sold links to it in the store, where it opens in the sheet.
   await page.locator('.collection [data-item="back:silk"]').getByRole('button', { name: /In the store/ }).click()
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'store')

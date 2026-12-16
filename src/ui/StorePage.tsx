@@ -1,23 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadAchievements } from './achievements'
 import { cosmetic, cosmetics, standing, type Cosmetic, type Standing } from './cosmetics'
 import { translate, type Language } from './language'
 import { bundles, dailyOffer, EARN, priceToday, type Bundle } from './shopItems'
-import { Coin, ItemPreview, TableScene, type Equipped } from './Skins'
+import { CategoryTabs, Coin, ItemPreview, TableScene, type Equipped } from './Skins'
 import { buy, refreshWallet, useWallet } from './wallet'
 
 /** The store's categories: deals first, then one per kind of item. */
 export type StoreTab = 'deals' | 'back' | 'face' | 'tables' | 'chips'
 const TABS: readonly [StoreTab, string][] = [['deals', 'Deals'], ['back', 'Backs'], ['face', 'Faces'], ['tables', 'Tables'], ['chips', 'Chips']]
 const tabOf = (c: Cosmetic): StoreTab => c.kind === 'table' ? 'tables' : c.kind === 'skin' ? 'chips' : c.kind
-/** Thin gold stroke icons for the category tabs. */
-const TAB_ICONS: Record<StoreTab, ReactNode> = {
-  deals: <><path d="M3 10V4h6l8 8-6 6z" /><circle cx="6.5" cy="7.5" r="1.2" /></>,
-  back: <><rect x="5" y="2.5" width="10" height="15" rx="1.5" /><rect x="7.5" y="5" width="5" height="10" rx="1" /></>,
-  face: <><rect x="3" y="4" width="9" height="13" rx="1.5" transform="rotate(-10 7 10)" /><rect x="8" y="3" width="9" height="13" rx="1.5" /></>,
-  tables: <><ellipse cx="10" cy="10" rx="8" ry="5.5" /><ellipse cx="10" cy="10" rx="5" ry="3" /></>,
-  chips: <><circle cx="10" cy="10" r="7.5" /><circle cx="10" cy="10" r="4" /></>,
-}
 const KIND_LABEL: Record<Cosmetic['kind'], string> = { back: 'Card back', face: 'Card faces', table: 'Table', skin: 'Chip' }
 /** Price bands for what the player cannot afford yet, cheapest first. */
 const BANDS: readonly [number, number, string][] = [[0, 500, 'Under 500'], [500, 1000, '500 to 1,000'], [1000, Infinity, '1,000 and up']]
@@ -154,13 +146,8 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     </button>
   }
 
-  const index = TABS.findIndex(([id]) => id === tab)
   return <div className="store" dir={language === 'he' ? 'rtl' : 'ltr'}>
-    <div className="store-tabs" role="tablist" aria-label={t('Store')} style={{ '--tab-i': index } as CSSProperties}>
-      {TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} data-tab={id} onClick={() => choose(id)}>
-        <svg viewBox="0 0 20 20" aria-hidden="true">{TAB_ICONS[id]}</svg><span>{t(label)}</span></button>)}
-      <span className="store-tabs-line" aria-hidden="true" />
-    </div>
+    <CategoryTabs language={language} tabs={TABS} active={tab} onSelect={choose} shop />
     <div key={tab} className="store-panel" role="tabpanel">
       {tab === 'deals' ? <>
         {hero()}

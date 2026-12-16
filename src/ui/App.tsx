@@ -59,6 +59,7 @@ const TERMS = NEW_SITE + 'terms.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
 import './table.css'
+import './boutique.css'
 import { reducedMotion } from './motion'
 
 /** The owner's admin, a separate chunk that players never download. */
@@ -815,7 +816,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       tournaments: roomsEnabled && featureOpen('tournaments'), watch: roomsEnabled && featureOpen('watch') }
     const openEvent = (id: string) => go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')
     const openSkins = (item?: string) => go(()=>{ setWalletOpen(false); setSkinsFocus(item); showTab('skins') }, 'open')
-    const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['Skins', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'], store: ['Store', 'OFFERS FOR YOUR TABLE'], rewards: ['Rewards', 'COME BACK EVERY DAY'] }
+    const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['My collection', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'], store: ['Store', 'OFFERS FOR YOUR TABLE'], rewards: ['Rewards', 'COME BACK EVERY DAY'] }
     return (
       <main className={'lobby entry-lobby tab-' + tab + (firstEntry.current ? (entryReady ? ' entry-first' : ' entry-wait') : '')} dir={language==='he'?'rtl':'ltr'}>
         <Symbols />
