@@ -1,4 +1,6 @@
-import { TableModes, TablePicture, TablePreview, useTableMode } from './TableGallery'
+import { TableModes, TablePicture, useTableMode } from './TableGallery'
+import { CARD_HINT, ItemModel, KIND_LABEL } from './ItemModel'
+import { ModelSheet, TryOn } from './ModelSheet'
 import { useEffect, useMemo, useState } from 'react'
 import tableIcon from './art/table-icon.webp'
 import { loadAchievements } from './achievements'
@@ -79,15 +81,6 @@ export function CategoryTabs<T extends string>({ language, tabs, active, onSelec
   </div>
 }
 
-function Look({ look }: { look: Equipped }) {
-  return <span className="look shop-preview" data-color={look.table} aria-hidden="true">
-    <span className="color-swatch" />
-    <ItemPreview item={{ kind: 'back', value: look.back }} />
-    <ItemPreview item={{ kind: 'face', value: look.face }} />
-    <span className={'touch-swatch skin-' + look.skin} />
-  </span>
-}
-
 const COLLECTION: readonly [Cosmetic['kind'], string, string][] = [['back', 'Backs', 'card backs'], ['face', 'Faces', 'card faces'], ['table', 'Tables', 'tables'], ['skin', 'TOUCH buttons', 'TOUCH buttons']]
 const LOCK = <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="4.5" y="10" width="13" height="9" rx="2" /><path d="M7.5 10V7a3.5 3.5 0 0 1 7 0v3" /></svg>
 
@@ -108,6 +101,9 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
   const [kind, setKind] = useState<Cosmetic['kind']>(start?.kind ?? 'back')
   const [filter, setFilter] = useState('All')
   const [trial, setTrial] = useState<Cosmetic>()
+  const [by, setBy] = useState(0)
+  const [trying, setTrying] = useState(false)
+  const show = (c: Cosmetic | undefined, step = 0) => { setBy(step); setTrial(c) }
   const earned = loadAchievements()
   const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
   const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])
@@ -133,7 +129,7 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
         const st = states.get(c.id)!
         const locked = st.state === 'locked'
         return <li key={c.id} data-item={c.id} className={'collection-item ' + st.state + (c.id === start?.id ? ' focus' : '')}>
-          <button className="collection-open" onClick={() => setTrial(c)}
+          <button className="collection-open" onClick={() => show(c)}
             aria-label={[t('Try on'), t(c.label), t(locked ? 'Locked' : st.state === 'equipped' ? 'In use' : 'Owned')].join(' · ')}>
             <span className="collection-art">
               {c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}
@@ -145,21 +141,28 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
         </li>
       })}
     </ul>
-    {trial && <dialog className="try-look" ref={node => { if (node && !node.open) node.showModal() }} onCancel={() => setTrial(undefined)}
-      aria-label={t(trial.label)}>
-      {trial.kind === 'table' ? <TablePreview item={trial} language={language} look={equipped} items={visible} onSelect={setTrial} /> : <Look look={{ ...equipped, [trial.kind]: trial.value }} />}
-      <h2>{t(trial.label)}</h2>
-      {states.get(trial.id)?.state === 'locked'
-        ? <>
-          {trial.achievement && <p>{t(trial.achievement.title)} · {t(trial.achievement.detail)}</p>}
-          {trial.price !== undefined ? <button onClick={() => openStore(trial.id)}>{t('In the store')}</button>
-            : !trial.achievement && <p>{t('Coming soon')}</p>}
-        </>
-        : states.get(trial.id)?.state === 'owned'
-          ? <button onClick={() => { equip(trial); setTrial(undefined) }}>{t('Choose')}</button>
-          : <p>{t('In use')}</p>}
-      <button onClick={() => setTrial(undefined)}>{t('Close')}</button>
-    </dialog>}
+    {trial && (() => {
+      const at = Math.max(0, visible.findIndex(c => c.id === trial.id))
+      const state = states.get(trial.id)?.state
+      return <ModelSheet language={language} labelledBy="collection-sheet-title" close={() => show(undefined)} at={at} count={visible.length}
+        step={visible.length > 1 ? n => show(visible[(at + n + visible.length) % visible.length], n) : undefined} slide={{ id: trial.id, by }}
+        stage={<ItemModel item={trial} equipped={equipped} label={t(trial.label)} />}>
+        {shut => <div className="collection-sheet">
+          {CARD_HINT[trial.kind] && <p className="model-hint">{t(CARD_HINT[trial.kind]!)}</p>}
+          <div className="store-sheet-head"><div><h3 id="collection-sheet-title">{t(trial.label)}</h3><span>{t(KIND_LABEL[trial.kind])}</span></div></div>
+          {state === 'locked' ? <p className="store-sheet-note">{trial.achievement ? `${t(trial.achievement.title)} · ${t(trial.achievement.detail)}`
+            : trial.price === undefined ? t('Coming soon') : t('Locked')}</p>
+            : <p className="store-sheet-note">{t(state === 'equipped' ? 'In use' : 'You own this.')}</p>}
+          <div className="store-sheet-actions model-actions">
+            {state === 'locked' ? trial.price !== undefined && <button className="store-cta" onClick={() => openStore(trial.id)}>{t('In the store')}</button>
+              : state === 'owned' && <button className="store-cta" onClick={() => { equip(trial); show(undefined) }}>{t('Choose')}</button>}
+            <button className="store-secondary try" onClick={() => setTrying(true)}>{t('Try it on')}</button>
+            <button className="store-secondary" onClick={shut}>{t('Close')}</button>
+          </div>
+        </div>}
+      </ModelSheet>
+    })()}
+    {trial && trying && <TryOn language={language} look={{ ...equipped, [trial.kind]: trial.value }} close={() => setTrying(false)} />}
     <p className="collection-foot">{t('Item locked?')} <button onClick={() => openStore()}>{t('Everything in the store')}</button></p>
   </div>
 }

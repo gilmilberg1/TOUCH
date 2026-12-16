@@ -72,14 +72,14 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await expect(page.locator('.store-grid [data-item="back:silk"]')).toContainText('You own this')
   await page.locator('.lobby-nav [data-tab="skins"]').click()
   await page.locator('.collection [data-item="back:silk"]').getByRole('button', { name: /Blue silk/ }).click()
-  await page.locator('.try-look').getByRole('button', { name: 'Choose' }).click()
+  await page.locator('.model-sheet').getByRole('button', { name: 'Choose' }).click()
   await expect(page.locator('.collection [data-item="back:silk"]')).toHaveClass(/equipped/)
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1')!).cardBack)).toBe('silk')
   // The wood table is still locked in Skins, with a link to it in the store.
   await page.locator('.collection-tabs [data-category="table"]').click()
   await expect(page.locator('[data-item="table:wood"]')).toHaveClass(/locked/)
   await page.locator('[data-item="table:wood"]').getByRole('button').click()
-  await page.locator('.try-look').getByRole('button', { name: 'In the store' }).click()
+  await page.locator('.model-sheet').getByRole('button', { name: 'In the store' }).click()
   const wood = page.getByRole('dialog', { name: 'Wood' })
   // The wood table costs 600, or 480 on a day it is the offer of the day.
   const woodPrice = dailyOffer() === 'table:wood' ? 480 : 600

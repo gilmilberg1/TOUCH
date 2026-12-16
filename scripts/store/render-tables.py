@@ -1,11 +1,15 @@
-"""Render the six 3D table miniatures for the store and Skins galleries.
+"""Render the table models for the store, Skins and the pack opening.
 
-Each tabletop takes its surface, rim colour, inner line and spade badge from the room the
-player sees in the game (src/ui/*-table.webp), drawn as a standalone table at an angle.
+Each 3D room's table takes its surface, rim colour, inner line and spade badge from the room the
+player sees in the game (src/ui/*-table.webp), drawn as a standalone table at an angle. The flat
+(2D) tables get the same model with their own felt colour.
 
-Run with Blender's Python module (pip install bpy):
+Run with Blender's Python module and Pillow (pip install bpy pillow):
     python scripts/store/render-tables.py <out-dir> [table ...]
-Writes <table>.png (RGBA). Convert to WebP afterwards.
+        writes <table>.png, the gallery picture of each 3D room's table (RGBA)
+    python scripts/store/render-tables.py <out-dir> --turntable [table ...]
+        writes <table>.webp, a sprite sheet of one slow turn (FRAMES frames, COLS a row);
+        the first frame is the gallery angle
 """
 import math
 import os
@@ -17,8 +21,13 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'tables')
-ONLY = sys.argv[2:]
+ARGS = sys.argv[1:]
+TURN = '--turntable' in ARGS
+ARGS = [a for a in ARGS if a != '--turntable']
+OUT = ARGS[0] if ARGS else os.path.join(ROOT, 'build', 'tables')
+ONLY = ARGS[1:]
+FRAMES, COLS = 30, 6      # turntable frames, and frames a row in the sheet
+FRAME = (432, 288)        # size of one frame in the sheet
 
 # Pixel boxes in the original 841 by 1870 rooms (left, top, right, bottom).
 TABLES = {
@@ -35,6 +44,12 @@ TABLES = {
     'photo': dict(shape='rect', surface=(220, 760, 620, 1300), rail='slab', rim='mahogany', legs='pedestal',
                   leg='mahogany', foot=None, line=None, badge=None),
 }
+# The flat tables: a felt colour (from the swatches in table.css) on the club's wooden rail.
+FLAT = dict(shape='oval', rail='padded', rim='mahogany', legs='turned', leg='mahogany', foot='gold', line=None, badge=None)
+for name, felt in {'emerald': '#265545', 'navy': '#3b536c', 'burgundy': '#684148', 'slate': '#556165',
+                   'royal': '#564676', 'midnight': '#252f42'}.items():
+    TABLES[name] = dict(FLAT, felt=felt)
+TABLES['wood'] = dict(FLAT, shape='rounded', rail='slab', legs='turned', foot=None, file='wood.webp')
 
 L, W = 2.6, 1.3          # tabletop length and width
 TOP = 0.92               # height of the playing surface
@@ -43,7 +58,9 @@ RAIL = 0.17              # rim width
 
 def crop(room, box, name):
     """A crop of a room picture as a new Blender image (Blender stores rows bottom-up)."""
-    src = bpy.data.images.load(os.path.join(ROOT, 'src', 'ui', f'{room}-table.webp'), check_existing=True)
+    src = bpy.data.images.load(os.path.join(ROOT, 'src', 'ui', room if '.' in room else f'{room}-table.webp'), check_existing=True)
+    if box is None:
+        return src
     w, h = src.size
     px = np.array(src.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
     l, t, r, b = box
@@ -222,7 +239,7 @@ def build(key, spec):
     scene.view_settings.view_transform = 'Standard'
     scene.view_settings.look = 'Medium High Contrast'
 
-    surface = crop(key, spec['surface'], key + '-surface')
+    surface = crop(spec.get('file', key), spec.get('surface'), key + '-surface') if 'felt' not in spec else None
     wood = crop('photo', (220, 760, 620, 1300), 'mahogany')
     oak = crop('home', (0, 1690, 330, 1770), 'oak')
     mats = {
@@ -235,9 +252,13 @@ def build(key, spec):
         'gold': material('gold', (0.95, 0.68, 0.32), 0.22, metal=1.0),
         'silver': material('silver', (0.86, 0.87, 0.9), 0.18, metal=1.0),
     }
-    hard = key in ('marble', 'photo')
-    felt = material('surface', (1, 1, 1), 0.35 if hard else 1.0, coat=0.15 if hard else 0.0,
-                    image=surface, spec=0.25 if hard else 0.05, glow=0.35)
+    hard = key in ('marble', 'photo', 'wood')
+    if surface is None:
+        rgb = [int(spec['felt'][i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        felt = material('surface', tuple(c ** 2.2 for c in rgb), 1.0, spec=0.05)
+    else:
+        felt = material('surface', (1, 1, 1), 0.35 if hard else 1.0, coat=0.15 if hard else 0.0,
+                        image=surface, spec=0.25 if hard else 0.05, glow=0.35)
     rim = mats[spec['rim']]
     leg = mats[spec['leg']]
     foot = mats[spec['foot']] if spec['foot'] else leg
@@ -332,14 +353,52 @@ def build(key, spec):
     world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.25
     scene.world = world
 
-    # Fit the frame to the table.
-    bpy.context.view_layer.update()
-    scene.render.filepath = os.path.join(OUT, key + '.png')
-    bpy.ops.render.render(write_still=True)
+    if not TURN:
+        scene.render.filepath = os.path.join(OUT, key + '.png')
+        bpy.ops.render.render(write_still=True)
+        return
+    # One slow turn: every part of the table on a pivot, the camera and lights still.
+    pivot = bpy.data.objects.new('pivot', None)
+    scene.collection.objects.link(pivot)
+    for ob in scene.objects:
+        if ob.type in ('MESH', 'CURVE') and ob.parent is None:
+            ob.parent = pivot
+    scene.cycles.samples = 40
+    scene.render.resolution_x, scene.render.resolution_y = 720, 480
+    frames = []
+    for i in range(FRAMES):
+        pivot.rotation_euler.z = 2 * math.pi * i / FRAMES
+        scene.render.filepath = os.path.join(OUT, f'{key}-{i:02d}.png')
+        bpy.ops.render.render(write_still=True)
+        frames.append(scene.render.filepath)
+    sheet(key, frames)
+
+
+def sheet(key, frames):
+    """Crops every frame to the box that holds the table at all angles and lays them out in a grid."""
+    from PIL import Image
+    images = [Image.open(f) for f in frames]
+    box = images[0].getbbox()
+    for im in images[1:]:
+        b = im.getbbox()
+        box = (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
+    w, h = FRAME
+    # Keep the frame's proportions around the union box so the table does not move between frames.
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    bw = max(box[2] - box[0], (box[3] - box[1]) * w / h) + 8
+    bh = bw * h / w
+    rows = -(-len(images) // COLS)
+    out = Image.new('RGBA', (w * COLS, h * rows))
+    for i, im in enumerate(images):
+        part = im.crop((round(cx - bw / 2), round(cy - bh / 2), round(cx + bw / 2), round(cy + bh / 2)))
+        out.paste(part.resize((w, h), Image.LANCZOS), ((i % COLS) * w, (i // COLS) * h))
+    out.save(os.path.join(OUT, key + '.webp'), quality=72, method=6)
+    for f in frames:
+        os.remove(f)
 
 
 os.makedirs(OUT, exist_ok=True)
 for key, spec in TABLES.items():
-    if not ONLY or key in ONLY:
+    if (not ONLY and (TURN or 'felt' not in spec and 'file' not in spec)) or key in ONLY:
         build(key, spec)
         print('rendered', key)

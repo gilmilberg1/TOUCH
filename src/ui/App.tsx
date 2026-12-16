@@ -828,7 +828,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
               aria-label={t("Today's rewards") + (claim ? ` · ${claim} ${t('to claim')}` : '')} onClick={()=>go(()=>{ setSkinsFocus(undefined); setStoreFocus(undefined); showTab('rewards') }, 'open')}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{REWARDS_ICON}</svg>{claim > 0 && <i className="entry-dot" aria-hidden="true" />}</button> })()}
           <button className="entry-icon" aria-label={t('Settings')} onClick={()=>go(()=>setLobbySettings(true), 'open')}>⚙</button></div></header>
-        {packs.opening && <PackOpening key={packs.opening.id} pack={packs.opening} language={language} equip={equip} equipped={Object.values(equipped)} />}
+        {packs.opening && <PackOpening key={packs.opening.id} pack={packs.opening} language={language} equip={equip} equipped={equipped} />}
         {tab === 'play' ? <>
           {offerIntro && !saved && !lastRoom && firstEntry.current ? (
             <section className="learn-welcome" aria-labelledby="welcome-title">

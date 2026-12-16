@@ -1,5 +1,14 @@
 # Development status
 
+## Preview 2.0.128 — Item models, a half sheet with swipe, and Try it on
+
+- An item opens in a half-height sheet over the dimmed store or Skins page (ModelSheet.tsx). Arrows, arrow keys and a horizontal swipe move to the next or previous item of the same category without closing it. No close cross: Escape, a tap outside or the text buttons close it.
+- Each item moves for two to three seconds, then rests; a tap plays it again (ItemModel.tsx). A card back or face is dealt as a real card whose other side is the player's own (new back with the current faces, or new faces with the current back), and a tap turns it over. A TOUCH button spins onto the felt like a coin. A table turns once in place on a 30-frame sprite sheet. A set shows its pieces side by side.
+- scripts/store/render-tables.py --turntable renders the turns for all 13 tables (the six rooms and seven felt and wood tables) into src/ui/turntables/ (4.2 MB in all, each sheet loaded only when its table is shown).
+- "Try it on" shows the player's own game table with the item in place for five seconds, with a gold countdown; a tap or Escape returns to the sheet.
+- The TOUCH pack uses the same models: each prize turns as it rises out of the case, and the burst lasts until the slowest one rests. If the burst is skipped, the prizes move on the last screen.
+- Verified locally: 321 unit tests, 91 main and 22 rooms browser tests passed (the store, Skins and pack tests now check the sheet, the swipe, the turning table, Try it on and the pack models). Screenshots checked in Hebrew and English at 390×844 and English landscape at 844×390. No physical device test.
+
 ## Preview 2.0.127 — Compact galleries, angled tables and preview coins
 
 - Shop and Skins show three items a row on phones (four from 520px, five in landscape) with a shorter category menu, smaller switches and a lower daily frame. At 360×640: six card backs instead of four, all TOUCH buttons, all six 3D tables in Skins.

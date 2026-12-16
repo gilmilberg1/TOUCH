@@ -1,7 +1,9 @@
-import { TableModes, TablePicture, TablePreview, useTableMode } from './TableGallery'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { TableModes, TablePicture, useTableMode } from './TableGallery'
+import { useEffect, useMemo, useState } from 'react'
 import { loadAchievements } from './achievements'
-import { cosmetic, cosmetics, standing, type Cosmetic, type Standing } from './cosmetics'
+import { cosmetic, cosmetics, photoTables, standing, type Cosmetic, type Standing } from './cosmetics'
+import { CARD_HINT, ItemModel, KIND_LABEL, SetModel } from './ItemModel'
+import { ModelSheet, TryOn } from './ModelSheet'
 import { translate, type Language } from './language'
 import { bundles, dailyOffer, israelDay, EARN, priceToday, type Bundle } from './shopItems'
 import { CategoryTabs, Coin, ItemPreview, type Equipped } from './Skins'
@@ -12,7 +14,6 @@ import { buy, refreshWallet, useWallet } from './wallet'
 export type StoreTab = 'deals' | 'back' | 'face' | 'tables' | 'chips'
 const TABS: readonly [StoreTab, string][] = [['deals', 'Deals'], ['back', 'Backs'], ['face', 'Faces'], ['tables', 'Tables'], ['chips', 'TOUCH buttons']]
 const tabOf = (c: Cosmetic): StoreTab => c.kind === 'table' ? 'tables' : c.kind === 'skin' ? 'chips' : c.kind
-const KIND_LABEL: Record<Cosmetic['kind'], string> = { back: 'Card back', face: 'Card faces', table: 'Table', skin: 'TOUCH button' }
 /** Price bands for what the player cannot afford yet, cheapest first. */
 const BANDS: readonly [number, number, string][] = [[0, 500, 'Under 500'], [500, 1000, '500 to 1,000'], [1000, Infinity, '1,000 and up']]
 
@@ -70,6 +71,9 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   const mode = useTableMode(start?.kind === 'table' ? start.value : equipped.table)
   const [tab, setTab] = useState<StoreTab>(start ? tabOf(start) : 'deals')
   const [open, setOpen] = useState<Open | undefined>(start ? { item: start } : undefined)
+  /** Which way the last swipe went in the sheet, so the next item slides in from that side. */
+  const [by, setBy] = useState(0)
+  const show = (next: Open | undefined, step = 0) => { setBy(step); setOpen(next) }
   const [mineOpen, setMineOpen] = useState(false)
   useEffect(() => { if (online) void refreshWallet(Object.keys(loadAchievements())) }, [])
   const earned = loadAchievements()
@@ -92,7 +96,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     const today = c.price === undefined ? undefined : priceToday(c.id, wallet.owned)
     const state = states.get(c.id)!.state
     return <li key={c.id} data-item={c.id} className={owned ? 'owned' : today && today.price <= coins ? 'affordable' : undefined}>
-      <button onClick={() => setOpen({ item: c })} aria-label={`${t(c.label)} · ${owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today?.price}`}>
+      <button onClick={() => show({ item: c })} aria-label={`${t(c.label)} · ${owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today?.price}`}>
         <span className={'store-art ' + c.kind}>{c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}</span>
         <strong>{t(c.label)}</strong>
         {owned ? <span className="store-owned">{t(state === 'equipped' ? 'In use' : 'You own this')}</span>
@@ -103,7 +107,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   const setCard = (b: Bundle) => {
     const offer = priceToday(b.id, wallet.owned)
     const done = offer.missing.length === 0
-    return <button key={b.id} className={'store-set' + (done ? ' owned' : '')} data-theme={b.id} data-item={b.id} onClick={() => setOpen({ set: b })}>
+    return <button key={b.id} className={'store-set' + (done ? ' owned' : '')} data-theme={b.id} data-item={b.id} onClick={() => show({ set: b })}>
       <span className="store-set-art"><SetArt set={b} /></span>
       <span className="store-set-text">
         <strong>{t(b.label)}</strong>
@@ -116,7 +120,15 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
   const forSale = all.filter(c => !mine(c) && c.price !== undefined)
     .map(c => ({ c, price: priceToday(c.id, wallet.owned).price })).sort((a, b) => a.price - b.price)
   const owned = all.filter(mine)
-  const tables = tab === 'tables' ? [...forSale.map(x => x.c), ...owned] : []
+  /** The items a sheet can swipe through: the item's own category (tables of its own kind, flat or room) in shelf order. */
+  const lineOf = (c: Cosmetic) => {
+    const same = cosmetics.filter(x => x.kind === c.kind && (x.kind !== 'table' || photoTables.includes(x.value) === photoTables.includes(c.value)))
+    const sale = same.filter(x => !mine(x) && x.price !== undefined)
+      .sort((a, b) => priceToday(a.id, wallet.owned).price - priceToday(b.id, wallet.owned).price)
+    return [...sale, ...same.filter(mine)]
+  }
+  const sets = [...(dailySet ? [dailySet] : []), ...bundles.filter(b => b.id !== daily)]
+  const line: Open[] = !open ? [] : 'set' in open ? sets.map(set => ({ set })) : lineOf(open.item).map(item => ({ item }))
 
   /** A category: affordable first, then the rest by price bands; owned items behind a button. */
   const shelf = (id: StoreTab) => {
@@ -144,7 +156,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     if (!thing) return null
     const offer = priceToday(thing.id, wallet.owned)
     const owned = dailySet ? offer.missing.length === 0 : mine(dailyItem!)
-    return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => setOpen(dailySet ? { set: dailySet } : { item: dailyItem! })}>
+    return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => show(dailySet ? { set: dailySet } : { item: dailyItem! })}>
       <span className="daily-title">{t('Offer of the day')}</span>
       <span className={'store-hero-art ' + (dailySet ? 'set' : dailyItem!.kind)}>
         {dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TablePicture table={dailyItem!.value} /> : <ItemPreview item={dailyItem!} />}
@@ -180,20 +192,21 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
         </details>
       </> : shelf(tab)}
     </div>
-    {open && <StoreSheet key={'item' in open ? open.item.id : open.set.id} open={open} standing={'item' in open ? states.get(open.item.id)! : undefined}
-      tables={tables} onTable={item => setOpen({ item })}
-      equipped={equipped} language={language} online={online} close={() => setOpen(undefined)}
-      equip={item => { equip(item); setOpen(undefined) }} play={() => { setOpen(undefined); play() }} />}
+    {open && <StoreSheet open={open} by={by} line={line} go={show} standing={'item' in open ? states.get(open.item.id)! : undefined}
+      equipped={equipped} language={language} online={online} close={() => show(undefined)}
+      equip={item => { equip(item); show(undefined) }} play={() => { show(undefined); play() }} />}
   </div>
 }
 
 /**
- * The detail sheet from the bottom: the item (or set) large on the table, its price, and what the player can do.
+ * The item's sheet: a half-height sheet over the dimmed store with the item in motion (a card dealt and
+ * turned over, a TOUCH button spun onto the felt, a table turning in place), its price and what the player
+ * can do. A swipe moves through the category; "Try it on" shows the player's game with it for a moment.
  * Not enough coins shows how far along they are and a way to go and earn more; a purchase asks once more.
  */
-function StoreSheet({ open, standing: s, tables, onTable, equipped, language, online, close, equip, play }: {
-  tables: Cosmetic[]; onTable: (item: Cosmetic) => void
-  open: Open; standing?: Standing; equipped: Equipped; language: Language; online: boolean
+function StoreSheet({ open, by, line, go, standing: s, equipped, language, online, close, equip, play }: {
+  open: Open; by: number; line: Open[]; go: (next: Open, by: number) => void
+  standing?: Standing; equipped: Equipped; language: Language; online: boolean
   close: () => void; equip: (item: Cosmetic) => void; play: () => void
 }) {
   const t = (text: string) => translate(language, text)
@@ -201,22 +214,15 @@ function StoreSheet({ open, standing: s, tables, onTable, equipped, language, on
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const [leaving, setLeaving] = useState(false)
-  const sheet = useRef<HTMLElement>(null)
+  const [trying, setTrying] = useState(false)
   const item = 'item' in open ? open.item : undefined
   const set = 'set' in open ? open.set : undefined
   const id = item?.id ?? set!.id
+  useEffect(() => { setConfirming(false); setError(undefined) }, [id])
   const offer = set || item?.price !== undefined ? priceToday(id, wallet.owned) : undefined
   const owned = set ? offer!.missing.length === 0 : s!.state !== 'locked'
   const coins = wallet.coins
   const short = coins === null || !offer ? 0 : Math.max(0, offer.price - coins)
-  const shut = () => { setLeaving(true); window.setTimeout(close, 200) }
-  useEffect(() => {
-    sheet.current?.focus()
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') shut() }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [])
   async function purchase() {
     if (!offer) return
     setBusy(true); setError(undefined)
@@ -225,42 +231,44 @@ function StoreSheet({ open, standing: s, tables, onTable, equipped, language, on
     if (refused) setError(t(refused)); else close()
   }
   const pick = (kind: Cosmetic['kind']) => set ? pieceOf(set, kind) : item?.kind === kind ? item.value : undefined
+  const look: Equipped = { table: pick('table') ?? equipped.table, back: pick('back') ?? equipped.back, skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }
   const label = t(item?.label ?? set!.label)
   const a = item?.achievement
-  return <div className={'store-sheet-backdrop' + (leaving ? ' leaving' : '')} onClick={shut}>
-    <section ref={sheet} tabIndex={-1} className="store-sheet" role="dialog" aria-modal="true" aria-labelledby="store-sheet-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
-      <span className="store-sheet-grip" aria-hidden="true" />
-      <div className="store-sheet-stage">
-        {item?.kind === 'table' && tables.length > 0
-          ? <TablePreview item={item} language={language} look={equipped} items={confirming || busy || leaving ? [] : tables} onSelect={onTable} />
-          : <TablePicture table={pick('table') ?? equipped.table} look={{ ...equipped, back: pick('back') ?? equipped.back,
-            skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }} />}
-      </div>
-      {offer && offer.regular > offer.price && <p className="store-saves">{t('Saves {n}').replace('{n}', String(offer.regular - offer.price))}</p>}
-      <div className="store-sheet-head">
-        <div><h3 id="store-sheet-title">{label}</h3><span>{set ? t('Set') : t(KIND_LABEL[item!.kind])}{offer?.daily ? ' · ' + t('Offer of the day') : ''}</span></div>
-        {offer && !owned && <div className="store-sheet-price"><span><Coin /><b>{offer.price}</b></span>{offer.regular > offer.price && <s>{offer.regular}</s>}</div>}
-      </div>
-      {set && <ul className="store-sheet-items">{set.items.map(x => { const c = cosmetic(x); return c && <li key={x} className={offer!.missing.includes(x) ? undefined : 'owned'}>
-        <span>{t(c.label)}</span><small>{offer!.missing.includes(x) ? t(KIND_LABEL[c.kind]) : t('You own this')}</small></li> })}</ul>}
-      {owned ? <p className="store-sheet-note">{t(s?.state === 'equipped' ? 'In use' : 'You own this.')}</p>
-        : !offer ? a && <p className="store-sheet-note">{t(a.detail)}</p>
-        : coins !== null && short > 0 && <div className="store-progress">
-          <div><span>{t('You have {n} coins').replace('{n}', String(coins))}</span><b>{t('{n} more to buy').replace('{n}', String(short))}</b></div>
-          <span className="store-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={offer.price} aria-valuenow={coins} aria-label={t('Coins toward this item')}>
-            <i style={{ width: `${Math.min(100, Math.round(coins / offer.price * 100))}%` }} /></span>
-        </div>}
-      {error && <p className="shop-error" role="alert">{error}</p>}
-      <div className="store-sheet-actions">
-        {owned ? item && <button className="store-cta" disabled={s?.state === 'equipped'} onClick={() => equip(item)}>{t(s?.state === 'equipped' ? 'In use' : 'Use it')}</button>
-          : !offer ? null
-          : !online || coins === null ? <button className="store-cta" disabled>{t('Connect to the internet to buy')}</button>
-          : short > 0 ? <button className="store-cta" onClick={play}>{t('Play and earn coins')}</button>
-          : confirming ? <button className="store-cta" disabled={busy} onClick={() => void purchase()}>{busy ? t('Buying…') : t('Confirm purchase')}</button>
-          : <button className="store-cta" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin />{offer.price}</button>}
-        {confirming && <p className="store-sheet-confirm">{t('Spend {n} coins on {item}?').replace('{n}', String(offer!.price)).replace('{item}', label)}</p>}
-        <button className="store-secondary" onClick={() => confirming ? setConfirming(false) : shut()}>{t(confirming ? 'Cancel' : 'Back to the store')}</button>
-      </div>
-    </section>
-  </div>
+  const at = Math.max(0, line.findIndex(o => ('item' in o ? o.item.id : o.set.id) === id))
+  const step = confirming || busy || line.length < 2 ? undefined : (n: 1 | -1) => go(line[(at + n + line.length) % line.length], n)
+  return <>
+    <ModelSheet language={language} labelledBy="store-sheet-title" close={close} at={at} count={line.length} step={step} slide={{ id, by }}
+      stage={item ? <ItemModel item={item} equipped={equipped} label={label} /> : <SetModel set={set!} equipped={equipped} />}>
+      {shut => <>
+        {item && CARD_HINT[item.kind] && <p className="model-hint">{t(CARD_HINT[item.kind]!)}</p>}
+        <div className="store-sheet-head">
+          <div><h3 id="store-sheet-title">{label}</h3><span>{set ? t('Set') : t(KIND_LABEL[item!.kind])}{offer?.daily ? ' · ' + t('Offer of the day') : ''}</span></div>
+          {offer && !owned && <div className="store-sheet-price"><span><Coin /><b>{offer.price}</b></span>{offer.regular > offer.price && <s>{offer.regular}</s>}</div>}
+        </div>
+        {offer && offer.regular > offer.price && <p className="store-saves">{t('Saves {n}').replace('{n}', String(offer.regular - offer.price))}</p>}
+        {set && <ul className="store-sheet-items">{set.items.map(x => { const c = cosmetic(x); return c && <li key={x} className={offer!.missing.includes(x) ? undefined : 'owned'}>
+          <span>{t(c.label)}</span><small>{offer!.missing.includes(x) ? t(KIND_LABEL[c.kind]) : t('You own this')}</small></li> })}</ul>}
+        {owned ? <p className="store-sheet-note">{t(s?.state === 'equipped' ? 'In use' : 'You own this.')}</p>
+          : !offer ? a && <p className="store-sheet-note">{t(a.detail)}</p>
+          : coins !== null && short > 0 && <div className="store-progress">
+            <div><span>{t('You have {n} coins').replace('{n}', String(coins))}</span><b>{t('{n} more to buy').replace('{n}', String(short))}</b></div>
+            <span className="store-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={offer.price} aria-valuenow={coins} aria-label={t('Coins toward this item')}>
+              <i style={{ width: `${Math.min(100, Math.round(coins / offer.price * 100))}%` }} /></span>
+          </div>}
+        {error && <p className="shop-error" role="alert">{error}</p>}
+        <div className="store-sheet-actions model-actions">
+          {owned ? item && <button className="store-cta" disabled={s?.state === 'equipped'} onClick={() => equip(item)}>{t(s?.state === 'equipped' ? 'In use' : 'Use it')}</button>
+            : !offer ? null
+            : !online || coins === null ? <button className="store-cta" disabled>{t('Connect to the internet to buy')}</button>
+            : short > 0 ? <button className="store-cta" onClick={play}>{t('Play and earn coins')}</button>
+            : confirming ? <button className="store-cta" disabled={busy} onClick={() => void purchase()}>{busy ? t('Buying…') : t('Confirm purchase')}</button>
+            : <button className="store-cta" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin />{offer.price}</button>}
+          {confirming && <p className="store-sheet-confirm">{t('Spend {n} coins on {item}?').replace('{n}', String(offer!.price)).replace('{item}', label)}</p>}
+          {!confirming && <button className="store-secondary try" onClick={() => setTrying(true)}>{t('Try it on')}</button>}
+          <button className="store-secondary" onClick={() => confirming ? setConfirming(false) : shut()}>{t(confirming ? 'Cancel' : 'Back to the store')}</button>
+        </div>
+      </>}
+    </ModelSheet>
+    {trying && <TryOn language={language} look={look} close={() => setTrying(false)} />}
+  </>
 }

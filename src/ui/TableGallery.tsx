@@ -1,5 +1,5 @@
 import { TableMiniature } from './TableMiniature'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Back, faceImage, faceSkinOf } from './Card'
 import type { BackDesign } from './backs'
 import { photoTables, type Cosmetic } from './cosmetics'
@@ -37,33 +37,5 @@ export function TableModes({ language, mode }: { language: Language; mode: Retur
       aria-label={translate(language, photo ? '3D tables' : '2D tables')} onClick={() => mode.setPerspective(photo)}>
       <bdi dir="ltr">{photo ? '3D' : '2D'}</bdi>
     </button>)}
-  </div>
-}
-
-/** Compare the current list in its display order without committing a selection. */
-export function TablePreview({ language, look, item, items, onSelect }: {
-  language: Language
-  look: Equipped
-  item: Cosmetic
-  items: Cosmetic[]
-  onSelect: (table: Cosmetic) => void
-}) {
-  const start = useRef<number | undefined>(undefined)
-  const rtl = language === 'he'
-  const index = items.findIndex(c => c.id === item.id)
-  const canStep = index >= 0 && items.length > 1
-  function step(n: number) {
-    if (canStep) onSelect(items[(index + n + items.length) % items.length])
-  }
-  return <div className="table-stage" onTouchStart={e => { start.current = e.touches[0].clientX }}
-    onTouchEnd={e => {
-      const dx = e.changedTouches[0].clientX - (start.current ?? e.changedTouches[0].clientX)
-      if (Math.abs(dx) > 48) step((dx > 0) === rtl ? 1 : -1)
-    }}>
-    <TablePicture table={item.value} look={look} />
-    {canStep && <>
-      <button aria-label={translate(language, 'Previous')} onClick={() => step(-1)}>{rtl ? '›' : '‹'}</button>
-      <button aria-label={translate(language, 'Next')} onClick={() => step(1)}>{rtl ? '‹' : '›'}</button>
-    </>}
   </div>
 }
