@@ -27,6 +27,13 @@
   translate:-50% 0; container-type:inline-size; direction:ltr;
 }
 .pk-closed,.pk-open { position:absolute; display:block }
+.pk-live { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:0; transition:opacity .25s }
+/* Once the live case runs, it replaces the pictures and draws its own light and particles. */
+.live .pk-live { opacity:1 }
+.live .pk-closed,.live .pk-open,.live .pk-shadow { opacity:0; transition:opacity .2s .2s }
+.live .pk-open { display:none }
+.phase-open.live .pk-closed,.phase-charge.live .pk-closed { animation:none }
+.live .pack-rays,.live .pack-core,.live .pack-flash,.live .pack-suit,.live .pack-spark { display:none }
 .pk-closed img,.pk-open img { display:block; width:100%; height:auto; pointer-events:none }
 .pk-closed { left:13.75%; top:36.6%; width:74.5% }
 .pk-open { left:19%; top:40.2%; width:62.2% }

@@ -44,8 +44,15 @@ export function WalletChip({ language, open }: { language: Language; open: () =>
     const before = last.current
     last.current = wallet.coins
     if (wallet.coins === null || before === null || wallet.coins <= before) return
-    setGain({ amount: wallet.coins - before, key: Date.now() })
-    const timer = setTimeout(() => setGain(undefined), 1400)
+    const amount = wallet.coins - before
+    // Coins that come in a TOUCH pack show once the pack closes, so the player sees them arrive.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const show = () => {
+      if (document.querySelector('dialog.pack-screen[open]')) { timer = setTimeout(show, 200); return }
+      setGain({ amount, key: Date.now() })
+      timer = setTimeout(() => setGain(undefined), 1400)
+    }
+    show()
     return () => clearTimeout(timer)
   }, [wallet.coins])
   const state = wallet.coins === null ? 'loading' : wallet.fresh ? 'live' : 'saved'

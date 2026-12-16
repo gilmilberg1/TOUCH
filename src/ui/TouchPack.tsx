@@ -10,6 +10,7 @@ import { Coin, type Equipped } from './Skins'
 import { cue } from './sound'
 import closedCase from './pack/closed.webp'
 import openCase from './pack/open.webp'
+import type { PackScene } from './packScene'
 import './pack.css'
 
 /**
@@ -75,6 +76,27 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const date = useMemo(() => new Date(pack.at).toLocaleDateString(language === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'numeric' }), [pack.at])
   const rowRef = useRef<HTMLUListElement>(null)
   const viewRef = useRef<HTMLDivElement>(null)
+  // The live 3D case loads only now; until it is ready, or where WebGL is missing, the pictures stand in for it.
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sceneRef = useRef<PackScene | null>(null)
+  const [live, setLive] = useState(false)
+  const phaseRef = useRef({ phase, skipped })
+  phaseRef.current = { phase, skipped }
+  useEffect(() => {
+    let scene: PackScene | null = null, gone = false
+    const onResize = () => scene?.resize()
+    import('./packScene').then(({ createPackScene }) => {
+      if (gone || !canvasRef.current) return
+      try {
+        scene = createPackScene(canvasRef.current, phaseRef.current.phase, phaseRef.current.skipped)
+      } catch { return }
+      sceneRef.current = scene
+      window.addEventListener('resize', onResize)
+      return scene.ready.then(() => { if (!gone) setLive(true) })
+    }).catch(() => {})
+    return () => { gone = true; window.removeEventListener('resize', onResize); scene?.dispose(); sceneRef.current = null }
+  }, [])
+  useEffect(() => { sceneRef.current?.phase(phase, skipped) }, [phase, skipped, live])
 
   const skip = () => { setSkipped(true); setPhase('end') }
   // Any tap opens the case; a tap during the opening goes straight to the end.
@@ -96,7 +118,8 @@ export function PackOpening({ pack, language, equip, equipped }: {
   useLayoutEffect(() => {
     if (phase !== 'open' || !rowRef.current || !viewRef.current) return
     const view = viewRef.current.getBoundingClientRect()
-    const mouthX = view.left + view.width * .49, mouthY = view.top + view.height * .707
+    const mouth = sceneRef.current?.mouth() ?? { x: .49, y: .707 }
+    const mouthX = view.left + view.width * mouth.x, mouthY = view.top + view.height * mouth.y
     rowRef.current.querySelectorAll<HTMLElement>('.pack-tile').forEach(tile => {
       const art = (tile.querySelector('.prize-art') ?? tile).getBoundingClientRect()
       tile.style.setProperty('--fx', mouthX - (art.left + art.width / 2) + 'px')
@@ -109,13 +132,14 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const useAll = () => { pieces.filter(item => !inUse.includes(item.value)).forEach(equip); setUsed(true) }
   const title = pack.seal === 'ivory' ? t("Today's reward") : t('It is yours!')
   const shown = phase === 'open' || phase === 'end'
-  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (skipped ? ' skipped' : '')} data-theme={theme}
+  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (skipped ? ' skipped' : '') + (live ? ' live' : '')} data-theme={theme}
     ref={node => { if (node && !node.open) node.showModal() }} onClick={tap}
     aria-label={t('TOUCH pack')} dir={language === 'he' ? 'rtl' : 'ltr'}
     onCancel={e => { e.preventDefault(); if (phase === 'end') finishPack(pack.id); else keepPack() }}>
     {phase !== 'end' && <button className="pack-skip" onClick={e => { e.stopPropagation(); skip() }}>{t('Skip')}</button>}
     <div className="pack-stage" ref={viewRef}>
       <span className="pk-shadow" aria-hidden="true" />
+      <canvas className="pk-live" ref={canvasRef} aria-hidden="true" />
       {!shown && <span className="pk-closed" aria-hidden="true">
         <img src={closedCase} alt="" draggable={false} />
         {pack.seal === 'daily' && <span className="pk-date">{date}</span>}

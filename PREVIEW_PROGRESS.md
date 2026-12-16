@@ -38,4 +38,5 @@ DONE 18 Gold pill glides with the strip without shrinking (2.0.133).
 DONE 19 Gold pill narrows to a true circle and opens again, within the strip's move (2.0.134).
 DONE 20 2.0.135 TOUCH pack opening redone after the owner's reference images.
 DONE 21 2.0.136 TOUCH pack case cut from the owner's reference images.
+DONE 2.0.137 Live 3D TOUCH pack case: hinged lid, straightening camera, live light and particles.
 NEXT Wait for the owner's review of the preview.

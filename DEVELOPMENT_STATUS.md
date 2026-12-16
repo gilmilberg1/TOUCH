@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.137 — live 3D TOUCH pack case (preview)
+- The pack case is now a live 3D model (three.js 0.187, loaded only when a pack opens, about 148 KB gzipped): rounded cream stitched leather, gold band, corner caps, hasp, hinges and a round T/spade seal, an embossed gold spade and TOUCH on the lid, quilted green velvet inside with a square well.
+- The lid turns on its hinge, the camera straightens as it opens, and light rays, gold suits and sparks rise from the well as live particles; a gentle trickle continues at the end.
+- Weak phones: one procedural model, no model files, shaders compiled asynchronously, pixel ratio capped at 2, idle frames at about 30 per second. Without WebGL the previous pictures remain.
+- Coins that arrive in a TOUCH pack now flash on the wallet chip once the pack closes.
+- Verified: unit 321 passed; e2e 91 passed (one transition test timed out once under load and passed alone); rooms 22 passed. Screenshots at 390x844, 360x640 (Hebrew) and 844x390, plus a recording, compared with the owner's reference images.
+- Limitations: headless checks render on the CPU, so real-phone frame rate is not measured here.
+
 ## 2.0.136 — TOUCH pack case taken from the owner's reference images (preview)
 
 - The case is no longer drawn in CSS: the closed and open case are cut cleanly out of the owner's two reference images (src/ui/pack/closed.webp, open.webp, 40 and 49 KB) and animated: arrival, tremble with light leaking from the seam, a flash into the open case, light fanning up from the velvet well and gold suits and sparkles rising until the last prize is out.
