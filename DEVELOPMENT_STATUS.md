@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.121 — Simplify store and collection browsing and label TOUCH buttons
+
+Both galleries now use pine, unframed artwork, detail actions on tap and localized TOUCH buttons. The Casino design retains its existing item ID. Production and rooms builds, three collection and two wallet tests passed locally. Reviewed corrected contrast and the narrow Hebrew category row. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview 2.0.120 — Open themed cases and equip confirmed items
 
 TouchPack.tsx animates SetCase, a ribbon, light and staggered purchased items. Wallet records the set theme in the pending pack. Skip, later, reduced motion, individual use and use set covered. Production and rooms builds, 320 unit tests, six focused UI tests and four wallet and daily browser tests passed locally. Checked narrow portrait, landscape and desktop screenshots. After adjusting page widths the production build and all three boutique tests passed again. No physical device test. See PREVIEW_PROGRESS.md for the handoff.

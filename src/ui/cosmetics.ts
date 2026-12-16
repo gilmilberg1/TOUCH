@@ -34,7 +34,7 @@ export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx'
   ['rubyheart', 'Ruby heart'], ['silverclub', 'Silver club'], ['onyxspade', 'Onyx spade'], ['emeralddiamond', 'Emerald diamond']] as const
 /** TOUCH button skins: the club green is free (`clubgreen`: `club` is the Club room table), the rest are earned or bought. */
 export const touchSkins = [['clubgreen', 'Club green'], ['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather'],
-  ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion'], ['chip', 'Casino chip']] as const
+  ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion'], ['chip', 'Casino']] as const
 /** Card faces (the front of the card): the classic deck and the two premium skins, open to everyone for now. */
 export const cardFaces = [['classicface', 'Classic faces'], ['ivoryface', 'Ivory & gold'], ['noirface', 'Black & gold'], ['eclipseface', 'Eclipse'], ['prismface', 'Prism'], ['marbleface', 'Marble']] as const
 export type CardFace = (typeof cardFaces)[number][0]

@@ -10,5 +10,5 @@ Branch preview only. Baseline 731de30, version 2.0.116. Review PREVIEW_PLAN.md. 
 
 Render target https://touch-preview.onrender.com/TOUCH/ . The environment currently denies direct Render access. Check again before reporting deployment. Production and APK workflows target a different branch.
 
-- NEXT 5. Apply direction 1 to Skins.tsx, StorePage.tsx, language.ts and boutique.css. The owner chose Luxury Minimal and the TOUCH buttons label. Start with the next available patch after 2.0.120.
-- TODO 6. Move table comparisons into item details and check the preview. No live changes until explicit approval. Use npm run build, npm run rooms:build, npm test, npx playwright test boutique.spec and npx playwright test -c playwright.rooms.config.ts wallet.spec today.spec to recheck.
+- DONE 5. 2.0.121. Both galleries now use pine, unframed artwork, detail actions on tap and localized TOUCH buttons. The Casino design retains its existing item ID. Production and rooms builds, three collection and two wallet tests passed locally. Reviewed corrected contrast and the narrow Hebrew category row.
+- NEXT 6. Replace the inline TableGallery in Skins and StorePage with 2D and 3D controls. Keep swipe comparisons inside details. Run builds, unit, boutique, collection, wallet and today tests and capture responsive layouts. Push preview only.

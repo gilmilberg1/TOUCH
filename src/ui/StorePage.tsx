@@ -10,9 +10,9 @@ import { buy, refreshWallet, useWallet } from './wallet'
 
 /** The store's categories: deals first, then one per kind of item. */
 export type StoreTab = 'deals' | 'back' | 'face' | 'tables' | 'chips'
-const TABS: readonly [StoreTab, string][] = [['deals', 'Deals'], ['back', 'Backs'], ['face', 'Faces'], ['tables', 'Tables'], ['chips', 'Chips']]
+const TABS: readonly [StoreTab, string][] = [['deals', 'Deals'], ['back', 'Backs'], ['face', 'Faces'], ['tables', 'Tables'], ['chips', 'TOUCH buttons']]
 const tabOf = (c: Cosmetic): StoreTab => c.kind === 'table' ? 'tables' : c.kind === 'skin' ? 'chips' : c.kind
-const KIND_LABEL: Record<Cosmetic['kind'], string> = { back: 'Card back', face: 'Card faces', table: 'Table', skin: 'Chip' }
+const KIND_LABEL: Record<Cosmetic['kind'], string> = { back: 'Card back', face: 'Card faces', table: 'Table', skin: 'TOUCH button' }
 /** Price bands for what the player cannot afford yet, cheapest first. */
 const BANDS: readonly [number, number, string][] = [[0, 500, 'Under 500'], [500, 1000, '500 to 1,000'], [1000, Infinity, '1,000 and up']]
 
@@ -49,7 +49,7 @@ type Open = { item: Cosmetic } | { set: Bundle }
 
 /**
  * The Store: everything that can be bought with coins, earned by play only (nothing here costs money).
- * Five fixed category tabs with a sliding gold underline. Deals holds the offer of the day (one item or set,
+ * Five fixed category tabs with a thin gold underline. Deals holds the offer of the day (one item or set,
  * the same for everyone, 20% off until midnight Israel time) and the sets, sold for less than their items.
  * A category lists what the player can afford first, then the rest by price; owned items wait behind
  * "What I have". An item or a set opens in a sheet from the bottom, shown on the table.
@@ -107,11 +107,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
       <span className="store-set-art"><SetArt set={b} /></span>
       <span className="store-set-text">
         <strong>{t(b.label)}</strong>
-        <span className="store-set-list">{t('Card back, table and chip')}</span>
-        {done ? <span className="store-owned">{t('You own this')}</span> : <span className="store-set-price">
-          <Price price={offer.price} regular={offer.regular} />
-          {offer.regular > offer.price && <span className="store-saves">{t('Saves {n}').replace('{n}', String(offer.regular - offer.price))}</span>}
-        </span>}
+        {done ? <span className="store-owned">{t('You own this')}</span> : <Price price={offer.price} />}
       </span>
     </button>
   }
@@ -149,15 +145,12 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
     const offer = priceToday(thing.id, wallet.owned)
     const owned = dailySet ? offer.missing.length === 0 : mine(dailyItem!)
     return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => setOpen(dailySet ? { set: dailySet } : { item: dailyItem! })}>
-      {!owned && <span className="store-hero-badge">{t('20% off')}</span>}
       <span className={'store-hero-art' + (dailySet ? ' set' : ' ' + dailyItem!.kind)}>{dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TablePicture table={dailyItem!.value} /> : <ItemPreview item={dailyItem!} />}</span>
       <span className="store-hero-text">
-        <small>{t('Offer of the day')} · {t('changes in {t}').replace('{t}', untilMidnight(now))}</small>
+        <small>{t('Offer of the day')} · <bdi aria-label={t('changes in {t}').replace('{t}', untilMidnight(now))}>{untilMidnight(now)}</bdi></small>
         <strong>{t(thing.label)}</strong>
-        <span className="store-hero-kind">{dailySet ? t('Card back, table and chip') : t(KIND_LABEL[dailyItem!.kind])}</span>
-        {owned ? <span className="store-owned">{t('You own this')}</span> : <Price price={offer.price} regular={offer.regular} />}
-        <span className="store-hero-go">{t('See it on the table')}</span>
       </span>
+      {owned ? <span className="store-owned">{t('You own this')}</span> : <Price price={offer.price} regular={offer.regular} />}
     </button>
   }
 
@@ -167,7 +160,7 @@ export function StorePage({ language, equipped, equip, online, focus, play }: {
       {tab === 'deals' ? <>
         {hero()}
         <section className="store-shelf">
-          <div className="store-shelf-head"><h2>{t('Sets')}</h2><span>{t('Each set costs less than its items')}</span></div>
+          <h2 className="sets-heading">{t('Sets')}</h2>
           <div className="store-sets">{bundles.filter(b => b.id !== daily).map(setCard)}</div>
         </section>
         <details className="store-earn">
@@ -233,7 +226,7 @@ function StoreSheet({ open, standing: s, equipped, language, online, close, equi
         <TablePicture table={pick('table') ?? equipped.table} look={{ ...equipped, back: pick('back') ?? equipped.back,
           skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }} />
       </div>
-      <p className="store-sheet-caption">{t('This is how it will look on your table')}</p>
+      {offer && offer.regular > offer.price && <p className="store-saves">{t('Saves {n}').replace('{n}', String(offer.regular - offer.price))}</p>}
       <div className="store-sheet-head">
         <div><h3 id="store-sheet-title">{label}</h3><span>{set ? t('Set') : t(KIND_LABEL[item!.kind])}{offer?.daily ? ' · ' + t('Offer of the day') : ''}</span></div>
         {offer && !owned && <div className="store-sheet-price"><span><Coin /><b>{offer.price}</b></span>{offer.regular > offer.price && <s>{offer.regular}</s>}</div>}

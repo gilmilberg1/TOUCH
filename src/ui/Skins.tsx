@@ -1,5 +1,5 @@
 import { TableGallery, TablePicture, useTableMode } from './TableGallery'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import tableIcon from './art/table-icon.webp'
 import { loadAchievements } from './achievements'
 import { Back, faceImage, faceSkinOf } from './Card'
@@ -51,8 +51,7 @@ export function CategoryTabs<T extends string>({ language, tabs, active, onSelec
   shop?: boolean
 }) {
   const t = (key: string) => translate(language, key)
-  return <div className={shop ? 'store-tabs' : 'store-tabs collection-tabs'} role="tablist" aria-label={t(shop ? 'Store' : 'Skins')}
-    style={{ '--tab-i': tabs.findIndex(([id]) => id === active), '--tabs': tabs.length } as CSSProperties}>
+  return <div className={shop ? 'store-tabs' : 'store-tabs collection-tabs'} role="tablist" aria-label={t(shop ? 'Store' : 'Skins')}>
     {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={id === active}
       data-tab={shop ? id : undefined} data-category={shop ? undefined : id} onClick={e => {
         e.currentTarget.closest('.lobby-page')?.scrollTo(0, 0)
@@ -67,7 +66,6 @@ export function CategoryTabs<T extends string>({ language, tabs, active, onSelec
       </span>
       <span>{t(label)}</span>
     </button>)}
-    <span className="store-tabs-line" aria-hidden="true" />
   </div>
 }
 
@@ -80,7 +78,7 @@ function Look({ look }: { look: Equipped }) {
   </span>
 }
 
-const COLLECTION: readonly [Cosmetic['kind'], string, string][] = [['back', 'Backs', 'card backs'], ['face', 'Faces', 'card faces'], ['table', 'Tables', 'tables'], ['skin', 'Chips', 'chips']]
+const COLLECTION: readonly [Cosmetic['kind'], string, string][] = [['back', 'Backs', 'card backs'], ['face', 'Faces', 'card faces'], ['table', 'Tables', 'tables'], ['skin', 'TOUCH buttons', 'TOUCH buttons']]
 const LOCK = <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="4.5" y="10" width="13" height="9" rx="2" /><path d="M7.5 10V7a3.5 3.5 0 0 1 7 0v3" /></svg>
 
 /** Changes to the preview are local until the player explicitly chooses an owned item. */
@@ -111,26 +109,30 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
   const [, , plural] = COLLECTION[index]
   useEffect(() => { if (start) document.querySelector(`.collection [data-item="${start.id}"]`)?.scrollIntoView({ block: 'center' }) }, [])
   return <div className="collection" dir={language === 'he' ? 'rtl' : 'ltr'}>
-    {kind !== 'table' && <Look look={equipped} />}
     <CategoryTabs language={language} tabs={COLLECTION} active={kind} onSelect={id => { setKind(id); setFilter('All') }} />
     {kind === 'table' && <TableGallery language={language} look={equipped} mode={mode} items={visible}
       initial={start?.value} open={setTrial} />}
-    <div className="collection-filter" role="group" aria-label={t('Show')}>
-      {['All', 'Owned', 'Locked'].map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(f)}</button>)}
+    <div className="collection-tools">
+      <div className="collection-filter" role="group" aria-label={t('Show')}>
+        {['All', 'Owned', 'Locked'].map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(f)}</button>)}
+      </div>
+      <span className="collection-count" dir="ltr" aria-label={t('{n} of {m} ' + plural).replace('{n}', String(have)).replace('{m}', String(items.length))}>{have} / {items.length}</span>
     </div>
-    <p className="collection-count">{t('{n} of {m} ' + plural).replace('{n}', String(have)).replace('{m}', String(items.length))}</p>
     {!visible.length && <p className="collection-foot">{t('Nothing here yet.')}</p>}
     <ul key={kind} className={'collection-grid store-panel ' + kind} role="tabpanel">
       {visible.map(c => {
         const st = states.get(c.id)!
         const locked = st.state === 'locked'
         return <li key={c.id} data-item={c.id} className={'collection-item ' + st.state + (c.id === start?.id ? ' focus' : '')}>
-          <button className="collection-art" aria-label={t('Try on') + ' · ' + t(c.label)} onClick={() => setTrial(c)}>{c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}{locked && <span className="collection-lock">{LOCK}</span>}{st.state === 'equipped' && <span className="collection-check">✓</span>}</button>
-          <strong>{t(c.label)}</strong>
-          {st.state === 'equipped' ? <span className="collection-using">{t('In use')}</span>
-            : !locked ? <button className="collection-choose" onClick={() => equip(c)} aria-label={`${t('Choose')} ${t(c.label)}`}>{t('Choose')}</button>
-            : c.price !== undefined ? <button className="collection-store" onClick={() => openStore(c.id)} aria-label={`${t(c.label)} · ${t('In the store')}`}>{t('In the store')}</button>
-            : <small className="collection-how">{t(c.achievement?.title ?? 'Coming soon')}</small>}
+          <button className="collection-open" onClick={() => setTrial(c)}
+            aria-label={[t('Try on'), t(c.label), t(locked ? 'Locked' : st.state === 'equipped' ? 'In use' : 'Owned')].join(' · ')}>
+            <span className="collection-art">
+              {c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}
+              {locked && <span className="collection-lock">{LOCK}</span>}
+              {st.state === 'equipped' && <span className="collection-check">✓</span>}
+            </span>
+            <strong>{t(c.label)}</strong>
+          </button>
         </li>
       })}
     </ul>
@@ -139,9 +141,14 @@ export function Collection({ language, equipped, equip, focus, openStore }: {
       {trial.kind === 'table' ? <TablePicture table={trial.value} look={equipped} /> : <Look look={{ ...equipped, [trial.kind]: trial.value }} />}
       <h2>{t(trial.label)}</h2>
       {states.get(trial.id)?.state === 'locked'
-        ? trial.price !== undefined ? <button onClick={() => openStore(trial.id)}>{t('In the store')}</button>
-          : <p>{t(trial.achievement?.detail ?? 'Coming soon')}</p>
-        : states.get(trial.id)?.state === 'owned' && <button onClick={() => { equip(trial); setTrial(undefined) }}>{t('Choose')}</button>}
+        ? <>
+          {trial.achievement && <p>{t(trial.achievement.title)} · {t(trial.achievement.detail)}</p>}
+          {trial.price !== undefined ? <button onClick={() => openStore(trial.id)}>{t('In the store')}</button>
+            : !trial.achievement && <p>{t('Coming soon')}</p>}
+        </>
+        : states.get(trial.id)?.state === 'owned'
+          ? <button onClick={() => { equip(trial); setTrial(undefined) }}>{t('Choose')}</button>
+          : <p>{t('In use')}</p>}
       <button onClick={() => setTrial(undefined)}>{t('Close')}</button>
     </dialog>}
     <p className="collection-foot">{t('Item locked?')} <button onClick={() => openStore()}>{t('Everything in the store')}</button></p>
