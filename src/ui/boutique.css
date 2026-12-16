@@ -223,7 +223,6 @@
 :is(.collection-art,.store-art):has(.table-model)::before {
   content:''; position:absolute; inset:53% 7% 0; background:radial-gradient(ellipse closest-side,#0008,transparent);
 }
-.pack-tile .store-art:has(.table-model) { position:relative }
 
 .table-modes { display:flex; position:relative; isolation:isolate; justify-self:center; gap:6px; padding:2px; border-radius:24px; background:#ffffff08 }
 .table-modes button {
@@ -267,90 +266,6 @@
   .store-sheet-stage:has(.table-picture) { height:240px }
 }
 
-/* The case front is anchored to the base. The lid pivots at the far edge. */
-.pack-screen[open] {
-  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0;
-  padding:20px 10px; border:none; border-radius:0; overflow:auto; color:#123c36;
-  display:grid; place-items:center; background:var(--scene,url('./vacation-table.webp')) center 46%/cover;
-}
-.pack-screen::backdrop { background:#052d2b }
-.pack-screen.seal-ivory .case-ribbon b { background:linear-gradient(120deg,#fffdf5,#edd2a3); color:#81521e }
-.pack-stage { width:min(66vw,42svh,336px); position:relative; margin-top:10svh; direction:ltr }
-.pack-screen button { cursor:pointer; padding:8px 16px; border-radius:24px; min-height:42px; background:#003c36ed; color:#fff6d9; border:1px solid #ffd38a; font-weight:bold }
-.pack-screen .case-open {
-  width:100%; position:relative; padding:0; display:block; background:none; box-shadow:none; border:0;
-  opacity:1; transition:transform .55s cubic-bezier(.25,.75,.32,1); transform:rotate(-6deg);
-}
-.case-date { position:absolute; bottom:5%; right:8%; color:#ffde99; font-size:.85rem; text-shadow:0 1px 2px black }
-.phase-drop .case-open { animation:case-arrive .55s ease-out both }
-.phase-wait .case-ribbon b { animation:seal-pulse 1.25s ease-in-out infinite }
-.phase-open .case-open { transform:translateY(46%) scale(.88) }
-.phase-open .case-ribbon { animation:release-tab .48s ease-in-out both }
-.phase-open .case-lid { transform:perspective(180cqw) rotateX(135deg); transition:transform .55s .26s cubic-bezier(.17,.75,.4,1.15); color:transparent; text-shadow:none; background:radial-gradient(ellipse at top,#213d64,#061932) padding-box,var(--foil) border-box }
-.phase-open .case-lid span { opacity:0 }
-.pack-options { position:absolute; top:79%; display:flex; flex-direction:column; align-items:center; gap:6px }
-.pack-screen .pack-hint,.pack-screen .pack-use {
-  color:#2a190a; background:linear-gradient(#fff1be,#eeb65d); border-color:#b87319; box-shadow:0 3px 6px #001c1b55;
-}
-.pack-skip { position:absolute; inset-inline-end:14px; top:max(14px,env(safe-area-inset-top)); z-index:2 }
-.pack-burst { position:absolute; inset:0; pointer-events:none }
-.pack-light {
-  position:absolute; width:150%; aspect-ratio:1; left:-25%; top:-14%; border-radius:50%;
-  background:radial-gradient(closest-side,#ffffea 1%,#ffca4bcb 24%,transparent 98%);
-  animation:case-flash 1.65s .3s both;
-}
-.pack-burst i { position:absolute; top:76%; left:48%; color:#ffdc71; text-shadow:0 2px 1px #8f4408; font:26px Georgia; animation:fleck 1.35s .54s ease-out both }
-.pack-burst i:nth-of-type(1) { --dx:-32vw; --dy:-25svh }
-.pack-burst i:nth-of-type(2) { --dx:24vw; --dy:-36svh; animation-delay:.68s }
-.pack-burst i:nth-of-type(3) { --dx:-15vw; --dy:-40svh; animation-delay:.78s }
-.pack-burst i:nth-of-type(4) { --dx:33vw; --dy:-19svh }
-.pack-prize {
-  display:grid; place-items:center; position:absolute; left:50%; top:80%; width:46%; height:68%; translate:-50% -50%;
-  --dx:0%; --dy:-170%; --twist:0deg;
-  animation:prize-rise .73s .71s cubic-bezier(.2,.8,.28,1) both;
-  filter:drop-shadow(0 5px 5px #0317168a) drop-shadow(0 0 7px #ffe290);
-}
-.prize-0 { --dx:-65%; --dy:-190%; --twist:-10deg }
-.prize-1 { --dx:48%; --dy:-190%; --twist:10deg; width:61%; animation-delay:.86s }
-.prize-2 { --dy:-98%; width:85%; animation-delay:1.01s }
-.pack-prize .shop-preview:is(.back,.face) { height:100%; width:auto; position:absolute; border-radius:6% }
-.pack-prize .table-picture,.pack-tile .table-picture { height:76%; border:3px solid #f0c36a }
-.pack-screen .shop-preview.skin { background:none; overflow:visible; box-shadow:none; height:100% }
-.pack-screen .touch-swatch { height:100% }
-.pack-screen .coin-mark { width:62px; height:62px }
-.pack-end {
-  width:min(100%,520px); border-radius:24px; padding:20px 10px; text-align:center; display:grid; justify-items:center;
-  gap:16px; border:2px solid #efc175; background:linear-gradient(#fffdf6,#ffebcd); box-shadow:0 14px 40px #00111499;
-}
-.pack-end h2 { color:#063e37 }
-.pack-end h2 { margin:0; font-size:clamp(24px,6vw,36px) }
-.pack-row { display:flex; justify-content:center; padding:0; gap:6px; width:100%; list-style:none; margin:0 }
-.pack-tile { display:flex; flex-direction:column; align-items:center; gap:8px; width:min(32%,143px); font-size:.87rem; overflow-wrap:anywhere }
-.pack-tile .store-art { height:clamp(72px,18svh,130px) }
-.pack-tile .shop-preview:is(.back,.face) { height:auto; max-height:100%; width:auto; max-width:100%; border-radius:6% }
-.pack-screen .pack-use { margin-top:auto; padding:5px 9px; font-size:.8rem }
-.pack-screen .pack-use.all { width:86%; min-height:46px; font-size:1rem }
-.pack-screen .pack-use:disabled { color:#005745; background:#e0efe4; box-shadow:none; border-color:#91b6aa; cursor:default }
-.pack-continue { min-width:62% }
-@keyframes case-arrive {
-  from { transform:translateY(-80svh) rotate(12deg) }
-  75% { transform:translateY(3%) rotate(-7deg) }
-}
-@keyframes seal-pulse { 50% { box-shadow:0 0 16px #ffcb6d; transform:scale(1.07) } }
-@keyframes release-tab { 45% { transform:rotateX(65deg) } to { transform:translateY(48%) rotate(12deg) } }
-@keyframes case-flash { from { opacity:0; scale:.15 } 36% { opacity:1 } to { opacity:.38 } }
-@keyframes fleck { from { opacity:0 } 25% { opacity:1 } to { transform:translate(var(--dx),var(--dy)) rotate(200deg); opacity:0 } }
-@keyframes prize-rise {
-  from { transform:scale(.1); opacity:0 }
-  25% { opacity:1 }
-  72% { transform:translate(var(--dx),calc(var(--dy) - 12%)) rotate(var(--twist)) scale(1.04) }
-  to { transform:translate(var(--dx),var(--dy)) rotate(var(--twist)) }
-}
-@media(orientation:landscape) {
-  .pack-screen[open] { background-size:cover; background-position:center 52% }
-  .pack-options { top:auto; bottom:6%; flex-direction:row }
-  .pack-end { gap:8px; padding:10px }
-}
 /* Keep the page width stable when the selected category changes. */
 :is(.screen-store,.screen-skins) .lobby-page { width:min(100%,590px); box-sizing:border-box; justify-self:center }
 @media(max-height:520px) and (min-width:620px) {
@@ -522,23 +437,6 @@ button.model:focus-visible { outline:2px solid var(--champagne,#efd49a); outline
   .model-stage { height:42svh }
 }
 
-/* ── In the TOUCH pack the pieces rise out of the case, so they turn in place instead of dropping onto the felt. ── */
-.pack-prize .model-shadow { display:none }
-.pack-prize .model-card.play .model-card-body { animation-name:model-pop }
-.pack-prize .model-chip.play .model-chip-spin { animation-name:model-pop-coin }
-@keyframes model-pop {
-  0% { transform:rotateX(16deg) rotateY(-540deg) scale(.55) }
-  42% { transform:rotateX(12deg) rotateY(-180deg) scale(1) }
-  64% { transform:rotateX(12deg) rotateY(-180deg) }
-  100% { transform:rotateX(9deg) rotateY(0deg) }
-}
-@keyframes model-pop-coin {
-  0% { transform:rotateY(0deg) scale(.55) }
-  68% { transform:rotateY(990deg) scale(1) }
-  80% { transform:translateY(-6%) rotateY(1050deg) }
-  100% { transform:rotateY(1080deg) }
-}
-.pack-tile .store-art { display:grid; place-items:center; width:100% }
 
 /* ── Try it on: the game table with the item, for a few seconds. ── */
 .try-on { position:fixed; inset:0; z-index:120; background:#021510; cursor:pointer; animation:store-dim .3s ease-out both }

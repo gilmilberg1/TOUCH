@@ -72,18 +72,18 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
       await page.locator('.pack-later').click()
       await expect(page.locator('.pack-screen')).toHaveCount(0)
       await open.click()
-      await page.locator('.case-open').click()
-      // Each prize rises out of the case as its model: the card turns over, the table turns, the button spins.
-      await expect(page.locator('.pack-prize .model')).toHaveCount(3)
-      await expect(page.locator('.pack-prize .model-card.play')).toHaveCount(1)
-      // The burst lasts until the slowest model (the table's turn) rests.
-      await expect(page.locator('.pack-tile')).toHaveCount(3, { timeout: 10_000 })
+      // Any tap opens the case; the prizes rise out of it one by one, each with its name and kind under it.
+      await page.locator('.pack-screen').click({ position: { x: 195, y: 300 } })
+      await expect(page.locator('.pack-tile')).toHaveCount(3)
+      await expect(page.locator('.pack-tile.back .prize-side svg').first()).toBeVisible()
+      await expect(page.locator('.pack-tile .model-table')).toHaveCount(1)
+      await expect(page.locator('.pack-end')).toBeVisible({ timeout: 10_000 })
     } else {
-      await expect(page.locator('.case-open')).toHaveCount(0)
+      await expect(page.locator('.pack-hint')).toHaveCount(0)
     }
-    await expect(page.locator('.pack-tile')).toHaveCount(3)
+    await expect(page.locator('.pack-tile strong')).toHaveText(['Sapphire facets', 'Vacation', 'Sapphire'])
     await page.getByRole('button', { name: 'Use set' }).click()
-    await expect(page.locator('.pack-tile .pack-use:disabled')).toHaveCount(3)
+    await expect(page.getByRole('button', { name: 'In use' })).toBeDisabled()
     await page.locator('.pack-continue').click()
     await expect(open).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1')!)))

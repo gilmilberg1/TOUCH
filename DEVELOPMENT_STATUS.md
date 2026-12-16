@@ -1,5 +1,15 @@
 # Development status
 
+## 2.0.135 — TOUCH pack opening redone (preview)
+
+- New case after the owner's reference images: rounded cream stitched leather built from 3D facets, gold band and gold seal with a spade and T on the front, embossed gold spade over TOUCH on the lid, gold corner caps, green quilted velvet inside with a deeper square well.
+- Closed, the case is seen from above at an angle; it straightens as it opens. Any tap opens it (the "Tap to open" button is gone; Skip and Later stay). Build-up: the case trembles and the seam glows; then the lid bursts open with a short vibration, light fans up out of the well and gold suits and sparkles keep rising until the last prize is out.
+- Prizes rise one at a time, turn once and rest above the case with their name and kind under them. A tap during the opening goes to the end.
+- Fixed: a bought card back showed the ace of spades (the pack drew a two-sided model inside a filtered parent); the lid plaque showed mirrored text mid-turn. Cards and buttons now show the bought art on both sides.
+- End panel is dark and gold with only "Use set" (or "Use now") and "Continue".
+- Checked: unit 321 passed; main e2e 91 passed; rooms e2e 22 passed. Screenshots at 390x844, 360x640 (Hebrew) and 844x390 reviewed; one recording made.
+- Limitation: the case is CSS 3D; very old phones may show small seams between the round-corner facets.
+
 ## Preview 2.0.134 — The gold pill narrows to a circle, done properly
 
 - Owner: without the shrink the move does not look good; the earlier shrink did not work either. Its faults: a scale transform squashed the pill's round ends into flat ovals, and the 90 ms pause before the move felt late.
