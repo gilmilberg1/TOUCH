@@ -1,5 +1,11 @@
 # Development status
 
+## Preview 2.0.133 — The gold pill glides with the strip, keeping its shape
+
+- The pill's quick shrink is gone (owner: it did not work). On a tap it glides with the strip in the same motion and timing (340 ms, the small soft overshoot), keeping its shape and taking the new tab's size on the way; during a finger swipe it follows the strip without shrinking.
+- Checked: frame capture shows the pill at full height throughout; touch swipes from every screen still change screen; unit 321 passed, main e2e 91 passed (the mid-way check now asserts the pill keeps its shape while it travels), rooms e2e 22 passed.
+- Preview branch only; not live.
+
 ## Preview 2.0.132 — Swiping is as easy from every screen
 
 - On a phone, a swipe from any screen but Play needed a hard, very flat stroke: on the screens that scroll, the browser claimed the finger for scrolling at its first move and cancelled the drag. While a finger reads as sideways its moves are now kept from the browser (touchmove prevented), so the strip takes it; a mostly vertical finger still scrolls the page.

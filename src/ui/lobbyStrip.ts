@@ -4,17 +4,16 @@ import { reducedMotion } from './motion'
 /** A box relative to the navigation bar's padding box. */
 type Box = { x: number; y: number; w: number; h: number }
 
-/** The move between screens: a quick tuck of the gold pill, then the strip and the pill travel together. */
-const TUCK = 90, TRAVEL = 340, OPEN_AT = 280
+/** The move between screens: the strip and the gold pill travel together, on one timing. */
+const TRAVEL = 340, LIT_AT = 260
 const LAND = 'cubic-bezier(.25,1.2,.4,1)'
-const TUCK_X = .55, TUCK_Y = .75
 /** A drag decides once it has moved this far; it changes screen past SWIPE pixels or on a quick flick. */
 const DECIDE = 10, SWIPE = 50, FLICK = .45
 
 /**
  * The lobby's screens sit side by side in one strip, in the bar's order, and stay built once made. Changing
- * tab slides the strip with one transform; the gold pill tucks in, travels with the strip on the same timing
- * and opens on arrival. A horizontal drag on a screen moves the strip with the finger, the pill following,
+ * tab slides the strip with one transform, and the gold pill glides with it, keeping its shape, on the same
+ * timing. A horizontal drag on a screen moves the strip with the finger, the pill following,
  * and on release it settles on the nearest screen. Everything that moves is a transform, so the motion stays
  * smooth on a weak phone. `order` lists every screen; `swipeable` how many of them (from the start) a drag
  * can reach. Returns refs for the bar, the viewport and the strip, and the tab drawn as selected (`lit`).
@@ -104,7 +103,7 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
   }
 
   /** The move to `id` from wherever the strip and the pill are seen now (a tap, a drag's release, a move cut short). */
-  const travel = (id: T, alreadyTucked = false) => {
+  const travel = (id: T) => {
     const el = strip.current, bar = nav.current, pill = part('.nav-pill')
     const fromX = stripX(), fromBox = seenBox()
     // A drag leaves its own offsets on the pill and its setting: the move takes over from where they are seen.
@@ -120,22 +119,15 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
     show(between(fromIndex, order.indexOf(id)))
     bar.dataset.lit = id
     lift(toX)
-    const timing: KeyframeAnimationOptions = { duration: TRAVEL, delay: TUCK, easing: LAND, fill: 'backwards' }
+    const timing: KeyframeAnimationOptions = { duration: TRAVEL, easing: LAND }
     const animations = [el.animate([{ transform: `translateX(${fromX}px)` }, { transform: `translateX(${toX}px)` }], timing)]
     setLit(null)
     if (toBox && fromBox) {
       placePill(toBox)
       const dx = (fromBox.x + fromBox.w / 2) - (toBox.x + toBox.w / 2), dy = (fromBox.y + fromBox.h / 2) - (toBox.y + toBox.h / 2)
       const sx = fromBox.w / toBox.w, sy = fromBox.h / toBox.h
-      const total = TUCK + TRAVEL, tucked = TUCK / total, opening = (TUCK + OPEN_AT) / total
-      // The pill's travel shares the strip's timing; its tuck and its opening are a second, separate layer.
-      animations.push(pill.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { ...timing, composite: 'replace' }))
-      animations.push(pill.animate([
-        { offset: 0, scale: `${sx} ${sy}`, easing: 'ease-out' },
-        { offset: tucked, scale: alreadyTucked ? `${sx} ${sy}` : `${sx * TUCK_X} ${sy * TUCK_Y}` },
-        { offset: opening, scale: `${TUCK_X} ${TUCK_Y}`, easing: 'cubic-bezier(.2,.9,.3,1.15)' },
-        { offset: 1, scale: '1 1' },
-      ], { duration: total }))
+      // The pill glides with the strip and takes the new tab's size on the way.
+      animations.push(pill.animate([{ translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { translate: '0 0', scale: '1 1' }], timing))
       for (const [selector, share, extra] of [['.nav-well', 1, 18], ['.nav-hump', .76, 0]] as const) {
         const follower = part(selector)
         if (!follower) continue
@@ -144,20 +136,17 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
       }
     } else placePill(toBox)
     const timers = [
-      setTimeout(() => { if (current.current === id) setLit(id) }, TUCK + OPEN_AT),
-      setTimeout(() => { running.current = null; animations[0].cancel(); rest(toX); show([id]) }, TUCK + TRAVEL),
+      setTimeout(() => { if (current.current === id) setLit(id) }, LIT_AT),
+      setTimeout(() => { running.current = null; animations[0].cancel(); rest(toX); show([id]) }, TRAVEL),
     ]
     running.current = { animations, timers }
   }
 
   // A new tab (a tap on the bar, a drag let go, the top bar's buttons, Back): travel there.
-  const tuckedByDrag = useRef(false)
   useEffect(() => {
     if (current.current === tab) return
     current.current = tab
-    const tucked = tuckedByDrag.current
-    tuckedByDrag.current = false
-    travel(tab, tucked)
+    travel(tab)
   }, [tab])
 
   // The lobby mounts again after every game: put everything in place at once and keep it there on resizes.
@@ -223,7 +212,6 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
         try { view.setPointerCapture(e.pointerId) } catch { /* the pointer may be gone */ }
         view.style.userSelect = 'none'
         getSelection()?.removeAllRanges()
-        part('.nav-pill')?.animate([{ scale: '1 1' }, { scale: `${TUCK_X} ${TUCK_Y}` }], { duration: TUCK, easing: 'ease-out', fill: 'forwards' })
       }
       e.preventDefault()
       const dt = e.timeStamp - lastT
@@ -260,8 +248,8 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
       // A quick flick or a long enough pull changes screen; the finger moving against the reading direction goes forward.
       const way = Math.abs(speed) > FLICK && Math.sign(speed) === Math.sign(dx) ? Math.sign(speed) : Math.abs(dx) > SWIPE ? Math.sign(dx) : 0
       const target = way === 0 ? here : here + (way * (rtl() ? 1 : -1) > 0 ? 1 : -1)
-      if (target !== here && target >= 0 && target < swipeable) { tuckedByDrag.current = true; swipeTo.current(order[target]) }
-      else travel(current.current, true)
+      if (target !== here && target >= 0 && target < swipeable) swipeTo.current(order[target])
+      else travel(current.current)
     }
     // On a touch screen the browser claims a finger for scrolling as soon as it moves, on any screen that
     // scrolls (all but Play), and then cancels the drag. While a finger reads as sideways, its moves are kept
