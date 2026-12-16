@@ -142,7 +142,7 @@ export function Skins({ language, equipped, equip, ownedOnly, focus, online }: {
 }
 
 /** One item: a preview at the table, how it opens, and its action; a purchase asks once more before spending. */
-function ItemDetail({ item, standing: s, equipped, language, online, wallet, equip, close }: {
+export function ItemDetail({ item, standing: s, equipped, language, online, wallet, equip, close }: {
   item: Cosmetic; standing: Standing; equipped: Equipped; language: Language; online: boolean; wallet: WalletState
   equip: () => void; close: () => void }) {
   const currency = item.currency ?? 'coins'

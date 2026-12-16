@@ -35,11 +35,14 @@ export function useNavPill(tab: string) {
     const pill = bar.current?.querySelector<HTMLElement>('.nav-pill')
     if (!box || !pill) return
     drawn.current = box
+    pill.style.opacity = ''
     pill.style.transform = `translate(${box.x}px, ${box.y}px)`
     pill.style.width = `${box.w}px`
     pill.style.height = `${box.h}px`
   }
-  const snap = () => { if (settledOn.current) draw(boxOf(settledOn.current)) }
+  // A page with no tab in the bar (Rewards, opened from the top bar) hides the pill until a tab is chosen again.
+  const hide = () => { const pill = bar.current?.querySelector<HTMLElement>('.nav-pill'); if (pill) pill.style.opacity = '0'; drawn.current = null }
+  const snap = () => { const box = boxOf(settledOn.current); if (box) draw(box); else hide() }
 
   // The bar mounts again after every game: place the pill at once and keep it there on resizes.
   const watch = useRef<ResizeObserver | null>(null)
@@ -60,6 +63,12 @@ export function useNavPill(tab: string) {
     if (previous === tab) return
     cancelAnimationFrame(frame.current)
     const reduce = reducedMotion()
+    if (!boxOf(tab)) {
+      settledOn.current = tab
+      setLit(tab)
+      hide()
+      return
+    }
     if (!from || !bar.current || reduce) {
       settledOn.current = tab
       setLit(tab)

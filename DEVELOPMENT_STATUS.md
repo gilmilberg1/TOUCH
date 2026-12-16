@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.111 — Store in the bottom bar, Rewards in the top bar
+
+- The bottom bar's fifth slot is now the Store (a shop-bag icon): an offer of the day (one locked everyday-coin item, the same all day) and one shelf per category (TOUCH buttons, card backs, 2D tables, 3D tables, exclusives) with only what the player does not own yet, cheapest first. A tap opens the same item detail as Skins, where a purchase is confirmed. Coins are still earned by play only; nothing costs money.
+- Rewards moved to an engraved coin in the top bar, beside settings, with a red dot while something waits to be claimed. It opens the same Rewards page; no tab is lit there and the gold pill steps aside until a tab is chosen.
+- Progress has a new icon (rising level bars), so it no longer looks like an achievement medal.
+- Tests updated: the pill test now visits the Store and opens Rewards from the coin; the bar order is Club, Skins, Play, Progress, Store; the store screenshot script opens Rewards from the coin.
+- Verified: unit tests 318 passed; main e2e 86 passed; room e2e 22 passed; phone screenshots in English and Hebrew against a local server (docs/screenshots/store-2.0.111-en.png, store-2.0.111-he.png), no horizontal page scroll.
+- Not verified: on a real device.
+
 ## 2.0.110 — Marble courts coloured by suit
 
 - The owner found the Marble court cards too alike (all gold, beige and near-black). Only their colour changed: the figures' dark robes are now a clear red on hearts and diamonds and a deep navy on spades and clubs, with the art's shading kept. The gold, the marble and the sculpted faces are untouched; the corner indices and the frame are unchanged (no larger index, no outline). The art's painted frame is now cut a little deeper (5%), so its faint edge band is gone.
