@@ -1,5 +1,5 @@
-/* ── The TOUCH pack: a cream leather case with gold fittings that bursts open and lets its prizes rise one by one.
-   The case is a small CSS 3D box sized in cqw of .pack-view, so it scales with the screen. ── */
+/* ── The TOUCH pack: the cream leather case from the owner's reference images (closed and open cutouts) bursts open
+   and lets its prizes rise one by one. ── */
 .pack-screen[open] {
   position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0;
   border:none; border-radius:0; overflow:hidden; color:#f6ebcd; cursor:pointer; -webkit-tap-highlight-color:transparent;
@@ -8,7 +8,7 @@
 .pack-screen::backdrop { background:#041b14 }
 .pack-screen::before {
   content:''; position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(ellipse 80% 62% at 50% 55%,#03110c33 0%,#03110ca6 62%,#020b08e6 100%);
+  background:radial-gradient(ellipse 90% 70% at 50% 55%,#03110c00 0%,#03110c40 62%,#020b08a0 100%);
 }
 .pack-screen.phase-end { cursor:default }
 .pack-screen button { cursor:pointer; font:600 .95rem/1.1 'Instrument Sans',Arial,sans-serif; -webkit-tap-highlight-color:transparent }
@@ -16,159 +16,90 @@
   min-height:34px; padding:6px 14px; border-radius:18px; color:#f1d69a; background:#03110c8c; border:1px solid #d9b46a66;
 }
 .pack-skip { position:absolute; inset-inline-end:14px; top:max(14px,env(safe-area-inset-top)); z-index:3 }
-.pack-stage { position:absolute; inset:0 }
-.pack-view {
-  position:absolute; left:50%; top:50%; width:min(90vw,50svh,420px); aspect-ratio:1/.72; translate:-50% 0;
-  container-type:inline-size; perspective:230cqw; perspective-origin:50% -10%; direction:ltr;
+/* The stage keeps the proportions of the owner's reference screen (756 x 1080), so the case, the prizes and their
+   labels sit exactly where the reference puts them; the hint or the closing panel takes the space under it. */
+.pack-screen {
+  --sw:min(100vw,calc((100svh - 124px) * .7));
+  --stage-top:max(0px,min(calc((100svh - var(--sw) / .7) * .5),calc(100svh - 124px - var(--sw) / .7 * .9)));
 }
+.pack-stage {
+  position:absolute; left:50%; top:var(--stage-top); width:var(--sw); aspect-ratio:756/1080;
+  translate:-50% 0; container-type:inline-size; direction:ltr;
+}
+.pk-closed,.pk-open { position:absolute; display:block }
+.pk-closed img,.pk-open img { display:block; width:100%; height:auto; pointer-events:none }
+.pk-closed { left:13.75%; top:36.6%; width:74.5% }
+.pk-open { left:19%; top:40.2%; width:62.2% }
+.pk-shadow {
+  position:absolute; left:14%; width:72%; top:66%; height:16%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side,#000a,#0000); transition:all .4s;
+}
+.phase-open .pk-shadow,.phase-end .pk-shadow { left:18%; width:66%; top:77%; height:14% }
+.pk-date { position:absolute; right:12%; bottom:12%; color:#8a6a3a; font:700 2.6cqw/1 'Instrument Sans',Arial,sans-serif }
 
-/* The case (sizes in TouchPack.tsx): seen from above at an angle while closed, straightened as it opens.
-   The lid turns on its back lower edge. */
-.pbox {
-  position:absolute; left:50%; top:50%; width:74cqw; height:25cqw; margin:-12.5cqw 0 0 -37cqw;
-  transform-style:preserve-3d; transform:rotateX(-38deg) rotateY(-11deg); transition:transform .6s cubic-bezier(.3,.7,.3,1);
-  --gold:linear-gradient(135deg,#fff1c4 0%,#e5c17b 24%,#a47b3c 50%,#f1d69a 72%,#79501f 100%);
+/* While it waits, sparkles drift along the glowing gold seam. */
+.pk-glints { position:absolute; left:8%; right:8%; top:69%; height:6%; pointer-events:none }
+.pk-glints i {
+  position:absolute; top:50%; width:1.6cqw; height:1.6cqw; margin:-.8cqw; border-radius:50%; opacity:0;
+  background:radial-gradient(circle,#fffbe8 0 25%,#ffd77acc 45%,transparent 70%); animation:glint 2.2s ease-in-out infinite;
 }
-.phase-open .pbox,.phase-end .pbox { transform:rotateX(-30deg) rotateY(0deg) }
-.pbox-body,.pbox-lid { position:absolute; inset:0; transform-style:preserve-3d }
-.pbox-lid { transition:transform .45s cubic-bezier(.2,1.45,.45,1) }
-.pbox .pf { position:absolute; left:50%; top:50%; display:block; backface-visibility:hidden; -webkit-backface-visibility:hidden; font-style:normal }
-.pbox .pf.flat { width:74cqw; height:46cqw; margin:-23cqw 0 0 -37cqw; border-radius:7cqw }
-
-/* Cream leather walls, darker where they turn from the light, stitched along both edges. */
-.pbox .wall {
-  background:
-    linear-gradient(rgb(70 48 20 / var(--shade)),rgb(70 48 20 / var(--shade))),
-    radial-gradient(circle at 30% 40%,#ffffff1a 0 .3cqw,transparent .45cqw) 0 0/2.4cqw 2.4cqw,
-    linear-gradient(#f9f1e1,#eadcc0);
-}
-.pbox .wall::before,.pbox .wall::after { content:''; position:absolute; left:0; right:0; border-top:.3cqw dashed #b8955ca6 }
-.pbox .wall.base::before { top:3.2cqw }
-.pbox .wall.base::after { bottom:1.6cqw }
-.pbox .wall.lid::before { top:1.6cqw }
-.pbox .wall.lid::after { bottom:2.6cqw }
-/* The gold band between lid and base: on top of the base wall, glowing softly while the case waits. */
-.pbox .wall.base { box-shadow:inset 0 1.1cqw 0 -.1cqw #c99d55, inset 0 1.4cqw 0 -.1cqw #7d5a2a }
-.pbox .wall.base.front { box-shadow:inset 0 1.1cqw 0 -.1cqw #f3d38e, inset 0 1.4cqw 0 -.1cqw #7d5a2a, 0 -.6cqw 1.6cqw -.4cqw #ffd77a }
-.pbox .wall.lid { box-shadow:inset 0 -.8cqw 0 -.1cqw #b98c48 }
-/* Gold metal caps wrap the round corners at the foot of the base and the top of the lid. */
-.pbox .wall.base.corner { background:linear-gradient(transparent 70%,#00000026 70% 71%,transparent 71%),linear-gradient(rgb(70 48 20 / var(--shade)),rgb(70 48 20 / var(--shade))),linear-gradient(#f9f1e1,#eadcc0 70%,#f1d69a 70%,#c49a50 85%,#8d6428) }
-.pbox .wall.lid.corner { background:linear-gradient(rgb(70 48 20 / var(--shade)),rgb(70 48 20 / var(--shade))),linear-gradient(#fff1c4,#c49a50 22%,#8d6428 30%,#f9f1e1 30%,#eadcc0) }
-
-.pbox .top {
-  background:
-    radial-gradient(circle at 30% 40%,#ffffff1c 0 .3cqw,transparent .45cqw) 0 0/2.4cqw 2.4cqw,
-    radial-gradient(130% 120% at 26% 14%,#fffdf6 0%,#f6ecd8 46%,#e4d3b1 100%);
-  box-shadow:inset 0 0 0 .3cqw #d7c19a, inset 0 0 2.6cqw #a5854f40;
-}
-.pbox .top::after { content:''; position:absolute; inset:2.2cqw; border:.3cqw dashed #b8955ca6; border-radius:5cqw }
-.pbox .emblem { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1cqw }
-.pbox .emblem svg { width:13cqw; height:13cqw; fill:#c99b4c; filter:drop-shadow(0 -.25cqw 0 #fff4d8) drop-shadow(0 .35cqw 0 #7e5722) }
-.pbox .emblem span {
-  font:400 10.5cqw/1 'Instrument Serif',Georgia,serif; letter-spacing:1.3cqw; padding-inline-start:1.3cqw;
-  background:linear-gradient(180deg,#f6dc9c,#c49a50 55%,#8d6428); -webkit-background-clip:text; background-clip:text; color:transparent;
-  filter:drop-shadow(0 -.2cqw 0 #fffaf0) drop-shadow(0 .3cqw 0 #8a632b88);
-}
-/* The gold seal sits on the band, in front of both halves; it stays with the base when the lid opens. */
-.pbox .medal-face { width:12cqw; height:12cqw; margin:-6cqw 0 0 -6cqw }
-.pbox .medal {
-  position:absolute; inset:0; border-radius:50%; display:grid; place-items:center;
-  background:radial-gradient(circle at 34% 28%,#fff1c4 0%,#e5c17b 30%,#a47b3c 68%,#79501f 100%);
-  box-shadow:inset 0 0 0 .45cqw #79501f88,inset 0 0 0 .95cqw #f1d69a,inset 0 0 0 1.25cqw #a47b3c,0 .6cqw 1cqw #4a301566;
-}
-.pbox .medal svg { position:absolute; width:7cqw; height:7cqw; fill:#b48a45; filter:drop-shadow(0 .2cqw 0 #fff1c4aa) }
-.pbox .medal span { position:relative; font:400 5cqw/1 'Instrument Serif',Georgia,serif; color:#4a3016; text-shadow:0 .2cqw 0 #fff1c499; margin-top:.6cqw }
-.pbox-date { position:absolute; left:26cqw; top:8cqw; width:max-content; color:#8a6a3a; font:700 2.6cqw/1 'Instrument Sans',Arial,sans-serif }
-
-/* Inside: green quilted velvet with gold stitching and a deeper square well in the middle, where the light lives. */
-.pbox .inside { background:linear-gradient(#efe3c9,#dccaa6); box-shadow:inset 0 0 0 .3cqw #c9ad7c }
-.pbox .velvet {
-  position:absolute; inset:2.4cqw; border-radius:5cqw;
-  background:
-    repeating-linear-gradient(45deg,transparent 0 5.4cqw,#d9b46a50 5.4cqw 5.7cqw),
-    repeating-linear-gradient(-45deg,transparent 0 5.4cqw,#d9b46a50 5.4cqw 5.7cqw),
-    radial-gradient(ellipse at 50% 40%,#22664a 0%,#124331 55%,#082519 100%);
-  box-shadow:inset 0 0 0 .3cqw #c9a25a99,inset 0 2.6cqw 3.4cqw #000b,inset 0 0 6cqw #000a;
-}
-.pbox .well {
-  position:absolute; left:30%; right:30%; top:26%; bottom:22%; border-radius:1.6cqw;
-  background:radial-gradient(ellipse at 50% 60%,#fff2c2 0%,#e8b85a66 30%,#0d3626 75%);
-  box-shadow:inset 0 1.6cqw 2.4cqw #000c,inset 0 0 0 .35cqw #0a2a1d,0 0 0 .3cqw #d9b46a66;
-}
-.pbox .under { background:#0c2c20 }
-.pbox .under .velvet { inset:1.6cqw }
-.phase-open .pbox-lid,.phase-end .pbox-lid { transform:rotateX(100deg) }
-
-/* A soft glow under the case, gold sparkles on the seam while it waits. */
-.pack-glow {
-  position:absolute; left:4%; right:4%; top:40%; height:50%; border-radius:50%; pointer-events:none;
-  background:radial-gradient(closest-side,#ffd77a40,transparent); transition:opacity .4s;
-}
-.pack-glints { position:absolute; inset:0; pointer-events:none }
-.pack-glints i {
-  position:absolute; top:36%; width:1.4cqw; height:1.4cqw; border-radius:50%; background:radial-gradient(circle,#fffbe8 0 25%,#ffd77a99 45%,transparent 70%);
-  animation:glint 2.4s ease-in-out infinite; opacity:0;
-}
-.pack-glints i:nth-child(1) { left:22%; animation-delay:.1s }
-.pack-glints i:nth-child(2) { left:38%; animation-delay:1.1s }
-.pack-glints i:nth-child(3) { left:55%; animation-delay:.6s }
-.pack-glints i:nth-child(4) { left:70%; animation-delay:1.7s }
-.pack-glints i:nth-child(5) { left:80%; animation-delay:.3s }
+.pk-glints i:nth-child(1) { left:6%; animation-delay:.2s }
+.pk-glints i:nth-child(2) { left:22%; animation-delay:1.2s }
+.pk-glints i:nth-child(3) { left:33%; animation-delay:.7s }
+.pk-glints i:nth-child(4) { left:66%; animation-delay:1.6s }
+.pk-glints i:nth-child(5) { left:78%; animation-delay:.4s }
+.pk-glints i:nth-child(6) { left:94%; animation-delay:1s }
 @keyframes glint { 0%,100% { opacity:0; scale:.3 } 40% { opacity:1; scale:1.2 } 60% { opacity:.6; scale:.8 } }
-.phase-open .pack-glints,.phase-end .pack-glints { display:none }
 
-/* Arrival, then the build-up: the case trembles and light leaks out of the seam. */
-.phase-drop .pbox { animation:box-drop .55s cubic-bezier(.3,.7,.4,1) both }
+/* Arrival, then the build-up: the case trembles and gold light leaks from the seam. */
+.phase-drop .pk-closed { animation:box-drop .55s cubic-bezier(.3,.7,.4,1) both }
 @keyframes box-drop { from { translate:0 -110cqw; opacity:0 } 20% { opacity:1 } 78% { translate:0 2cqw } }
-.phase-charge .pbox { animation:box-shake .62s linear both }
+.phase-charge .pk-closed { animation:box-shake .62s linear both }
 @keyframes box-shake {
-  10% { translate:-.6cqw 0; rotate:z -1deg } 20% { translate:.7cqw 0; rotate:z 1.2deg } 30% { translate:-.9cqw 0; rotate:z -1.4deg }
-  40% { translate:1cqw 0; rotate:z 1.5deg } 50% { translate:-1.2cqw 0; rotate:z -1.8deg } 60% { translate:1.3cqw 0; rotate:z 1.8deg }
-  70% { translate:-1.4cqw -.4cqw; rotate:z -2deg } 80% { translate:1.4cqw -.6cqw; rotate:z 2deg } 90% { translate:-.8cqw -1cqw; rotate:z -1deg }
-  to { translate:0 -1.4cqw; rotate:z 0deg }
+  10% { translate:-.5cqw 0; rotate:-.8deg } 20% { translate:.6cqw 0; rotate:1deg } 30% { translate:-.8cqw 0; rotate:-1.2deg }
+  40% { translate:.9cqw 0; rotate:1.3deg } 50% { translate:-1cqw 0; rotate:-1.5deg } 60% { translate:1.1cqw 0; rotate:1.5deg }
+  70% { translate:-1.2cqw -.4cqw; rotate:-1.7deg } 80% { translate:1.2cqw -.6cqw; rotate:1.7deg } 90% { translate:-.6cqw -1cqw; rotate:-.8deg }
+  to { translate:0 -1.4cqw; rotate:0deg; scale:1.03 }
 }
-.phase-charge .wall.base.front { animation:seam-charge .62s ease-in both }
-@keyframes seam-charge { to { box-shadow:inset 0 1.1cqw 0 -.1cqw #fffaf0, inset 0 1.4cqw 0 -.1cqw #7d5a2a, 0 -1cqw 4cqw .6cqw #ffd77a } }
-.pack-leak {
-  position:absolute; left:6%; right:6%; top:6%; height:32%; pointer-events:none; opacity:0;
-  background:
-    radial-gradient(ellipse 50% 22% at 50% 100%,#fff3c8 0%,#ffd77a99 45%,transparent 100%),
-    repeating-linear-gradient(90deg,transparent 0 5%,#ffe7a633 6% 7%,transparent 8% 13%);
-  -webkit-mask:linear-gradient(transparent,#000 85%); mask:linear-gradient(transparent,#000 85%);
+.pk-leak {
+  position:absolute; left:2%; right:2%; top:64%; height:16%; pointer-events:none; opacity:0; mix-blend-mode:screen;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,#fff6d6 0%,#ffd77acc 35%,transparent 72%);
 }
-.phase-charge .pack-leak { animation:leak .62s ease-in both }
-@keyframes leak { from { opacity:0; scale:1 .2; transform-origin:50% 100% } to { opacity:1; scale:1 1 } }
+.phase-charge .pk-leak { animation:leak .62s ease-in both }
+@keyframes leak { from { opacity:0; scale:.4 .3 } to { opacity:1; scale:1.1 1.4 } }
 
-/* The burst: the lid flies open and light fans up out of the well; gold suits and sparkles keep rising
-   until the last prize is out, then the light settles to a glow. */
+/* The case opens: a flash, the open case settles, and light fans up out of the velvet well; gold suits and
+   sparkles keep rising from it until the last prize is out. */
+.phase-open .pk-open { animation:case-open .5s cubic-bezier(.2,1.3,.4,1) both }
+@keyframes case-open { from { scale:.92 .8; translate:0 6%; opacity:0 } 30% { opacity:1 } }
 .pack-burst { position:absolute; inset:0; pointer-events:none; transition:opacity .8s }
-.phase-end .pack-burst { opacity:0 }
+.phase-end .pack-burst { opacity:.0 }
 .phase-end.skipped .pack-burst { display:none }
 .pack-rays {
-  position:absolute; left:50%; top:47%; width:150cqw; height:120cqw; margin:-120cqw 0 0 -75cqw; transform-origin:50% 100%; mix-blend-mode:screen;
+  position:absolute; left:49%; top:70.7%; width:80cqw; height:62cqw; margin:-62cqw 0 0 -40cqw; transform-origin:50% 100%; mix-blend-mode:screen;
   background:
-    radial-gradient(ellipse 18% 30% at 50% 100%,#fff8e0 0%,#ffe08a99 40%,transparent 100%),
-    repeating-conic-gradient(from -2deg at 50% 100%,#ffe9a6b0 0deg 1.4deg,transparent 1.4deg 5deg,#ffe2902e 5deg 6.5deg,transparent 6.5deg 9deg);
-  -webkit-mask:radial-gradient(ellipse 46% 100% at 50% 100%,#000 0%,#0009 45%,transparent 78%);
-  mask:radial-gradient(ellipse 46% 100% at 50% 100%,#000 0%,#0009 45%,transparent 78%);
-  animation:rays-in .5s cubic-bezier(.2,.8,.3,1) both,rays-shimmer 1.8s .5s ease-in-out infinite;
+    radial-gradient(ellipse 16% 22% at 50% 100%,#fff8e0 0%,#ffe08a99 40%,transparent 100%),
+    repeating-conic-gradient(from -2deg at 50% 100%,#ffe9a6a0 0deg 1.4deg,transparent 1.4deg 5deg,#ffe2902a 5deg 6.5deg,transparent 6.5deg 9deg);
+  -webkit-mask:radial-gradient(ellipse 34% 100% at 50% 100%,#000 0%,#0008 45%,transparent 80%);
+  mask:radial-gradient(ellipse 34% 100% at 50% 100%,#000 0%,#0008 45%,transparent 80%);
+  opacity:.82; animation:rays-in .5s cubic-bezier(.2,.8,.3,1) both,rays-shimmer 1.8s .5s ease-in-out infinite;
 }
 @keyframes rays-in { from { scale:.3 0; opacity:0 } }
-@keyframes rays-shimmer { 50% { opacity:.78; scale:1.03 1.06 } }
+@keyframes rays-shimmer { 50% { opacity:.6; scale:1.03 1.06 } }
 .pack-core {
-  position:absolute; left:50%; top:47%; width:44cqw; height:24cqw; margin:-12cqw 0 0 -22cqw; border-radius:50%; mix-blend-mode:screen;
+  position:absolute; left:49%; top:70.7%; width:26cqw; height:14cqw; margin:-7cqw 0 0 -13cqw; border-radius:50%; mix-blend-mode:screen;
   background:radial-gradient(closest-side,#fffdf0 0%,#ffe08ad0 35%,transparent 100%); animation:core 1.4s ease-in-out infinite;
 }
-@keyframes core { 50% { opacity:.75; scale:.9 } }
+@keyframes core { 50% { opacity:.7; scale:.88 } }
 .pack-flash {
-  position:absolute; left:50%; top:45%; width:130cqw; height:130cqw; margin:-65cqw 0 0 -65cqw; border-radius:50%; mix-blend-mode:screen;
+  position:absolute; left:49%; top:66%; width:110cqw; height:110cqw; margin:-55cqw 0 0 -55cqw; border-radius:50%; mix-blend-mode:screen;
   background:radial-gradient(closest-side,#fffdf0 0%,#ffe08ab3 30%,transparent 100%); animation:flash .7s ease-out both;
 }
 @keyframes flash { from { scale:.1; opacity:0 } 18% { opacity:1 } to { scale:1.2; opacity:0 } }
 .pack-suit {
-  position:absolute; left:50%; top:44%; font:400 calc(10cqw * var(--s)) / 1 Georgia,'Segoe UI Symbol',serif; font-style:normal;
-  color:#f3cf7f; text-shadow:0 0 1.2cqw #ffd77acc,0 .3cqw 0 #8a632b; translate:-50% 0; opacity:0;
-  animation:suit-float 1.7s var(--d) cubic-bezier(.2,.7,.4,1) infinite backwards;
+  position:absolute; left:49%; top:68%; font:400 calc(6.5cqw * var(--s)) / 1 Georgia,'Segoe UI Symbol',serif; font-style:normal;
+  color:#f0c977; text-shadow:0 0 1cqw #ffd77acc,0 .25cqw 0 #8a632b; translate:-50% 0; opacity:0;
+  animation:suit-float 1.8s var(--d) cubic-bezier(.2,.7,.4,1) infinite backwards;
 }
 @keyframes suit-float {
   from { opacity:0; transform:translate(0,0) scale(.3) }
@@ -177,46 +108,41 @@
   to { opacity:0; transform:translate(var(--dx),calc(var(--rise) * -1)) scale(1) rotate(var(--r)) }
 }
 .pack-spark {
-  position:absolute; left:50%; top:45%; width:1.5cqw; height:1.5cqw; margin:-.75cqw; border-radius:50%; opacity:0;
+  position:absolute; left:49%; top:69%; width:1.2cqw; height:1.2cqw; margin:-.6cqw; border-radius:50%; opacity:0;
   background:radial-gradient(circle,#fffbe8 0 30%,#ffd77a 55%,transparent 72%);
-  animation:spark 1.3s var(--d) ease-out infinite backwards;
+  animation:spark 1.4s var(--d) ease-out infinite backwards;
 }
-@keyframes spark { from { opacity:1; transform:translate(0,0) } to { opacity:0; transform:translate(var(--x),-70cqw) scale(.4) } }
-.phase-end .pack-glow { background:radial-gradient(closest-side,#ffd77a66,transparent) }
-.phase-end .pack-view::after {
-  content:''; position:absolute; left:50%; top:47%; width:40cqw; height:22cqw; margin:-11cqw 0 0 -20cqw; border-radius:50%; pointer-events:none;
-  mix-blend-mode:screen; background:radial-gradient(closest-side,#ffe9a6aa,transparent);
-}
+@keyframes spark { from { opacity:1; transform:translate(0,0) } to { opacity:0; transform:translate(var(--x),-40cqw) scale(.4) } }
 
-/* The prizes: each rises out of the case in turn, turns once and settles with its name under it. */
-.pack-row {
-  position:absolute; left:0; right:0; top:max(58px,calc(env(safe-area-inset-top) + 50px)); height:min(32svh,300px); margin:0; padding:0 3vw;
-  list-style:none; display:flex; justify-content:center; align-items:flex-end; gap:2.5vw; pointer-events:none; direction:ltr;
-}
-.pack-tile { display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; min-width:0 }
-.prize-art { position:relative; flex:none; margin-top:auto; height:min(17svh,34vw); display:grid; place-items:center; perspective:600px }
+/* The prizes rise out of the well one by one, turn once and rest where the reference shows them, each with its
+   name in white and its kind under it. Sizes follow the reference: a card 14.8% of the stage high, a table 28%. */
+.pack-row { position:absolute; inset:0; margin:0; padding:0; list-style:none; pointer-events:none }
+.pack-tile { position:absolute; translate:-50% 0; display:block }
+.prize-art { position:relative; display:grid; place-items:center; perspective:600px; height:21cqw; width:100% }
 .prize-art::before {
-  content:''; position:absolute; inset:-18% -14%; border-radius:50%; pointer-events:none;
-  background:radial-gradient(closest-side,#ffd77a3d,transparent);
+  content:''; position:absolute; inset:-14% 6%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side,#ffd77a4d,transparent);
 }
-.pack-tile.table .prize-art { width:min(33vw,30svh) }
-.pack-tile.skin .prize-art { width:min(26vw,22svh) }
-.pack-tile.coins .prize-art { width:min(24vw,18svh) }
+.pack-tile.table .prize-art { width:54cqw; height:30cqw }
+.pack-tile.skin .prize-art { width:22cqw; height:12cqw }
+.pack-tile.coins .prize-art { width:14cqw; height:14cqw }
 .prize-turn { position:relative; display:block; transform-style:preserve-3d }
-.prize-turn.card { height:100%; aspect-ratio:5/7 }
-.prize-turn.chip { width:100%; aspect-ratio:1.9 }
-.pack-tile.coins .prize-turn.chip { aspect-ratio:1; width:62% }
-.prize-side {
-  position:absolute; inset:0; display:grid; place-items:center; backface-visibility:hidden; -webkit-backface-visibility:hidden;
-}
+.prize-turn.card { height:100%; aspect-ratio:5/7; rotate:-4deg }
+.prize-turn.chip { width:100%; height:100% }
+.prize-side { position:absolute; inset:0; display:grid; place-items:center; backface-visibility:hidden; -webkit-backface-visibility:hidden }
 .prize-side.flip { transform:rotateY(180deg) }
-.prize-turn.card .prize-side { overflow:hidden; border-radius:6%; background:#fffdf6; box-shadow:0 0 0 1px #f6e2b2aa,0 0 3vw #ffd77a55,0 10px 18px #000a }
+.prize-turn.card .prize-side {
+  overflow:hidden; border-radius:6%; background:#fffdf6;
+  box-shadow:0 0 0 .5cqw #e8c983,0 0 0 .8cqw #a47b3c,0 0 5cqw #ffd77a99,0 2cqw 3cqw #000a;
+}
 .prize-turn.card .prize-side > img,.prize-turn.card .prize-side > svg { display:block; width:100%; height:100%; object-fit:cover }
 .prize-turn.chip .touch-swatch { width:100%; height:100% }
-.pack-tile.table .model { filter:drop-shadow(0 0 2vw #ffd77a44) }
-.prize-label { display:flex; flex-direction:column; align-items:center; gap:2px; max-width:30vw; text-align:center; line-height:1.15 }
-.prize-label strong { color:#f6dc9c; font:400 clamp(.9rem,2.1svh,1.15rem)/1.1 'Instrument Serif',Georgia,serif; text-shadow:0 1px 3px #000c }
-.prize-label small { color:#cdb98ad9; font:700 .62rem/1.2 'Instrument Sans',Arial,sans-serif; letter-spacing:.1em; text-transform:uppercase }
+.pack-tile.coins .coin-mark { width:100%; height:100% }
+.pack-tile.table .model { filter:drop-shadow(0 1.4cqw 1.2cqw #0008) }
+.pack-tile.table .prize-label { top:calc(100% - 1cqw) }
+.prize-label { position:absolute; top:calc(100% + 1.4cqw); left:50%; translate:-50% 0; display:flex; flex-direction:column; align-items:center; gap:.3cqw; text-align:center; line-height:1.15; width:30cqw }
+.prize-label strong { color:#fbf8f1; font:500 max(12px,3.4cqw)/1.15 'Instrument Sans',Arial,sans-serif; text-shadow:0 1px 3px #000c }
+.prize-label small { color:#e2c98ecc; font:700 max(8.5px,2.1cqw)/1.2 'Instrument Sans',Arial,sans-serif; letter-spacing:.08em; text-transform:uppercase; text-shadow:0 1px 2px #000a }
 .phase-open .pack-tile .prize-art { animation:prize-out .76s var(--d) cubic-bezier(.2,.85,.3,1.12) both }
 .phase-open .pack-tile .prize-turn { animation:prize-turn .76s var(--d) cubic-bezier(.3,.6,.3,1) both }
 .phase-open .pack-tile .prize-label { animation:label-in .35s calc(var(--d) + .55s) ease-out both }
@@ -228,53 +154,43 @@
 @keyframes prize-turn { from { transform:rotateY(-360deg) } }
 @keyframes label-in { from { opacity:0; transform:translateY(6px) } }
 
-/* Before the tap: a quiet hint; after: a dark and gold close with the main action first. */
+/* Under the stage: a quiet hint before the tap; afterwards a compact dark and gold close. */
 .pack-options {
-  position:absolute; left:0; right:0; bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px)); display:flex; flex-direction:column;
-  align-items:center; gap:14px; pointer-events:none;
+  position:absolute; left:0; right:0; top:calc(var(--stage-top) + var(--sw) / .7 * .765); display:flex; flex-direction:column;
+  align-items:center; gap:12px; pointer-events:none;
 }
 .pack-options .pack-later { pointer-events:auto }
 .pack-hint {
-  color:#f6dc9c; font:400 1.35rem/1 'Instrument Serif',Georgia,serif; letter-spacing:.04em; text-shadow:0 2px 6px #000c;
+  color:#fbe7b4; font:400 1.45rem/1 'Instrument Serif',Georgia,serif; letter-spacing:.04em; text-shadow:0 0 10px #000,0 2px 6px #000c;
   animation:hint 2s ease-in-out infinite;
 }
 @keyframes hint { 50% { opacity:.45 } }
 .pack-end {
-  position:absolute; left:50%; bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px)); translate:-50% 0; width:min(92vw,400px); box-sizing:border-box;
-  padding:14px 16px 16px; border-radius:20px; text-align:center; cursor:default;
+  position:absolute; left:50%; bottom:max(12px,calc(env(safe-area-inset-bottom) + 8px)); translate:-50% 0; width:min(94vw,420px); box-sizing:border-box;
+  padding:10px 12px 12px; border-radius:18px; text-align:center; cursor:default;
   background:linear-gradient(#103d2ef5,#061c15f7); border:1px solid #d9b46a;
   box-shadow:0 0 0 1px #0007,inset 0 1px 0 #f1d69a55,0 18px 40px #000b; animation:end-in .4s cubic-bezier(.2,.8,.3,1) both;
 }
 @keyframes end-in { from { opacity:0; transform:translateY(16px) } }
 .pack-end h2 {
-  margin:0 0 12px; font:400 clamp(1.7rem,4.2svh,2.2rem)/1 'Instrument Serif',Georgia,serif;
+  margin:0 0 8px; font:400 1.6rem/1 'Instrument Serif',Georgia,serif;
   background:linear-gradient(180deg,#fff1c4,#e5c17b 50%,#b88a45); -webkit-background-clip:text; background-clip:text; color:transparent;
 }
-.pack-actions { display:grid; gap:8px }
+.pack-actions { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px }
 .pack-screen .pack-use {
-  min-height:48px; border-radius:24px; font-size:1.05rem; color:#2a190a; border:1px solid #f1d69a;
+  min-height:46px; border-radius:23px; font-size:1.02rem; color:#2a190a; border:1px solid #f1d69a;
   background:linear-gradient(180deg,#fff1c4,#e5c17b 45%,#c49a50); box-shadow:0 4px 12px #0008,inset 0 1px 0 #fffaf0;
 }
 .pack-screen .pack-use:disabled { color:#cdb98a; background:#0b2a20; border-color:#d9b46a55; box-shadow:none; cursor:default }
-.pack-screen .pack-continue { min-height:42px; border-radius:22px; color:#f1d69a; background:transparent; border:1px solid #d9b46a88 }
+.pack-screen .pack-continue { min-height:46px; border-radius:23px; color:#f1d69a; background:transparent; border:1px solid #d9b46a88 }
 
-@media (orientation:portrait) and (max-height:700px) {
-  .pack-view { top:45%; width:min(80vw,38svh) }
-  .prize-art { height:min(15svh,30vw) }
-  .pack-end { padding:10px 14px 12px }
-  .pack-end h2 { margin-bottom:8px; font-size:1.6rem }
-  .pack-screen .pack-use { min-height:42px }
-  .pack-screen .pack-continue { min-height:38px }
-}
+/* Landscape phones: the stage on the left, the hint or the close on the right. */
 @media (orientation:landscape) and (max-height:520px) {
-  .pack-stage { right:min(40vw,330px) }
-  .pack-view { top:54%; width:min(58svh,52vw,330px) }
-  .pack-row { top:10px; height:auto }
-  .prize-art { height:24svh }
-  .pack-tile.table .prize-art { width:min(20vw,36svh) }
-  .pack-tile.skin .prize-art,.pack-tile.coins .prize-art { width:min(14vw,24svh) }
-  .pack-end { left:auto; right:16px; bottom:50%; translate:0 50%; width:min(36vw,300px) }
-  .pack-options { left:auto; right:0; width:min(40vw,330px); bottom:auto; top:50%; translate:0 -50% }
+  .pack-screen { --sw:min(58vw,calc((100svh - 8px) * .7)) }
+  .pack-screen { --stage-top:4px }
+  .pack-stage { left:max(8px,calc(30vw - var(--sw) / 2)); translate:none }
+  .pack-end,.pack-options { left:auto; right:16px; top:auto; bottom:50%; translate:0 50%; width:min(38vw,320px) }
+  .pack-actions { grid-auto-flow:row }
 }
 @media (prefers-reduced-motion:reduce) {
   .pack-screen *,.pack-screen *::before,.pack-screen *::after { animation:none !important; transition:none !important }

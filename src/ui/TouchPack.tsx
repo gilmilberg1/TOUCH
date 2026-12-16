@@ -8,6 +8,8 @@ import { reducedMotion } from './motion'
 import { finishPack, keepPack, type Pack } from './packs'
 import { Coin, type Equipped } from './Skins'
 import { cue } from './sound'
+import closedCase from './pack/closed.webp'
+import openCase from './pack/open.webp'
 import './pack.css'
 
 /**
@@ -25,69 +27,17 @@ const RISE_MS = 260
 const STEP_MS = 420
 const PRIZE_MS = 760
 
-const SPADE = 'M50 4C50 4 8 38 8 60C8 76 22 84 34 80C40 78 44 74 46 70C45 82 40 90 32 96H68C60 90 55 82 54 70C56 74 60 78 66 80C78 84 92 76 92 60C92 38 50 4 50 4Z'
 /** Gold suits that float up out of the case in the burst: [glyph, x drift, rise, delay ms, size]. */
 const SUITS: [string, number, number, number, number][] = [
   ['♠', -46, 92, 0, 1], ['♥', 38, 104, 60, .85], ['♦', -18, 120, 140, .75], ['♣', 22, 86, 200, .9],
   ['♥', -34, 70, 260, .7], ['♠', 50, 74, 320, .75], ['♣', -54, 110, 380, .65], ['♦', 8, 132, 420, .8],
 ]
 
-/** The case in cqw: width, depth, corner radius, base and lid height. */
-const W = 74, D = 46, R = 7, BASE = 14, LID = 11
-const ARC = 3
-
-type Facet = { w: number; x: number; z: number; turn: number; corner: boolean }
-/** The upright faces around a rounded rectangle: four flat sides and ARC narrow facets on each round corner. */
-function ring(): Facet[] {
-  const facets: Facet[] = []
-  const sides: [number, number, number, number][] = [[W - 2 * R, 0, D / 2, 0], [D - 2 * R, W / 2, 0, 90], [W - 2 * R, 0, -D / 2, 180], [D - 2 * R, -W / 2, 0, 270]]
-  const centres = [[W / 2 - R, D / 2 - R], [W / 2 - R, -(D / 2 - R)], [-(W / 2 - R), -(D / 2 - R)], [-(W / 2 - R), D / 2 - R]]
-  const half = Math.PI / 4 / ARC
-  sides.forEach(([w, x, z, turn], side) => {
-    facets.push({ w, x, z, turn, corner: false })
-    const [cx, cz] = centres[side]
-    for (let k = 0; k < ARC; k++) {
-      const angle = (turn + (k + .5) * 90 / ARC) * Math.PI / 180
-      facets.push({ w: 2 * R * Math.sin(half), x: cx + R * Math.cos(half) * Math.sin(angle), z: cz + R * Math.cos(half) * Math.cos(angle), turn: angle * 180 / Math.PI, corner: true })
-    }
-  })
-  return facets
+/** Where each prize rests over the open case, as % of the stage: centre x, art bottom y. */
+const SLOTS: Record<number, [number, number][]> = {
+  1: [[50, 36.5]], 2: [[34.5, 35.2], [66.5, 37.6]], 3: [[20, 35.6], [50, 37.6], [80, 35.6]], 4: [[13, 35.6], [37.5, 37.6], [62.5, 35.6], [87, 37.6]],
 }
-const RING = ring()
-/** Light comes from the front left, so facets turned away from it are a little darker. */
-const shade = (turn: number) => Math.max(0, .17 - .17 * Math.cos((turn + 35) * Math.PI / 180) * .9).toFixed(3)
-
-/** The upright leather wall of the base or the lid, with its stitching and gold corners. */
-function Wall({ part, height, middle }: { part: 'base' | 'lid'; height: number; middle: number }) {
-  return <>{RING.map((f, i) => <i key={i} className={'pf wall ' + part + (f.corner ? ' corner' : '') + (f.turn === 0 ? ' front' : '')}
-    style={{ width: f.w + .25 + 'cqw', height: height + 'cqw', margin: `${-height / 2}cqw 0 0 ${-(f.w + .25) / 2}cqw`, '--shade': shade(f.turn),
-      transform: `translate3d(${f.x}cqw,${middle}cqw,${f.z}cqw) rotateY(${f.turn}deg)` } as CSSProperties} />)}</>
-}
-
-/** The case: rounded cream stitched leather, a gold band and seal, gold corners and green quilted velvet inside. */
-function PackBox({ date }: { date?: string }) {
-  const total = BASE + LID
-  const baseMiddle = total / 2 - BASE / 2, lidMiddle = -total / 2 + LID / 2
-  const rim = total / 2 - BASE
-  const flat = (y: number, turn: number) => `translateY(${y}cqw) rotateX(${turn}deg)`
-  return <span className="pbox" aria-hidden="true">
-    <span className="pbox-body">
-      <i className="pf flat inside" style={{ transform: flat(rim, 90) }}><span className="velvet"><span className="well" /></span></i>
-      <Wall part="base" height={BASE} middle={baseMiddle} />
-      <i className="pf medal-face" style={{ transform: `translate3d(0,${rim + 1.5}cqw,${D / 2 + .5}cqw)` }}>
-        <span className="medal"><svg viewBox="0 0 100 100"><path d={SPADE} /></svg><span>T</span></span>
-        {date && <span className="pbox-date">{date}</span>}
-      </i>
-    </span>
-    <span className="pbox-lid" style={{ transformOrigin: `50% ${LID}cqw ${-D / 2}cqw` }}>
-      <i className="pf flat under" style={{ transform: flat(rim - .1, -90) }}><span className="velvet" /></i>
-      <Wall part="lid" height={LID} middle={lidMiddle} />
-      <i className="pf flat top" style={{ transform: flat(-total / 2, 90) }}>
-        <span className="emblem"><svg viewBox="0 0 100 100"><path d={SPADE} /></svg><span>TOUCH</span></span>
-      </i>
-    </span>
-  </span>
-}
+const slotsFor = (n: number) => SLOTS[Math.min(4, Math.max(1, n))]
 
 /** A prize's art: a card or a TOUCH button shows the same art on both sides, so its turn never shows a mirrored side. */
 function PrizeArt({ item, delay }: { item: Cosmetic; delay: number }) {
@@ -124,7 +74,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const [used, setUsed] = useState(false)
   const date = useMemo(() => new Date(pack.at).toLocaleDateString(language === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'numeric' }), [pack.at])
   const rowRef = useRef<HTMLUListElement>(null)
-  const viewRef = useRef<HTMLSpanElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
 
   const skip = () => { setSkipped(true); setPhase('end') }
   // Any tap opens the case; a tap during the opening goes straight to the end.
@@ -146,7 +96,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   useLayoutEffect(() => {
     if (phase !== 'open' || !rowRef.current || !viewRef.current) return
     const view = viewRef.current.getBoundingClientRect()
-    const mouthX = view.left + view.width / 2, mouthY = view.top + view.height * .4
+    const mouthX = view.left + view.width * .49, mouthY = view.top + view.height * .707
     rowRef.current.querySelectorAll<HTMLElement>('.pack-tile').forEach(tile => {
       const art = (tile.querySelector('.prize-art') ?? tile).getBoundingClientRect()
       tile.style.setProperty('--fx', mouthX - (art.left + art.width / 2) + 'px')
@@ -164,28 +114,33 @@ export function PackOpening({ pack, language, equip, equipped }: {
     aria-label={t('TOUCH pack')} dir={language === 'he' ? 'rtl' : 'ltr'}
     onCancel={e => { e.preventDefault(); if (phase === 'end') finishPack(pack.id); else keepPack() }}>
     {phase !== 'end' && <button className="pack-skip" onClick={e => { e.stopPropagation(); skip() }}>{t('Skip')}</button>}
-    <div className="pack-stage">
-      <span className="pack-view" ref={viewRef}>
-        <span className="pack-glow" aria-hidden="true" />
-        <PackBox date={pack.seal === 'daily' ? date : undefined} />
-        {phase !== 'end' && <span className="pack-leak" aria-hidden="true" />}
-        <span className="pack-glints" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <i key={i} />)}</span>
-        {shown && <span className="pack-burst" aria-hidden="true">
-          <span className="pack-rays" /><span className="pack-core" /><span className="pack-flash" />
-          {SUITS.map(([suit, dx, rise, delay, size], i) => <i key={i} className="pack-suit"
-            style={{ '--dx': dx + 'cqw', '--rise': rise + 'cqw', '--r': dx * .6 + 'deg', '--d': delay * 2.2 + 'ms', '--s': size } as CSSProperties}>{suit + '\uFE0E'}</i>)}
-          {Array.from({ length: 12 }, (_, i) => <b key={i} className="pack-spark"
-            style={{ '--x': ((i * 37) % 60) - 30 + 'cqw', '--d': i * 130 + 'ms' } as CSSProperties} />)}
-        </span>}
-      </span>
-      {shown && <ul className="pack-row" ref={rowRef}>{contents.map((c, i) => <li key={c.kind === 'item' ? c.item.id : 'coins'}
-        className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : 'coins')} style={{ '--d': RISE_MS + i * STEP_MS + 'ms' } as CSSProperties}>
-        <span className="prize-art">{c.kind === 'coins'
-          ? <span className="prize-turn chip"><span className="prize-side"><Coin big /></span><span className="prize-side flip"><Coin big /></span></span>
-          : <PrizeArt item={c.item} delay={RISE_MS + i * STEP_MS} />}</span>
-        {c.kind === 'coins' ? <span className="prize-label"><strong>+{c.coins}</strong><small>{t('Coins')}</small></span>
-          : <span className="prize-label"><strong>{t(c.item.label)}</strong><small>{t(KIND_LABEL[c.item.kind])}</small></span>}
-      </li>)}</ul>}
+    <div className="pack-stage" ref={viewRef}>
+      <span className="pk-shadow" aria-hidden="true" />
+      {!shown && <span className="pk-closed" aria-hidden="true">
+        <img src={closedCase} alt="" draggable={false} />
+        {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
+        <span className="pk-leak" />
+        <span className="pk-glints">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}</span>
+      </span>}
+      {shown && <span className="pk-open" aria-hidden="true"><img src={openCase} alt="" draggable={false} /></span>}
+      {shown && <span className="pack-burst" aria-hidden="true">
+        <span className="pack-rays" /><span className="pack-core" /><span className="pack-flash" />
+        {SUITS.map(([suit, dx, rise, delay, size], i) => <i key={i} className="pack-suit"
+          style={{ '--dx': dx * .5 + 'cqw', '--rise': rise * .42 + 'cqw', '--r': dx * .6 + 'deg', '--d': delay * 2.2 + 'ms', '--s': size } as CSSProperties}>{suit + '\uFE0E'}</i>)}
+        {Array.from({ length: 12 }, (_, i) => <b key={i} className="pack-spark"
+          style={{ '--x': ((i * 37) % 44) - 22 + 'cqw', '--d': i * 130 + 'ms' } as CSSProperties} />)}
+      </span>}
+      {shown && <ul className="pack-row" ref={rowRef}>{contents.map((c, i) => {
+        const [x, y] = slotsFor(contents.length)[i] ?? [50, 36]
+        return <li key={c.kind === 'item' ? c.item.id : 'coins'} className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : 'coins')}
+          style={{ '--d': RISE_MS + i * STEP_MS + 'ms', left: x + '%', bottom: 100 - y + '%' } as CSSProperties}>
+          <span className="prize-art">{c.kind === 'coins'
+            ? <span className="prize-turn chip"><span className="prize-side"><Coin big /></span><span className="prize-side flip"><Coin big /></span></span>
+            : <PrizeArt item={c.item} delay={RISE_MS + i * STEP_MS} />}</span>
+          {c.kind === 'coins' ? <span className="prize-label"><strong>+{c.coins}</strong><small>{t('Coins')}</small></span>
+            : <span className="prize-label"><strong>{t(c.item.label)}</strong><small>{t(KIND_LABEL[c.item.kind])}</small></span>}
+        </li>
+      })}</ul>}
     </div>
     {(phase === 'drop' || phase === 'wait') && <div className="pack-options">
       <span className="pack-hint">{t('Tap to open')}</span>

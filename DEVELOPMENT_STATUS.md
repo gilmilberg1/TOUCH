@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.136 — TOUCH pack case taken from the owner's reference images (preview)
+
+- The case is no longer drawn in CSS: the closed and open case are cut cleanly out of the owner's two reference images (src/ui/pack/closed.webp, open.webp, 40 and 49 KB) and animated: arrival, tremble with light leaking from the seam, a flash into the open case, light fanning up from the velvet well and gold suits and sparkles rising until the last prize is out.
+- The stage keeps the reference screen's proportions (756 x 1080), so the case, prizes and labels sit where the reference puts them; prizes rest above the lid with their name in white and kind under it; the hint sits under the closed case; the dark and gold close sits under the stage (beside it in landscape).
+- Checked: unit 321 passed; main e2e 91 passed; rooms e2e 22 passed; side-by-side comparison with both reference images at 390x844 reviewed.
+- Limitation: the light rays and suits baked into the open-case image stay after the burst fades; image sharpness is limited by the reference resolution (case about 470-560 px wide).
+
 ## 2.0.135 — TOUCH pack opening redone (preview)
 
 - New case after the owner's reference images: rounded cream stitched leather built from 3D facets, gold band and gold seal with a spade and T on the front, embossed gold spade over TOUCH on the lid, gold corner caps, green quilted velvet inside with a deeper square well.
