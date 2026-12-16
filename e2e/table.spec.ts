@@ -1089,7 +1089,7 @@ test('undo on Easy takes back a placement before drawing', async ({ page: p }) =
   await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(0)
   await expect(undo).toBeDisabled()
 })
-test('the screens slide as one strip with the gold pill gliding along, keeping its shape; a drag moves the strip; Rewards opens from the top bar', async ({ page }) => {
+test('the screens slide as one strip; the gold pill narrows to a circle, travels with the screen and opens on arrival; a drag moves the strip; Rewards opens from the top bar', async ({ page }) => {
   await page.goto('./')
   const pill = page.locator('.lobby-nav .nav-pill')
   const fits = async (tab: string) => expect.poll(async () => page.evaluate(id => {
@@ -1108,12 +1108,12 @@ test('the screens slide as one strip with the gold pill gliding along, keeping i
   await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'play')
   const full = (await pill.boundingBox())!
   await page.locator('.lobby-nav [data-tab="club"]').click()
-  // Mid-way the pill keeps its shape (no shrinking) and is on its way from Play to Club.
+  // Mid-way the pill has narrowed (its true width, so its height stays whole) and is on its way from Play to Club.
   const club = (await page.locator('.lobby-nav [data-tab="club"]').boundingBox())!
-  await page.waitForTimeout(120)
+  await page.waitForTimeout(150)
   const mid = (await pill.boundingBox())!
   expect(mid.height).toBeGreaterThan(full.height * .9)
-  expect(mid.width).toBeGreaterThan(full.width * .6)
+  expect(mid.width).toBeLessThan(full.width * .8)
   expect(Math.abs(mid.x - club.x)).toBeGreaterThan(4)
   expect(Math.abs(mid.x - full.x)).toBeGreaterThan(4)
   await page.locator('.lobby-nav [data-tab="progress"]').click()

@@ -5,15 +5,36 @@ import { reducedMotion } from './motion'
 type Box = { x: number; y: number; w: number; h: number }
 
 /** The move between screens: the strip and the gold pill travel together, on one timing. */
-const TRAVEL = 340, LIT_AT = 260
+const TRAVEL = 380
 const LAND = 'cubic-bezier(.25,1.2,.4,1)'
+/** Within a move, the pill narrows to a circle over the first part and opens again over the last. */
+const NARROWED = .3, OPENS = .6
+const LIT_AT = TRAVEL * OPENS
+
+/** The progress of a CSS cubic-bezier easing (x1, y1, x2, y2) at time t, for sampling a move by hand. */
+function bezier(x1: number, y1: number, x2: number, y2: number, t: number) {
+  const at = (a: number, b: number, u: number) => 3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3
+  let lo = 0, hi = 1, u = t
+  for (let i = 0; i < 24; i++) { u = (lo + hi) / 2; if (at(x1, x2, u) < t) lo = u; else hi = u }
+  return at(y1, y2, u)
+}
+const landing = (t: number) => bezier(.25, 1.2, .4, 1, t)
+const easeOut = (t: number) => 1 - (1 - t) ** 3
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+/** The pill's width along a move: it narrows to a circle (diameter d), travels as one, and opens on arrival. */
+function pillWidth(from: number, to: number, d: number, t: number) {
+  if (t < NARROWED) return lerp(from, d, easeOut(t / NARROWED))
+  if (t < OPENS) return d
+  return lerp(d, to, landing((t - OPENS) / (1 - OPENS)))
+}
 /** A drag decides once it has moved this far; it changes screen past SWIPE pixels or on a quick flick. */
 const DECIDE = 10, SWIPE = 50, FLICK = .45
 
 /**
  * The lobby's screens sit side by side in one strip, in the bar's order, and stay built once made. Changing
- * tab slides the strip with one transform, and the gold pill glides with it, keeping its shape, on the same
- * timing. A horizontal drag on a screen moves the strip with the finger, the pill following,
+ * tab slides the strip with one transform; the gold pill travels with it on the same timing, narrowing to a
+ * circle as it sets off and opening on arrival. Its true width changes (never a scale), so it stays a clean
+ * capsule all the way. A horizontal drag on a screen moves the strip with the finger, the pill following,
  * and on release it settles on the nearest screen. Everything that moves is a transform, so the motion stays
  * smooth on a weak phone. `order` lists every screen; `swipeable` how many of them (from the start) a drag
  * can reach. Returns refs for the bar, the viewport and the strip, and the tab drawn as selected (`lit`).
@@ -117,25 +138,30 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
     const toBox = inBar ? settledBox(id) : null
     if (!el || !bar || !pill || reducedMotion() || typeof el.animate !== 'function') { settle(); return }
     show(between(fromIndex, order.indexOf(id)))
+    // The old tab lets go of its label as the pill sets off (it would stay behind on the dark bar).
+    setLit(null)
     bar.dataset.lit = id
     lift(toX)
     const timing: KeyframeAnimationOptions = { duration: TRAVEL, easing: LAND }
     const animations = [el.animate([{ transform: `translateX(${fromX}px)` }, { transform: `translateX(${toX}px)` }], timing)]
-    setLit(null)
     if (toBox && fromBox) {
       placePill(toBox)
-      const dx = (fromBox.x + fromBox.w / 2) - (toBox.x + toBox.w / 2), dy = (fromBox.y + fromBox.h / 2) - (toBox.y + toBox.h / 2)
-      const sx = fromBox.w / toBox.w, sy = fromBox.h / toBox.h
-      // The pill glides with the strip and takes the new tab's size on the way.
-      animations.push(pill.animate([{ translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { translate: '0 0', scale: '1 1' }], timing))
+      const c0 = fromBox.x + fromBox.w / 2, c1 = toBox.x + toBox.w / 2, d = Math.min(fromBox.h, toBox.h)
+      // The move sampled by hand: the centre follows the strip's easing, the width its own narrowing curve.
+      const steps = Array.from({ length: 25 }, (_, i) => i / 24).map(t => {
+        const c = lerp(c0, c1, landing(t)), w = pillWidth(fromBox.w, toBox.w, d, t), h = lerp(fromBox.h, toBox.h, t), y = lerp(fromBox.y, toBox.y, t)
+        return { t, c, w, h, y }
+      })
+      animations.push(pill.animate(steps.map(({ t, c, w, h, y }) => ({ offset: t, left: `${c - w / 2}px`, width: `${w}px`, top: `${y}px`, height: `${h}px` })), { duration: TRAVEL }))
       for (const [selector, share, extra] of [['.nav-well', 1, 18], ['.nav-hump', .76, 0]] as const) {
         const follower = part(selector)
         if (!follower) continue
-        const w = (box: Box) => box.w * share + extra
-        animations.push(follower.animate([{ transform: `translateX(${dx}px) scaleX(${w(fromBox) / w(toBox)})` }, { transform: 'none' }], timing))
+        const wide = (w: number) => w * share + extra
+        animations.push(follower.animate(steps.map(({ t, c, w }) => ({ offset: t, transform: `translateX(${c - c1}px) scaleX(${wide(w) / wide(toBox.w)})` })), { duration: TRAVEL }))
       }
     } else placePill(toBox)
     const timers = [
+      // The new tab takes the pill's label as the pill opens under it.
       setTimeout(() => { if (current.current === id) setLit(id) }, LIT_AT),
       setTimeout(() => { running.current = null; animations[0].cancel(); rest(toX); show([id]) }, TRAVEL),
     ]
@@ -229,8 +255,11 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
       if (pill && from && to) {
         const share = Math.min(1, Math.abs(dx) / w)
         const shift = ((to.x + to.w / 2) - (from.x + from.w / 2)) * share
-        pill.style.translate = `${shift}px 0`
-        for (const selector of ['.nav-well', '.nav-hump']) { const f = part(selector); if (f) f.style.transform = `translateX(${shift}px)` }
+        // It narrows toward a circle as the finger sets off, like a tap's move.
+        const narrow = lerp(from.w, from.h, easeOut(Math.min(1, share * 3)))
+        pill.style.left = `${from.x + from.w / 2 + shift - narrow / 2}px`
+        pill.style.width = `${narrow}px`
+        for (const selector of ['.nav-well', '.nav-hump']) { const f = part(selector); if (f) f.style.transform = `translateX(${shift}px) scaleX(${(narrow + 18) / (from.w + 18)})` }
       }
     }
     const up = (e: PointerEvent) => {

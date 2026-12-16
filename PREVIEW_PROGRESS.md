@@ -35,4 +35,5 @@ Render target https://touch-preview.onrender.com/TOUCH/ . The environment curren
 DONE 16 The lobby as one sliding strip: kept screens, pill travelling with the screen, finger drag (2.0.131).
 DONE 17 Swiping from every screen as easy as from Play (2.0.132).
 DONE 18 Gold pill glides with the strip without shrinking (2.0.133).
+DONE 19 Gold pill narrows to a true circle and opens again, within the strip's move (2.0.134).
 NEXT Wait for the owner's review of the preview.

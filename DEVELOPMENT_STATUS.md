@@ -1,5 +1,13 @@
 # Development status
 
+## Preview 2.0.134 — The gold pill narrows to a circle, done properly
+
+- Owner: without the shrink the move does not look good; the earlier shrink did not work either. Its faults: a scale transform squashed the pill's round ends into flat ovals, and the 90 ms pause before the move felt late.
+- Now, in one 380 ms move with the strip, the pill changes its true width (never a scale), so it stays a clean capsule: it narrows to a circle over the first 30 % as it sets off, travels as a circle, and opens into the new tab's pill over the last 40 %; its centre follows the strip's easing exactly (the move is sampled by hand, 25 keyframes). The well and the dome follow. In a finger drag the pill narrows toward a circle as the finger sets off and follows the strip.
+- The old tab drops its label as the pill sets off (kept longer, it stayed behind as a dark ghost on the bar); the new tab takes it as the pill opens.
+- Checked: 6x-slowed frame capture of a Play → Store move shows capsule, circle, capsule with round ends throughout; unit 321 passed; main e2e 90 passed and 1 failed (the one-minute intro, an intermittent failure: it passed 23 of 24 reruns with this change and 8 of 8 without it, not reproduced since); rooms e2e 22 passed.
+- Preview branch only; not live.
+
 ## Preview 2.0.133 — The gold pill glides with the strip, keeping its shape
 
 - The pill's quick shrink is gone (owner: it did not work). On a tap it glides with the strip in the same motion and timing (340 ms, the small soft overshoot), keeping its shape and taking the new tab's size on the way; during a finger swipe it follows the strip without shrinking.

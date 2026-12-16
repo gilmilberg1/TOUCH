@@ -4217,7 +4217,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   border-radius: 999px; pointer-events: none; background: linear-gradient(180deg, #2b3f3b, #1f322d 70%, #1a2b27);
   box-shadow: inset 0 0 0 1px #8fb0a52e, inset 0 -3px 6px #0005, 0 2px 4px #0005; }
 /* The single gold pill, placed on every frame by useNavPill (src/ui/navPill.ts). */
-.nav-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none; will-change: transform, translate, scale; transform-origin: 50% 50%;
+.nav-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 999px; pointer-events: none; transform-origin: 50% 50%;
   background: linear-gradient(180deg, #f6dfa6 0, #ecc988 40%, #ddb872 78%, #c99f58); box-shadow: 0 3px 6px #0008, inset 0 1px #fff3cf, inset 0 -2px #a57c3999; }
 /* A tab: its face is the pill's size, so the pill lands on it exactly; icon above a small label. */
 nav.lobby-nav button { position: relative; min-width: 0; height: calc(var(--pill-top) * 2 + var(--pill-h)); padding: 0; display: block;
