@@ -27,7 +27,6 @@ import { RewardsPage } from './RewardsPage'
 import { PackOpening } from './TouchPack'
 import { usePacks } from './packs'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
-import { useNavPill } from './navPill'
 import { firstVisit, checkpoint, rememberLesson } from './learning'
 import { lessons } from './lessons'
 import { Tutorial } from './Tutorial'
@@ -120,12 +119,12 @@ function eventReturn() {
 }
 type LobbyTab = 'play' | 'club' | 'skins' | 'progress' | 'store' | 'rewards'
 const NAV_ICONS: Record<Exclude<LobbyTab, 'rewards'>, ReactNode> = {
-  // A spade, a crown, a fan of cards, rising level bars and a shop bag: thin strokes, like engraving.
+  // A spade, a crown, a fan of cards, rising bars with a star and a gift box: thin strokes, like engraving.
   play: <><path d="M12 3.2C9.6 6.4 5 9 5 12.7a3.6 3.6 0 0 0 6.2 2.5c-.2 1.8-.8 3.4-2.2 4.6h6c-1.4-1.2-2-2.8-2.2-4.6a3.6 3.6 0 0 0 6.2-2.5C19 9 14.4 6.4 12 3.2z" /></>,
-  club: <><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" /><path d="M5 20.5h14" /><circle cx="12" cy="13.5" r="1.2" /></>,
-  skins: <><rect x="8.5" y="3.5" width="9" height="13" rx="1.6" transform="rotate(14 13 10)" /><rect x="7.5" y="4" width="9" height="13" rx="1.6" /><rect x="6.5" y="4.5" width="9" height="13" rx="1.6" transform="rotate(-14 11 11)" /></>,
-  progress: <><rect x="4" y="14" width="4" height="6" rx="1" /><rect x="10" y="9.5" width="4" height="10.5" rx="1" /><rect x="16" y="4.5" width="4" height="15.5" rx="1" /><path d="M3 21.5h18" /></>,
-  store: <><path d="M5.5 8.5h13l-1 12h-11z" /><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" /><path d="M12 12.2c-.9 1.2-2.4 2-2.4 3.3a1.2 1.2 0 0 0 2.1.8c-.1.6-.3 1.1-.7 1.5h2c-.4-.4-.6-.9-.7-1.5a1.2 1.2 0 0 0 2.1-.8c0-1.3-1.5-2.1-2.4-3.3z" /></>,
+  club: <><path d="M4 17.5L3 7.5l5 4 4-6.5 4 6.5 5-4-1 10z" /><path d="M5 20.5h14" /></>,
+  skins: <><rect x="9.2" y="2.8" width="10" height="14" rx="1.6" transform="rotate(12 14.2 9.8)" /><rect className="knock" x="4.6" y="6.6" width="10" height="14" rx="1.6" transform="rotate(-8 9.6 13.6)" /><path className="fill" d="M9.6 9.9c-.9 1.2-2.4 2-2.4 3.3a1.2 1.2 0 0 0 2.1.8c-.1.6-.3 1.1-.7 1.5h2c-.4-.4-.6-.9-.7-1.5a1.2 1.2 0 0 0 2.1-.8c0-1.3-1.5-2.1-2.4-3.3z" transform="rotate(-8 9.6 13.6)" /></>,
+  progress: <><rect x="3.5" y="16" width="3.6" height="5" rx=".8" /><rect x="9.2" y="12.8" width="3.6" height="8.2" rx=".8" /><rect x="14.9" y="9.6" width="3.6" height="11.4" rx=".8" /><path d="M3 12l6.4-5.2" /><path d="M6.9 6.6h2.7v2.6" /><path className="fill" d="M18.6 1.6l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.2z" /></>,
+  store: <><rect x="3.5" y="8" width="17" height="4" rx="1" /><path d="M5 12v8.5h14V12" /><path d="M12 8v12.5" /><path d="M12 8C10.6 5.4 7.2 4.6 7.2 6.6 7.2 8 9.8 8 12 8zM12 8c1.4-2.6 4.8-3.4 4.8-1.4 0 1.4-2.6 1.4-4.8 1.4z" /></>,
 }
 /** Rewards open from the top bar: an engraved coin with a spade, in the same thin strokes. */
 const REWARDS_ICON = <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="7.2" strokeDasharray="1.2 1.6" /><path className="fill" d="M12 6.8c-1.3 1.8-3.6 3.1-3.6 5.1a1.8 1.8 0 0 0 3.1 1.3c-.1.9-.4 1.7-1 2.3h3c-.6-.6-.9-1.4-1-2.3a1.8 1.8 0 0 0 3.1-1.3c0-2-2.3-3.3-3.6-5.1z" /></>
@@ -153,7 +152,6 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [])
   // Achievements earned since the Progress page was last open: a badge on its tab until then.
   const [unseen, setUnseen] = useState(() => unseenAchievements())
-  const navPill = useNavPill(tab)
   useEffect(() => {
     if (tab === 'progress') { markAchievementsSeen(); setUnseen(0) } else setUnseen(unseenAchievements())
   }, [tab])
@@ -868,16 +866,18 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {tab === 'store' && <StorePage language={language} equipped={equipped} equip={equip} online={roomsEnabled} />}
           {tab === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} packs={packs.opening ? 0 : packs.packs.length} />}
         </section>}
-        <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref}>
-          <span className="nav-pill" aria-hidden="true" />
+        <nav className="lobby-nav" aria-label={t('Main')}>
           {(['club', 'skins', 'play', 'progress', 'store'] as const).map(id => {
             const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
             const name = t(label) + (badge ? ` (${badge})` : '')
-            return <button key={id} data-tab={id} className={navPill.lit === id ? 'is-lit' : undefined} aria-label={name}
+            // Every tab keeps its place and size; Play is the gold pill in a recessed well under the bar's dome, always.
+            return <button key={id} data-tab={id} className={(id === 'play' ? 'nav-play' : '') + (tab === id ? ' is-lit' : '') || undefined} aria-label={name}
               aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
-              <span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
+              {id === 'play' ? <span className="nav-play-pill"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS.play}</svg>
+                <span className="nav-label" aria-hidden="true">{t(label)}</span></span>
+              : <><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>
-              <span className="nav-label" aria-hidden="true">{t(label)}</span></button>
+              <span className="nav-label" aria-hidden="true">{t(label)}</span></>}</button>
           })}
         </nav>
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}

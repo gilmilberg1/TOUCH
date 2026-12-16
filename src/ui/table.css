@@ -4184,42 +4184,60 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .shop-detail .reveal-stage { width: 150px; }
 @media (max-width: 420px) { .shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-/* ── Lobby navigation: a floating dock for Play, Club, Skins and Progress ──────────────────────── */
-.lobby-nav { grid-column: 1 / -1; position: relative; z-index: 6; justify-self: center; display: flex; gap: 4px;
-  width: min(440px, calc(100% - 24px)); margin: 6px auto max(12px, env(safe-area-inset-bottom)); padding: 6px;
-  border: 1px solid #e7c88647; border-radius: 999px; background: linear-gradient(180deg, #0b1f19d9, #050f0ce6);
-  box-shadow: 0 18px 40px #000a, inset 0 1px #ffffff14, inset 0 0 0 1px #00000040; backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); }
-/* Unselected tabs: the icon with a small label underneath. The selected tab grows into the gold pill with its label beside the icon. */
-nav.lobby-nav button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0 4px;
-  border: 0; border-radius: 999px; color: #c9cfc6; background: transparent; box-shadow: none;
-  font: 700 .58rem/1 'Instrument Sans', 'Source Sans 3', sans-serif; letter-spacing: .02em; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: flex-grow .28s ease-out, background-color .2s, color .2s; }
+/* ── Lobby navigation: a full-width bar with Club, Skins, Progress and Store around a gold Play ──────
+   Drawn after the owner's mockup: a fine gold line that brightens toward the middle, a low dome over Play,
+   a recessed well around the gold pill, small cream icons with their labels underneath. */
+.lobby-nav { grid-column: 1 / -1; position: relative; z-index: 6;
+  display: grid; grid-template-columns: 1fr 1fr 2.14fr 1fr 1fr; align-items: start; width: 100%; margin: 10px 0 0;
+  padding: 0 max(4.4%, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(4.4%, env(safe-area-inset-left));
+  border-radius: 18px 18px 0 0; background: linear-gradient(180deg, #253530 0, #1b2d2a 14%, #142321 60%, #0c1514);
+  box-shadow: 0 -12px 28px #0008; }
+.lobby-nav::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, #8c8a7400, #8c8a74aa 12%, #cfc4a8 38%, #e2d7bb 50%, #cfc4a8 62%, #8c8a74aa 88%, #8c8a7400); }
+/* Every tab keeps its place and size: the icon with a small label underneath. The current tab turns gold. */
+nav.lobby-nav button { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 15px 2px 0;
+  border: 0; border-radius: 12px; color: #e8dfcc; background: transparent; box-shadow: none;
+  font: 500 .7rem/1.1 'Instrument Sans', 'Source Sans 3', sans-serif; letter-spacing: .01em; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color .2s; }
 nav.lobby-nav button:disabled { opacity: .45; cursor: default; }
 .nav-icon { position: relative; display: grid; place-items: center; }
 .nav-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lobby-nav svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-@media (hover: hover) { nav.lobby-nav button:not(.is-lit):not([aria-current='page']):hover:enabled { color: #f3d58a; background: #e7c88612; border: 0; } }
-/* The lit tab: wider, its label beside the icon, dark on the gold pill that travels beneath it. */
-nav.lobby-nav button.is-lit { flex-grow: 2.1; flex-direction: row; gap: 8px; padding: 0 12px; color: #1d1608; border: 0; font-size: .82rem; }
-nav.lobby-nav button.is-lit svg { width: 23px; height: 23px; stroke-width: 1.7; }
-nav.lobby-nav button .nav-label { animation: nav-label-in .22s ease-out; }
-nav.lobby-nav button.is-lit .nav-label { animation: nav-label-lit .22s ease-out; }
-@keyframes nav-label-in { from { opacity: 0; } }
-@keyframes nav-label-lit { from { opacity: 0; } }
-/* The single gold pill: placed and resized on every frame by useNavPill (src/ui/navPill.ts). */
-.nav-pill { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 0; border-radius: 999px; pointer-events: none; will-change: transform, width;
-  background: linear-gradient(120deg, #f6dfa5, #d1ae66 55%, #b98f45); box-shadow: 0 6px 16px #0008, inset 0 1px #fff9, inset 0 -1px #6b4a2066; }
+.lobby-nav svg { flex: none; width: 27px; height: 27px; fill: none; stroke: #dcc58f; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.lobby-nav svg .fill { fill: #dcc58f; stroke: none; }
+.lobby-nav svg .knock { fill: #1c2e2a; }
+nav.lobby-nav button.is-lit:not(.nav-play) svg, nav.lobby-nav button:not(.nav-play):hover svg { stroke: #f3d58a; }
+nav.lobby-nav button.is-lit:not(.nav-play) svg .fill { fill: #f3d58a; }
+nav.lobby-nav button.is-lit:not(.nav-play) { color: #f3d58a; }
+nav.lobby-nav button.is-lit:not(.nav-play) .nav-label { font-weight: 700; }
+@media (hover: hover) { nav.lobby-nav button:not(.nav-play):not(.is-lit):hover:enabled { color: #f3d58a; } }
+/* Play: a recessed well hanging from the bar's dome, the gold pill inside it. */
+nav.lobby-nav button.nav-play { z-index: 0; justify-self: center; width: 100%; height: 66px; padding: 0; border-radius: 32px; }
+nav.lobby-nav button.nav-play::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, #2b3f3b, #1f322d 70%, #1a2b27); box-shadow: inset 0 0 0 1px #8fb0a52e, inset 0 -3px 6px #0005, 0 2px 4px #0005; }
+nav.lobby-nav button.nav-play::after { content: ''; position: absolute; top: -8.5px; left: 50%; width: 72px; height: 10px; translate: -50% 0; z-index: -1; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 10' preserveAspectRatio='none'%3E%3Cpath d='M0 9.5C16 9.5 20 1 36 1S56 9.5 72 9.5V10H0Z' fill='%232b3f3b'/%3E%3Cpath d='M0 9.5C16 9.5 20 1 36 1S56 9.5 72 9.5' fill='none' stroke='%23d8ccae' stroke-width='1.1'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.nav-play-pill { position: absolute; top: 12px; left: 50%; translate: -50% 0; width: 85%; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 999px; color: #1e1c15; background: linear-gradient(180deg, #f6dfa6 0, #ecc988 40%, #ddb872 78%, #c99f58);
+  box-shadow: 0 3px 6px #0008, inset 0 1px #fff3cf, inset 0 -2px #a57c3999;
+  font: 800 1.08rem/1 'Instrument Sans', sans-serif; letter-spacing: .02em; text-transform: uppercase; }
+.nav-play-pill .nav-label { overflow: visible; }
+nav.lobby-nav .nav-play-pill svg { width: 26px; height: 26px; fill: currentColor; stroke: none; }
+@media (hover: hover) { nav.lobby-nav button.nav-play:hover .nav-play-pill { filter: brightness(1.05); } }
+nav.lobby-nav button.nav-play:focus-visible { outline: 2px solid #f3d58a; outline-offset: 2px; }
 .nav-badge { position: absolute; top: -6px; inset-inline-end: -10px; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center;
   border: 1px solid #f3d58a; border-radius: 8px; color: #2a1a0e; background: linear-gradient(120deg, #f6dfa5, #d1ae66); box-shadow: 0 2px 5px #0008;
   font: 800 .6rem/1 'Instrument Sans', sans-serif; }
-nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 .lobby-nav button:focus-visible { outline: 2px solid #f3d58a; outline-offset: 2px; }
-/* Narrow phones: the selected pill keeps its label under the icon so no label is cut off. */
+/* Narrow phones: smaller labels and pill text. */
 @media (max-width: 359px) {
-  .lobby-nav { gap: 2px; padding: 5px; }
-  nav.lobby-nav button { font-size: .54rem; padding: 0 2px; }
-  nav.lobby-nav button.is-lit { flex-grow: 1.35; flex-direction: column; gap: 3px; padding: 0 6px; font-size: .58rem; }
-  nav.lobby-nav button.is-lit svg { width: 21px; height: 21px; }
+  nav.lobby-nav button { font-size: .6rem; }
+  .lobby-nav svg { width: 23px; height: 23px; }
+  .nav-play-pill { width: 90%; gap: 5px; font-size: .86rem; }
+  nav.lobby-nav .nav-play-pill svg { width: 15px; height: 15px; }
+}
+/* Tablets and wide screens: the bar stays the width of a phone in the middle. */
+@media (min-width: 700px) {
+  .lobby-nav { justify-self: center; width: min(520px, 100%); padding-inline: 22px; }
 }
 .entry-lobby .entry-actions { margin-bottom: 12px; }
 /* The other tabs: the page scrolls between the header and the bar, over a darker room. */
@@ -4428,9 +4446,11 @@ nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 @media (max-height: 520px) and (orientation: landscape) {
   .skins-tile-art { display: none; }
   .skins-categories button { padding: 7px 4px; }
-  .lobby-nav { margin-top: 2px; margin-bottom: max(6px, env(safe-area-inset-bottom)); padding: 4px; }
-  nav.lobby-nav button { min-height: 40px; }
-  .lobby-nav svg { width: 19px; height: 19px; }
+  .lobby-nav { margin-top: 8px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  nav.lobby-nav button { padding-top: 8px; gap: 4px; }
+  nav.lobby-nav button.nav-play { height: 48px; }
+  .nav-play-pill { top: 7px; height: 34px; }
+  .lobby-nav svg { width: 20px; height: 20px; }
   .lobby-page-head { padding-bottom: 8px; } .lobby-page-head h1 { font-size: 1.7rem; }
 }
 

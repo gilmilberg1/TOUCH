@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.113 — Bottom bar after the owner's mockup
+
+- The lobby's bottom bar is redrawn after the owner's image: a full-width dark green bar with rounded top corners and a fine gold line that brightens toward the middle, a low dome over Play, a recessed well around a gold PLAY pill (spade and word), and Club, Skins, Progress and Store as gold icons with cream labels underneath. Skins shows two cards with a spade, Progress shows bars with a rising arrow and a star, Store shows a gift box.
+- All five tabs keep their place and size; the current tab turns gold. The gliding pill (`navPill.ts`) is removed.
+- Verified: `npm test` 320 passed; main e2e 85 passed and 1 failed in the full run (the one-minute intro test, which passed when rerun alone and doesn't touch the bar); room e2e 22 passed. Phone screenshots at 390 px (English and Hebrew), 320 px and landscape, compared side by side with the mockup; no horizontal overflow.
+
 ## 2.0.112 — Store, stage 1 (coins only) and the TOUCH pack
 
 - One coin: everything is priced in regular coins, earned by play. Champion and Ace items now have coin prices (Champion crown 1500, Sunburst and Celestial 1600, Velvet 2200, the four suit backs 1200). A wallet that still holds Champion or Ace coins has them exchanged once into coins (750 and 1200 each) on its next sync. Official event winners get coins only; the Champion and Ace balances are gone from the store, the wallet and the event poster.

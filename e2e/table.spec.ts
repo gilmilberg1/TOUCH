@@ -1089,38 +1089,33 @@ test('undo on Easy takes back a placement before drawing', async ({ page: p }) =
   await expect(p.locator('.lane[data-slot="tableau-2"] .piece')).toHaveCount(0)
   await expect(undo).toBeDisabled()
 })
-test('the gold pill shrinks to a circle, glides to the chosen tab and opens there, even when tapped again mid-way, Store included; Rewards opens from the top bar', async ({ page }) => {
+test('the bottom bar: five tabs that never move, Play in gold in the middle, the current tab in gold; Rewards opens from the top bar', async ({ page }) => {
   await page.goto('./')
-  const pill = page.locator('.lobby-nav .nav-pill')
-  const fits = async (tab: string) => expect.poll(async () => page.evaluate(id => {
-    const p = document.querySelector('.lobby-nav .nav-pill')!.getBoundingClientRect(), b = document.querySelector(`.lobby-nav [data-tab="${id}"]`)!.getBoundingClientRect()
-    return Math.max(Math.abs(p.x - b.x), Math.abs(p.width - b.width), Math.abs(p.y - b.y), Math.abs(p.height - b.height))
-  }, tab)).toBeLessThan(1)
-  await fits('play')
-  await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'play')
+  const boxes = () => page.locator('.lobby-nav > button').evaluateAll(b => b.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)] }))
+  const before = await boxes()
+  // Play is the gold button in the middle.
+  const play = page.locator('.lobby-nav [data-tab="play"]')
+  await expect(play).toHaveClass(/nav-play/)
+  await expect(play).toHaveAttribute('aria-current', 'page')
+  const nav = (await page.locator('.lobby-nav').boundingBox())!, p = (await play.boundingBox())!
+  expect(Math.abs(p.x + p.width / 2 - (nav.x + nav.width / 2))).toBeLessThan(2)
   await page.locator('.lobby-nav [data-tab="club"]').click()
-  // Mid-way the pill is a circle and no tab is drawn as selected.
-  await page.waitForTimeout(220)
-  const mid = (await pill.boundingBox())!
-  expect(Math.abs(mid.width - mid.height)).toBeLessThan(2)
-  await expect(page.locator('.lobby-nav .is-lit')).toHaveCount(0)
+  await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'club')
+  await expect(page.locator('.lobby-nav [data-tab="club"]')).toHaveCSS('color', 'rgb(243, 213, 138)')
   await page.locator('.lobby-nav [data-tab="progress"]').click()
-  await fits('progress')
-  await expect(page.locator('.lobby-nav .is-lit')).toHaveAttribute('data-tab', 'progress')
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveAttribute('data-tab', 'progress')
-  // The Store is a tab like the others: the pill travels there and the page has its own title.
+  // The Store is a tab like the others, with its own page title.
   await page.locator('.lobby-nav [data-tab="store"]').click()
-  await fits('store')
   await expect(page.locator('#lobby-page-title')).toHaveText('Store')
-  // Rewards opens from the coin in the top bar: no tab is lit and the pill steps aside until a tab is chosen.
+  // No tab moved or changed size on the way.
+  expect(await boxes()).toEqual(before)
+  // Rewards opens from the coin in the top bar: no tab is current until one is chosen.
   await page.locator('.entry-rewards').click()
   await expect(page.locator('#lobby-page-title')).toHaveText('Rewards')
   await expect(page.locator('.entry-rewards')).toHaveAttribute('aria-current', 'page')
-  await expect(pill).toHaveCSS('opacity', '0')
   await expect(page.locator('.lobby-nav [aria-current="page"]')).toHaveCount(0)
-  await page.locator('.lobby-nav [data-tab="play"]').click()
-  await fits('play')
-  await expect(pill).toHaveCSS('opacity', '1')
+  await play.click()
+  await expect(play).toHaveAttribute('aria-current', 'page')
 })
 
 test('the club holds the daily calendar, progress holds records and achievements, and rewards open in skins', async ({ page }) => {
