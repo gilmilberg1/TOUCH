@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.115 — the chosen tab carries the bar's setting
+
+- The dome in the gold line, the recessed well and the gold pill now belong to whichever tab is chosen, not to Play. Choosing a tab shrinks the pill to a circle, glides it there and opens it; the dome and the well follow its centre and width (`src/ui/navPill.ts` sets `--sel-x`, `--sel-w`, `--sel-o` on the bar).
+- The chosen column widens (2.3fr) and shows its glyph and word side by side; Play is an ordinary tab when another is chosen.
+- The gold glyph gradients were restored after they went missing; the pill also follows the widening column when it returns from Rewards.
+- Verified: unit 320 passed, main e2e 86 passed, rooms e2e 22 passed. Screenshots checked at 390 and 320 px in English and Hebrew, in landscape, and mid-glide frames.
+
 ## 2.0.114 — Bottom bar icons after the owner's image
 
 - Club, Skins, Progress and Store now use filled gold glyphs with a soft dark edge, after the owner's image: a crown with a diamond and a base bar, two cards with a spade, three bars on a base line, and a briefcase. The current tab's glyph brightens with a soft glow.

@@ -19,6 +19,7 @@ import { Stopwatch } from './stopwatch'
 import { ProgressPage } from './ProgressPage'
 import { WalletSheet } from './WalletSheet'
 import { StorePage } from './StorePage'
+import { useNavPill } from './navPill'
 import { ClubPage } from './ClubPage'
 import { Coin, Skins } from './Skins'
 import type { Cosmetic } from './cosmetics'
@@ -747,6 +748,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
   const packs = usePacks()
+  const navPill = useNavPill(tab)
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
   if (eventId && !watching) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
@@ -866,22 +868,32 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           {tab === 'store' && <StorePage language={language} equipped={equipped} equip={equip} online={roomsEnabled} />}
           {tab === 'rewards' && <RewardsPage language={language} site={NEW_SITE} today={rewardsToday} change={setRewardsToday} packs={packs.opening ? 0 : packs.packs.length} />}
         </section>}
-        <nav className="lobby-nav" aria-label={t('Main')}>
+        <nav className="lobby-nav" aria-label={t('Main')} ref={navPill.ref} data-lit={navPill.lit ?? ''}>
+          {/* The chosen tab's setting, which travels with the gold pill: a recessed well, and a low dome in the bar's gold line. */}
           <svg className="nav-defs" aria-hidden="true" focusable="false"><defs>
             <linearGradient id="nav-gold" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stopColor="#f7e3ad" /><stop offset=".5" stopColor="#dcb971" /><stop offset="1" stopColor="#a87b3b" /></linearGradient>
             <linearGradient id="nav-gold-dim" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stopColor="#d6bd86" /><stop offset="1" stopColor="#8d6630" /></linearGradient>
           </defs></svg>
+          <span className="nav-well" aria-hidden="true" />
+          <svg className="nav-edge" aria-hidden="true" focusable="false">
+            <defs><linearGradient id="nav-edge-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8c8a74" stopOpacity="0" /><stop offset=".12" stopColor="#8c8a74" stopOpacity=".65" />
+              <stop offset=".38" stopColor="#cfc4a8" /><stop offset=".5" stopColor="#e2d7bb" /><stop offset=".62" stopColor="#cfc4a8" /><stop offset=".88" stopColor="#8c8a74" stopOpacity=".65" /><stop offset="1" stopColor="#8c8a74" stopOpacity="0" /></linearGradient></defs>
+            <rect x="0" y="9" width="100%" height="1" fill="url(#nav-edge-line)" />
+          </svg>
+          <svg className="nav-hump" viewBox="0 0 76 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M0 9.5C16 9.5 21 1.5 38 1.5S60 9.5 76 9.5V12H0Z" fill="#2b3f3b" />
+            <path d="M0 9.5C16 9.5 21 1.5 38 1.5S60 9.5 76 9.5" fill="none" stroke="#e2d7bb" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span className="nav-pill" aria-hidden="true" />
           {(['club', 'skins', 'play', 'progress', 'store'] as const).map(id => {
             const label = NAV_LABELS[id], badge = id === 'progress' ? unseen : 0
             const name = t(label) + (badge ? ` (${badge})` : '')
-            // Every tab keeps its place and size; Play is the gold pill in a recessed well under the bar's dome, always.
-            return <button key={id} data-tab={id} className={(id === 'play' ? 'nav-play' : '') + (tab === id ? ' is-lit' : '') || undefined} aria-label={name}
+            // The chosen tab widens; the gold pill, its well and the bar's dome travel to it and open there.
+            return <button key={id} data-tab={id} className={(id === 'play' ? 'nav-play' : '') + (navPill.lit === id ? ' is-lit' : '') || undefined} aria-label={name}
               aria-current={tab === id ? 'page' : undefined} onClick={()=>go(()=>{ setSkinsFocus(undefined); showTab(id) }, 'open')}>
-              {id === 'play' ? <span className="nav-play-pill"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS.play}</svg>
-                <span className="nav-label" aria-hidden="true">{t(label)}</span></span>
-              : <><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
+              <span className="nav-face" data-pill-target><span className="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{NAV_ICONS[id]}</svg>
                 {badge > 0 && <b className="nav-badge" aria-hidden="true">{badge}</b>}</span>
-              <span className="nav-label" aria-hidden="true">{t(label)}</span></>}</button>
+              <span className="nav-label" aria-hidden="true">{t(label)}</span></span></button>
           })}
         </nav>
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>openSkins()} />}
