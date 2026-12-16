@@ -1,5 +1,9 @@
 # Development status
 
+## Preview 2.0.123 — Show six sculpted table miniatures in the catalog
+
+Rendered six transparent WebP assets with Blender 4.3 using scripts/store/render-tables.py. TablePicture preserves the real room and sample deal in details. Local build and three boutique browser tests passed including all six assets, swipe and packs. Reviewed the Hebrew mobile grid. See PREVIEW_PROGRESS.md for the handoff.
+
 ## Preview review after 2.0.122
 
 The owner requested modeled tables, sliding selections and a stronger daily offer. Follow PREVIEW_PLAN.md and PREVIEW_PROGRESS.md. Work on preview only.

@@ -14,6 +14,9 @@ test('table modes and previews are independent of the equipped surface', async (
     await expect(grid.locator('.flat')).toHaveCount(0)
     await expect(page.locator('.sample-deal, .table-stage')).toHaveCount(0)
     const rooms = grid.locator('.perspective')
+    await expect(grid.locator('.color-swatch')).toHaveCount(0)
+    await expect.poll(() => rooms.evaluateAll(items => items.length > 0 && items.every(el =>
+      el instanceof HTMLImageElement && el.naturalWidth > 0 && el.src.includes(el.dataset.color!)))).toBe(true)
     const first = await rooms.first().getAttribute('data-color')
     await rooms.first().click()
     const dialog = page.getByRole('dialog')
