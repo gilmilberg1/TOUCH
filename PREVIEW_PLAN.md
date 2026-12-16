@@ -9,3 +9,13 @@ Read PREVIEW_PROGRESS.md first. The owner selected all four concepts and the ill
 
 ## Verification
 Use npm run build, npm test and relevant Playwright coverage including the rooms wallet suite. Review Hebrew and English on narrow screens and landscape. Check the published preview commit and Render if reachable. Local screenshots are evidence of a local build only. Wait for approval after the preview.
+
+## Owner review after 2.0.120
+5. Simplify browsing. Keep the illustrated menu, move large previews and secondary information behind a tap, remove duplicate table presentations and reduce decorative chrome. Preserve both table modes, the purchase flow, set opening and swipe navigation in details. Verify the compact layouts and push only to preview.
+
+## Approved direction 1 — Luxury Minimal
+
+This revision supersedes the light browsing design. Work on preview only.
+
+- 5. Store and collection. Deep pine background, small illustrated categories with a thin gold active line, no visible page title or default try-on. Show two columns of actual products without panels. Name and price in the shop, name and subtle status in the collection. Put actions and unlock information inside the item dialog. Use TOUCH buttons in both languages. Keep the real catalog, pricing and pack flow.
+- 6. Tables and final review. Use a compact 2D / 3D switch and one grid per page. Move the deal and swipe controls into item details. Verify narrow Hebrew, English, landscape, selection, filters, table navigation and the wallet flow. Publish to preview only and wait for the owner.

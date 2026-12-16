@@ -10,4 +10,5 @@ Branch preview only. Baseline 731de30, version 2.0.116. Review PREVIEW_PLAN.md. 
 
 Render target https://touch-preview.onrender.com/TOUCH/ . The environment currently denies direct Render access. Check again before reporting deployment. Production and APK workflows target a different branch.
 
-Next step. Check the deployed preview version on Render and collect owner feedback. No live changes until explicit approval. Use npm run build, npm run rooms:build, npm test, npx playwright test boutique.spec and npx playwright test -c playwright.rooms.config.ts wallet.spec today.spec to recheck.
+- NEXT 5. Apply direction 1 to Skins.tsx, StorePage.tsx, language.ts and boutique.css. The owner chose Luxury Minimal and the TOUCH buttons label. Start with the next available patch after 2.0.120.
+- TODO 6. Move table comparisons into item details and check the preview. No live changes until explicit approval. Use npm run build, npm run rooms:build, npm test, npx playwright test boutique.spec and npx playwright test -c playwright.rooms.config.ts wallet.spec today.spec to recheck.
