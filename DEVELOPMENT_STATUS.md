@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.114 — Bottom bar icons after the owner's image
+
+- Club, Skins, Progress and Store now use filled gold glyphs with a soft dark edge, after the owner's image: a crown with a diamond and a base bar, two cards with a spade, three bars on a base line, and a briefcase. The current tab's glyph brightens with a soft glow.
+- Verified: purely visual (SVG and CSS). Phone screenshots at 390 px (English and Hebrew), 320 px and landscape compared with the image; no horizontal overflow. The full suites were run on 2.0.113.
+
 ## 2.0.113 — Bottom bar after the owner's mockup
 
 - The lobby's bottom bar is redrawn after the owner's image: a full-width dark green bar with rounded top corners and a fine gold line that brightens toward the middle, a low dome over Play, a recessed well around a gold PLAY pill (spade and word), and Club, Skins, Progress and Store as gold icons with cream labels underneath. Skins shows two cards with a spade, Progress shows bars with a rising arrow and a star, Store shows a gift box.

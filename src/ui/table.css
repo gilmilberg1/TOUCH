@@ -4202,11 +4202,18 @@ nav.lobby-nav button { position: relative; min-width: 0; display: flex; flex-dir
 nav.lobby-nav button:disabled { opacity: .45; cursor: default; }
 .nav-icon { position: relative; display: grid; place-items: center; }
 .nav-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lobby-nav svg { flex: none; width: 27px; height: 27px; fill: none; stroke: #dcc58f; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
-.lobby-nav svg .fill { fill: #dcc58f; stroke: none; }
-.lobby-nav svg .knock { fill: #1c2e2a; }
-nav.lobby-nav button.is-lit:not(.nav-play) svg, nav.lobby-nav button:not(.nav-play):hover svg { stroke: #f3d58a; }
-nav.lobby-nav button.is-lit:not(.nav-play) svg .fill { fill: #f3d58a; }
+.lobby-nav svg { flex: none; width: 27px; height: 27px; fill: none; stroke: none; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+/* The tab glyphs: filled gold with a soft dark edge; cut-outs and seams take the bar's colour. */
+.lobby-nav .nav-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.lobby-nav .nav-icon svg { fill: url(#nav-gold); stroke: none; filter: drop-shadow(0 1px 0 #0009) drop-shadow(0 0 1px #0007); }
+.lobby-nav .nav-icon svg .back { fill: url(#nav-gold-dim); }
+.lobby-nav .nav-icon svg .seam { stroke: #13211d; stroke-width: .9; }
+.lobby-nav .nav-icon svg path.seam { fill: none; }
+.lobby-nav .nav-icon svg .cut { fill: #182824; }
+.lobby-nav .nav-icon svg .line { fill: none; stroke: url(#nav-gold); stroke-width: 1.8; }
+.lobby-nav .nav-icon svg .clasp { stroke: #13211d; stroke-width: .8; }
+nav.lobby-nav button:not(.nav-play) .nav-icon svg { transition: filter .2s; }
+nav.lobby-nav button.is-lit:not(.nav-play) .nav-icon svg { filter: brightness(1.18) drop-shadow(0 1px 0 #0009) drop-shadow(0 0 5px #e7c88699); }
 nav.lobby-nav button.is-lit:not(.nav-play) { color: #f3d58a; }
 nav.lobby-nav button.is-lit:not(.nav-play) .nav-label { font-weight: 700; }
 @media (hover: hover) { nav.lobby-nav button:not(.nav-play):not(.is-lit):hover:enabled { color: #f3d58a; } }
