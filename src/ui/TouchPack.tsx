@@ -177,19 +177,43 @@ export function PackOpening({ pack, language, equip, equipped }: {
       press.current.raf = requestAnimationFrame(step)
     }
   }
+  /*
+   * The tear follows the finger continuously: the open picture shows through a soft-edged mask that reaches
+   * as far across the envelope as the finger has gone, over the sealed one (the two match below the strip).
+   */
+  const tearTo = (level: number, fromRight: boolean) => {
+    const box = boxRef.current
+    if (!box) return
+    box.style.setProperty('--tear', level.toFixed(3))
+    box.style.setProperty('--tear-to', fromRight ? 'to left' : 'to right')
+    box.style.setProperty('--tear-x', (fromRight ? 88 - 78 * level : 10 + 78 * level).toFixed(1) + '%')
+    box.classList.toggle('tearing', level > 0)
+  }
+  const tearDone = () => { press.current = null; handled.current = true; tearTo(1, false); setFrame(FRAMES.length - 1); cue('crack'); setPhase('open') }
   const move = (e: React.PointerEvent) => {
     const p = press.current
     if (!p || gesture !== 'swipe') return
     const width = boxRef.current?.getBoundingClientRect().width || 1
-    const progress = Math.abs(e.clientX - p.x) / (width * .8)
-    if (Math.abs(e.clientX - p.x) > 8) p.moved = true
-    const next = progress < .15 ? 0 : progress < .45 ? 1 : progress < .8 ? 2 : 3
-    if (next > p.frame) {
-      p.frame = next
-      // Each stretch of the tear buzzes briefly; the opening itself vibrates with its sound.
-      if (next < 3) { buzz(8); setFrame(next) }
-      else { press.current = null; handled.current = true; cue('crack'); setPhase('open') }
+    const dx = e.clientX - p.x
+    if (Math.abs(dx) > 8) p.moved = true
+    if (!p.moved) return
+    const level = Math.min(1, Math.abs(dx) / (width * .75))
+    tearTo(level, dx < 0)
+    // A short buzz at each quarter of the tear; the opening itself vibrates with its sound.
+    const quarter = Math.floor(level * 4)
+    if (quarter > p.frame) { p.frame = quarter; if (quarter < 4) buzz(8) }
+    if (level >= 1) tearDone()
+  }
+  // Let go part way: the tear runs on to the end by itself.
+  const finishTear = (from: number, fromRight: boolean) => {
+    const start = performance.now()
+    const step = () => {
+      const level = Math.min(1, from + (1 - from) * (performance.now() - start) / 220)
+      tearTo(level, fromRight)
+      if (level < 1) requestAnimationFrame(step); else tearDone()
     }
+    handled.current = true
+    requestAnimationFrame(step)
   }
   const up = () => {
     const p = press.current
@@ -200,7 +224,11 @@ export function PackOpening({ pack, language, equip, equipped }: {
       setHolding(false); holdLevel(0)
       // A short press is a tap; a real hold opens at once, the shaking already done.
       if (performance.now() - p.at >= HOLD_MIN_MS) openNow()
-    } else if (p.moved && p.frame > 0) openNow()
+    } else if (p.moved) {
+      const level = Number(boxRef.current?.style.getPropertyValue('--tear')) || 0
+      if (level > .08) finishTear(level, boxRef.current?.style.getPropertyValue('--tear-to') === 'to left')
+      else { tearTo(0, false); handled.current = true }
+    }
   }
   // Any tap opens the case; a tap during the opening goes straight to the end.
   // A tap while the pictures still load opens the box as soon as they are ready.
@@ -256,6 +284,11 @@ export function PackOpening({ pack, language, equip, equipped }: {
       <span className="pk-shadow" aria-hidden="true" />
       <span className="pk-box" aria-hidden="true" style={box.place} ref={boxRef}>
         {FRAMES.map((src, i) => <img key={i} src={src} alt="" draggable={false} className={i === frame ? 'on' : undefined} />)}
+        {gesture === 'swipe' && waiting && <>
+          <img className="pk-tear" src={FRAMES[FRAMES.length - 1]} alt="" draggable={false} />
+          <span className="pk-tearline"><i /></span>
+          <span className="pk-tear-glow" />
+        </>}
         {!shown && <>
           {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
           <span className="pk-leak" />

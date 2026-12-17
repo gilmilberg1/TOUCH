@@ -72,6 +72,45 @@
 .phase-charge .pk-leak { animation:leak .4s ease-in both }
 /* Held: the light leaking from the seams grows with the hold (the shaking is set from the script). */
 .holding .pk-leak { animation:none; opacity:calc(.35 + .65 * var(--hold, 0)); scale:calc(1 + .14 * var(--hold, 0)) calc(1 + .6 * var(--hold, 0)) }
+/* The open picture reaches as far as the finger, with a soft edge just past it. */
+.pk-box img.pk-tear {
+  opacity:1;
+  -webkit-mask-image:linear-gradient(var(--tear-to, to right), #000 calc(var(--tear, 0) * 100% + .5%), transparent calc(var(--tear, 0) * 100% + 3%));
+  mask-image:linear-gradient(var(--tear-to, to right), #000 calc(var(--tear, 0) * 100% + .5%), transparent calc(var(--tear, 0) * 100% + 3%));
+}
+/* Under the torn part of the top strip the sealed picture gives way, so its crimp does not show through the tear;
+   below the strip it stays whole, so nothing shows through there. */
+.tearing img.on:not(.pk-tear) {
+  -webkit-mask-image:linear-gradient(#000, #000), linear-gradient(var(--tear-to, to right), transparent calc(var(--tear, 0) * 100% - .5%), #000 calc(var(--tear, 0) * 100% + .5%));
+  -webkit-mask-size:100% 70%, 100% 30%; -webkit-mask-position:0 100%, 0 0; -webkit-mask-repeat:no-repeat;
+  mask-image:linear-gradient(#000, #000), linear-gradient(var(--tear-to, to right), transparent calc(var(--tear, 0) * 100% - .5%), #000 calc(var(--tear, 0) * 100% + .5%));
+  mask-size:100% 70%, 100% 30%; mask-position:0 100%, 0 0; mask-repeat:no-repeat;
+}
+/* Where to tear: a dashed gold line just under the crimped top, a small notch where it starts, and a glint running along it. */
+.pk-tearline {
+  position:absolute; left:11%; right:16%; top:15.2%; height:0; pointer-events:none;
+  border-top:.6cqw dashed #a87a2e; filter:drop-shadow(0 0 .6cqw #ffe7a8cc); transition:opacity .2s;
+  animation:tear-line 2.2s ease-in-out infinite;
+}
+@keyframes tear-line { 50% { filter:drop-shadow(0 0 1.4cqw #ffe7a8) } }
+.pk-tearline::before {
+  content:''; position:absolute; left:-1.8cqw; top:-1.7cqw; width:0; height:0;
+  border-top:1.4cqw solid transparent; border-bottom:1.4cqw solid transparent; border-left:1.8cqw solid #a87a2e;
+}
+.pk-tearline i {
+  position:absolute; top:-1.4cqw; left:0; width:7cqw; height:2.4cqw; border-radius:50%;
+  background:radial-gradient(ellipse at center, #fffbe8 0%, #ffd97acc 35%, transparent 70%); mix-blend-mode:screen;
+  animation:tear-hint 2.2s ease-in-out infinite;
+}
+@keyframes tear-hint { 0% { left:-4%; opacity:0 } 15% { opacity:1 } 85% { opacity:1 } 100% { left:96%; opacity:0 } }
+.tearing .pk-tearline { opacity:0 }
+/* A small light at the finger, where the paper is tearing. */
+.pk-tear-glow {
+  position:absolute; top:15.2%; left:var(--tear-x, 10%); width:9cqw; height:9cqw; translate:-50% -50%; pointer-events:none;
+  border-radius:50%; background:radial-gradient(circle, #fffbe8 0%, #ffe08acc 25%, #ffcf6a44 50%, transparent 70%);
+  mix-blend-mode:screen; opacity:0; transition:opacity .15s;
+}
+.tearing .pk-tear-glow { opacity:1 }
 .pack-screen.gesture-swipe, .pack-screen.gesture-hold { touch-action:none; user-select:none; -webkit-user-select:none }
 @keyframes leak { from { opacity:.5 } to { opacity:1; scale:1.12 1.5 } }
 

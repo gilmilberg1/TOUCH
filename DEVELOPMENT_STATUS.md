@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.146 (preview only)
+- The envelope tear follows the finger continuously. The open picture shows through a soft-edged mask that reaches exactly as far across the envelope as the finger has gone, while the sealed picture gives way under it only in the top strip; a small light sits at the tearing point. Letting go part way runs the tear to the end in a fifth of a second. The stepped pictures are no longer used for the swipe.
+- Where to tear is marked: a dashed gold line under the crimped top with a small notch where it starts and a glint running along it; it fades as the tear begins.
+- The gift box hold is unchanged (the owner approved it). A tap still opens every pack; vibrations as in 2.0.145.
+- Verified in a built preview: captures at five points of a swipe show a continuous tear with nothing showing through; the swipe opened the envelope. Unit 322 passed; main e2e 91 passed. Captures in docs/screenshots/envelope-tear-2.0.146.jpg.
+
 ## 2.0.145 (preview only)
 - Pack gestures. The envelope tears as the finger swipes across its top: a quarter of the way shows the small tear, about half the wider tear, and most of the way opens it; letting go part way finishes the tear. The gift box is pressed and held: it shakes harder and the light at its seam grows for a second, and it opens on release (after at least 0.35 s). The championship box keeps a tap. A plain tap still opens every pack, and the hint under each says which gesture it takes.
 - Short vibrations where the device allows and vibration is on: one per stretch of the tear, pulses that grow during the hold, and the existing opening vibration.
