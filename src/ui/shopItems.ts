@@ -84,6 +84,8 @@ export function priceToday(id: string, owned: readonly string[], day = israelDay
   return { ...base, currency, daily, price: daily ? round10(base.price * DAILY_RATIO) : base.price }
 }
 
+/** Items up to this price (in coins) open from the TOUCH envelope rather than the gift box. */
+export const ENVELOPE_MAX = 350
 export const shopItem = (id: string) => shopItems.find(i => i.id === id)
 /** The shop item for a card back, table color or TOUCH skin value, if it is sold. */
 export const forSale = (value: string) => shopItems.find(i => i.value === value)

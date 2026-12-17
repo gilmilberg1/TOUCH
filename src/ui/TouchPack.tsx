@@ -18,6 +18,10 @@ import champion0 from './pack/champion-0.webp'
 import champion1 from './pack/champion-1.webp'
 import champion2 from './pack/champion-2.webp'
 import champion3 from './pack/champion-3.webp'
+import envelope0 from './pack/envelope-0.webp'
+import envelope1 from './pack/envelope-1.webp'
+import envelope2 from './pack/envelope-2.webp'
+import envelope3 from './pack/envelope-3.webp'
 import { createPackLight, type PackLight } from './packLight'
 import './pack.css'
 
@@ -45,6 +49,14 @@ const GIFT: Box = {
 const CHAMPION: Box = {
   frames: [champion0, champion1, champion2, champion3], at: [0, 160, 360], light: 160,
   well: { x: .5, y: .657 }, width: .63, place: { left: '15.75%', top: '33.5%', width: '68.5%', aspectRatio: '640/660' },
+}
+/**
+ * The TOUCH envelope, for the daily coins, items up to ENVELOPE_MAX coins and the easy achievements' gifts:
+ * sealed, a small tear, a wider tear, open. Its light rises gently out of the tear.
+ */
+const ENVELOPE: Box = {
+  frames: [envelope0, envelope1, envelope2, envelope3], at: [0, 170, 360], light: 300,
+  well: { x: .5, y: .43 }, width: .44, place: { left: '29%', top: '33%', width: '42%', aspectRatio: '716/1160' },
 }
 const DROP_MS = 550
 const CHARGE_MS = 400
@@ -86,7 +98,8 @@ export function PackOpening({ pack, language, equip, equipped }: {
     ...(pack.coins ? [{ kind: 'coins' as const, coins: pack.coins }] : []),
     ...(pack.champion ? [{ kind: 'champion' as const, coins: pack.champion }] : []),
   ], [pack.id])
-  const box = pack.seal === 'champion' ? CHAMPION : GIFT
+  const envelope = pack.seal === 'envelope' || pack.seal === 'ivory'
+  const box = pack.seal === 'champion' ? CHAMPION : envelope ? ENVELOPE : GIFT
   const FRAMES = box.frames
   const [phase, setPhase] = useState<Phase>(() => reducedMotion() ? 'end' : 'drop')
   // Skipped: the end shows everything at rest, with no rise.
@@ -112,7 +125,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const lightRef = useRef<PackLight | null>(null)
   useEffect(() => {
     if (!canvasRef.current) return
-    const light = createPackLight(canvasRef.current, box.well, box.width, pack.seal === 'champion')
+    const light = createPackLight(canvasRef.current, box.well, box.width, { crown: pack.seal === 'champion', gentle: envelope })
     lightRef.current = light
     if (reducedMotion()) light.still()
     const onResize = () => light.resize()
@@ -164,7 +177,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const useAll = () => { pieces.filter(item => !inUse.includes(item.value)).forEach(equip); setUsed(true) }
   const title = pack.seal === 'ivory' ? t("Today's reward") : pack.seal === 'champion' ? t('Tournament champion!') : t('It is yours!')
   const shown = phase === 'open' || phase === 'end'
-  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (skipped ? ' skipped' : '') + (ready ? ' ready' : '')} data-theme={theme}
+  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (envelope ? ' look-envelope' : '') + (skipped ? ' skipped' : '') + (ready ? ' ready' : '')} data-theme={theme}
     ref={node => { if (node && !node.open) node.showModal() }} onClick={tap}
     aria-label={t('TOUCH pack')} dir={language === 'he' ? 'rtl' : 'ltr'}
     onCancel={e => { e.preventDefault(); if (phase === 'end') finishPack(pack.id); else keepPack() }}>

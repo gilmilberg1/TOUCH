@@ -1,6 +1,7 @@
 import type { AiDifficulty } from '../ai'
 import { liveStreak, loadDaily, loadStats, today, totals } from './progress'
-import { forSale } from './shopItems'
+import { ACHIEVEMENT_COINS, forSale } from './shopItems'
+import { addPack } from './packs'
 import { earnAchievements, owns } from './wallet'
 
 /** Local achievements. Some unlock a table color, a card back or a TOUCH button skin, and each pays coins into the wallet. */
@@ -66,6 +67,9 @@ export function met(facts: Facts): AchievementId[] {
   return ids
 }
 
+/** Achievements most players reach early; their gifts open from the TOUCH envelope. */
+export const ENVELOPE_ACHIEVEMENTS = new Set<string>(['first-win', 'touch-call', 'daily-three', 'ten-wins', 'online-win'])
+
 export function loadAchievements(): Earned {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}') as Earned } catch { return {} }
 }
@@ -96,7 +100,11 @@ export function recordEarned(ids: AchievementId[], date = today()): AchievementI
     try { localStorage.setItem(KEY, JSON.stringify(earned)) } catch { /* Storage is optional. */ }
     // Every achievement also pays coins into the wallet (once, by the server).
     earnAchievements(fresh)
-    const backs = fresh.flatMap(id => rewards(achievements.find(a => a.id === id)!).filter(u => u.kind === 'back').map(u => u.value))
+    // The easy achievements' gifts open from the TOUCH envelope; the others keep the card back reveal.
+    for (const id of fresh.filter(id => ENVELOPE_ACHIEVEMENTS.has(id)))
+      addPack({ seal: 'envelope', items: rewards(achievements.find(a => a.id === id)!).map(u => u.kind + ':' + u.value), coins: ACHIEVEMENT_COINS[id] })
+    const backs = fresh.filter(id => !ENVELOPE_ACHIEVEMENTS.has(id))
+      .flatMap(id => rewards(achievements.find(a => a.id === id)!).filter(u => u.kind === 'back').map(u => u.value))
     if (backs.length) queueReveals(backs)
   }
   return fresh

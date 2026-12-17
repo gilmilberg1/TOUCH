@@ -83,7 +83,10 @@ export type PackLight = {
  * Draws into the canvas, which covers the stage. The light comes from `source`, given as fractions of the canvas;
  * `boxWidth` is the box's width as a fraction of the canvas width, and every size follows it.
  */
-export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; y: number }, boxWidth: number, withCrown = false): PackLight {
+export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; y: number }, boxWidth: number,
+  { crown: withCrown = false, gentle = false }: { crown?: boolean; gentle?: boolean } = {}): PackLight {
+  // The envelope's light is gentler: dimmer, with fewer and smaller suits and motes.
+  const calm = gentle ? .55 : 1, suitEvery = gentle ? 480 : 250, moteEvery = gentle ? 2.2 : 1, suitScale = gentle ? .75 : 1
   const g = canvas.getContext('2d')
   let width = 0, height = 0, scale = 1, frame = 0, opened = -1, stopped = false, rest = false
   // Gold suits, and the crown in the championship box only; then the rare coloured suits.
@@ -158,7 +161,7 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
     g.clearRect(0, 0, width, height)
     if (opened < 0) return
     const t = rest ? 99999 : now - opened
-    const level = Math.min(1, t / 500)
+    const level = Math.min(1, t / 500) * calm
     const x = width * source.x, y = height * source.y
     g.globalCompositeOperation = 'lighter'
     // Warm light spills over the velvet around the well.
@@ -173,7 +176,7 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
     g.fillStyle = haze; g.fillRect(x - scale * 62, y - scale * 92, scale * 124, scale * 124)
     beams(x, y, level, now)
     // The bright core in the well, with a short flash as the light first rises.
-    const flash = rest ? 0 : Math.max(0, 1 - Math.abs(t - 260) / 260)
+    const flash = rest ? 0 : Math.max(0, 1 - Math.abs(t - 260) / 260) * calm
     const pulse = .88 + .12 * Math.sin(now / 380)
     const core = g.createRadialGradient(x, y, 0, x, y, scale * (16 + flash * 22))
     core.addColorStop(0, `rgba(255,253,240,${Math.min(1, level * pulse + flash)})`)
@@ -183,8 +186,8 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
 
     if (!rest) {
       // A suit every quarter second, and motes on the same paths between them.
-      if (t > 120 && now >= nextSuit) { launch(now, Math.random() < COLOR_CHANCE ? suits.length + Math.floor(Math.random() * colored.length) : suitTurn++ % suits.length, .82 + Math.random() * .28); nextSuit = now + 250 }
-      if (t > 60 && now >= nextMote) { launch(now, -1, .5 + Math.random() * .7); nextMote = now + 45 + Math.random() * 30 }
+      if (t > 120 && now >= nextSuit) { launch(now, Math.random() < COLOR_CHANCE ? suits.length + Math.floor(Math.random() * colored.length) : suitTurn++ % suits.length, (.82 + Math.random() * .28) * suitScale); nextSuit = now + suitEvery }
+      if (t > 60 && now >= nextMote) { launch(now, -1, (.5 + Math.random() * .7) * suitScale); nextMote = now + (45 + Math.random() * 30) * moteEvery }
     }
     for (let i = flyers.length - 1; i >= 0; i--) {
       const f = flyers[i], age = (now - f.born) / 1000, p = (now - f.born) / f.life

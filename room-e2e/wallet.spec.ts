@@ -60,9 +60,9 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await expect(chip).toContainText('375')
   await detail.getByRole('button', { name: /Buy for/ }).click()
   await detail.getByRole('button', { name: 'Confirm purchase' }).click()
-  // The server confirmed it: a gold-sealed TOUCH pack opens; the end screen holds the back, ready to use.
+  // The server confirmed it: a 300-coin back opens from the TOUCH envelope; the end screen holds it, ready to use.
   const pack = page.getByRole('dialog', { name: 'TOUCH pack' })
-  await expect(pack).toHaveClass(/seal-gold/)
+  await expect(pack).toHaveClass(/seal-envelope/)
   await pack.getByRole('button', { name: 'Skip' }).click()
   await expect(pack.locator('.pack-tile strong')).toHaveText(['Blue silk'])
   await pack.getByRole('button', { name: 'Continue' }).click()

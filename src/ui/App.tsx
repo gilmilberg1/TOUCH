@@ -759,11 +759,18 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
   const packs = usePacks()
-  // Preview site only: #champion-box opens a look-only championship box holding one Champion coin.
+  // Preview site only, look-only boxes: #champion-box (one Champion coin), #envelope (a 300-coin card back)
+  // and #envelope-coins (the daily coins).
   useEffect(() => {
-    if (location.hostname !== 'touch-preview.onrender.com' || location.hash !== '#champion-box') return
+    const demos: Record<string, Parameters<typeof addPack>[0]> = {
+      '#champion-box': { seal: 'champion', items: [], champion: 1, demo: true },
+      '#envelope': { seal: 'envelope', items: ['back:silk'], demo: true },
+      '#envelope-coins': { seal: 'ivory', items: [], coins: 40, demo: true },
+    }
+    const demo = demos[location.hash]
+    if (location.hostname !== 'touch-preview.onrender.com' || !demo) return
     history.replaceState(history.state, '', location.pathname + location.search)
-    addPack({ seal: 'champion', items: [], champion: 1, demo: true })
+    addPack(demo)
   }, [])
   const strip = useLobbyStrip<LobbyTab>(tab, LOBBY_SCREENS, 5, next => { setSkinsFocus(undefined); setStoreFocus(undefined); showTab(next) })
   // While the phone is idle after the lobby shows, the other screens are built one by one, ready for a move.

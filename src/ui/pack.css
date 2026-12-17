@@ -32,6 +32,9 @@
 .pk-box img { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; opacity:0 }
 .pk-box img.on { opacity:1 }
 .pk-light { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+/* The envelope has no seam or rim: no leak or glints, and a narrower shadow under it. */
+.look-envelope .pk-leak, .look-envelope .pk-glints { display:none }
+.look-envelope .pk-shadow { left:31%; width:38% }
 .pk-shadow {
   position:absolute; left:18%; width:64%; top:79%; height:7%; border-radius:50%; pointer-events:none;
   background:radial-gradient(closest-side,#000a,#0000);

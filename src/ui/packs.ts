@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react'
  * Seals: gold for a purchase, gold with a date ribbon for the offer of the day, ivory for a reward, and champion for
  * an official event won, which opens the championship box with the coins and the Champion coin it paid.
  */
-export type Seal = 'gold' | 'daily' | 'ivory' | 'champion'
+export type Seal = 'envelope' | 'gold' | 'daily' | 'ivory' | 'champion'
 export type Pack = { id: string; seal: Seal; items: string[]; theme?: string; coins?: number; champion?: number; at: number
   /** A look-only box on the preview site: it grants nothing, so it offers no "Use". */
   demo?: boolean }

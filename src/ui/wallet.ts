@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { EARN, forSale, type Level, type LedgerEntry, type WalletView } from './shopItems'
+import { ENVELOPE_MAX, EARN, currencyOf, forSale, shopItem, type Level, type LedgerEntry, type WalletView } from './shopItems'
 import { today } from './progress'
 import { addPack } from './packs'
 
@@ -156,7 +156,10 @@ export async function buy(id: string, price?: number, seal: 'gold' | 'daily' = '
   try {
     const reply = await call('/buy', { item: id, ...(price !== undefined ? { price } : {}) }) as WalletView & { bought?: string[] }
     apply(reply)
-    if (reply.bought?.length) addPack({ seal, items: reply.bought, theme: id.startsWith('bundle:') ? id : undefined })
+    // A cheaper single item opens from the envelope; bundles and dearer items from the gift box.
+    const sale = shopItem(id)
+    const cheap = !!sale && currencyOf(sale) === 'coins' && (price ?? sale.price) <= ENVELOPE_MAX
+    if (reply.bought?.length) addPack({ seal: cheap ? 'envelope' : seal, items: reply.bought, theme: id.startsWith('bundle:') ? id : undefined })
     return undefined
   } catch (error) {
     return (error as Error).message === 'offline' ? 'Connect to the internet to buy' : (error as Error).message

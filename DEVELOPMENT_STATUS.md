@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.142 (preview only)
+- The TOUCH envelope, from the owner's four pictures (sealed, small tear, wider tear, open), cut to one rectangle so it never moves. It opens for the daily coins, for single items up to 350 coins (`ENVELOPE_MAX`), and for the gifts of the easy achievements: First win, Sharp eye (first correct TOUCH call), Three-day streak, Ten wins and Across the table (first online win).
+- Its light rises from the tear and is gentler than the boxes': about half as bright, a suit every 480 ms instead of 250, smaller suits and fewer motes. Gold suits with the rare red or black suit; no crown.
+- The gift box and the championship box are unchanged. Those easy achievements no longer show the card back reveal; the other achievements still do.
+- Preview site only: `#envelope` (a 300-coin card back) and `#envelope-coins` (the daily coins) open a look-only envelope.
+- Verified: unit 322 passed; main e2e 90 passed and 1 failed (the win test, now kept the first win's envelope before the card back reveals), which passed after the update together with the boutique tests (6 passed); rooms 20 passed and 2 failed (a 300-coin back and the first online win now come in the envelope), both passed after updating. Frames in docs/screenshots/envelope-2.0.142.jpg.
+
 ## 2.0.141 (preview only)
 - The gold crown flies only in the championship box; the gift box keeps the four gold suits.
 - Now and then (about one suit in twelve) a suit flies in its own colour: a red heart or diamond, a black spade or club, each with a thin gold rim.

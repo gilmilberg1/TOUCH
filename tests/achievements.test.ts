@@ -82,12 +82,18 @@ describe('achievements', () => {
   })
   it('queues a reveal for each new card back, once', () => {
     expect(pendingReveals()).toEqual([])
-    recordEarned(['hard-win', 'ten-wins'])
-    expect(pendingReveals()).toEqual(['crimson', 'deco'])
+    recordEarned(['hard-win', 'fast-win'])
+    expect(pendingReveals()).toEqual(['crimson', 'onyx'])
     recordEarned(['hard-win'])
     revealed('crimson')
-    expect(pendingReveals()).toEqual(['deco'])
-    expect(['crimson', 'deco', 'aurora'].map(v => available(v))).toEqual([true, true, false])
+    expect(pendingReveals()).toEqual(['onyx'])
+    expect(['crimson', 'onyx', 'aurora'].map(v => available(v))).toEqual([true, true, false])
+  })
+  it('opens the gift of an easy achievement from the envelope instead of the reveal', () => {
+    recordEarned(['ten-wins'])
+    expect(pendingReveals()).toEqual([])
+    const packs = JSON.parse(localStorage.getItem('touch-packs-v1') ?? '[]')
+    expect(packs.at(-1)).toMatchObject({ seal: 'envelope', items: ['back:deco', 'skin:leather'], coins: 15 })
   })
   it('opens the hidden card backs on this device without earning their achievements', () => {
     expect(HIDDEN_BACKS.map(value => available(value))).toEqual([false, false])

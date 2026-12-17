@@ -899,6 +899,9 @@ test('winning against the computer records a best time and the result can be sha
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('main.entry-lobby')).toBeVisible()
+  // The first win's gift waits in the TOUCH envelope; it is kept for later here.
+  await expect(page.locator('.pack-screen.look-envelope.ready')).toBeVisible()
+  await page.locator('.pack-later').click()
   // The lobby reveals each new card back once, in the order they were earned.
   const crimson = page.getByRole('dialog', { name: 'Crimson Crown' })
   await expect(crimson).toContainText('Hard beaten')
