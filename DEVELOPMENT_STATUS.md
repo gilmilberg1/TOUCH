@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.145 (preview only)
+- Pack gestures. The envelope tears as the finger swipes across its top: a quarter of the way shows the small tear, about half the wider tear, and most of the way opens it; letting go part way finishes the tear. The gift box is pressed and held: it shakes harder and the light at its seam grows for a second, and it opens on release (after at least 0.35 s). The championship box keeps a tap. A plain tap still opens every pack, and the hint under each says which gesture it takes.
+- Short vibrations where the device allows and vibration is on: one per stretch of the tear, pulses that grow during the hold, and the existing opening vibration.
+- Verified in a built preview with a stubbed vibration: the swipe stepped through the envelope pictures and opened it, the hold shook the box and opened it on release, a tap still opened the box; vibrations recorded at each stage. Unit 322 passed; main e2e 91 passed; rooms 22 passed. Frames in docs/screenshots/pack-gestures-2.0.145.jpg.
+
 ## 2.0.144 (preview only)
 - A copy kept open for days (a home-screen shortcut, an old tab) loads the newest version by itself. When the game opens or comes back to the screen, it asks for the page past every cache and compares the main script it names with the running one; a newer build reloads the page. It never reloads during a game, an online room, a watched room or a pack opening; it waits for the lobby. One reload per new build, so a stale cache cannot cause a loop. Off in development and when the page is read from local files.
 - Copies older than this version do not have the check, so they still need one manual reopen.

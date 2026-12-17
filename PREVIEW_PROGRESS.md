@@ -46,4 +46,5 @@ DONE 2.0.141 Crown only in the championship box, rare red and black suits, a lar
 DONE 2.0.142 The TOUCH envelope for daily coins, items up to 350 coins and easy achievements, with gentler light; #envelope and #envelope-coins on the preview.
 DONE 2.0.143 The splash and daily streak pictures as WebP, so the APK fits Cloudflare's 25 MiB limit.
 DONE 2.0.144 An open or home-screen copy loads a newer version by itself when it opens or comes back, never mid-game.
+DONE 2.0.145 Swipe to tear the envelope, press and hold the gift box, vibration at each stage; tap still opens.
 NEXT Wait for the owner's review of the preview.

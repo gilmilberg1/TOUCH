@@ -70,6 +70,9 @@
 }
 @keyframes breathe { 50% { opacity:.7; scale:1.04 1.1 } }
 .phase-charge .pk-leak { animation:leak .4s ease-in both }
+/* Held: the light leaking from the seams grows with the hold (the shaking is set from the script). */
+.holding .pk-leak { animation:none; opacity:calc(.35 + .65 * var(--hold, 0)); scale:calc(1 + .14 * var(--hold, 0)) calc(1 + .6 * var(--hold, 0)) }
+.pack-screen.gesture-swipe, .pack-screen.gesture-hold { touch-action:none; user-select:none; -webkit-user-select:none }
 @keyframes leak { from { opacity:.5 } to { opacity:1; scale:1.12 1.5 } }
 
 /* The prizes rise out of the well one by one, turn once and rest where the reference shows them, each with its

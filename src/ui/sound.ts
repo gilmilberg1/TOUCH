@@ -65,6 +65,9 @@ function vibrate(pattern: number | number[]) {
   } catch { /* optional */ }
 }
 
+/** A short vibration of its own (pack gestures), when vibration is on. */
+export function buzz(pattern: number | number[]) { if (shaking) vibrate(pattern) }
+
 export function cue(kind: Cue) {
   if (shaking) vibrate(vibrations[kind])
   if (!enabled) return

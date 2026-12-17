@@ -7,7 +7,7 @@ import { translate, type Language } from './language'
 import { reducedMotion } from './motion'
 import { finishPack, keepPack, type Pack } from './packs'
 import { Coin, type Equipped } from './Skins'
-import { cue } from './sound'
+import { buzz, cue } from './sound'
 import box0 from './pack/box-0.webp'
 import box1 from './pack/box-1.webp'
 import box2 from './pack/box-2.webp'
@@ -60,6 +60,9 @@ const ENVELOPE: Box = {
 }
 const DROP_MS = 550
 const CHARGE_MS = 400
+/** Press and hold: the shaking reaches its height after HOLD_MS; a release after HOLD_MIN_MS opens the box. */
+const HOLD_MS = 1000
+const HOLD_MIN_MS = 350
 /** After the opening starts, the first prize leaves the well at RISE_MS and each next one STEP_MS later; each takes PRIZE_MS. */
 const RISE_MS = 900
 const STEP_MS = 420
@@ -120,6 +123,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
       .then(() => { if (!gone) setReady(true) })
     return () => { gone = true }
   }, [])
+  const [holding, setHolding] = useState(false)
   const [frame, setFrame] = useState(() => reducedMotion() ? FRAMES.length - 1 : 0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const lightRef = useRef<PackLight | null>(null)
@@ -134,10 +138,75 @@ export function PackOpening({ pack, language, equip, equipped }: {
   }, [])
 
   const skip = () => { setSkipped(true); setPhase('end') }
+
+  /*
+   * Gestures, with a plain tap still opening everything:
+   * the envelope tears along its top as the finger swipes across it, one picture per stretch of the swipe;
+   * the gift box is pressed and held, shaking harder with light leaking brighter, and opens on release.
+   */
+  const gesture = envelope ? 'swipe' : pack.seal === 'champion' ? 'tap' : 'hold'
+  const boxRef = useRef<HTMLSpanElement>(null)
+  const stageRef = useRef<HTMLDialogElement | null>(null)
+  const press = useRef<{ x: number; at: number; frame: number; moved: boolean; raf: number; buzzAt: number } | null>(null)
+  const handled = useRef(false)
+  const waiting = phase === 'drop' || phase === 'wait'
+  const holdLevel = (level: number) => {
+    const dialog = stageRef.current, box = boxRef.current
+    if (!dialog || !box) return
+    dialog.style.setProperty('--hold', String(level))
+    const now = performance.now()
+    box.style.translate = level ? `${(Math.sin(now / 18) * .7 * level).toFixed(3)}cqw ${(Math.cos(now / 23) * .25 * level).toFixed(3)}cqw` : ''
+    box.style.rotate = level ? `${(Math.sin(now / 21) * 1.4 * level).toFixed(3)}deg` : ''
+  }
+  const openNow = () => { handled.current = true; cue('crack'); setPhase('open') }
+  const down = (e: React.PointerEvent) => {
+    if (!ready || !waiting || gesture === 'tap' || (e.target as Element).closest('button')) return
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    press.current = { x: e.clientX, at: performance.now(), frame: 0, moved: false, raf: 0, buzzAt: 0 }
+    if (gesture === 'hold') {
+      setHolding(true)
+      const step = () => {
+        const p = press.current
+        if (!p) return
+        const level = Math.min(1, (performance.now() - p.at) / HOLD_MS)
+        holdLevel(level)
+        // Pulses that grow with the hold.
+        if (performance.now() >= p.buzzAt) { buzz(Math.round(6 + 14 * level)); p.buzzAt = performance.now() + 220 - 100 * level }
+        p.raf = requestAnimationFrame(step)
+      }
+      press.current.raf = requestAnimationFrame(step)
+    }
+  }
+  const move = (e: React.PointerEvent) => {
+    const p = press.current
+    if (!p || gesture !== 'swipe') return
+    const width = boxRef.current?.getBoundingClientRect().width || 1
+    const progress = Math.abs(e.clientX - p.x) / (width * .8)
+    if (Math.abs(e.clientX - p.x) > 8) p.moved = true
+    const next = progress < .15 ? 0 : progress < .45 ? 1 : progress < .8 ? 2 : 3
+    if (next > p.frame) {
+      p.frame = next
+      // Each stretch of the tear buzzes briefly; the opening itself vibrates with its sound.
+      if (next < 3) { buzz(8); setFrame(next) }
+      else { press.current = null; handled.current = true; cue('crack'); setPhase('open') }
+    }
+  }
+  const up = () => {
+    const p = press.current
+    press.current = null
+    if (!p) return
+    cancelAnimationFrame(p.raf)
+    if (gesture === 'hold') {
+      setHolding(false); holdLevel(0)
+      // A short press is a tap; a real hold opens at once, the shaking already done.
+      if (performance.now() - p.at >= HOLD_MIN_MS) openNow()
+    } else if (p.moved && p.frame > 0) openNow()
+  }
   // Any tap opens the case; a tap during the opening goes straight to the end.
   // A tap while the pictures still load opens the box as soon as they are ready.
   const early = useRef(false)
   const tap = () => {
+    if (handled.current) { handled.current = false; return }
     if (!ready) { early.current = true; return }
     if (phase === 'drop' || phase === 'wait') setPhase('charge')
     else if (phase === 'charge' || phase === 'open') skip()
@@ -150,7 +219,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
     if (phase === 'open') {
       const last = RISE_MS + (contents.length - 1) * STEP_MS + PRIZE_MS
       const timers = [
-        ...box.at.map((at, i) => setTimeout(() => setFrame(i + 1), at)),
+        ...box.at.map((at, i) => setTimeout(() => setFrame(f => Math.max(f, i + 1)), at)),
         setTimeout(() => lightRef.current?.open(), box.light),
         setTimeout(() => cue('chime'), RISE_MS + 200),
         setTimeout(() => setPhase('end'), last + 150),
@@ -177,14 +246,15 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const useAll = () => { pieces.filter(item => !inUse.includes(item.value)).forEach(equip); setUsed(true) }
   const title = pack.seal === 'ivory' ? t("Today's reward") : pack.seal === 'champion' ? t('Tournament champion!') : t('It is yours!')
   const shown = phase === 'open' || phase === 'end'
-  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (envelope ? ' look-envelope' : '') + (skipped ? ' skipped' : '') + (ready ? ' ready' : '')} data-theme={theme}
-    ref={node => { if (node && !node.open) node.showModal() }} onClick={tap}
+  return <dialog className={'pack-screen phase-' + phase + ' seal-' + pack.seal + (envelope ? ' look-envelope' : '') + (holding ? ' holding' : '') + ' gesture-' + gesture + (skipped ? ' skipped' : '') + (ready ? ' ready' : '')} data-theme={theme}
+    ref={node => { stageRef.current = node; if (node && !node.open) node.showModal() }} onClick={tap}
+    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
     aria-label={t('TOUCH pack')} dir={language === 'he' ? 'rtl' : 'ltr'}
     onCancel={e => { e.preventDefault(); if (phase === 'end') finishPack(pack.id); else keepPack() }}>
     {phase !== 'end' && <button className="pack-skip" onClick={e => { e.stopPropagation(); skip() }}>{t('Skip')}</button>}
     <div className="pack-stage" ref={viewRef}>
       <span className="pk-shadow" aria-hidden="true" />
-      <span className="pk-box" aria-hidden="true" style={box.place}>
+      <span className="pk-box" aria-hidden="true" style={box.place} ref={boxRef}>
         {FRAMES.map((src, i) => <img key={i} src={src} alt="" draggable={false} className={i === frame ? 'on' : undefined} />)}
         {!shown && <>
           {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
@@ -206,7 +276,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
       })}</ul>}
     </div>
     {(phase === 'drop' || phase === 'wait') && <div className="pack-options">
-      <span className="pack-hint">{t('Tap to open')}</span>
+      <span className="pack-hint">{t(gesture === 'swipe' ? 'Swipe across the top to tear' : gesture === 'hold' ? 'Press and hold to open' : 'Tap to open')}</span>
       <button className="pack-later" onClick={e => { e.stopPropagation(); keepPack() }}>{t('Later')}</button>
     </div>}
     {phase === 'end' && <section className="pack-end" onClick={e => e.stopPropagation()}>

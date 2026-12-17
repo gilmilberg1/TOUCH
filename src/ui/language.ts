@@ -408,6 +408,8 @@ const hebrew: Record<string,string> = {
   "Ivory classic set": "סט שנהב קלאסי",
   "TOUCH pack": "חבילת TOUCH",
   "Tap to open": "הקישו לפתיחה",
+  "Swipe across the top to tear": "החליקו לאורך החלק העליון כדי לקרוע",
+  "Press and hold to open": "לחצו והחזיקו כדי לפתוח",
   "Continue": "המשך",
   "Unopened TOUCH packs": "חבילות TOUCH שעוד לא נפתחו",
   "Today's reward": "הפרס של היום",
