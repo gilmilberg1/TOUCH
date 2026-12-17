@@ -27,6 +27,7 @@ import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWall
 import { RewardsPage } from './RewardsPage'
 import { PackOpening } from './TouchPack'
 import { addPack, usePacks } from './packs'
+import { useFreshVersion } from './freshVersion'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
 import { firstVisit, checkpoint, rememberLesson } from './learning'
 import { lessons } from './lessons'
@@ -759,6 +760,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
   const packs = usePacks()
+  // A newer build loads by itself on opening or on coming back, never in the middle of a game.
+  useFreshVersion(!playing && !online && !watching && !packs.opening)
   // Preview site only, look-only boxes: #champion-box (one Champion coin), #envelope (a 300-coin card back)
   // and #envelope-coins (the daily coins).
   useEffect(() => {

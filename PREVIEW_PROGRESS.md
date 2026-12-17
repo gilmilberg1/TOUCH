@@ -45,4 +45,5 @@ DONE 2.0.140 Championship box, crown among the flying symbols, Ace and Champion 
 DONE 2.0.141 Crown only in the championship box, rare red and black suits, a larger turning Champion coin, and #champion-box on the preview.
 DONE 2.0.142 The TOUCH envelope for daily coins, items up to 350 coins and easy achievements, with gentler light; #envelope and #envelope-coins on the preview.
 DONE 2.0.143 The splash and daily streak pictures as WebP, so the APK fits Cloudflare's 25 MiB limit.
+DONE 2.0.144 An open or home-screen copy loads a newer version by itself when it opens or comes back, never mid-game.
 NEXT Wait for the owner's review of the preview.

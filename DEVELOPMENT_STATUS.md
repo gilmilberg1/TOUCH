@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.144 (preview only)
+- A copy kept open for days (a home-screen shortcut, an old tab) loads the newest version by itself. When the game opens or comes back to the screen, it asks for the page past every cache and compares the main script it names with the running one; a newer build reloads the page. It never reloads during a game, an online room, a watched room or a pack opening; it waits for the lobby. One reload per new build, so a stale cache cannot cause a loop. Off in development and when the page is read from local files.
+- Copies older than this version do not have the check, so they still need one manual reopen.
+- Verified: in a built preview a page left open moved from one build to the next on coming back to the screen, and did not reload again; unit 322 passed; main e2e 90 passed and 1 failed (the reload test), which passed on rerun.
+
 ## 2.0.143
 - The Cloudflare deploy failed because the Android APK (25.5 MiB) was over Cloudflare's 25 MiB asset limit. With the owner's approval the heaviest pictures are now WebP: the splash (web and Android), and the five daily streak card pictures. About 9.6 MB of PNG became about 1.2 MB of WebP; the mean colour difference is 1–5 of 255 and the transparency is unchanged.
 - An estimate of the APK's contents (the web build and the Android pictures, zipped) went from about 26.9 MB to about 18.1 MB. The APK itself was not built here (no Android SDK).
