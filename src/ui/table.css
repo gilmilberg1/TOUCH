@@ -1658,7 +1658,7 @@ footer:not(.proof) .status strong {
 .entry-lobby {
   --entry-gold:#e7c886; min-height:100svh; padding:0; display:grid; grid-template-rows:auto minmax(250px,1fr) auto auto;
   overflow:hidden; color:#f8f2e5; isolation:isolate; background:
-    url('./touch-splash.png') center 52%/cover no-repeat,
+    url('./touch-splash.webp') center 52%/cover no-repeat,
     #07120f;
 }
 /* The shade that keeps text readable sits on its own layer, so the first visit can fade it in over the clean picture. */
@@ -4927,7 +4927,7 @@ li.done .gg-mid { color: #8ff0b8; }
 
 /* The one-time welcome screen (2.0.91): the splash table, the TOUCH wordmark, and a card with Google or guest. */
 .welcome-gate { position:fixed; inset:0; overflow:hidden auto; color:#f8f2e5; font-family:'Instrument Sans', system-ui, sans-serif;
-  background:url('./touch-splash.png') center 54%/cover no-repeat, #07120f; display:flex; flex-direction:column; align-items:center;
+  background:url('./touch-splash.webp') center 54%/cover no-repeat, #07120f; display:flex; flex-direction:column; align-items:center;
   padding:max(18px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); box-sizing:border-box }
 .welcome-shade { position:fixed; inset:0; pointer-events:none;
   background:radial-gradient(120% 60% at 50% 46%, transparent 0 30%, #04100c66 70%),

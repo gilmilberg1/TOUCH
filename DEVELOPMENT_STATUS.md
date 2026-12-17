@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.143
+- The Cloudflare deploy failed because the Android APK (25.5 MiB) was over Cloudflare's 25 MiB asset limit. With the owner's approval the heaviest pictures are now WebP: the splash (web and Android), and the five daily streak card pictures. About 9.6 MB of PNG became about 1.2 MB of WebP; the mean colour difference is 1–5 of 255 and the transparency is unchanged.
+- An estimate of the APK's contents (the web build and the Android pictures, zipped) went from about 26.9 MB to about 18.1 MB. The APK itself was not built here (no Android SDK).
+- Verified: unit 322 passed; main e2e 91 passed.
+
 ## 2.0.142 (preview only)
 - The TOUCH envelope, from the owner's four pictures (sealed, small tear, wider tear, open), cut to one rectangle so it never moves. It opens for the daily coins, for single items up to 350 coins (`ENVELOPE_MAX`), and for the gifts of the easy achievements: First win, Sharp eye (first correct TOUCH call), Three-day streak, Ten wins and Across the table (first online win).
 - Its light rises from the tear and is gentler than the boxes': about half as bright, a suit every 480 ms instead of 250, smaller suits and fewer motes. Gold suits with the rare red or black suit; no crown.

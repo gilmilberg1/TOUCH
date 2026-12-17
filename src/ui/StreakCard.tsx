@@ -1,9 +1,9 @@
 const art = {
-  gold: new URL('./art/daily-streak/gold.png', import.meta.url).href,
-  emerald: new URL('./art/daily-streak/emerald.png', import.meta.url).href,
-  royal: new URL('./art/daily-streak/royal.png', import.meta.url).href,
-  crown: new URL('./art/daily-streak/crown.png', import.meta.url).href,
-  check: new URL('./art/daily-streak/check.png', import.meta.url).href,
+  gold: new URL('./art/daily-streak/gold.webp', import.meta.url).href,
+  emerald: new URL('./art/daily-streak/emerald.webp', import.meta.url).href,
+  royal: new URL('./art/daily-streak/royal.webp', import.meta.url).href,
+  crown: new URL('./art/daily-streak/crown.webp', import.meta.url).href,
+  check: new URL('./art/daily-streak/check.webp', import.meta.url).href,
 }
 
 export type StreakCardState = 'completed' | 'available' | 'upcoming'

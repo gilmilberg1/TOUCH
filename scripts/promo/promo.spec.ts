@@ -405,7 +405,7 @@ test('stills: captions, background, phone frame and end cards', async ({ browser
   await mkdir(dir, { recursive: true })
   const page = await (await browser.newContext({ viewport: { width: LAYOUT.width, height: LAYOUT.height } })).newPage()
   const faces = await fontFaces()
-  const splash = `data:image/png;base64,${(await readFile('src/ui/touch-splash.png')).toString('base64')}`
+  const splash = `data:image/webp;base64,${(await readFile('src/ui/touch-splash.webp')).toString('base64')}`
   const icon = `data:image/png;base64,${(await readFile('docs/store/icon-512.png')).toString('base64')}`
   const { x, y, w, h } = LAYOUT.screen, b = LAYOUT.bezel
   const room = (dim: number) => `<div style="position:absolute;inset:-80px;background:url(${splash}) center 52%/cover;filter:blur(30px) brightness(${dim}) saturate(1.15)"></div>
