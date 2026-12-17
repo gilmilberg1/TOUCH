@@ -48,4 +48,5 @@ DONE 2.0.143 The splash and daily streak pictures as WebP, so the APK fits Cloud
 DONE 2.0.144 An open or home-screen copy loads a newer version by itself when it opens or comes back, never mid-game.
 DONE 2.0.145 Swipe to tear the envelope, press and hold the gift box, vibration at each stage; tap still opens.
 DONE 2.0.146 The envelope tear follows the finger smoothly, and a dashed tear line with a notch shows where to swipe.
+DONE 2.0.147 envelope tears as paper: strip peels at the finger and flies off; light along the cut.
 NEXT Wait for the owner's review of the preview.

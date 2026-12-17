@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.147 — The envelope tears like paper (preview)
+
+- The swipe no longer reveals the open picture through a mask. The sealed envelope is cut along a fixed jagged line under its crimped top. The torn part of the strip is its own piece: it lifts away hinged at the finger, with a shadow under it, while the rest of the strip stays on. A paper-white edge with a gold glow runs along the cut. When the tear completes, the strip flies off turning and fades, and the envelope stays torn while the prizes rise (no switch to the open pictures).
+- The tear runs between the envelope's sides, in either direction. The dashed gold hint line moved to the cut (14.8%). A tap still opens with the opening pictures; the gift box hold and the vibrations are unchanged.
+- Checked: swipe captures at phone size (390×844) in both directions, frame by frame, and a zoom of the jagged edges; screenshot docs/screenshots/envelope-peel-2.0.147.jpg. Unit 322 passed; main e2e 91 passed. Rooms suite not rerun (no server change).
+
 ## 2.0.146 (preview only)
 - The envelope tear follows the finger continuously. The open picture shows through a soft-edged mask that reaches exactly as far across the envelope as the finger has gone, while the sealed picture gives way under it only in the top strip; a small light sits at the tearing point. Letting go part way runs the tear to the end in a fifth of a second. The stepped pictures are no longer used for the swipe.
 - Where to tear is marked: a dashed gold line under the crimped top with a small notch where it starts and a glint running along it; it fades as the tear begins.

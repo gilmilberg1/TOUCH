@@ -61,6 +61,41 @@ const ENVELOPE: Box = {
 const DROP_MS = 550
 const CHARGE_MS = 400
 /** Press and hold: the shaking reaches its height after HOLD_MS; a release after HOLD_MIN_MS opens the box. */
+/** Where the envelope tears, in percent of its picture: under the crimped top, above the gold frame. */
+const TEAR_LINE = 14.8
+/** The envelope's left and right sides in its picture, in percent: the tear runs from one to the other. */
+const ENVELOPE_SIDES = [10.5, 83.7] as const
+/** The jagged edge of the tear, fixed so it looks the same every time. */
+const JAG: [number, number][] = Array.from({ length: 64 }, (_, i) => {
+  const x = i * 100 / 63
+  const wobble = Math.sin(i * 12.9898) * 43758.5453
+  const r = wobble - Math.floor(wobble)
+  return [x, TEAR_LINE + (i % 2 ? 1 : -1) * (.35 + .55 * r)]
+})
+const pt = ([x, y]: [number, number]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`
+/** The cut at a tear reaching x: the envelope's outline, the torn piece's outline and the line of the cut. */
+function tearCut(x: number, fromRight: boolean) {
+  const yAt = (at: number) => {
+    const j = Math.min(JAG.length - 2, Math.floor(at / (100 / 63)))
+    const [x0, y0] = JAG[j], [x1, y1] = JAG[j + 1]
+    return y0 + (y1 - y0) * (at - x0) / (x1 - x0)
+  }
+  const tip: [number, number] = [x, yAt(x)]
+  const along = fromRight ? [...JAG.filter(([px]) => px > x).reverse()] : JAG.filter(([px]) => px < x)
+  const edge = fromRight ? [[100, JAG[63][1]] as [number, number], ...along.slice(1), tip] : [...along, tip]
+  const body = fromRight
+    ? ['100% 100%', '0% 100%', '0% 0%', `${x.toFixed(2)}% 0%`, ...[...edge].reverse().map(pt)]
+    : ['0% 100%', ...edge.map(pt), `${x.toFixed(2)}% 0%`, '100% 0%', '100% 100%']
+  const flap = fromRight
+    ? [`${x.toFixed(2)}% 0%`, '100% 0%', ...edge.map(pt)]
+    : ['0% 0%', `${x.toFixed(2)}% 0%`, ...[...edge].reverse().map(pt)]
+  // The light runs along the cut on the envelope only, from its side to the finger.
+  const [left, right] = ENVELOPE_SIDES
+  const side: [number, number] = fromRight ? [right, yAt(right)] : [left, yAt(left)]
+  const end = Math.min(right, Math.max(left, x))
+  const line = [side, ...edge.filter(([px]) => px > left && px < right), [end, yAt(end)] as [number, number]]
+  return { body: `polygon(${body.join(',')})`, flap: `polygon(${flap.join(',')})`, line: line.map(([px, py]) => `${px.toFixed(2)},${py.toFixed(2)}`).join(' ') }
+}
 const HOLD_MS = 1000
 const HOLD_MIN_MS = 350
 /** After the opening starts, the first prize leaves the well at RISE_MS and each next one STEP_MS later; each takes PRIZE_MS. */
@@ -141,7 +176,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
 
   /*
    * Gestures, with a plain tap still opening everything:
-   * the envelope tears along its top as the finger swipes across it, one picture per stretch of the swipe;
+   * the envelope's top strip peels off along the finger as it swipes across, and flies off at the end;
    * the gift box is pressed and held, shaking harder with light leaking brighter, and opens on release.
    */
   const gesture = envelope ? 'swipe' : pack.seal === 'champion' ? 'tap' : 'hold'
@@ -178,18 +213,40 @@ export function PackOpening({ pack, language, equip, equipped }: {
     }
   }
   /*
-   * The tear follows the finger continuously: the open picture shows through a soft-edged mask that reaches
-   * as far across the envelope as the finger has gone, over the sealed one (the two match below the strip).
+   * A physical tear of the sealed envelope: the picture is cut along a jagged line under the crimped top.
+   * The torn part of the strip is a separate piece that lifts away, hinged at the finger; the rest of the
+   * strip stays on the envelope; light runs along the cut. When the tear completes the strip flies off.
    */
+  const flapRef = useRef<HTMLSpanElement>(null)
+  const cutRef = useRef<SVGPolylineElement>(null)
+  const [torn, setTorn] = useState(false)
   const tearTo = (level: number, fromRight: boolean) => {
-    const box = boxRef.current
-    if (!box) return
-    box.style.setProperty('--tear', level.toFixed(3))
-    box.style.setProperty('--tear-to', fromRight ? 'to left' : 'to right')
-    box.style.setProperty('--tear-x', (fromRight ? 88 - 78 * level : 10 + 78 * level).toFixed(1) + '%')
+    const box = boxRef.current, flap = flapRef.current
+    if (!box || !flap) return
+    const [left, right] = ENVELOPE_SIDES
+    // At the end the whole strip comes off, past the crimp's edge.
+    const x = level >= 1 ? (fromRight ? 0 : 100) : fromRight ? right - (right - left) * level : left + (right - left) * level
+    const cut = tearCut(x, fromRight)
+    box.dataset.tear = level.toFixed(3)
+    box.dataset.from = fromRight ? 'right' : 'left'
+    box.style.setProperty('--tear-x', x.toFixed(1) + '%')
+    box.style.setProperty('--body-clip', cut.body)
+    flap.style.setProperty('--flap-clip', cut.flap)
+    flap.style.transformOrigin = `${x.toFixed(2)}% ${TEAR_LINE}%`
+    const lift = Math.min(1, level * 1.6)
+    flap.style.rotate = `${((fromRight ? -1 : 1) * (3 + 19 * lift)).toFixed(2)}deg`
+    flap.style.translate = `0 ${(-1.4 * lift).toFixed(2)}cqw`
+    cutRef.current?.setAttribute('points', cut.line)
     box.classList.toggle('tearing', level > 0)
   }
-  const tearDone = () => { press.current = null; handled.current = true; tearTo(1, false); setFrame(FRAMES.length - 1); cue('crack'); setPhase('open') }
+  const tearDone = () => {
+    press.current = null; handled.current = true
+    const fromRight = boxRef.current?.dataset.from === 'right'
+    tearTo(1, fromRight)
+    const flap = flapRef.current
+    if (flap) { flap.classList.add('flown'); flap.style.translate = `${fromRight ? -34 : 34}cqw -46cqw`; flap.style.rotate = `${fromRight ? -64 : 64}deg` }
+    setTorn(true); cue('crack'); setPhase('open')
+  }
   const move = (e: React.PointerEvent) => {
     const p = press.current
     if (!p || gesture !== 'swipe') return
@@ -225,8 +282,8 @@ export function PackOpening({ pack, language, equip, equipped }: {
       // A short press is a tap; a real hold opens at once, the shaking already done.
       if (performance.now() - p.at >= HOLD_MIN_MS) openNow()
     } else if (p.moved) {
-      const level = Number(boxRef.current?.style.getPropertyValue('--tear')) || 0
-      if (level > .08) finishTear(level, boxRef.current?.style.getPropertyValue('--tear-to') === 'to left')
+      const level = Number(boxRef.current?.dataset.tear) || 0
+      if (level > .08) finishTear(level, boxRef.current?.dataset.from === 'right')
       else { tearTo(0, false); handled.current = true }
     }
   }
@@ -247,14 +304,15 @@ export function PackOpening({ pack, language, equip, equipped }: {
     if (phase === 'open') {
       const last = RISE_MS + (contents.length - 1) * STEP_MS + PRIZE_MS
       const timers = [
-        ...box.at.map((at, i) => setTimeout(() => setFrame(f => Math.max(f, i + 1)), at)),
+        // A torn envelope stays as torn by the finger; the opening pictures are for a tap.
+        ...(torn ? [] : box.at.map((at, i) => setTimeout(() => setFrame(f => Math.max(f, i + 1)), at))),
         setTimeout(() => lightRef.current?.open(), box.light),
         setTimeout(() => cue('chime'), RISE_MS + 200),
         setTimeout(() => setPhase('end'), last + 150),
       ]
       return () => timers.forEach(clearTimeout)
     }
-    if (phase === 'end') { setFrame(FRAMES.length - 1); if (!reducedMotion()) lightRef.current?.open() }
+    if (phase === 'end') { if (!torn) setFrame(FRAMES.length - 1); if (!reducedMotion()) lightRef.current?.open() }
   }, [phase, ready])
   // Each prize starts in the mouth of the case: the offset from its resting place to there.
   useLayoutEffect(() => {
@@ -284,10 +342,10 @@ export function PackOpening({ pack, language, equip, equipped }: {
       <span className="pk-shadow" aria-hidden="true" />
       <span className="pk-box" aria-hidden="true" style={box.place} ref={boxRef}>
         {FRAMES.map((src, i) => <img key={i} src={src} alt="" draggable={false} className={i === frame ? 'on' : undefined} />)}
-        {gesture === 'swipe' && waiting && <>
-          <img className="pk-tear" src={FRAMES[FRAMES.length - 1]} alt="" draggable={false} />
-          <span className="pk-tearline"><i /></span>
-          <span className="pk-tear-glow" />
+        {gesture === 'swipe' && (waiting || torn) && <>
+          <svg className="pk-cut" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline ref={cutRef} points="" /></svg>
+          <span className="pk-flap" ref={flapRef}><img src={FRAMES[0]} alt="" draggable={false} /></span>
+          {waiting && <><span className="pk-tearline"><i /></span><span className="pk-tear-glow" /></>}
         </>}
         {!shown && <>
           {pack.seal === 'daily' && <span className="pk-date">{date}</span>}
