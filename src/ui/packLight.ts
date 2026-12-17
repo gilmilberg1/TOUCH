@@ -1,6 +1,6 @@
 /**
  * The light of the TOUCH gift box, drawn in code over the owner's box pictures: soft champagne beams fanning up
- * from the centre well, a bright core, warm light on the velvet, and gold suits, a crown and glowing motes that keep rising
+ * from the centre well, a bright core, warm light on the velvet, and gold suits (a crown too in the championship box, and now and then a red or black suit) and glowing motes that keep rising
  * out of the well in a widening arc for as long as the box stays open.
  */
 
@@ -25,7 +25,7 @@ function crown() {
 }
 
 /** One suit as a small metallic gold piece: a warm gradient, a bright upper-left sheen, a darker rim and a glow. */
-function suitSprite(path: Path2D, size: number) {
+function suitSprite(path: Path2D, size: number, ink: 'gold' | 'red' | 'black' = 'gold') {
   const sprite = document.createElement('canvas')
   sprite.width = sprite.height = size
   const g = sprite.getContext('2d')!
@@ -33,7 +33,10 @@ function suitSprite(path: Path2D, size: number) {
   g.translate(pad, pad); g.scale(k, k)
   g.shadowColor = 'rgba(255,204,110,.75)'; g.shadowBlur = 9 * size / 96
   const body = g.createLinearGradient(10, 5, 90, 95)
-  body.addColorStop(0, '#fff3c8'); body.addColorStop(.35, '#f0c978'); body.addColorStop(.7, '#c8933f'); body.addColorStop(1, '#8e6326')
+  const stops = ink === 'red' ? ['#ff8a8a', '#e3263b', '#b01226', '#6e0714']
+    : ink === 'black' ? ['#6a6f78', '#2a2d33', '#141518', '#050506']
+    : ['#fff3c8', '#f0c978', '#c8933f', '#8e6326']
+  stops.forEach((color, i) => body.addColorStop([0, .35, .7, 1][i], color))
   g.fillStyle = body; g.fill(path)
   g.shadowColor = 'transparent'
   g.save(); g.clip(path)
@@ -44,7 +47,9 @@ function suitSprite(path: Path2D, size: number) {
   shade.addColorStop(0, 'rgba(90,55,15,0)'); shade.addColorStop(1, 'rgba(90,55,15,.45)')
   g.fillStyle = shade; g.fillRect(0, 0, 100, 100)
   g.restore()
-  g.lineWidth = 2.4; g.strokeStyle = 'rgba(120,80,28,.8)'; g.stroke(path)
+  // Coloured suits keep a thin gold rim, so a black one still reads on the dark velvet.
+  if (ink === 'gold') { g.lineWidth = 2.4; g.strokeStyle = 'rgba(120,80,28,.8)' } else { g.lineWidth = 3.2; g.strokeStyle = '#e8c27a' }
+  g.stroke(path)
   return sprite
 }
 
@@ -59,6 +64,9 @@ function moteSprite(size: number) {
   g.fillStyle = glow; g.fillRect(0, 0, size, size)
   return sprite
 }
+
+/** Only now and then a suit flies in its own colour: a red heart or diamond, a black spade or club. */
+const COLOR_CHANCE = .08
 
 type Flyer = { born: number; life: number; vx: number; vy: number; spread: number; spin: number; turn: number; size: number; sprite: number }
 
@@ -75,10 +83,12 @@ export type PackLight = {
  * Draws into the canvas, which covers the stage. The light comes from `source`, given as fractions of the canvas;
  * `boxWidth` is the box's width as a fraction of the canvas width, and every size follows it.
  */
-export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; y: number }, boxWidth: number): PackLight {
+export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; y: number }, boxWidth: number, withCrown = false): PackLight {
   const g = canvas.getContext('2d')
   let width = 0, height = 0, scale = 1, frame = 0, opened = -1, stopped = false, rest = false
+  // Gold suits, and the crown in the championship box only; then the rare coloured suits.
   const suits: HTMLCanvasElement[] = []
+  const colored: HTMLCanvasElement[] = []
   let mote: HTMLCanvasElement | null = null
   const flyers: Flyer[] = []
   let nextSuit = 0, suitTurn = 0, nextMote = 0
@@ -92,7 +102,12 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
     scale = width * boxWidth / 100
     const suitSize = Math.max(24, Math.round(scale * 9))
     suits.length = 0
-    for (const path of [new Path2D(SPADE), new Path2D(HEART), new Path2D(DIAMOND), club(), crown()]) suits.push(suitSprite(path, suitSize))
+    const gold = [new Path2D(SPADE), new Path2D(HEART), new Path2D(DIAMOND), club()]
+    if (withCrown) gold.push(crown())
+    for (const path of gold) suits.push(suitSprite(path, suitSize))
+    colored.length = 0
+    colored.push(suitSprite(new Path2D(HEART), suitSize, 'red'), suitSprite(new Path2D(DIAMOND), suitSize, 'red'),
+      suitSprite(new Path2D(SPADE), suitSize, 'black'), suitSprite(club(), suitSize, 'black'))
     mote = moteSprite(Math.max(12, Math.round(scale * 3)))
   }
 
@@ -168,7 +183,7 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
 
     if (!rest) {
       // A suit every quarter second, and motes on the same paths between them.
-      if (t > 120 && now >= nextSuit) { launch(now, suitTurn++ % suits.length, .82 + Math.random() * .28); nextSuit = now + 250 }
+      if (t > 120 && now >= nextSuit) { launch(now, Math.random() < COLOR_CHANCE ? suits.length + Math.floor(Math.random() * colored.length) : suitTurn++ % suits.length, .82 + Math.random() * .28); nextSuit = now + 250 }
       if (t > 60 && now >= nextMote) { launch(now, -1, .5 + Math.random() * .7); nextMote = now + 45 + Math.random() * 30 }
     }
     for (let i = flyers.length - 1; i >= 0; i--) {
@@ -185,7 +200,7 @@ export function createPackLight(canvas: HTMLCanvasElement, source: { x: number; 
         g.drawImage(mote, fx - s / 2, fy - s / 2, s, s)
       } else {
         g.globalCompositeOperation = 'source-over'
-        const sprite = suits[f.sprite], s = sprite.width * f.size * (.6 + .4 * Math.min(1, p * 4))
+        const sprite = f.sprite < suits.length ? suits[f.sprite] : colored[f.sprite - suits.length], s = sprite.width * f.size * (.6 + .4 * Math.min(1, p * 4))
         g.save(); g.translate(fx, fy); g.rotate((f.turn + f.spin * age) * Math.PI / 180)
         g.drawImage(sprite, -s / 2, -s / 2, s, s); g.restore()
       }

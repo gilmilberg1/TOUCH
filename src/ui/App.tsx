@@ -26,7 +26,7 @@ import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { RewardsPage } from './RewardsPage'
 import { PackOpening } from './TouchPack'
-import { usePacks } from './packs'
+import { addPack, usePacks } from './packs'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
 import { firstVisit, checkpoint, rememberLesson } from './learning'
 import { lessons } from './lessons'
@@ -759,6 +759,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }
   const equipped = { skin: touchSkin, back: cardBack, face: faceSkinValue[faceSkin], table: tableColor }
   const packs = usePacks()
+  // Preview site only: #champion-box opens a look-only championship box holding one Champion coin.
+  useEffect(() => {
+    if (location.hostname !== 'touch-preview.onrender.com' || location.hash !== '#champion-box') return
+    history.replaceState(history.state, '', location.pathname + location.search)
+    addPack({ seal: 'champion', items: [], champion: 1, demo: true })
+  }, [])
   const strip = useLobbyStrip<LobbyTab>(tab, LOBBY_SCREENS, 5, next => { setSkinsFocus(undefined); setStoreFocus(undefined); showTab(next) })
   // While the phone is idle after the lobby shows, the other screens are built one by one, ready for a move.
   useEffect(() => {

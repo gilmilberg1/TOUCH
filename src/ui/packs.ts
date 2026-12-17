@@ -8,7 +8,9 @@ import { useSyncExternalStore } from 'react'
  * an official event won, which opens the championship box with the coins and the Champion coin it paid.
  */
 export type Seal = 'gold' | 'daily' | 'ivory' | 'champion'
-export type Pack = { id: string; seal: Seal; items: string[]; theme?: string; coins?: number; champion?: number; at: number }
+export type Pack = { id: string; seal: Seal; items: string[]; theme?: string; coins?: number; champion?: number; at: number
+  /** A look-only box on the preview site: it grants nothing, so it offers no "Use". */
+  demo?: boolean }
 
 const KEY = 'touch-packs-v1'
 const read = (): Pack[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }

@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.141 (preview only)
+- The gold crown flies only in the championship box; the gift box keeps the four gold suits.
+- Now and then (about one suit in twelve) a suit flies in its own colour: a red heart or diamond, a black spade or club, each with a thin gold rim.
+- The Champion coin in the box is larger and keeps turning slowly after it rises (no turning with reduced motion).
+- Preview site only: `#champion-box` on touch-preview.onrender.com opens a look-only championship box holding one Champion coin. It grants nothing; the live host never opens it.
+- Verified: unit 321 passed; main e2e 90 passed and 1 failed (computer proof review), which passed on rerun together with the boutique pack tests (6 passed). Frames captured of the coin-only championship box and the gift box; red suits seen in both, the crown only in the championship box.
+
 ## 2.0.140 — Championship box, crown symbol, Ace and Champion coins back (preview only)
 
 - Championship box: when an official event is won, the server pays the Champion coin again (`EARN.championCoin`, 1) with the 100 coins, and the client opens a box with seal `champion` once per event (remembered on the device; wins older than a week are not celebrated). It uses the owner's four pictures (closed, lid lifted, open, open wide), checked aligned (base and seal on the same pixels) and cut to one rectangle, with the same opening, light and prizes as the gift box; its prizes are the coins and the Champion coin, title "Tournament champion!".

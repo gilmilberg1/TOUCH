@@ -112,7 +112,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
   const lightRef = useRef<PackLight | null>(null)
   useEffect(() => {
     if (!canvasRef.current) return
-    const light = createPackLight(canvasRef.current, box.well, box.width)
+    const light = createPackLight(canvasRef.current, box.well, box.width, pack.seal === 'champion')
     lightRef.current = light
     if (reducedMotion()) light.still()
     const onResize = () => light.resize()
@@ -182,7 +182,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
       <canvas className="pk-light" ref={canvasRef} aria-hidden="true" />
       {shown && <ul className="pack-row" ref={rowRef}>{contents.map((c, i) => {
         const [x, y] = slotsFor(contents.length)[i] ?? [50, 36]
-        return <li key={c.kind === 'item' ? c.item.id : c.kind} className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : 'coins')}
+        return <li key={c.kind === 'item' ? c.item.id : c.kind} className={'pack-tile ' + (c.kind === 'item' ? c.item.kind : c.kind === 'champion' ? 'coins champion' : 'coins')}
           style={{ '--d': RISE_MS + i * STEP_MS + 'ms', left: x + '%', bottom: 100 - y + '%' } as CSSProperties}>
           <span className="prize-art">{c.kind !== 'item'
             ? <span className="prize-turn chip">{[0, 1].map(i => <span key={i} className={'prize-side' + (i ? ' flip' : '')}><Coin big kind={c.kind === 'champion' ? 'champion' : undefined} /></span>)}</span>
@@ -199,7 +199,7 @@ export function PackOpening({ pack, language, equip, equipped }: {
     {phase === 'end' && <section className="pack-end" onClick={e => e.stopPropagation()}>
       <h2>{title}</h2>
       <div className="pack-actions">
-        {pieces.length > 0 && <button className="pack-use all" disabled={allActive} onClick={useAll}>
+        {pieces.length > 0 && !pack.demo && <button className="pack-use all" disabled={allActive} onClick={useAll}>
           {t(allActive ? 'In use' : pieces.length > 1 ? 'Use set' : 'Use now')}</button>}
         <button className="pack-continue" onClick={() => finishPack(pack.id)}>{t('Continue')}</button>
       </div>
