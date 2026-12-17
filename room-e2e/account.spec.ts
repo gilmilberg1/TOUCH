@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
 import {test,expect} from '@playwright/test'
 test('account page: a guest sees the Google option, and can delete their player for good',async({page})=>{
   await page.goto('http://127.0.0.1:4185/TOUCH/')
   // The server offers Google sign-in only with a client id and an account secret.
-  expect((await (await page.request.get('http://127.0.0.1:4185/api/config')).json()).account).toEqual({google:'e2e.apps.googleusercontent.com'})
+  const config=await (await page.request.get('http://127.0.0.1:4185/api/config')).json()
+  expect(config.account).toEqual({google:'e2e.apps.googleusercontent.com'})
+  expect(config.version).toBe(JSON.parse(readFileSync('package.json','utf8')).version)
   await page.getByRole('button',{name:'Settings'}).click()
   await page.getByRole('button',{name:/Account/}).click()
   const account=page.getByTestId('account-page')

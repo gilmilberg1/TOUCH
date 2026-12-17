@@ -49,4 +49,5 @@ DONE 2.0.144 An open or home-screen copy loads a newer version by itself when it
 DONE 2.0.145 Swipe to tear the envelope, press and hold the gift box, vibration at each stage; tap still opens.
 DONE 2.0.146 The envelope tear follows the finger smoothly, and a dashed tear line with a notch shows where to swipe.
 DONE 2.0.147 envelope tears as paper: strip peels at the finger and flies off; light along the cut.
+DONE 2.0.148 TOUCH-RULES.md; version in /api/config; version.txt beside the APK.
 NEXT Wait for the owner's review of the preview.

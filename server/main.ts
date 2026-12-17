@@ -186,7 +186,8 @@ const server = createServer(async (req,res) => {
     const bearer = req.headers.authorization?.replace(/^Bearer /,'') || ''
     if (url.pathname === '/api/config') {
       if (req.method !== 'GET') throw new RoomError(405,'Invalid request')
-      return json({ ...settings.publicConfig(), account: accounts ? { google: googleClient } : null })
+      // The version lets an outside check confirm which build this server runs.
+      return json({ ...settings.publicConfig(), version, account: accounts ? { google: googleClient } : null })
     }
     if (url.pathname === '/api/hello' || url.pathname === '/api/stat') {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid request')

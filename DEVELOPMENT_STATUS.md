@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.148: Owner's rules file and public version (preview)
+
+- New TOUCH-RULES.md holds the owner's standing rules (art, release, packs, reports). CLAUDE.md and AGENTS.md point every session to it before any change.
+- The public `/api/config` reply now carries the server's `version` (from package.json), so an outside check can read it with no sign-in.
+- The Android workflow uploads `version.txt` (the app's package.json version) next to `TOUCH.apk` in each GitHub release. The release tag stays the Android build counter. This takes effect from the next live push, since the workflow runs only on `touch/v2-milestone-1`, so it is not yet verified on a real release.
+- Checked: rooms e2e 22 passed, including a new assertion that `/api/config` reports the package version; unit 322 passed. The workflow YAML parses.
+
 ## 2.0.147 — The envelope tears like paper (preview)
 
 - The swipe no longer reveals the open picture through a mask. The sealed envelope is cut along a fixed jagged line under its crimped top. The torn part of the strip is its own piece: it lifts away hinged at the finger, with a shadow under it, while the rest of the strip stays on. A paper-white edge with a gold glow runs along the cut. When the tear completes, the strip flies off turning and fades, and the envelope stays torn while the prizes rise (no switch to the open pictures).

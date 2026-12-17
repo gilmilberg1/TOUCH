@@ -96,7 +96,9 @@ jobs:
         run: |
           tag="android-v$NAME"
           notes="TOUCH for Android $NAME (version code $CODE), built from ${GITHUB_SHA::7}. Signed with the same certificate as 2.0.9 (SHA-256 $EXPECTED_CERT_SHA256), so it installs over earlier versions."
-          gh release create "$tag" release/TOUCH.apk \
+          # The app's own version (package.json) next to the APK, readable without signing in.
+          node -p "require('./package.json').version" > release/version.txt
+          gh release create "$tag" release/TOUCH.apk release/version.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "TOUCH Android $NAME" --notes "$notes" --latest
       # Google Play needs an Android App Bundle. This step must never block the APK release above.
