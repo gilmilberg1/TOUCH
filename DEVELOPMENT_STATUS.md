@@ -1,5 +1,26 @@
 # Development status
 
+## Load test up to 500 players (owner's request), before and after the 2.0.149 state fix
+
+- **Where:** a local copy of the room server, not the preview or live server. This sandbox's network blocks the preview host, and loading the live server would hit real players. The server ran pinned to one CPU core with a SQLite file database; the players ran in 3 other processes.
+- **Test:** `scripts/load/rooms-load.ts`, human pace of 1–3 s per action, one long poll per player, 60 s measured per stage. The late-game stages first play fast (40 s or 120 s) so games are deep before measuring. The "state" column is the average and largest saved room state at the end of a stage.
+
+| Players | Game stage | Engine | Server CPU (one core) | Action latency p50 / p95 | Saved state avg / max |
+| --- | --- | --- | --- | --- | --- |
+| 100 | start | 2.0.149 | 6% | 2.8 / 5.5 ms | — |
+| 250 | start | 2.0.149 | 12% | 2.3 / 5.8 ms | — |
+| 500 | start | 2.0.149 | 19% | 1.7 / 6 ms | — |
+| 500 | mid game | before (2.0.148) | 48% | 4.1 / 22 ms | 69 / 154 KB |
+| 500 | mid game | 2.0.149 | 35% | 2.8 / 12 ms | 17 / 52 KB |
+| 500 | deep game | before (2.0.148) | 79% | 19.8 / 199 ms | 118 / 237 KB |
+| 500 | deep game | 2.0.149 | 54% | 4.9 / 24–27 ms | 28–30 / 77–93 KB |
+
+- Memory: the server's peak RSS was 102–162 MB in every stage.
+- Single slowest replies of 7–9 s and a few dozen poll timeouts appeared in the deep stages, both before and after the fix. They come from the load generators, not the server. The server's own event-loop delay (`monitorEventLoopDelay`) peaked at 0.36 s, which is the known long single engine action. The three load processes were at full CPU computing the simulated players' moves.
+- **Estimate, not measured:**
+  - Render's free plan has 0.1 CPU. Scaling the one-core figures down, it would carry roughly 190 players at the start of games, but only about 60–90 players deep into games.
+  - 500 simultaneous players in late game need about half a dedicated core.
+
 ## 2.0.149: Envelope ends on the open picture; smaller saved game state (preview)
 
 - Envelope (owner's request): the paper tear from 2.0.147 stays. The strip no longer flies off at the end. When the tear completes, the envelope takes the earlier open picture, with the strip hanging at its side, as a tap opens it. Screenshot: docs/screenshots/envelope-tear-open-2.0.149.jpg.
