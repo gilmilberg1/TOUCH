@@ -77,8 +77,6 @@
 .pk-flap { position:absolute; inset:0; pointer-events:none; display:none; filter:drop-shadow(0 .8cqw .7cqw #0007) }
 .pk-flap img { opacity:1; clip-path:var(--flap-clip) }
 .tearing .pk-flap { display:block }
-/* At the end of the tear the strip flies off, turning, and fades. */
-.pk-flap.flown { transition:translate .55s cubic-bezier(.3,.1,.6,1), rotate .55s ease-in, opacity .25s .3s; opacity:0 }
 /* Light along the cut: a paper-white edge with a gold glow, as if the contents shine through. */
 .pk-cut { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; opacity:0; transition:opacity .15s;
   filter:drop-shadow(0 0 .5cqw #fff3c4) drop-shadow(0 -.6cqw 1.6cqw #ffd36acc) }

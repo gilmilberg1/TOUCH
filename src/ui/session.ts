@@ -146,7 +146,7 @@ export class Session {
         .slice(start).filter(({ entry }) => entry.kind === 'action' && entry.actor === 0)
       for (let i = entries.length - 1; i >= 0; i--) {
         const first = entries[i]
-        if (first.entry.kind !== 'action') continue
+        if (first.entry.kind !== 'action' || !('before' in first.entry)) continue
         const suffix = entries.slice(i)
         if (suffix.some(({ entry }) => entry.kind !== 'action' || !entry.moves.length) &&
           !(suffix.length === 1 && first.entry.moves.length === 0)) continue

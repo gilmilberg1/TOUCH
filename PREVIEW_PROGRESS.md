@@ -50,4 +50,5 @@ DONE 2.0.145 Swipe to tear the envelope, press and hold the gift box, vibration 
 DONE 2.0.146 The envelope tear follows the finger smoothly, and a dashed tear line with a notch shows where to swipe.
 DONE 2.0.147 envelope tears as paper: strip peels at the finger and flies off; light along the cut.
 DONE 2.0.148 TOUCH-RULES.md; version in /api/config; version.txt beside the APK.
+DONE 2.0.149 envelope tear ends on the open picture (no flying strip); saved game state about 6x smaller.
 NEXT Wait for the owner's review of the preview.

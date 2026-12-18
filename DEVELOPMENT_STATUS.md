@@ -1,5 +1,25 @@
 # Development status
 
+## 2.0.149: Envelope ends on the open picture; smaller saved game state (preview)
+
+- Envelope (owner's request): the paper tear from 2.0.147 stays. The strip no longer flies off at the end. When the tear completes, the envelope takes the earlier open picture, with the strip hanging at its side, as a tap opens it. Screenshot: docs/screenshots/envelope-tear-open-2.0.149.jpg.
+- Saved state size (the growth found by the room load test, see "Room server capacity, measured"):
+  - Every recorded action stored a full copy of the board before it.
+  - Each repetition key was a full board text.
+  - The engine now drops the board copies of actions that no TOUCH call can dispute any more (before the current turn and any open discard window), and repetition keys are short digests.
+- Rules and play are unchanged. Measured with the new `scripts/load/state-size.ts` (8 Easy-vs-Easy games, the same seeds before and after; every game ran the same number of actions both times):
+
+  | After | Before | After the fix |
+  | --- | --- | --- |
+  | 100 actions | 74 KB | 12.5 KB |
+  | 300 actions | 218 KB | 42 KB |
+  | 500 actions | 368 KB | 64 KB |
+  | end of the longest game (613 actions) | 450 KB | 72 KB |
+
+- Repetition counts in games already in progress restart under the new keys (harmless).
+- The server load test (`rooms-load.ts`) was not rerun.
+- Checked: new unit test `tests/state-size.test.ts`; unit 323 passed; main e2e 91 passed; rooms e2e 22 passed.
+
 ## 2.0.148: Owner's rules file and public version (preview)
 
 - New TOUCH-RULES.md holds the owner's standing rules (art, release, packs, reports). CLAUDE.md and AGENTS.md point every session to it before any change.

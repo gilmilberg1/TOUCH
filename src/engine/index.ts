@@ -12,6 +12,8 @@ type LiveEntry = {
   readonly kind: 'action'; readonly actor: Player; readonly action: Action
   readonly before: Position; readonly moves: readonly Move[]
 }
+/** A live action no TOUCH call can dispute any more: its board before is dropped to keep the state small (see `settle`). */
+type PastEntry = Omit<LiveEntry, 'before'>
 type TouchEntry = {
   readonly kind: 'touch'; readonly actor: Player; readonly outcome: 'correct' | 'wrong'
   readonly baseline: number; readonly moves: readonly Move[]; readonly retained: boolean
@@ -22,7 +24,7 @@ export type Ruling = {
   readonly reason: 'missed' | 'no-foundation' | 'not-shortest' | 'original-as-short'
   readonly shortest?: number; readonly proved: number; readonly original: number
 }
-type Entry = LiveEntry | TouchEntry
+type Entry = LiveEntry | PastEntry | TouchEntry
 type Proof = {
   readonly challenger: Player
   readonly baseline: number
@@ -76,10 +78,42 @@ export function getPlayerView(state: GameState) {
   }
 }
 
+/** A short digest of a text (two 53-bit string hashes), so repetition keys stay small. */
+function digest(text: string): string {
+  const hash = (seed: number) => {
+    let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i)
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677)
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
+  }
+  return hash(0) + '.' + hash(7)
+}
+/**
+ * Drop the stored boards of actions no TOUCH call can reach any more (before the current turn and any open discard
+ * window), so the saved state does not grow by a whole board with every action of the game.
+ */
+function settle(state: GameState): GameState {
+  const keep = Math.min(state.turnStart, state.discardWindow?.start ?? Infinity)
+  let history: Entry[] | undefined
+  for (let i = keep - 1; i >= 0; i--) {
+    const entry = state.history[i]
+    if (entry.kind !== 'action') continue
+    if (!('before' in entry)) break
+    history ??= [...state.history]
+    const { before: _, ...rest } = entry
+    history[i] = rest
+  }
+  return history ? { ...state, history } : state
+}
+
 function boundary(state: GameState): GameState {
   if (state.repeatLimit === null) return state
   const { players, tableau, foundations, active, phase } = state.position
-  const key = JSON.stringify([players, tableau, foundations, active, phase, state.wrongCalls])
+  const key = digest(JSON.stringify([players, tableau, foundations, active, phase, state.wrongCalls]))
   const count = (state.boundaries[key] ?? 0) + 1
   return { ...state, boundaries: { ...state.boundaries, [key]: count },
     end: count >= state.repeatLimit ? { kind: 'draw', reason: 'repetition' } : undefined }
@@ -92,8 +126,8 @@ function victory(state: GameState): GameState {
   return winner === undefined ? state : { ...state, end: { kind: 'win', player: winner } }
 }
 function transfer(state: GameState, discardWindow?: DiscardWindow): GameState {
-  const next: GameState = { ...state, position: { ...state.position, active: other(state.position.active), phase: 'preDraw' },
-    turnStart: state.history.length, discardWindow }
+  const next: GameState = settle({ ...state, position: { ...state.position, active: other(state.position.active), phase: 'preDraw' },
+    turnStart: state.history.length, discardWindow })
   // A challengeable discard has transferred control, but its boundary is not final yet.
   return discardWindow ? next : boundary(next)
 }
@@ -188,7 +222,7 @@ export function skipTurn(state: GameState): GameState {
     state = boundary({ ...state, discardWindow: undefined })
     if (state.end) return state
   }
-  return { ...state, position: { ...state.position, active: other(state.position.active), phase: 'preDraw' }, turnStart: state.history.length }
+  return settle({ ...state, position: { ...state.position, active: other(state.position.active), phase: 'preDraw' }, turnStart: state.history.length })
 }
 
 const endsRoute = (entry: LiveEntry) =>
@@ -203,7 +237,7 @@ export function callTouch(state: GameState, challenger: Player, baseline?: numbe
   if (challenger !== other(actor)) return reject(state, 'not-active')
   const start = state.discardWindow?.start ?? state.turnStart
   const decisions = state.history.map((entry, index) => ({ entry, index })).slice(start)
-    .filter((record): record is { entry: LiveEntry; index: number } => record.entry.kind === 'action' && record.entry.actor === actor)
+    .filter((record): record is { entry: LiveEntry; index: number } => record.entry.kind === 'action' && 'before' in record.entry && record.entry.actor === actor)
   if (!decisions.length) return reject(state, 'no-dispute')
   let latestBoundary = decisions.length - 2
   while (latestBoundary >= 0 && !endsRoute(decisions[latestBoundary].entry)) latestBoundary--
@@ -296,7 +330,7 @@ export function finishProof(state: GameState, challenger: Player, options: Searc
     if (retained) next = proof.moves.reduce(moveLive, next)
   }
   const history = recordProof(state, proof, 'correct', retained, ruled('missed', shortest.cost))
-  const settled = victory({ ...state, position: next, history, proof: undefined, discardWindow: undefined, turnStart: history.length })
+  const settled = victory(settle({ ...state, position: next, history, proof: undefined, discardWindow: undefined, turnStart: history.length }))
   return accept(settled.end ? settled : boundary(settled))
 }
 
