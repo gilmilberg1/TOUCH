@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { EventGlyph } from '../EventArt'
+import { EventCoin } from '../EventArt'
 import { countdown, eventThemes } from '../eventPlan'
 import { EventBadge, ErrorLine, eventName, themeName } from './common'
 import { Empty, Segmented, Sheet, Toggle, useKit, useNow, usePoll } from './kit'
@@ -173,9 +173,7 @@ function EventForm({ editing, close }: { editing: Editing; close: () => void }) 
   const preview = { theme: form.theme, title: form.title.trim() || undefined }
   return <Sheet title={title} close={close} footer={<>
     <div className="adm-preview" aria-label={say('Lobby preview', 'תצוגה בלובי')}>
-      <span className={'event-medal adm-medal theme-' + form.theme}><span className="event-medal-face">
-        <svg className="event-medal-ring" viewBox="0 0 64 64"><circle className="track" cx="32" cy="32" r="31" /><circle className="fill" cx="32" cy="32" r="31" pathLength="100" strokeDasharray="100" strokeDashoffset="30" /></svg>
-        <EventGlyph theme={form.theme as 'midnight'} /><b dir="ltr" className={valid && countdown(starts - now).length > 5 ? 'long' : ''}>{valid ? countdown(starts - now) : '–'}</b></span></span>
+      <span className="event-medal adm-medal"><EventCoin clock={valid ? countdown(starts - now) : '–'} share={.7} word={say('EVENT', 'אירוע')} kicker={say('TOURNAMENT', 'טורניר')} /></span>
       <div><b>{eventName(preview, language)}</b><small>{valid ? when(starts, language) : say('Choose a time', 'בחר מועד')} · {form.size} {say('players', 'שחקנים')}</small></div>
     </div>
     <button className="adm-btn gold wide" disabled={busy || !valid} onClick={() => void submit()}>

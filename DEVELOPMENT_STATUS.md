@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.150 — Event coin in the lobby (preview)
+- The lobby event medallion is now a brushed gold coin drawn in SVG after the owner's reference image: EVENT engraved along the rim, a raised spade behind a trophy, a dark inset plate with the live countdown and TOURNAMENT, and a glowing ring that shrinks as registration time runs out. About the Daily circle's size (66px; 56px in short landscape). Same coin in the admin event preview.
+- The earlier large invitation draft was dropped; tapping the coin opens the event screen (registration there), as before.
+- Verified: tsc clean; unit 323 passed; main e2e 91 passed; rooms e2e 22 passed (including the club event and admin bot-seat flows). Screenshot: docs/screenshots/event-coin-2.0.150.jpg (reference left, coin right).
+- Limitation: on a short landscape phone the play panel can cover the Daily circle and the coin (unchanged layout).
+
 ## Load test up to 500 players (owner's request), before and after the 2.0.149 state fix
 
 - **Where:** a local copy of the room server, not the preview or live server. This sandbox's network blocks the preview host, and loading the live server would hit real players. The server ran pinned to one CPU core with a SQLite file database; the players ran in 3 other processes.

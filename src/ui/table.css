@@ -3821,25 +3821,19 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 /* Scheduled events: the lobby medallion counts down to the next heat. */
 .event-medal { position: absolute; z-index: 4; top: calc(max(14px, env(safe-area-inset-top)) + 160px); inset-inline-end: clamp(16px, 4vw, 52px);
   display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: #f3d58a; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.event-medal-face { position: relative; width: 62px; height: 62px; display: grid; place-items: center; align-content: center; gap: 2px; border-radius: 50%;
-  border: 3px solid #0b1033; color: #f3d58a; background: radial-gradient(circle at 34% 28%, #4a5fc0, #18225e 55%, #070a24);
-  box-shadow: 0 6px 16px #000a, inset 0 2px 3px #fff4, inset 0 -3px 6px #0008; transition: transform .18s ease; }
-.event-medal-ring { position: absolute; inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); transform: rotate(-90deg); overflow: visible; pointer-events: none; }
-.event-medal-ring .track { fill: none; stroke: #000a; stroke-width: 3.4; }
-.event-medal-ring .fill { fill: none; stroke: #f3d58a; stroke-width: 3.4; stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .3s; filter: drop-shadow(0 0 3px #f3d58aaa); }
-.event-medal .event-glyph { width: 15px; height: 15px; fill: currentColor; filter: drop-shadow(0 1px 1px #0008); }
-.event-medal-face b { font: 700 .84rem/1 'Instrument Sans', sans-serif; font-variant-numeric: tabular-nums; color: #fff6dc; text-shadow: 0 1px 2px #000a; }
-.event-medal small { font: 700 .62rem/1 'Instrument Sans', sans-serif; letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 1px 4px #000; }
-.event-medal.theme-sapphire .event-medal-face { border-color: #081a40; color: #f1ece0; background: radial-gradient(circle at 34% 28%, #6c9cf0, #1d4aa0 50%, #081a40); }
-.event-medal.theme-sapphire .fill { stroke: #f3d58a; }
-.event-medal.theme-ivory .event-medal-face { border-color: #0c3a28; color: #16744b; background: radial-gradient(circle at 34% 28%, #ffffff, #f1e8d1 50%, #c9ba93); }
-.event-medal.theme-ivory .event-medal-face b { color: #0b3a26; text-shadow: none; }
-.event-medal.theme-ivory .fill { stroke: #33c27f; filter: drop-shadow(0 0 3px #33c27faa); }
-.event-medal.closing .fill { stroke: #ff6a4a; filter: drop-shadow(0 0 4px #ff6a4a); }
-.event-medal.closing .event-medal-face { animation: medal-pulse 1s ease-in-out infinite; }
-.event-medal:hover .event-medal-face, .event-medal:focus-visible .event-medal-face { transform: translateY(-2px) scale(1.04); }
+.event-coin { display: block; width: 66px; height: 66px; overflow: visible; filter: drop-shadow(0 4px 7px #000b); transition: transform .2s; }
+.event-coin .track { fill: none; stroke: #0b0a07; stroke-width: 3.2; }
+.event-coin .fill { fill: none; stroke: #ffe7a6; stroke-width: 2.4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50px 50px;
+  transition: stroke-dashoffset .25s linear, stroke .3s; filter: drop-shadow(0 0 1.6px #ffd77a) drop-shadow(0 0 3px #f3c35acc); }
+.event-coin-word { font: 400 10.5px/1 var(--serif, Georgia, serif); letter-spacing: .14em; fill: #7a5524; }
+.event-coin-word.shade { fill: #fff1c4; opacity: .7; transform: translateY(.7px); }
+.event-coin-clock { font: 700 11.6px/1 'Instrument Sans', sans-serif; font-variant-numeric: tabular-nums; fill: #f6dfa0; letter-spacing: .02em; }
+.event-coin-kicker { font: 700 3.7px/1 'Instrument Sans', sans-serif; letter-spacing: .12em; fill: #d6b878; }
+.event-medal.closing .fill { stroke: #ff8a66; filter: drop-shadow(0 0 3px #ff6a4a); }
+.event-medal.closing .event-coin { animation: medal-pulse 1s ease-in-out infinite; }
+.event-medal:hover .event-coin, .event-medal:focus-visible .event-coin { transform: translateY(-2px) scale(1.04); }
 .event-medal:focus-visible { outline: none; }
-.event-medal:focus-visible .event-medal-face { box-shadow: 0 0 0 3px #f3d58a88, 0 6px 16px #000a; }
+.event-medal:focus-visible .event-coin { filter: drop-shadow(0 0 4px #f3d58a) drop-shadow(0 4px 7px #000b); }
 @keyframes medal-pulse { 50% { transform: scale(1.06); } }
 .entry-first .event-medal { animation: entry-pop .7s cubic-bezier(.3,1.6,.4,1) 1.05s backwards; }
 .entry-wait .event-medal { opacity: 0; }
@@ -3847,15 +3841,13 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 /* On a short landscape screen the actions panel sits under the daily medal, so the event stands beside it. */
 @media (orientation: landscape) and (max-height: 540px) {
   .event-medal { top: 58px; inset-inline-end: calc(clamp(16px, 4vw, 52px) + 68px); }
-  .event-medal-face { width: 50px; height: 50px; }
-  .event-medal .event-glyph { width: 12px; height: 12px; }
-  .event-medal-face b { font-size: .74rem; }
+  .event-coin { width: 56px; height: 56px; }
 }
 @media (orientation: landscape) and (min-height: 501px) and (max-height: 540px) { .event-medal { top: calc(max(14px, var(--safe-top)) + 64px); } }
 
-.entry-lobby .event-medal-face { width: 48px; height: 48px; }
+.entry-lobby .event-coin { width: 62px; height: 62px; }
 @media (orientation: landscape) and (max-height: 540px) {
-  .entry-lobby .event-medal-face { width: 44px; height: 44px; }
+  .entry-lobby .event-coin { width: 54px; height: 54px; }
 }
 
 /* The event page: a themed hero, registration, World Cup style groups and the playoff map. */
@@ -4079,7 +4071,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .progress-backs .locked strong { color: #3a2a14b0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .event-glow, .reveal-rays, .event-pack, .event-cta::after, .event-steps .now i, .event-medal.closing .event-medal-face, .event-ring.closing b,
+  .event-glow, .reveal-rays, .event-pack, .event-cta::after, .event-steps .now i, .event-medal.closing .event-coin, .event-medal.live .fill, .event-ring.closing b,
   .bracket-match.playing ol, .event-emblem, .event-group.played tbody tr { animation: none !important; }
   .reveal-card { animation: none; transform: rotateY(180deg); }
   .reveal-sheen, .reveal-spark { display: none; }
@@ -4088,10 +4080,9 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 :root.lite .event-glow, :root.lite .reveal-rays, :root.lite .event-pack { animation: none; }
 
 /* Scheduled events: long countdowns, the pre-draw seats and the registration count. */
-.event-medal-face b.long { font-size: .62rem; letter-spacing: -.01em; }
 .event-ring b.long { font-size: 1.55rem; }
-.event-medal.live .fill { stroke: #ff6a4a; filter: drop-shadow(0 0 4px #ff6a4a); }
-.event-medal.live .event-medal-face b { font-size: .66rem; letter-spacing: .08em; }
+.event-medal.live .fill { animation: coin-live 1.6s ease-in-out infinite; }
+@keyframes coin-live { 50% { stroke-opacity: .45; } }
 .event-crest.blank { border: 1px dashed var(--ev-line); background: #ffffff0a; box-shadow: none; }
 .event-group.undrawn tr.empty th, .event-group.undrawn tr.empty td { color: color-mix(in srgb, var(--ev-soft) 60%, transparent); font-style: italic; }
 .event-count { font-weight: 700; color: var(--ev-accent) !important; }

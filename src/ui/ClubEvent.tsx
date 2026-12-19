@@ -3,7 +3,7 @@ import type { EventView } from '../../server/events'
 import type { Match, TournamentView } from '../../server/tournaments'
 import { Back, Symbols } from './Card'
 import { RevealCard } from './DeckReveal'
-import { Emblem, EventGlyph, Trophy } from './EventArt'
+import { Emblem, EventCoin, EventGlyph, Trophy } from './EventArt'
 import { matchToken, roomsApi, storedProfile } from './OnlineRoom'
 import { makeProfile, saveProfile } from './QuickMatch'
 import { recordEarned, revealed } from './achievements'
@@ -93,7 +93,11 @@ export function EventPoster({ language, open }: { language: Language; open: (id:
   </section>
 }
 
-/** The lobby medallion of the next scheduled event, shown only when the owner has scheduled one. */
+/**
+ * The lobby medallion of the next scheduled event, shown only when the owner has scheduled one: a brushed gold coin
+ * about the Daily circle's size, with EVENT engraved along its rim, a raised spade behind a trophy, and a dark plate
+ * holding the time left to register. A glowing ring around the coin shrinks as that time runs out.
+ */
 export function EventMedallion({ language, open, empty = null }: { language: Language; open: (id: string) => void
   /** What to show while no event is scheduled (nothing in the lobby). */
   empty?: ReactNode }) {
@@ -104,17 +108,11 @@ export function EventMedallion({ language, open, empty = null }: { language: Lan
   const theme = themeOf(event.theme), left = event.starts - now
   const scheduled = event.status === 'scheduled' && left > 0
   const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : t('Live')
+  const clock = scheduled ? countdown(left) : t('LIVE')
+  const share = scheduled ? Math.min(1, left / ringSpan(left)) : 1
   return <button className={'event-medal theme-' + theme.id + (scheduled && left <= 10_000 ? ' closing' : '') + (scheduled ? '' : ' live')}
     onClick={() => open(event.id)} aria-label={`${t('Event')} · ${t(theme.name)} · ${state}`}>
-    <span className="event-medal-face" aria-hidden="true">
-      <svg className="event-medal-ring" viewBox="0 0 64 64">
-        <circle className="track" cx="32" cy="32" r="31" />
-        <circle className="fill" cx="32" cy="32" r="31" pathLength="100" strokeDasharray="100" strokeDashoffset={scheduled ? 100 - 100 * Math.min(1, left / ringSpan(left)) : 0} />
-      </svg>
-      <EventGlyph theme={theme.id} />
-      <b dir="ltr" className={scheduled && countdown(left).length > 5 ? 'long' : ''}>{scheduled ? countdown(left) : t('LIVE')}</b>
-    </span>
-    <small aria-hidden="true">{t(theme.short)}</small>
+    <EventCoin clock={clock} share={share} word={t('EVENT')} kicker={t('TOURNAMENT')} />
   </button>
 }
 

@@ -51,4 +51,5 @@ DONE 2.0.146 The envelope tear follows the finger smoothly, and a dashed tear li
 DONE 2.0.147 envelope tears as paper: strip peels at the finger and flies off; light along the cut.
 DONE 2.0.148 TOUCH-RULES.md; version in /api/config; version.txt beside the APK.
 DONE 2.0.149 envelope tear ends on the open picture (no flying strip); saved game state about 6x smaller.
+DONE 2.0.150 gold event coin in the lobby after the owner's image.
 NEXT Wait for the owner's review of the preview.

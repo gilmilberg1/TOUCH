@@ -98,3 +98,78 @@ export function Trophy({ className }: { className?: string }) {
     <path d="M21 11V20C21 25 23 28 26 30" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 }
+
+/**
+ * The lobby's event coin: brushed gold with a word engraved along its rim, a raised spade behind a trophy, and a dark
+ * plate holding a clock. The glowing ring around it shows `share` (0..1) of the time left.
+ */
+export function EventCoin({ clock, share, word, kicker }: { clock: string; share: number; word: string; kicker: string }) {
+  const id = useId().replace(/:/g, '')
+  const ref = (name: string) => `url(#${id}-${name})`
+  return (
+  <svg className="event-coin" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id={id + '-gold'} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fff1c4" /><stop offset=".22" stopColor="#e9cd8a" /><stop offset=".5" stopColor="#d2ad66" />
+        <stop offset=".72" stopColor="#e6c784" /><stop offset="1" stopColor="#a47b3c" />
+      </linearGradient>
+      <linearGradient id={id + '-rim'} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fff1c4" /><stop offset=".45" stopColor="#c49a50" /><stop offset="1" stopColor="#79501f" />
+      </linearGradient>
+      <radialGradient id={id + '-shine'} cx=".34" cy=".26" r=".7">
+        <stop offset="0" stopColor="#fffbe8" stopOpacity=".55" /><stop offset=".55" stopColor="#fffbe8" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={id + '-spade'} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#e2c27e" /><stop offset="1" stopColor="#b08440" />
+      </linearGradient>
+      <linearGradient id={id + '-cup'} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#a47b3c" /><stop offset=".35" stopColor="#fff1c4" /><stop offset=".6" stopColor="#e5c17b" /><stop offset="1" stopColor="#79501f" />
+      </linearGradient>
+      <linearGradient id={id + '-plate'} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#6a4f26" /><stop offset=".5" stopColor="#4a3618" /><stop offset="1" stopColor="#38280f" />
+      </linearGradient>
+      <clipPath id={id + '-face'}><circle cx="50" cy="50" r="42" /></clipPath>
+    <clipPath id={id + '-inner'}><circle cx="50" cy="50" r="36.4" /></clipPath>
+      <path id={id + '-arc'} d="M 22 50 A 28 28 0 0 1 78 50" />
+    </defs>
+    {/* The countdown ring around the coin: a dark track and a glowing arc for the time left. */}
+    <circle cx="50" cy="50" r="48.6" fill="none" stroke={ref('rim')} strokeWidth="1.2" />
+    <circle className="track" cx="50" cy="50" r="46" />
+    <circle className="fill" cx="50" cy="50" r="46" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - 100 * share} />
+    {/* The coin. */}
+    <circle cx="50" cy="50" r="43.8" fill={ref('rim')} />
+    <circle cx="50" cy="50" r="42" fill={ref('gold')} />
+    <circle cx="50" cy="50" r="42" fill={ref('shine')} />
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#8a6428" strokeOpacity=".55" strokeWidth=".7" />
+    <circle cx="50" cy="50.6" r="36" fill="none" stroke="#fff1c4" strokeOpacity=".5" strokeWidth=".5" />
+    <path d="M24.2 28 A33 33 0 0 0 24.2 72 M75.8 28 A33 33 0 0 1 75.8 72" fill="none" stroke="#8a6428" strokeOpacity=".45" strokeWidth=".6" />
+    <path d="M24.8 28.6 A33 33 0 0 0 24.8 71.4 M76.4 28.6 A33 33 0 0 1 76.4 71.4" fill="none" stroke="#fff1c4" strokeOpacity=".4" strokeWidth=".45" />
+    <text className="event-coin-word shade"><textPath href={'#' + id + '-arc'} startOffset="50%" textAnchor="middle">{word}</textPath></text>
+    <text className="event-coin-word" dy="-.5"><textPath href={'#' + id + '-arc'} startOffset="50%" textAnchor="middle">{word}</textPath></text>
+    <g clipPath={ref('face')}>
+      {/* A raised spade, lit from the upper left. */}
+      <path d="M50 25 C45 33 33 38 33 48 C33 55 40 59 46.5 55.5 C45 59.5 43 62 39 64 L61 64 C57 62 55 59.5 53.5 55.5 C60 59 67 55 67 48 C67 38 55 33 50 25 Z"
+        fill={ref('spade')} stroke="#8a6428" strokeOpacity=".5" strokeWidth=".6" />
+      <path d="M50 26.6 C45.4 34 34.6 38.6 34.6 48" fill="none" stroke="#fff1c4" strokeOpacity=".6" strokeWidth=".6" />
+      {/* The trophy in front of it. */}
+      <g fill={ref('cup')} stroke="#5c3d16" strokeOpacity=".55" strokeWidth=".35">
+        <path d="M42.6 37 H57.4 C57.4 45 55 49 50 50 C45 49 42.6 45 42.6 37 Z" />
+        <path d="M42.8 38.6 C38.4 38.6 38.4 45.4 44.6 46.4 L44.9 45.2 C40.6 44.4 40.6 40 43 40 Z" />
+        <path d="M57.2 38.6 C61.6 38.6 61.6 45.4 55.4 46.4 L55.1 45.2 C59.4 44.4 59.4 40 57 40 Z" />
+        <path d="M48.7 50 H51.3 L51.8 54.6 H48.2 Z" />
+        <rect x="45.2" y="54.4" width="9.6" height="2.4" rx=".9" />
+        <rect x="43.8" y="56.6" width="12.4" height="2.6" rx=".9" />
+      </g>
+      <ellipse cx="50" cy="37.2" rx="7.2" ry="1.1" fill="#79501f" opacity=".5" />
+      {/* The dark plate with the time left. */}
+    </g>
+    {/* The plate is an inset tab: a raised edge around it, its foot following the inner rim. */}
+    <g clipPath={ref('inner')}>
+      <path d="M19 65.4 Q19 61.2 23.2 61.2 H76.8 Q81 61.2 81 65.4 V80.6 Q81 85 76.6 85 H23.4 Q19 85 19 80.6 Z" fill="none" stroke="#fff1c4" strokeOpacity=".7" strokeWidth="1.6" transform="translate(.5 .6)" />
+      <path d="M19 65.4 Q19 61.2 23.2 61.2 H76.8 Q81 61.2 81 65.4 V80.6 Q81 85 76.6 85 H23.4 Q19 85 19 80.6 Z" fill={ref('plate')} stroke="#79501f" strokeWidth="1" />
+    </g>
+    <text className="event-coin-clock" x="50" y="74.6" textAnchor="middle" direction="ltr">{clock}</text>
+    <text className="event-coin-kicker" x="50" y="81.6" textAnchor="middle">• {kicker} •</text>
+  </svg>
+  )
+}

@@ -395,6 +395,7 @@ const hebrew: Record<string,string> = {
   "Full graphics are on.": "גרפיקה מלאה פעילה.",
   "Large": "גדול",
   "Card faces": "פני קלפים",
+  "TOURNAMENT": "טורניר",
   "Eclipse": "אקליפס",
   "Prism": "פריזמה",
   "Marble": "שיש",

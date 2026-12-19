@@ -207,8 +207,7 @@
 .adm-preview b { font: 400 1.15rem/1.15 'Instrument Serif', Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-preview small { color: var(--a-soft); font-size: .78rem; }
 .adm .event-medal.adm-medal { position: relative; top: auto; inset-inline-end: auto; z-index: auto; flex: none; margin: 7px; cursor: default; }
-.adm .event-medal.adm-medal .event-medal-face { width: 54px; height: 54px; }
-.adm .event-medal.adm-medal .event-medal-face b.long { font-size: .68rem; }
+.adm .event-medal.adm-medal .event-coin { width: 60px; height: 60px; }
 .adm-champion { font: 400 1.4rem/1.2 'Instrument Serif', Georgia, serif; color: var(--a-gold); }
 
 /* Players and matches */
