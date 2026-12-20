@@ -6,6 +6,7 @@ import { Empty, Segmented, Sheet, Toggle, useKit, useNow, usePoll } from './kit'
 import { WEEKDAYS, ZONE, clockTime, dayAt, fieldValue, fromField, relative, tonightAt, when } from './time'
 import { translate } from '../language'
 import type { AdminEventView, EventOptions, EventRow, Series } from './types'
+import type { CupView } from '../../../server/monthly'
 
 type Filter = 'upcoming' | 'live' | 'ended' | 'cancelled'
 type Form = { theme: string; title: string; starts: string; size: 8 | 16; botLabel: boolean; level: EventOptions['level']; turn: EventOptions['turn']
@@ -101,12 +102,44 @@ export function Events({ focus }: { focus?: string }) {
       </article>)}
     </div>
 
+    <MonthlyCard />
     <SeriesList series={series.data?.series} reload={() => { void series.reload(); void list.reload() }} />
     {editing && <EventForm editing={editing} close={() => setEditing(undefined)} />}
     {open && <EventDetail id={open} close={() => setOpen(undefined)} edit={event => { setOpen(undefined); setEditing({ mode: 'edit', id: event.id, form: formOf(event) }) }} />}
   </div>
 }
 
+type CupSummary = { cup: (CupView & { humans: number; size: number; open: number }) | null }
+/** The monthly cup: its state, and the owner's controls for testing it without waiting for the calendar. */
+function MonthlyCard() {
+  const { say, language, call, toast, confirm } = useKit()
+  const now = useNow()
+  const { data, reload } = usePoll(() => call<CupSummary>('monthly'), 10_000)
+  const cup = data?.cup
+  async function act(op: 'open' | 'step' | 'cancel') {
+    const body = op === 'open' ? say('Registration opens now for 10 minutes, then the bracket is drawn. Rounds are daily; "Next step" ends a round at once.',
+      'ההרשמה נפתחת עכשיו ל־10 דקות, ואז הטבלה מוגרלת. הסיבובים יומיים; "השלב הבא" מסיים סיבוב מיד.')
+      : op === 'step' ? (cup?.status === 'registration' ? say('Registration closes now and the bracket is drawn.', 'ההרשמה תיסגר עכשיו והטבלה תוגרל.')
+        : say('This round ends now: matches with no agreed time are decided by hours offered, and the next round opens.', 'הסיבוב הזה מסתיים עכשיו: משחקים בלי שעה מוסכמת יוכרעו לפי השעות שהוצעו, והסיבוב הבא נפתח.'))
+      : say('Players will see that this month’s cup was cancelled.', 'השחקנים יראו שגביע החודש בוטל.')
+    if (!await confirm({ title: op === 'open' ? say('Open a test cup now?', 'לפתוח גביע בדיקה עכשיו?') : op === 'step' ? say('Move the cup on?', 'להעביר את הגביע לשלב הבא?') : say('Cancel the cup?', 'לבטל את הגביע?'),
+      body, danger: op === 'cancel', action: op === 'open' ? say('Open', 'פתח') : op === 'step' ? say('Next step', 'השלב הבא') : say('Cancel cup', 'בטל גביע') })) return
+    try { await call('monthly', { op }); toast(say('Done', 'בוצע')); void reload() } catch (error) { toast((error as Error).message, { tone: 'error' }) }
+  }
+  return <section className="adm-card">
+    <header className="adm-card-head"><h3>🏆 {say('Monthly cup', 'גביע החודש')}</h3></header>
+    {!data ? <div className="adm-skeleton" /> : !cup ? <p className="adm-muted">{say('No cup now. Registration opens by itself on the 1st of the month (first week).', 'אין גביע כרגע. ההרשמה נפתחת לבד ב־1 בחודש (השבוע הראשון).')}</p>
+      : <p className="adm-muted">{cup.id} · {cup.status === 'registration' ? say(`registration · ${cup.humans} registered · closes in `, `הרשמה · ${cup.humans} נרשמו · נסגרת בעוד `) + countdown(cup.closes - now)
+        : cup.status === 'running' ? say(`round ${cup.round + 1} of ${cup.rounds} · ${cup.humans} people, ${cup.size} seats · ${cup.open} matches open`, `סיבוב ${cup.round + 1} מתוך ${cup.rounds} · ${cup.humans} אנשים, ${cup.size} מקומות · ${cup.open} משחקים פתוחים`)
+        : cup.status === 'done' ? say('champion: ', 'אלוף: ') + (cup.champion?.name ?? '') + (cup.champion?.bot ? ' 🤖' : '') + (cup.prize && cup.prize.name !== cup.champion?.name ? say(' · prize: ', ' · פרס: ') + cup.prize.name : '')
+        : cup.status} · {say('final', 'גמר')} {when(cup.final, language)}</p>}
+    <div className="adm-row">
+      {(!cup || cup.status === 'done' || cup.status === 'cancelled' || cup.status === 'registration') && <button className="adm-btn small" onClick={() => void act('open')}>{say('Open test cup now', 'פתח גביע בדיקה עכשיו')}</button>}
+      {cup && (cup.status === 'registration' || cup.status === 'running') && <button className="adm-btn small gold" onClick={() => void act('step')}>{say('Next step', 'השלב הבא')}</button>}
+      {cup && (cup.status === 'registration' || cup.status === 'running') && <button className="adm-btn small danger-text" onClick={() => void act('cancel')}>{say('Cancel', 'ביטול')}</button>}
+    </div>
+  </section>
+}
 function SeriesList({ series, reload }: { series?: Series[]; reload: () => void }) {
   const { say, language, call, toast, confirm } = useKit()
   if (!series) return null

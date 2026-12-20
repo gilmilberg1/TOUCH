@@ -349,6 +349,11 @@ export class Rooms {
   }
   /** Tables in play from "Find a player", newest first, for the lobby's list of live games. */
   /** The owner ends a table's round: a win for `player`, or a draw. */
+  /** Whether each seat has looked at its table since `since` (a cup match checks who came). */
+  seenSince(id:string, since:number):[boolean,boolean]|undefined {
+    const p=this.presence.get(id) ?? this.db.prepare('SELECT hostSeen,guestSeen FROM rooms WHERE id=?').get(id) as {hostSeen:number;guestSeen:number}|undefined
+    return p ? [p.hostSeen>since+1000, p.guestSeen>since+1000] : undefined
+  }
   decide(id:string, outcome:Player|'draw') {
     this.flush(id)
     this.presence.delete(id)

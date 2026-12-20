@@ -12,6 +12,7 @@ import { profileHooks } from './matchmaking'
 import { Daily } from './daily'
 import { Durable } from './durable'
 import { ScheduledEvents } from './events'
+import { MonthlyCups } from './monthly'
 import { RoomError, Rooms, type Seat } from './rooms'
 import { Ratings, START } from './ratings'
 import { Settings } from './settings'
@@ -47,6 +48,16 @@ const telemetry = new Telemetry(store)
 const clientErrors = new ClientErrors()
 // Public events the owner schedules (TOUCH_ADMIN_KEY); seeding reads each player's rating.
 const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating, durable)
+// The monthly cup: registration in the first week, a knockout round a day, the final on the last Sunday.
+const monthly = new MonthlyCups(db, (seats, profiles, tag, options) => rooms.open(seats, profiles, tag, options),
+  (room, since) => rooms.seenSince(room, since), (room, seat) => rooms.decide(room, seat), durable)
+monthly.onDone = (state, prize) => {
+  for (const entrant of state.entrants) if (!isBot(entrant.digest)) void wallet.credit(entrant.digest, 'event', 'monthly:' + state.id, EARN.eventSeat)
+  if (prize) {
+    void wallet.credit(prize, 'event-champion', 'monthly:' + state.id, EARN.eventChampion)
+    void wallet.credit(prize, 'champion', 'monthly:' + state.id, EARN.championCoin, 'champion')
+  }
+}
 const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version
 // The owner's moderation: blocks are enforced below, forced names wherever a player's profile is read.
 const moderation = new Moderation(durable)
@@ -61,7 +72,7 @@ const googleClient = process.env.GOOGLE_CLIENT_ID?.trim() || ''
 const accounts = googleClient && (process.env.ACCOUNT_SECRET ?? '').length >= 32 ? new Accounts(store, process.env.ACCOUNT_SECRET!) : null
 const signingKeys = googleKeys()
 console.log('Accounts are ' + (accounts ? 'on (Google)' : 'off'))
-const admin = new Admin({ events, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts,
+const admin = new Admin({ events, monthly, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts,
   resetPlayers: async () => { await eraseAllPlayers(store); daily.eraseAll(); telemetry.forgetNames(); ratings.forget() } })
 const digestOf = (token: string) => createHash('sha256').update(token).digest('hex')
 rooms.onGameEnd = game => {
@@ -93,11 +104,11 @@ const restoreRooms = durable.all<Record<string, unknown>>('room').then(saved => 
   for (const row of saved) durable.remove('room', row.id)
   if (saved.length) console.log(`Restored ${count} of ${saved.length} live tables`)
 }).catch(error => console.error('Table restore failed:', error instanceof Error ? error.message : error))
-const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore(), restoreRooms])
+const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore(), restoreRooms, monthly.restore()])
   .then(([counts]) => console.log(`Restored ${counts.events} events and ${counts.cups} running tournaments`),
     error => console.error('Restore failed:', error instanceof Error ? error.message : error))
 let sweeping = false
-void restored.then(() => setInterval(()=>{ if (sweeping) return; sweeping = true; events.sweep().finally(()=>{ sweeping = false }) },1000).unref())
+void restored.then(() => setInterval(()=>{ if (sweeping) return; sweeping = true; try { monthly.sweep() } catch (error) { console.error('Cup sweep failed:', error instanceof Error ? error.message : error) }; events.sweep().finally(()=>{ sweeping = false }) },1000).unref())
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {
   // Keep the tables in play: a deploy or a restart should not end anyone's game.
   try {
@@ -109,7 +120,8 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => 
   setTimeout(() => process.exit(0), 5000).unref()
 })
 rooms.onRoundEnd = (room, info, end) => {
-  if (info.tournament) tournaments.finished(info.tournament, room, end)
+  if (monthly.isCupRoom(info.tournament)) monthly.finished(room, end)
+  else if (info.tournament) tournaments.finished(info.tournament, room, end)
   else if (info.rated) ratings.record(info.seats, info.profiles, end)
     .then(change => rooms.rated(room, info.round, change), error => console.error('Rating update failed:', error instanceof Error ? error.message : error))
 }
@@ -234,6 +246,20 @@ const server = createServer(async (req,res) => {
       if (op) settings.gate('events')
       const result = id === 'next' ? (settings.open('events') ? events.next(token) : { event: null })
         : op ? events.join(id, token, await bodyOf(req), digest => moderation.check(digest, 'events')) : events.get(id, token)
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(result))
+      return
+    }
+    const month = /^\/api\/monthly(?:\/(join|hours|confirm))?$/.exec(url.pathname)
+    if (month) {
+      const [, op] = month
+      if (req.method !== (op ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid cup request')
+      const token = req.headers.authorization?.replace(/^Bearer /, '') || ''
+      if (op) settings.gate('events')
+      const body = op ? await bodyOf(req) : {}
+      const result = !op ? (settings.open('events') ? monthly.view(token) : { cup: null })
+        : op === 'join' ? monthly.join(token, body, digest => moderation.check(digest, 'events'))
+        : op === 'hours' ? monthly.hours(token, body) : monthly.confirm(token)
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(result))
       return

@@ -5169,3 +5169,36 @@ html, body { overflow-x: clip; }
 .rewards-packs .settings-done { width: auto; min-width: 84px; }
 
 .entry-rewards svg .fill { fill: currentColor; stroke: none; }
+
+/* ── The monthly cup: its lobby coin, the hour picker and the table of 16. ── */
+.monthly-hero-coin { display: block; width: 118px; margin: 0 auto 6px; }
+.monthly-hero-coin .event-coin { width: 118px; height: 118px; }
+.monthly-panel h2, .monthly-table h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; color: #fff; font: 400 1.5rem/1.15 'Instrument Serif', Georgia, serif; }
+.monthly-table h2 small { font: 600 .78rem/1 'Instrument Sans', sans-serif; color: var(--ev-soft); }
+.monthly-panel p { margin: 0 0 12px; color: var(--ev-soft); font-size: .92rem; line-height: 1.45; }
+.monthly-panel p b { color: #fff; }
+.monthly-note { font-size: .8rem !important; opacity: .85; }
+.monthly-round { display: block; margin-bottom: 4px; color: var(--ev-accent); font: 700 .7rem/1 'Instrument Sans', sans-serif; letter-spacing: .18em; }
+.monthly-result { padding: 10px 12px; border-radius: 12px; background: #ffffff10; }
+.monthly-result.won { background: #f3d58a24; color: #fff !important; }
+.monthly-proposal { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px;
+  border: 1px solid #f3d58a88; border-radius: 14px; background: #f3d58a18; color: #fff; font-size: .92rem; }
+.monthly-proposal button { min-height: 40px; padding: 6px 20px; }
+.monthly-proposal small { color: var(--ev-soft); }
+.monthly-hours { display: grid; gap: 10px; max-height: 300px; overflow-y: auto; margin: 0 0 14px; padding: 2px; }
+.monthly-day > b { display: block; margin-bottom: 6px; color: #fff; font-size: .82rem; }
+.monthly-day > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.monthly-day button { min-height: 38px; padding: 0; border: 1px solid #ffffff2a; border-radius: 10px; background: #ffffff0d; color: var(--ev-soft);
+  font: 600 .84rem/1 'Instrument Sans', sans-serif; font-variant-numeric: tabular-nums; box-shadow: none; }
+.monthly-day button[aria-pressed='true'] { border-color: #f3d58a; background: linear-gradient(#f6e2a8, #d6b468); color: #2a1c08; }
+.monthly-day button.shared { outline: 2px solid #7fe0a8; outline-offset: 1px; }
+.monthly-bracket { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding-bottom: 4px; }
+.monthly-col { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.monthly-pair { display: grid; border: 1px solid #ffffff22; border-radius: 10px; background: #00000030; overflow: hidden; }
+.monthly-pair.live { border-color: #f3d58a; box-shadow: 0 0 10px #f3d58a55; }
+.monthly-pair span { padding: 6px 6px; color: var(--ev-soft); font-size: clamp(.66rem, 2.6vw, .78rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.monthly-pair span + span { border-top: 1px solid #ffffff14; }
+.monthly-pair span.won { color: #fff; font-weight: 700; }
+.monthly-pair span.lost { opacity: .5; }
+.monthly-pair span.you { color: var(--ev-accent); }
+.monthly-table { margin-bottom: 28px; }

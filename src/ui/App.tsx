@@ -5,6 +5,7 @@ import type { AiDifficulty } from '../ai'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { WatchRoom } from './WatchRoom'
 import { ClubEvent, EventMedallion } from './ClubEvent'
+import { MonthlyCoin, MonthlyCupPage } from './MonthlyCup'
 import { DeckReveal } from './DeckReveal'
 import { TournamentRoom, TournamentSheet } from './Tournament'
 import { PracticeSearch, QuickMatch } from './QuickMatch'
@@ -117,7 +118,7 @@ function storedRoom() { try { return localStorage.getItem('touch-last-room') } c
 function eventReturn() {
   try {
     const [event, room] = (localStorage.getItem('touch-event-return') ?? '').split(':')
-    return /^[0-9a-f]{24}$/.test(event) && location.hash === '#room=' + room ? event : null
+    return (/^[0-9a-f]{24}$/.test(event) || event === 'monthly') && location.hash === '#room=' + room ? event : null
   } catch { return null }
 }
 type LobbyTab = 'play' | 'club' | 'skins' | 'progress' | 'store' | 'rewards'
@@ -184,6 +185,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [cup, setCup] = useState(() => roomsEnabled ? location.hash.match(/^#tournament=([0-9a-f]{32})$/)?.[1] ?? null : null)
   // A scheduled event's page (the lobby medallion), and the hidden owner screen for scheduling events.
   const [eventId, setEventId] = useState(() => roomsEnabled ? location.hash.match(/^#event=([0-9a-f]{24})$/)?.[1] ?? null : null)
+  // The monthly cup's screen (#monthly).
+  const [monthly, setMonthly] = useState(() => roomsEnabled && location.hash === '#monthly')
   const [admin, setAdmin] = useState(() => roomsEnabled && /^#admin(\/\w+)?$/.test(location.hash))
   const [cupSheet, setCupSheet] = useState(false)
   // The owner's lobby settings (announcement, maintenance, feature switches) and the anonymous presence beacon.
@@ -792,6 +795,16 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [])
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
+  if (monthly && !watching && !online) return <MonthlyCupPage language={language}
+    close={() => go(() => { home(); rememberEvent(null); setMonthly(false) }, 'back')}
+    play={room => go(() => {
+      try { localStorage.setItem('touch-seat-' + room, JSON.stringify({ token, operation: 'state' })) } catch { /* the room asks again */ }
+      rememberEvent('monthly', room)
+      history.replaceState(null, '', '#room=' + room)
+      setMonthly(false)
+      setArriving(true)
+      setOnline(true)
+    }, 'push')} />
   if (eventId && !watching) return <ClubEvent language={language} id={eventId} equip={back=>setCardBack(back)}
     watch={room => go(() => { history.replaceState(null, '', '#watch=' + room); setWatching(room) }, 'push')}
     close={() => go(() => { home(); rememberEvent(null); setEventId(null) }, 'back')}
@@ -811,10 +824,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     tableColor={tableColor} preferences={<TablePreferenceRows {...tablePreferences} />}
     customize={<Skins language={language} equipped={equipped} equip={equip} ownedOnly online={roomsEnabled} />}
     tournament={id => go(() => { const event = backToEvent
-      if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else { history.replaceState(null, '', '#tournament=' + id); setCup(id) }
+      if (event === 'monthly') { history.replaceState(null, '', '#monthly'); setMonthly(true) }
+      else if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else { history.replaceState(null, '', '#tournament=' + id); setCup(id) }
       setOnline(false); setLastRoom(storedRoom()) }, 'back')}
     exit={() => go(() => { const event = backToEvent
-      if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else if (cup) history.replaceState(null, '', '#tournament=' + cup)
+      if (event === 'monthly') { history.replaceState(null, '', '#monthly'); setMonthly(true) }
+      else if (event) { history.replaceState(null, '', '#event=' + event); setEventId(event) } else if (cup) history.replaceState(null, '', '#tournament=' + cup)
       setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()) }, 'back')}
     findAnother={() => go(() => { setOnline(false); setArriving(false); setProfile(storedProfile()); setLastRoom(storedRoom()); findPlayer() }, 'push')} />
   if (cup) return <TournamentRoom id={cup} language={language} picker={languagePicker}
@@ -854,6 +869,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     const features = { daily: !roomsEnabled || serverConfig.features.daily, events: roomsEnabled && featureOpen('events'),
       tournaments: roomsEnabled && featureOpen('tournaments'), watch: roomsEnabled && featureOpen('watch') }
     const openEvent = (id: string) => go(()=>{history.replaceState(null, '', '#event=' + id);setEventId(id)}, 'push')
+    const openMonthly = () => go(()=>{history.replaceState(null, '', '#monthly');setMonthly(true)}, 'push')
     const openSkins = (item?: string) => go(()=>{ setWalletOpen(false); setSkinsFocus(item); showTab('skins') }, 'open')
     const pages: Record<Exclude<LobbyTab, 'play'>, [string, string]> = { club: ['Club', 'PLAY TOGETHER'], skins: ['My collection', 'YOUR TABLE'], progress: ['Progress', 'YOUR GAME'], store: ['Store', 'OFFERS FOR YOUR TABLE'], rewards: ['Rewards', 'COME BACK EVERY DAY'] }
     return (
@@ -891,7 +907,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <span className="daily-medal-face daily-ring-face" aria-hidden="true"><DailyRing done={streakCycle(dailyState).done} /></span>
             <small className="daily-ring-label" aria-hidden="true">{t('Daily')}</small>
           </button>}
-          {features.events && featureOpen('medallion') && <EventMedallion language={language} open={openEvent} />}
+          {features.events && featureOpen('medallion') && <EventMedallion language={language} open={openEvent} empty={<MonthlyCoin language={language} open={openMonthly} />} />}
           {/* Actions by weight (owner's choice): the way in as a wide gold button, playing a friend as a second button,
               then the computer and, quietest, the lessons as small round buttons. */}
           <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>

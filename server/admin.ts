@@ -3,6 +3,7 @@ import type { Durable } from './durable'
 import type { Moderation } from './moderation'
 import type { Ratings } from './ratings'
 import type { ScheduledEvents } from './events'
+import type { MonthlyCups } from './monthly'
 import { RoomError, type Rooms } from './rooms'
 import type { Settings } from './settings'
 import type { Telemetry } from './telemetry'
@@ -14,7 +15,7 @@ import { zoneDay } from './clock'
 
 /** One line of the owner's activity feed. */
 export type Activity = { at: number; kind: string; by: 'owner' | 'server'; detail: Record<string, unknown> }
-type Deps = { events: ScheduledEvents; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
+type Deps = { events: ScheduledEvents; monthly?: MonthlyCups; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
   moderation?: Moderation; ratings?: Ratings; wallet?: Wallet; accounts?: Accounts | null
   /** The owner's pre-launch reset of every player (see eraseAllPlayers), with the daily results. */
   resetPlayers?: () => Promise<void> }
@@ -101,6 +102,18 @@ export class Admin {
         if (result === undefined) throw new RoomError(404, 'Unknown request')
         this.log(op === 'update' ? 'edited' : op === 'cancel' ? 'cancelled' : op === 'start' ? 'started-early' : op === 'extend' ? 'extended' : 'removed-player',
           { event: target, ...(op === 'extend' ? { minutes: Number(input.minutes ?? 10) } : {}), ...(op === 'remove' ? { name: (result as { removed: { name: string } }).removed.name } : {}) })
+        return result
+      }
+    }
+    if (area === 'monthly' && this.deps.monthly) {
+      const cups = this.deps.monthly
+      if (get) return cups.summary()
+      if (post) {
+        const input = await body()
+        const op = String(input.op ?? '')
+        const result = op === 'open' ? cups.openNow(Number(input.minutes) || 10) : op === 'step' ? cups.step() : op === 'cancel' ? cups.cancel() : undefined
+        if (result === undefined) throw new RoomError(400, 'Unknown request')
+        this.log('monthly', { op })
         return result
       }
     }
