@@ -1,5 +1,10 @@
 # Development status
 
+## Live merge of 2.0.150–2.0.152
+
+- The event coin (2.0.150), the monthly cup (2.0.151) and the Shabbat and Yom Tov screen (2.0.152) were merged to the live branch at the owner's request. Checked after the merge: the Cloudflare site and the Frankfurt room server report 2.0.152; the GitHub Pages and Android workflows for commit 938e882 succeeded, and release android-v2.0.167 holds the new APK.
+- Cloudflare's site build ran before that release existed, so its APK download was still android-v2.0.166. This documentation commit makes Cloudflare build again and pick up the new APK; Markdown-only pushes do not start a new Android build.
+
 ## 2.0.152 — Shabbat and Yom Tov screen for players in Israel (preview only)
 
 - `src/rest.ts`: Jerusalem times computed locally (no outside service): rest starts at candle lighting (sunset minus 40 minutes on the eve) and ends at havdalah (sun 8.5° below the horizon). Yom Tov days of Israel come from the built-in Hebrew calendar (Rosh Hashana 2 days, Yom Kippur, Sukkot, Shemini Atzeret, Pesach first and seventh days, Shavuot); a holiday next to Shabbat joins into one rest.
