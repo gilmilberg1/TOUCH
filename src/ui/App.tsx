@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { TouchCalls } from './TouchCalls'
 import type { Action, GameState, Slot } from '../engine'
 import type { AiDifficulty } from '../ai'
+import { Candles, restBanner, useRest } from './Rest'
 import { OnlineRoom, matchToken, roomsApi, roomsEnabled, storedProfile, type Profile } from './OnlineRoom'
 import { WatchRoom } from './WatchRoom'
 import { ClubEvent, EventMedallion } from './ClubEvent'
@@ -190,7 +191,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [admin, setAdmin] = useState(() => roomsEnabled && /^#admin(\/\w+)?$/.test(location.hash))
   const [cupSheet, setCupSheet] = useState(false)
   // The owner's lobby settings (announcement, maintenance, feature switches) and the anonymous presence beacon.
-  const { config: serverConfig, open: featureOpen } = useServerConfig()
+  const { config: serverConfig, open: serverOpen } = useServerConfig()
+  // In Israel, online play closes half an hour before Shabbat and Yom Tov; the computer stays open until it begins.
+  const rest = useRest(false)
+  const featureOpen = (feature: Parameters<typeof serverOpen>[0]) => serverOpen(feature) && (feature === 'daily' || !rest.onlineClosed)
   const [hiddenBanner, setHiddenBanner] = useState(() => { try { return sessionStorage.getItem('touch-banner-hidden') ?? '' } catch { return '' } })
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
@@ -857,11 +861,14 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     const dailyState = loadDaily(), dailyDone = !!dailyState.results[today()], dailyStreak = liveStreak(dailyState)
     // Maintenance outranks the owner's announcement; an announcement can be put away for this visit.
     const he = language === 'he'
+    const restLine = rest.banner ? restBanner(rest, language) : null
     const banner: LobbyBanner | null = serverConfig.maintenance
       ? { id: 'maintenance', style: 'important', he: serverConfig.maintenance.he || 'TOUCH בתחזוקה קצרה. המשחק מול המחשב פתוח.', en: serverConfig.maintenance.en || 'TOUCH is under short maintenance. Play against the computer meanwhile.' }
+      : restLine && hiddenBanner !== 'rest-' + rest.next.start ? { id: 'rest-' + rest.next.start, style: 'event', he: restLine.he, en: restLine.en }
       : serverConfig.banner && serverConfig.banner.id !== hiddenBanner ? serverConfig.banner : null
     const bannerEvent = banner?.event && featureOpen('events') ? banner.event : undefined
-    const notice = roomsEnabled && banner && (he ? banner.he : banner.en) ? <div className={'lobby-banner ' + banner.style} role="status">
+    const notice = (roomsEnabled || banner?.id.startsWith('rest-')) && banner && (he ? banner.he : banner.en) ? <div className={'lobby-banner ' + banner.style + (banner.id.startsWith('rest-') ? ' rest' : '')} role="status">
+      {banner.id.startsWith('rest-') && <Candles size={30} />}
       <span>{he ? banner.he : banner.en}</span>
       {bannerEvent && <button className="lobby-banner-go" onClick={()=>go(()=>{history.replaceState(null, '', '#event=' + bannerEvent);setEventId(bannerEvent)}, 'push')}>{t('Open')}</button>}
       {banner.id !== 'maintenance' && <button aria-label={t('Dismiss')} onClick={()=>{ try { sessionStorage.setItem('touch-banner-hidden', banner.id) } catch { /* optional */ } setHiddenBanner(banner.id) }}>×</button>}
@@ -915,7 +922,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
             {roomsEnabled && featureOpen('matchmaking') ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
               : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
-            {roomsEnabled && !serverConfig.maintenance && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
+            {roomsEnabled && !serverConfig.maintenance && !rest.onlineClosed && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
             {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
             <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
               {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>

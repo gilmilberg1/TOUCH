@@ -28,13 +28,14 @@ describe('the monthly calendar', () => {
     expect(final).toBe(zoneTime(2027, 1, 31, 21, 0)) // 31 January 2027 is a Sunday
   })
   it('stops the round clock for Shabbat and offers no Shabbat hours', () => {
-    expect(isShabbat(zoneTime(2027, 1, 8, 15, 0))).toBe(false) // Friday afternoon
-    expect(isShabbat(zoneTime(2027, 1, 8, 16, 0))).toBe(true)
-    expect(isShabbat(zoneTime(2027, 1, 9, 19, 0))).toBe(true)
-    expect(isShabbat(zoneTime(2027, 1, 9, 20, 0))).toBe(false)
-    // A window opening Friday at noon: 4 hours before Shabbat, 28 hours paused, then 20 more.
+    // Jerusalem times that week: candle lighting Friday 16:11, havdalah Saturday 17:31.
+    expect(isShabbat(zoneTime(2027, 1, 8, 16, 0))).toBe(false)
+    expect(isShabbat(zoneTime(2027, 1, 8, 16, 30))).toBe(true)
+    expect(isShabbat(zoneTime(2027, 1, 9, 17, 0))).toBe(true)
+    expect(isShabbat(zoneTime(2027, 1, 9, 18, 0))).toBe(false)
+    // A window opening Friday at noon: 5 hours before Shabbat, Shabbat paused, then 19 more from Saturday 18:00.
     const opens = zoneTime(2027, 1, 8, 12, 0)
-    expect(windowEnd(opens)).toBe(zoneTime(2027, 1, 10, 16, 0))
+    expect(windowEnd(opens)).toBe(zoneTime(2027, 1, 10, 13, 0))
     const hours = playableHours(opens, windowEnd(opens), opens)
     expect(hours).toHaveLength(24)
     expect(hours.some(isShabbat)).toBe(false)

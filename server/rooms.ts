@@ -1,3 +1,4 @@
+import { onlineClosed } from '../src/rest'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { chooseAction, type AiDifficulty } from '../src/ai'
@@ -488,6 +489,18 @@ export class Rooms {
       const seen=self===0?'hostSeen':'guestSeen'
       db.prepare('UPDATE rooms SET '+seen+'=?,expires=? WHERE id=?').run(now,now+GRACE,id)
       row[seen]=now
+    }
+    // Shabbat or Yom Tov is about to start for a player in Israel: the round stops with no result, no rating and no coins.
+    if (operation==='rest') {
+      if (!onlineClosed(now)) throw new RoomError(409,'Online play is open')
+      if (!row.tournament && row.snapshot && !ended()) {
+        const snap=JSON.parse(row.snapshot) as Snapshot
+        row.snapshot=JSON.stringify({...snap,state:{...snap.state,end:{kind:'draw'}}})
+        row.message='Stopped for Shabbat · no result'
+        departed[self]=true
+        this.clocks.delete(id)
+        publish()
+      }
     }
     if (operation==='leave') {
       if (row.snapshot && !ended()) throw new RoomError(409,'Finish the round first')

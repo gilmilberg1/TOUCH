@@ -12,6 +12,22 @@ describe('private rooms', () => {
     const start=rooms.request(id,guest,'join',{},-1)
     return {db,rooms,start}
   }
+  it('stops a round with no result when Shabbat begins for a player in Israel, and only then',()=>{
+    vi.useFakeTimers()
+    try {
+      // Friday 25 December: Shabbat begins in Jerusalem at 16:01 (14:01 UTC); online play closes half an hour before.
+      vi.setSystemTime(new Date('2026-12-25T13:30:00Z'))
+      const {rooms}=setup()
+      expect(()=>rooms.request(id,host,'rest',{},-1)).toThrow('Online play is open')
+      vi.advanceTimersByTime(80_000)
+      rooms.request(id,guest,'state',{},-1)
+      rooms.request(id,host,'state',{},-1)
+      vi.advanceTimersByTime(80_000)
+      const stopped=rooms.request(id,host,'rest',{},-1)
+      expect(stopped.view?.end).toEqual({kind:'draw'})
+      expect(stopped.message).toBe('Stopped for Shabbat · no result')
+    } finally { vi.useRealTimers() }
+  })
   it('allows reconnect before 90s, awards the present player at timeout and releases after their exit',()=>{
     vi.useFakeTimers()
     try {

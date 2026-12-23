@@ -662,6 +662,7 @@ const hebrew: Record<string,string> = {
   "A new deal starts when you both agree.": "חלוקה חדשה תתחיל כששניכם תסכימו.",
   "Partner left": "היריב עזב",
   "Finish the round first": "קודם מסיימים את הסיבוב",
+  "Stopped for Shabbat · no result": "הסיבוב נעצר לקראת שבת · בלי תוצאה",
   "You drew the 10♦. It fits nowhere on the table, so discard it to end your turn.": "משכתם את ה־10♦. אין לו מקום על השולחן, אז זרקו אותו כדי לסיים את התור.",
   "Tap Discard (or flick the card up).": "הקישו על \"זריקה\" (או החליקו את הקלף למעלה).",
   "The computer’s turn": "התור של המחשב",

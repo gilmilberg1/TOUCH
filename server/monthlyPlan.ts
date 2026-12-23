@@ -1,3 +1,4 @@
+import { restAt } from '../src/rest'
 /**
  * The monthly cup's calendar and bracket, as pure functions (no database, no clock of their own).
  *
@@ -28,8 +29,8 @@ export const monthOf = (ms: number) => { const p = wall(ms); return `${p.year}-$
 
 /** True during Shabbat: Friday from 16:00 to Saturday 20:00, Israel time. */
 export function isShabbat(ms: number) {
-  const p = wall(ms), hour = Number(p.hour)
-  return (p.weekday === 'Fri' && hour >= 16) || (p.weekday === 'Sat' && hour < 20)
+  // The same times the game rests in Israel: Jerusalem candle lighting to havdalah, Yom Tov included.
+  return !!restAt(ms)
 }
 
 /** When registration opens and closes, and when the final is played, for the month "YYYY-MM". */

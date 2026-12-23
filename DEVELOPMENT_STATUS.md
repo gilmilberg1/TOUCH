@@ -1,5 +1,16 @@
 # Development status
 
+## 2.0.152 — Shabbat and Yom Tov screen for players in Israel (preview only)
+
+- `src/rest.ts`: Jerusalem times computed locally (no outside service): rest starts at candle lighting (sunset minus 40 minutes on the eve) and ends at havdalah (sun 8.5° below the horizon). Yom Tov days of Israel come from the built-in Hebrew calendar (Rosh Hashana 2 days, Yom Kippur, Sukkot, Shemini Atzeret, Pesach first and seventh days, Shavuot); a holiday next to Shabbat joins into one rest.
+- A player counts as in Israel when the device time zone is Asia/Jerusalem. Abroad nothing changes.
+- During the rest the whole app shows the rest screen (candles, greeting, countdown ring, begin and end times). An hour before, the lobby shows a line with the times; 30 minutes before, online play closes (find a player, friend tables, events, tournaments, watching); 10 minutes before, a one-time notice explains what happens to the game in play.
+- When the rest begins, an unfinished online table is stopped by the new `rest` room operation with no result, no rating and no coins (the server accepts it only from 30 minutes before the rest). A game against the computer is already saved after every move.
+- The monthly cup's Shabbat pause now uses the same times instead of the fixed Friday 16:00 to Saturday 20:00.
+- Testing on a phone: `?rest=soon` (45 minutes before), `?rest=notice` (9 minutes before), `?rest=now` (2 minutes in); `?rest-zone=israel` forces the Israel check on a device in another zone.
+- Verified: unit 335 passed (new tests/rest.test.ts, a room test for the stop, the cup test updated to the real times), main e2e 91 passed, rooms e2e 23 passed. Screenshots at 390×844 in Hebrew, English and a London time zone, plus 320 wide and landscape: no horizontal scroll. Screenshot: docs/screenshots/shabbat-2.0.152.jpg.
+- Limits: a phone that is closed when the rest begins cannot stop its online table; that table then runs out on the usual turn clock. Times follow Jerusalem for all of Israel.
+
 ## 2.0.151 — Monthly knockout cup (preview)
 - New server module (server/monthly.ts, server/monthlyPlan.ts): one cup per month. Registration is open, free and uncapped for the first week (Israel time). Then one knockout: the number of people sets the number of rounds, and empty seats up to the next power of two are filled by bots (human-like names, easy level, never marked as bots to players). The first people are spread across the bracket, so while there are few each meets a bot first.
 - One round a day in a 24-hour window. The round clock stops for Shabbat (Friday 16:00 to Saturday 20:00, Israel time), and no Shabbat hours are offered. Players mark the hours they can play (shown in their own time). The first shared hour is proposed and one tap confirms; a bot is free at every hour and accepts at once. The room opens at the agreed time. A player who has not come 10 minutes after the room opens loses; no time agreed by the end of the window: the one who offered more hours goes through (a tie is drawn by lot). A drawn game is replayed at once. Two bots are decided by the server.
