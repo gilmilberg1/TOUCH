@@ -125,11 +125,20 @@ export const lessons: readonly Lesson[] = [
   },
   {
     title: 'The reserve plays first',
-    body: 'Before you draw, if your top reserve card fits one of the eight side piles (on a matching card or an empty pile), you must play it. Loading it onto your partner is optional.',
-    task: 'Play your reserve black eight onto the red nine. (Try tapping the stock first: the table will stop you and your reserve will flash.)',
-    target: `${mySeat} .personal`,
-    state: state({ players: [personal([...cards(12, 8), 7], cards(13, 91)), theirs()], tableau: [[3], [21], [22], [23], [24], [25], [38], [40]] }),
-    done: view => view.position.tableau[1].at(-1) === 7,
+    body: 'Before you draw: if your top reserve card fits one of the eight side piles, you must play it first.',
+    task: 'Drag your reserve 8♣ onto the 9♦.',
+    // The nine lies lower on the table, so the lesson card never covers it; both cards are lit.
+    target: `${mySeat} .personal-pile:last-child, ${slot('tableau-2')}`,
+    state: state({ players: [personal([...cards(12, 8), 7], cards(13, 91)), theirs()], tableau: [[3], [22], [21], [23], [24], [25], [38], [40]] }),
+    guard: command => {
+      const action = command.kind === 'play' ? command.action : undefined
+      // Drawing is left to the table: it refuses, flashes the reserve and says why.
+      if (action?.kind === 'draw') return
+      if (action?.kind === 'move' && action.move.from.kind === 'reserve' && action.move.to.kind === 'tableau' && action.move.to.index === 2) return
+      return 'The reserve comes first: drag 8♣ onto 9♦.'
+    },
+    solution: 'The reserve comes first: drag 8♣ onto 9♦.',
+    done: view => view.position.tableau[2].at(-1) === 7,
     praise: 'Exactly. Emptying the reserve is the heart of the game.',
   },
   {

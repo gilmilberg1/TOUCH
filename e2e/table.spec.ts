@@ -811,7 +811,7 @@ test('hands-on tutorial waits for the player, explains refusals and leads into a
   await page.locator('button[data-stock="0"]').click()
   await expect(page.locator('.tutorial-hint')).toHaveText('Play your reserve before drawing.')
   await expect(page.locator('.personal-pile.reserve-nudge')).toHaveCount(1)
-  await tap('reserve-0'); await tap('tableau-1')
+  await tap('reserve-0'); await tap('tableau-2')
   await next.click()
   await page.locator('button[data-stock="0"]').click(); await tap('tableau-3')
   await next.click()

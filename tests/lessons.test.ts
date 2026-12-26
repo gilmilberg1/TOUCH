@@ -8,7 +8,7 @@ const play = (m: ReturnType<typeof move>): Command => ({ kind: 'play', action: {
 const solutions: Record<string, Command[]> = {
   'Black on red, red on black': [play(move(table(1), table(0)))],
   'Build a foundation': [play(move(table(0), foundation(0)))],
-  'The reserve plays first': [play(move(reserve(0), table(1)))],
+  'The reserve plays first': [play(move(reserve(0), table(2)))],
   'Draw and play one card': [{ kind: 'play', action: { kind: 'draw' } }, play(move(drawn(0), table(3)))],
   'Discard to end your turn': [{ kind: 'play', action: { kind: 'discard' } }],
   'Load your partner': [play(move(table(0), reserve(1)))],

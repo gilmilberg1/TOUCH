@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.155 Tutorial step 9 clearer on a phone (preview)
+
+- A player on a phone could not tell what step 9/16 ("The reserve plays first") wanted: the lesson card covered the red nine, only the player's own area was lit, and the task also asked for a deliberate wrong move first.
+- The nine now lies one row lower (tableau-2), below the card. Both the reserve 8♣ and the 9♦ are lit. One instruction: "גררו את 8♣ מהרזרבה אל 9♦." The body is shorter.
+- A tap on the stock is still refused by the table, with the reserve flashing and "יש לשחק מהרזרבה לפני משיכה.". Any other wrong move says "קודם הרזרבה: גררו את 8♣ אל 9♦.", and a Hint button gives the same.
+- All 16 steps were checked in Hebrew at 360×800 for a covered or unlit target; only step 9 had one.
+- Checks: tsc clean, unit 337 passed, main e2e 91 passed. Screenshot: docs/screenshots/tutorial-step9-2.0.155.png (before, after, wrong move, solved).
+
 ## 2.0.154 Live updates without a refresh (preview)
 
 - One live channel per open game (server/live.ts, GET /api/updates with the player's token in the Authorization header; Server-Sent Events read through fetch so the token is never in an address). It only says what changed; each screen reloads that one thing through its usual route.
