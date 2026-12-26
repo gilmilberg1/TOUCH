@@ -13,7 +13,8 @@ const ACE = 26
 /** One slow turn of each table, rendered by scripts/store/render-tables.py --turntable: FRAMES frames, COLS a row. */
 const sheets = import.meta.glob('./turntables/*.webp', { eager: true, import: 'default' }) as Record<string, string>
 const FRAMES = 30, COLS = 6, ROWS = Math.ceil(FRAMES / COLS)
-const TURN_MS = 3600
+/** One turn takes this long: slow enough to look at the table, not a spin (owner feedback: it turned too fast). */
+const TURN_MS = 6500
 /** How long each kind of model moves when it appears, matching the CSS animations in boutique.css. */
 export const MODEL_MS: Record<Cosmetic['kind'], number> = { back: 2800, face: 2800, skin: 2600, table: TURN_MS }
 
@@ -96,8 +97,8 @@ export function TableModel({ table, play = true, delay = 0, interactive = true, 
     const tick = (now: number) => {
       start ??= round === 1 ? Math.max(now, shown.current + delay) : now
       const t = Math.min(1, Math.max(0, (now - start) / TURN_MS))
-      // Ease in and out of the turn, like a turntable starting and stopping.
-      place((t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2) * FRAMES)
+      // A gentle sine ease in and out, like a turntable starting and stopping, with no fast middle.
+      place((1 - Math.cos(Math.PI * t)) / 2 * FRAMES)
       if (t < 1) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)

@@ -350,6 +350,10 @@ button:hover:enabled:is(nav button, footer button, dialog button, .result button
   z-index: 10;
   pointer-events: none;
   filter: drop-shadow(0 5px 6px #0006);
+  /* The carried card moves on its own compositor layer, so following the finger does not repaint the
+     table under it; on a photo table that repaint of the room picture made dragging slow on weak phones. */
+  will-change: transform;
+  contain: layout style;
 }
 /* No drag, no ghost: an idle (empty) ghost would keep a filtered layer over the table. */
 .ghost:empty { display: none; }
@@ -1618,7 +1622,7 @@ footer:not(.proof) .status strong {
   padding: 0 .55em;
   background: #f4d18a;
   color: #17251e;
-  font: 750 clamp(.95rem, 2.4vw, 1.35rem)/1.18 system-ui, sans-serif;
+  font: 750 clamp(.95rem, 2.4vw, 1.35rem)/1.18 'Touch Hebrew', system-ui, sans-serif;
 }
 
 .online-lobby { min-height:100svh; display:grid; place-items:center; padding:1rem; background:#10392e; color:#fff4dc }
@@ -3331,7 +3335,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .room > header nav { flex: none; margin-inline-start: auto; }
 .room > header nav button.table-menu { display: grid; place-items: center; width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0;
   border: 1px solid #c9a35b8c; border-radius: 50%; color: #f3d58a; background: radial-gradient(circle at 50% 35%, #3a1f10, #140b06);
-  font: 1.15rem/1 sans-serif; text-shadow: none; box-shadow: 0 2px 8px #0008; }
+  font: 1.15rem/1 'Touch Hebrew', sans-serif; text-shadow: none; box-shadow: 0 2px 8px #0008; }
 .room > header nav button.table-menu:hover:enabled { border-color: #f3d58a; background: radial-gradient(circle at 50% 35%, #4a2915, #1a0e07); }
 .room > header .daily-clock { min-width: 0; padding: 3px 12px 3px 4px; column-gap: 7px; }
 .room > header .daily-clock-face { width: 26px; height: 26px; }
@@ -3631,7 +3635,14 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-plane .surface > .seat.active-seat .seat-name { border-color: #e2c27fcc; box-shadow: var(--plate-rim), 0 0 0 1px #e2c27f55, 0 0 14px #e2c27f40; }
   /* Whose turn it is shows on the plates: the active one glows gently. The footer then keeps only messages and the
      buttons; the usual turn line stays for screen readers. */
-  .room.table-plane .surface > .seat.active-seat .seat-name { animation: plate-turn 1.8s ease-in-out infinite alternate; }
+  /* The glow is drawn once on its own layer and only its opacity breathes, which the graphics chip does without
+     repainting. Animating the plate's own shadow repainted the whole tilted table and its photo on every frame,
+     and on a weak phone that slowed dragging cards. */
+  .room.table-plane .surface > .seat.active-seat .seat-name::after {
+    content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 0 0 1px #e2c27faa, 0 0 18px #e2c27f80; opacity: .35; will-change: opacity;
+    animation: plate-turn 1.8s ease-in-out infinite alternate;
+  }
   .room.table-plane:has(> .surface) > footer:not(.proof) .controls { display: grid; grid-template-columns: 1fr minmax(0, 1.7fr) 1fr; align-items: center; gap: 10px; width: 100%; margin: 0; }
   .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .touch { grid-column: 2; grid-row: 1; min-height: 58px; padding: 0 14px; white-space: nowrap; border-radius: 29px; font-size: 1.15rem; letter-spacing: .03em; }
   .room.table-plane:has(> .surface) > footer:not(.proof) .controls > .touch:enabled {
@@ -3707,8 +3718,10 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-plane.table-wide:has(> .surface) > footer:not(.proof) .controls > :not(.touch) { width: 100px; min-width: 0; }
 }
 
-@keyframes plate-turn { from { box-shadow: var(--plate-rim), 0 0 0 1px #e2c27f55, 0 0 8px #e2c27f30; } to { box-shadow: var(--plate-rim), 0 0 0 1px #e2c27faa, 0 0 18px #e2c27f80; } }
-@media (prefers-reduced-motion: reduce) { .room.table-photo .surface > .seat.active-seat .seat-name { animation: none; } }
+@keyframes plate-turn { to { opacity: 1; } }
+/* Light graphics and reduced motion: the glow holds still, half lit. */
+@media (prefers-reduced-motion: reduce) { .room.table-plane .surface > .seat.active-seat .seat-name::after { animation: none; opacity: .7; } }
+:root.lite .room.table-plane .surface > .seat.active-seat .seat-name::after { animation: none; opacity: .7; will-change: auto; }
 
 /* Settings and the live control share the same transparent artwork. */
 :root.touch-skin-clubgreen, .touch-swatch.skin-clubgreen { --touch-art: url('./skins/club.svg'); }
@@ -3803,7 +3816,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .turn-ring.urgent .turn-ring-fill { stroke: #e8735f; }
 .turn-ring b {
   position: relative;
-  font: 600 0.95rem system-ui, sans-serif;
+  font: 600 0.95rem 'Touch Hebrew', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   color: #f4e7cc;
 }
@@ -3811,7 +3824,7 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
 .turn-ring-missed {
   position: absolute;
   bottom: -13px;
-  font: 600 0.55rem system-ui, sans-serif;
+  font: 600 0.55rem 'Touch Hebrew', system-ui, sans-serif;
   font-style: normal;
   color: #efcd8f;
   white-space: nowrap;

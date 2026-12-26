@@ -4,7 +4,7 @@
   display: flex; flex-direction: column; align-items: center;
   padding: calc(env(safe-area-inset-top, 0px) + 44px) 24px calc(env(safe-area-inset-bottom, 0px) + 28px);
   background: radial-gradient(120% 70% at 50% 30%, #2a4b3d66, #05100cee), #0a1611;
-  isolation: isolate; font-family: "Heebo", "Assistant", system-ui, sans-serif;
+  isolation: isolate; font-family: 'Instrument Sans', system-ui, sans-serif;
 }
 .rest-screen::before {
   content: ""; position: absolute; inset: -30px; z-index: -1;
@@ -20,7 +20,7 @@
 .rest-candles g + g .rest-flame { animation-delay: -1.3s; }
 @keyframes rest-flicker { 0%, 100% { transform: scale(1, 1) } 30% { transform: scale(.94, 1.06) } 60% { transform: scale(1.04, .95) } }
 @media (prefers-reduced-motion: reduce) { .rest-flame { animation: none } }
-.rest-screen h1 { font-family: "Frank Ruhl Libre", "David Libre", Georgia, serif; font-weight: 500; font-size: clamp(36px, 11vw, 48px);
+.rest-screen h1 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 500; font-size: clamp(36px, 11vw, 48px);
   margin: 14px 0 4px; color: #f1d69a; text-shadow: 0 2px 14px #000c; }
 .rest-name { margin: 0 0 4px; color: #ddc18c; font-size: 17px; letter-spacing: .04em; }
 .rest-sub { font-size: 17px; line-height: 1.5; color: #e6dcc4; margin: 4px 0 clamp(14px, 3vh, 26px); }

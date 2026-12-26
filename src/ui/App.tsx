@@ -61,6 +61,7 @@ const PRIVACY = NEW_SITE + 'privacy.html'
 const TERMS = NEW_SITE + 'terms.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
+import './fonts.css'
 import './table.css'
 import './boutique.css'
 import { reducedMotion } from './motion'

@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.153 Player feedback: one Hebrew font, slower table turn, smoother dragging on 3D tables (preview)
+
+- Hebrew text used whatever fallback each phone picked, so serif headings and sans text came out in two different Hebrew families. Heebo (SIL Open Font License, bundled, 11 KB, Hebrew characters only) now backs every font name the styles use (src/ui/fonts.css). Latin text and numbers are unchanged. Screenshot: docs/screenshots/hebrew-font-2.0.153.png.
+- The store and Skins table turntable takes 6.5 s instead of 3.6 s, with a sine ease (peak about 87°/s instead of about 200°/s). Tables do not spin anywhere else.
+- Dragging on 3D tables: the active name plate's pulsing box-shadow repainted the whole tilted table and its photo on every frame, even at rest. The glow is now a separate layer whose opacity pulses; light graphics and reduced motion hold it still. The carried card also gets its own layer (will-change: transform).
+- Measured in headless Chromium at 360×800, CPU slowed 6×, light graphics (which a Redmi 13C picks automatically): full-screen repaints with no finger down 55 in 0.9 s → 0; raster time over a 41-move drag 605 ms → 21 ms; main-thread cost per touch move on photo/club tables 22–27 ms → 9–12 ms (flat table about 9 ms). Not measured on a real phone.
+- Checks: tsc clean, unit 335 passed, main e2e 91 passed. Rooms e2e not run (no room or server change).
+- Waiting for the owner's choice, not built: error message style, per-reason illegal-move texts, and new Hebrew names.
+
 ## Live merge of 2.0.150–2.0.152
 
 - The event coin (2.0.150), the monthly cup (2.0.151) and the Shabbat and Yom Tov screen (2.0.152) were merged to the live branch at the owner's request. Checked after the merge: the Cloudflare site and the Frankfurt room server report 2.0.152; the GitHub Pages and Android workflows for commit 938e882 succeeded, and release android-v2.0.167 holds the new APK.
