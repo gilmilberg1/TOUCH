@@ -61,6 +61,7 @@ const PRIVACY = NEW_SITE + 'privacy.html'
 const TERMS = NEW_SITE + 'terms.html'
 const androidVersion = (window as Window & { TouchAndroid?: { appVersion?: () => string | null } }).TouchAndroid?.appVersion?.()
 const inAndroidApp = typeof window !== 'undefined' && 'TouchAndroid' in window
+import { onLive, startLive } from './live'
 import './fonts.css'
 import './table.css'
 import './boutique.css'
@@ -270,6 +271,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [playing, setPlaying] = useState(!!initial)
   // The wallet catches up (first sync, unsent coins, the balance) whenever the lobby shows.
   useEffect(() => { if (roomsEnabled && !playing) void refreshWallet(Object.keys(loadAchievements())) }, [playing])
+  // The live channel: coins, gifts and purchases made elsewhere (the admin, another device) show without a refresh.
+  useEffect(() => { startLive(); return onLive(kind => { if (kind === 'wallet') void refreshWallet() }) }, [])
   // What the next computer round starts from: a saved round to resume and/or the daily deal's seed.
   const launch = useRef<{ state?: GameState; elapsed?: number; seed?: number }>({})
   const [daily, setDaily] = useState<string>()

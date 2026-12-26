@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.154 Live updates without a refresh (preview)
+
+- One live channel per open game (server/live.ts, GET /api/updates with the player's token in the Authorization header; Server-Sent Events read through fetch so the token is never in an address). It only says what changed; each screen reloads that one thing through its usual route.
+- Messages: `wallet` to that player after any coin or owned-item change (admin grant, server credit, purchase, sync), which refreshes the coin chip, owned items and today's rewards; `config` to everyone after an admin change (switches, banner, maintenance); `events` after an admin change or a sign-up to an event, the monthly cup or a tournament; `rating` to both players after a rated game; `hello` with the server build when the channel connects, so a game left open checks for a new version (and reloads only outside a game, as before). Shared messages are joined into one per second.
+- The game drops the channel after a minute in the background and reloads everything once when it reconnects.
+- Measured locally with the built server: an admin grant of 250 coins reached an open lobby 61 ms after it was sent; an admin banner showed 1.3 s after it was saved and disappeared 1.3 s after it was removed (1 s of that is the joining). 200 open channels added about 1 MB of memory and about 10 ms of CPU a minute (170 ms → 180 ms a minute).
+- Still loaded on open only: the daily board (results change only when someone finishes the daily) and other players' rows on the leaderboard between your own rated games.
+- Checks: tsc clean, unit 337 passed (2 new for the channel), main e2e 91 passed, rooms e2e 23 passed.
+
 ## 2.0.153 Player feedback: one Hebrew font, slower table turn, smoother dragging on 3D tables (preview)
 
 - Hebrew text used whatever fallback each phone picked, so serif headings and sans text came out in two different Hebrew families. Heebo (SIL Open Font License, bundled, 11 KB, Hebrew characters only) now backs every font name the styles use (src/ui/fonts.css). Latin text and numbers are unchanged. Screenshot: docs/screenshots/hebrew-font-2.0.153.png.

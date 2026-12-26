@@ -12,6 +12,7 @@ import { countdown, eventThemes, themeOf } from './eventPlan'
 import { translate, type Language } from './language'
 import { EARN } from './shopItems'
 import { Coin } from './Skins'
+import { onLive } from './live'
 
 type Say = (en: string, he: string) => string
 const headers = () => ({ Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' })
@@ -47,7 +48,8 @@ export function useNextEvent() {
       .then(reply => { if (live && reply) { if (reply.event) offset.current = reply.event.now - Date.now(); setEvent(reply.event) } }, () => undefined)
     void load()
     const poll = setInterval(load, 30_000), tick = setInterval(() => setNow(Date.now() + offset.current), 500)
-    return () => { live = false; clearInterval(poll); clearInterval(tick) }
+    const off = onLive(kind => { if (kind === 'events') void load() })
+    return () => { live = false; clearInterval(poll); clearInterval(tick); off() }
   }, [])
   return { event: event && event.status !== 'cancelled' ? event : event === undefined ? undefined : null, now }
 }

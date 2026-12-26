@@ -22,6 +22,7 @@ import { isBot, Tournaments } from './tournaments'
 import { Wallet } from './wallet'
 import { EARN } from '../src/ui/shopItems'
 import { ClientErrors } from './clientErrors'
+import { Live } from './live'
 
 const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 // Browser tests can deal a fixed position (TOUCH_DEAL names a JSON game state) to reach the end of a round quickly.
@@ -67,6 +68,8 @@ const guard = (token: string, area: Area) => { if (/^[a-f0-9]{64}$/.test(token))
 // Coins earned by playing, kept by device identity next to the ratings.
 // TOUCH_TEST_COINS is set on the preview server only, never in production.
 const wallet = new Wallet(store, Date.now, Number(process.env.TOUCH_TEST_COINS) || 0)
+const live = new Live(version)
+wallet.onChange = digest => live.player(digest, 'wallet')
 // Optional accounts ("Save progress with Google") when GOOGLE_CLIENT_ID and ACCOUNT_SECRET (32+ characters) are set.
 const googleClient = process.env.GOOGLE_CLIENT_ID?.trim() || ''
 const accounts = googleClient && (process.env.ACCOUNT_SECRET ?? '').length >= 32 ? new Accounts(store, process.env.ACCOUNT_SECRET!) : null
@@ -110,6 +113,7 @@ const restored = Promise.all([events.restore(), settings.restore(), admin.restor
 let sweeping = false
 void restored.then(() => setInterval(()=>{ if (sweeping) return; sweeping = true; try { monthly.sweep() } catch (error) { console.error('Cup sweep failed:', error instanceof Error ? error.message : error) }; events.sweep().finally(()=>{ sweeping = false }) },1000).unref())
 for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {
+  live.closeAll()
   // Keep the tables in play: a deploy or a restart should not end anyone's game.
   try {
     const live = rooms.saveLive()
@@ -123,7 +127,7 @@ rooms.onRoundEnd = (room, info, end) => {
   if (monthly.isCupRoom(info.tournament)) monthly.finished(room, end)
   else if (info.tournament) tournaments.finished(info.tournament, room, end)
   else if (info.rated) ratings.record(info.seats, info.profiles, end)
-    .then(change => rooms.rated(room, info.round, change), error => console.error('Rating update failed:', error instanceof Error ? error.message : error))
+    .then(change => { rooms.rated(room, info.round, change); for (const digest of info.seats) live.player(digest, 'rating') }, error => console.error('Rating update failed:', error instanceof Error ? error.message : error))
 }
 rooms.onRatedOpen = (room, seats) => {
   Promise.all(seats.map(digest => ratings.mine(digest)))
@@ -201,6 +205,19 @@ const server = createServer(async (req,res) => {
       // The version lets an outside check confirm which build this server runs.
       return json({ ...settings.publicConfig(), version, account: accounts ? { google: googleClient } : null })
     }
+    if (url.pathname === '/api/updates') {
+      // The live channel: one open stream per game, keyed by the player's token like the wallet.
+      if (req.method !== 'GET') throw new RoomError(405,'Invalid request')
+      if (!/^[a-f0-9]{64}$/.test(bearer)) throw new RoomError(401,'Invalid live request')
+      live.open(req, res, digestOf(bearer))
+      return
+    }
+    // Whatever changes shared state is announced on the live channel once it has succeeded.
+    if (req.method === 'POST') res.once('finish', () => {
+      if (res.statusCode >= 300) return
+      if (url.pathname.startsWith('/api/admin')) { live.all('config'); live.all('events') }
+      else if (/^\/api\/(events|monthly|tournaments)\b/.test(url.pathname)) live.all('events')
+    })
     if (url.pathname === '/api/hello' || url.pathname === '/api/stat') {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid request')
       const body = await bodyOf(req)

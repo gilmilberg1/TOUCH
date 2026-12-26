@@ -36,6 +36,8 @@ const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap
  * achievement is never paid twice, even when the game sends it again after losing its connection.
  */
 export class Wallet {
+  /** Called after a player's balance or owned items changed, so their open games can update live. */
+  onChange: (digest: string) => void = () => {}
   private schema?: Promise<void>
   private queue: Promise<unknown> = Promise.resolve()
   /**
@@ -99,6 +101,7 @@ export class Wallet {
       // `earned` and `spent` count everyday coins only.
       { sql: `UPDATE wallets SET ${COLUMN[currency]}=MAX(0,${COLUMN[currency]}+?),earned=earned+?,updated=? WHERE digest=?`, args: [delta, currency === 'coins' ? Math.max(0, delta) : 0, at, digest] },
     ])
+    this.onChange(digest)
     return delta
   }
   /** Server-side earnings (online games, the daily challenge, events); never throws into the game. */
@@ -219,6 +222,7 @@ export class Wallet {
         ...[...kept.values()].map(id => ({ sql: 'INSERT OR IGNORE INTO owned(digest,item,how,at) VALUES (?,?,?,?)', args: [digest, id, 'kept', at] })),
         { sql: 'UPDATE wallets SET migrated=1,updated=? WHERE digest=?', args: [at, digest] },
       ])
+      this.onChange(digest)
     })
   }
   /** A finished game against the computer or a new achievement, reported by the game. Returns the coins added. */
@@ -254,6 +258,7 @@ export class Wallet {
         { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,note,currency) VALUES (?,?,?,?,?,?,?,?,?)', args: [digest, 'grant', 'grant:' + at + ':' + Math.random().toString(36).slice(2, 8), moved, 'grant', zoneDay(at), at, note, currency] },
         { sql: `UPDATE wallets SET ${COLUMN[currency]}=${COLUMN[currency]}+?,earned=earned+?,spent=spent+?,updated=? WHERE digest=?`, args: [moved, everyday ? Math.max(0, moved) : 0, everyday ? Math.max(0, -moved) : 0, at, digest] },
       ])
+      this.onChange(digest)
       return { coins: balance + moved, moved, ...tag }
     })
   }
@@ -306,6 +311,7 @@ export class Wallet {
         { sql: 'INSERT INTO ledger(digest,reason,ref,delta,source,day,at,currency) VALUES (?,?,?,?,?,?,?,?)', args: [digest, 'buy', id, -offer.price, 'play', zoneDay(at), at, currency] },
         { sql: `UPDATE wallets SET ${column}=${column}-?,spent=spent+?,updated=? WHERE digest=? AND ${column}>=?`, args: [offer.price, currency === 'coins' ? offer.price : 0, at, digest, offer.price] },
       ])
+      this.onChange(digest)
       return offer.missing
     })
   }

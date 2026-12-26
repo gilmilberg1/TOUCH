@@ -55,4 +55,5 @@ DONE 2.0.150 gold event coin in the lobby after the owner's image.
 DONE 2.0.151 monthly knockout cup (server, lobby coin, cup screen, admin test controls).
 DONE 2.0.152 Shabbat and Yom Tov screen for players in Israel (Jerusalem times, lobby line, online closes 30 minutes before, 10-minute notice, cup pause on the same times).
 DONE 2.0.153 One Hebrew font, slower table turn, smoother dragging on 3D tables.
+DONE 2.0.154 Live updates: coins, settings, events and ratings change without a refresh.
 NEXT Wait for the owner's review of the preview.

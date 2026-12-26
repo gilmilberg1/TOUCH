@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { matchToken, roomsApi, roomsEnabled } from './OnlineRoom'
+import { onLive } from './live'
 
 export type Feature = 'matchmaking' | 'tournaments' | 'daily' | 'events' | 'watch' | 'medallion'
 export type LobbyBanner = { id: string; he: string; en: string; style: 'info' | 'event' | 'important'; event?: string; expires?: number }
@@ -28,7 +29,9 @@ export function useServerConfig() {
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 180_000)
     const visible = () => { if (document.visibilityState === 'visible') void load() }
     document.addEventListener('visibilitychange', visible)
-    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
+    // An owner's change (switches, banner, maintenance) arrives at once on the live channel.
+    const off = onLive(kind => { if (kind === 'config') void load() })
+    return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', visible); off() }
   }, [])
   const open = (feature: Feature) => !config.maintenance && config.features[feature]
   return { config, open }

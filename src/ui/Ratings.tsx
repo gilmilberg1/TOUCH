@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { translate, type Language } from './language'
 import { recordEarned } from './achievements'
 import { matchToken, roomsApi } from './OnlineRoom'
+import { useLive } from './live'
 
 export type Tier = 'A' | 'B' | 'C' | 'D'
 /** A player's rating after a rated round, and what that round changed. */
@@ -26,9 +27,11 @@ export function RatingPanel({ language }: { language: Language }) {
   const [board, setBoard] = useState<{ players: Standing[]; total: number } | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  // A rated game that just ended (here or on another device) refreshes the rating and the table.
+  useLive(['rating'], () => setAttempt(n => n + 1))
   useEffect(() => {
     let stopped = false
-    setFailed(false); setMine(undefined)
+    setFailed(false)
     Promise.all([get<{ player: Mine | null }>('/api/rating', true), get<{ players: Standing[]; total: number }>('/api/leaderboard')])
       .then(([me, top]) => { if (me.player?.tier === 'A') recordEarned(['tier-a']); if (!stopped) { setMine(me.player); setBoard(top) } })
       .catch(() => { if (!stopped) setFailed(true) })

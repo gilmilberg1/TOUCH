@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { onLive } from './live'
 
 /**
  * Keeps an installed copy (a home-screen shortcut, a tab left open for days) on the newest version.
@@ -47,7 +48,16 @@ export function useFreshVersion(canReload: boolean) {
     void check()
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('pageshow', visible)
-    return () => { document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', visible) }
+    // The live channel reports the server's build when it connects: a different one means a deploy happened while
+    // the game stayed open. The site may finish deploying a little after the server, so look again later too.
+    // A game in progress is never interrupted: the reload waits for the end of the game, as above.
+    const later: ReturnType<typeof setTimeout>[] = []
+    const off = onLive((kind, data) => {
+      if (kind !== 'hello' || typeof data.version !== 'string' || data.version === __APP_VERSION__) return
+      void check()
+      for (const ms of [60_000, 180_000]) later.push(setTimeout(() => void check(), ms))
+    })
+    return () => { document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', visible); off(); later.forEach(clearTimeout) }
   }, [])
 
   // A newer build found during a game loads once the game is over.

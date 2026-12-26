@@ -6,6 +6,7 @@ import { countdown } from './eventPlan'
 import { translate, type Language } from './language'
 import { matchToken, roomsApi, storedProfile } from './OnlineRoom'
 import { makeProfile, saveProfile } from './QuickMatch'
+import { onLive } from './live'
 
 type Say = (en: string, he: string) => string
 const headers = () => ({ Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' })
@@ -24,7 +25,8 @@ export function useMonthly() {
       .then(reply => { if (live && reply) { if (reply.cup) offset.current = reply.cup.now - Date.now(); setCup(reply.cup) } }, () => undefined)
     void load.current()
     const poll = setInterval(() => void load.current(), 30_000), tick = setInterval(() => setNow(Date.now() + offset.current), 1000)
-    return () => { live = false; clearInterval(poll); clearInterval(tick) }
+    const off = onLive(kind => { if (kind === 'events') void load.current() })
+    return () => { live = false; clearInterval(poll); clearInterval(tick); off() }
   }, [])
   return { cup, now, set: (next: CupView) => { offset.current = next.now - Date.now(); setCup(next) }, reload: () => load.current() }
 }
