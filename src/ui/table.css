@@ -3582,6 +3582,16 @@ dialog.lock-note button { width: 100%; min-height: 46px; margin: 0; padding: 0 1
   .room.table-plane .surface .lane .piece:not([data-count='1']) .face-art .card-index i { font-size: calc(var(--w) * 0.22); font-style: normal; }
   .room.table-plane .surface :is(.legal-target, .hint-source, .hint-target) .piece[data-count="1"] .card.face,
   .room.table-plane .surface .piece[data-count="1"]:is(.legal-target, .hint-source, .hint-target, .selected) .card.face { scale: none; }
+  /* Preview check (?faces=mix): the original faces with a bold rank and suit over the top corner of every card,
+     large enough to read on the far piles. */
+  :root.faces-mix .room.table-plane .surface .face-art .card-index {
+    display: grid; position: absolute; z-index: 2; top: 1%; left: 0.5%; width: 19%; padding: 2% 0 7%; overflow: visible;
+    justify-items: center; line-height: 0.9; background: #fcf6e6; border-radius: 3px 0 3px 0; color: #1d2221;
+    font-family: 'Instrument Sans', system-ui, sans-serif; pointer-events: none;
+  }
+  :root.faces-mix .room.table-plane .surface .face-art .card-index.red { color: #b3262f; }
+  :root.faces-mix .room.table-plane .surface .face-art .card-index b { font-size: calc(var(--w) * 0.2); font-weight: 800; letter-spacing: -0.1em; }
+  :root.faces-mix .room.table-plane .surface .face-art .card-index i { font-size: calc(var(--w) * 0.16); font-style: normal; }
   .room.table-plane .surface :is(.face-art, .card.back) { box-shadow: 0 1.5px 0 #ddd3c2, 0 3px 0 #8f8168, 2px 7px 7px #0a0503a6, 5px 16px 22px #0a050366; }
   .room.table-plane [data-depth='1'] > :is(.stock, .piece, .concealed) :is(.face-art, .card.back) {
     box-shadow: 0 1.5px 0 #f1ebdf, 0 3px 0 #b3a78f, 0 4.5px 0 #ede6d8, 0 6px 0 #8f8168, 2px 10px 8px #0a0503a6, 5px 18px 22px #0a050366;

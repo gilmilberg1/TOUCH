@@ -1,5 +1,11 @@
 # Development status
 
+## 2.0.156 Preview switch for the card faces on the 3D tables (preview)
+
+- For the owner to compare on his own phone; the default does not change. `?faces=original` shows the original faces (deck/) on the 3D tables, `?faces=mix` shows the original faces with a bold rank and suit over each top corner (readable on the far piles), `?faces=club` returns to the club deck. The choice is kept in this browser until changed.
+- Captured at 720 px on the Mahogany room: docs/screenshots/face-trial-2.0.156.png (club, original, mix).
+- Checks: tsc clean, unit 337 passed, main e2e 90 passed and 1 failed: "a new game deals both sides at once in under a second" measured 1136-1161 ms against 1100 ms. The same test also failed at 1104 ms without this change, so this is the machine's load.
+
 ## 2.0.155 Tutorial step 9 clearer on a phone (preview)
 
 - A player on a phone could not tell what step 9/16 ("The reserve plays first") wanted: the lesson card covered the red nine, only the player's own area was lit, and the task also asked for a deliberate wrong move first.

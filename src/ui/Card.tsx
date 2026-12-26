@@ -52,7 +52,19 @@ export const faceImage = (skin: FaceSkin, id: ID) => {
   return skin === 'classic' ? faces['./deck/' + name + '.svg'] : skinFaces[skin][`./deck-${skin}/${name}.webp`]
 }
 export const useFaceSkin = () => useSyncExternalStore(listener => { skinListeners.add(listener); return () => { skinListeners.delete(listener) } }, () => faceSkin)
-const useClubDeck = () => useSyncExternalStore(listener => { deckListeners.add(listener); return () => { deckListeners.delete(listener) } }, () => clubTables > 0)
+/** Preview check only: `?faces=original` shows the original faces on the 3D tables, `?faces=mix` the original faces
+ *  with a bold corner rank, `?faces=club` the club deck again (the default). The choice is kept in this browser. */
+export const faceTrial: 'original' | 'mix' | undefined = (() => {
+  try {
+    const asked = new URLSearchParams(location.search).get('faces')
+    if (asked === 'club') localStorage.removeItem('touch-face-trial')
+    else if (asked === 'original' || asked === 'mix') localStorage.setItem('touch-face-trial', asked)
+    const kept = localStorage.getItem('touch-face-trial')
+    if (kept === 'original' || kept === 'mix') { document.documentElement.classList.add('faces-' + kept); return kept }
+  } catch { /* the default deck */ }
+  return undefined
+})()
+const useClubDeck = () => useSyncExternalStore(listener => { deckListeners.add(listener); return () => { deckListeners.delete(listener) } }, () => clubTables > 0 && !faceTrial)
 
 // Warm a few faces at a time while the player is in the lobby, the chosen face skin first: a face that is not yet
 // decoded shows a plain placeholder for a moment when it first turns over.
