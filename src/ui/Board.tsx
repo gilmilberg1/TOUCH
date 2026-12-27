@@ -58,19 +58,38 @@ function TableauLane({ language,
   const rtl = (el: HTMLElement) => getComputedStyle(el).direction === 'rtl'
   const setFromLeft = (el: HTMLElement, x: number) => { el.scrollLeft = rtl(el) ? x - (el.scrollWidth - el.clientWidth) : x }
   const fromLeft = (el: HTMLElement) => rtl(el) ? el.scrollLeft + (el.scrollWidth - el.clientWidth) : el.scrollLeft
+  // A pile too long for its lane rests scrolled to its last card: the left end on the left, the right end on the right.
+  const rest = (el: HTMLElement) => outLeft ? 0 : el.scrollWidth - el.clientWidth
   useLayoutEffect(() => {
-    // A pile too long for its lane rests scrolled to its last card: the left end on the left, the right end on the right.
     const el = scroll.current
-    if (el) setFromLeft(el, outLeft ? 0 : el.scrollWidth - el.clientWidth)
+    if (el) setFromLeft(el, rest(el))
     if (slider.current) slider.current.value = String(el ? fromLeft(el) : outLeft ? 0 : overflow)
   }, [length, overflow, outLeft])
+  // Scrolling uncovers the cards under the last one; a moment after the finger lets go, the pile glides back to its
+  // last card.
+  const held = useRef(false)
+  const back = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const settle = () => {
+    clearTimeout(back.current)
+    back.current = setTimeout(() => {
+      const el = scroll.current
+      if (!el) return
+      if (held.current) return settle()
+      const to = rest(el)
+      if (Math.abs(fromLeft(el) - to) > 1) el.scrollTo({ left: rtl(el) ? to - (el.scrollWidth - el.clientWidth) : to, behavior: 'smooth' })
+    }, 1200)
+  }
+  useEffect(() => () => clearTimeout(back.current), [])
+  const hold = (on: boolean) => () => { held.current = on; if (!on) settle() }
   return (
-    <div className="lane" data-slot={key(slot)} data-overflow={overflow > 0 || undefined} data-out={outLeft ? 'left' : 'right'} aria-label={label(slot,language)}>
+    <div className="lane" data-slot={key(slot)} data-overflow={overflow > 0 || undefined} data-out={outLeft ? 'left' : 'right'} aria-label={label(slot,language)}
+      onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={hold(false)}>
       <div
         className="fan-scroll"
         ref={scroll}
         onScroll={(e) => {
           if (slider.current) slider.current.value = String(fromLeft(e.currentTarget))
+          settle()
         }}
       >
         <div className="fan" style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>

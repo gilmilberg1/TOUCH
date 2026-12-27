@@ -60,4 +60,5 @@ DONE 2.0.155 Tutorial step 9: target below the card, both cards lit, one instruc
 DONE 2.0.156 Address switch ?faces=original|mix|club for the 3D tables' card faces.
 DONE 2.0.157 Original card faces are the default on the 3D tables.
 DONE 2.0.158 Left side piles fan out to the left, the mirror of the right.
+DONE 2.0.159 A scrolled side pile glides back to its last card after release.
 NEXT Wait for the owner's review of the preview.

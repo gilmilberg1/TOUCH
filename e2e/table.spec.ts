@@ -1905,6 +1905,22 @@ test('a long side pile rests on its last card at the outer edge, on the left and
           outer: lane.dataset.out === 'left' ? top.left - box.left < 6 : box.right - top.right < 6 }
       }))
       expect(sides, language).toEqual([{ out: 'left', overflow: 'true', inside: true, outer: true }, { out: 'right', overflow: 'true', inside: true, outer: true }])
+      // Dragging a pile's slider uncovers the cards under the last one; a moment after letting go it glides back.
+      for (const slot of ['tableau-0', 'tableau-4']) {
+        const slider = page.locator(`.lane[data-slot="${slot}"] .fan-slider`), box = (await slider.boundingBox())!
+        const whole = () => page.evaluate(slot => {
+          const lane = document.querySelector<HTMLElement>(`.lane[data-slot="${slot}"]`)!, box = lane.querySelector('.fan-scroll')!.getBoundingClientRect()
+          const top = lane.querySelector<HTMLElement>('.piece[data-count="1"]')!.getBoundingClientRect()
+          return top.left >= box.left - 1 && top.right <= box.right + 1
+        }, slot)
+        const [from, to] = slot === 'tableau-0' ? [box.x + 3, box.x + box.width - 3] : [box.x + box.width - 3, box.x + 3]
+        await page.mouse.move(from, box.y + box.height / 2)
+        await page.mouse.down()
+        await page.mouse.move(to, box.y + box.height / 2, { steps: 8 })
+        await page.mouse.up()
+        expect(await whole(), slot + ' scrolled').toBe(false)
+        await expect.poll(whole, { timeout: 4000 }).toBe(true)
+      }
     } finally { await context.close() }
   }
 })

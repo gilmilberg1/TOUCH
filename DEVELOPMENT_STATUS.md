@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.159 A scrolled side pile returns to its last card (preview)
+
+- Reported from two phone recordings (3D table, English, 720 px): the left and right long piles stood scrolled to their first cards, with the last card cut at the screen edge.
+- Reproduced on the 3D and flat tables, with touch, in English and Hebrew. A pile at rest shows its last card whole on both sides: when it grows past its lane, after a computer move, after the double-tap spread closes and in a resumed game. Once the slider was dragged to the other end, the pile stayed there with its last card cut, which matches the recordings.
+- Fix: scrolling still uncovers the cards under the last one; 1.2 s after the finger lets go (and no further scrolling), the pile glides back to its last card. A finger still on the pile keeps it where it is.
+- Picture (3D English, 3D Hebrew, flat Hebrew; at rest, while dragging both sliders, after letting go): docs/screenshots/pile-return-2.0.159.png.
+- Checks: tsc clean, unit 337 passed, main e2e 92 passed (the long pile test now drags each side's slider to its other end and expects the pile back on its last card), rooms e2e 23 passed.
+
 ## 2.0.158 Left side piles fan out to the left (preview)
 
 - The side piles on the left half of the screen now fan out to the left, mirroring the right: the last card (the one played on) is at the outer edge and the first card stays by the foundations. The side is measured on screen, so Hebrew and English lay out the same way.
