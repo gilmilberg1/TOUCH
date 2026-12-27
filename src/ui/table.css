@@ -4985,6 +4985,23 @@ li.done .gg-mid { color: #8ff0b8; }
 .welcome-guest { display:block; width:100%; height:48px; margin-top:8px; border:0; background:transparent; color:#e6dcc6; font:600 15px/1 'Instrument Sans', system-ui, sans-serif; cursor:pointer }
 .welcome-note { margin:2px 0 0; color:#8ea59a; font-size:11.5px; font-weight:500; line-height:1.4 }
 .welcome-message { margin:4px 0; color:#f3c7a0; font-size:13px }
+/* The name step: the welcome card with one field, which every player passes once. */
+.name-field { display:block; margin:18px 0 0; text-align:start }
+.name-field > span { display:block; margin:0 4px 8px; color:#d9bc7b; font:700 11px/1 'Instrument Sans', system-ui, sans-serif; letter-spacing:.14em; text-transform:uppercase }
+.name-box { display:flex; align-items:center; height:54px; border-radius:16px; border:1px solid #c9a96a88; background:linear-gradient(#0c1d16ee, #0a1812ee); box-shadow:inset 0 2px 6px #000a, 0 1px #ffffff14 }
+.name-box:focus-within { border-color:#f1d795; box-shadow:inset 0 2px 6px #000a, 0 0 0 3px #f1d79533 }
+.name-box.bad, .name-box.bad:focus-within { border-color:#e79a7a; box-shadow:inset 0 2px 6px #000a, 0 0 0 3px #e79a7a2e }
+.name-box input { flex:1; min-width:0; width:0; height:100%; padding:0 16px; border:0; outline:0; background:transparent; color:#fff6e3; font:600 19px/1 'Instrument Sans', system-ui, sans-serif }
+.name-box input::placeholder { color:#6f8a7e; font-weight:500 }
+.name-count { padding:0 14px; color:#7f978b; font:600 12px/1 'Instrument Sans', system-ui, sans-serif; font-style:normal }
+.name-hint, .name-error { min-height:18px; margin:8px 4px 0; font-size:12.5px; line-height:1.4; text-align:start }
+.name-hint { color:#8ea59a }
+.name-error { color:#f3b99a; font-weight:600 }
+.name-seat { min-height:29px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin:12px 0 16px; color:#b9c6be; font-size:13.5px }
+.name-seat b { display:inline-flex; align-items:baseline; gap:3px; padding:6px 12px; border-radius:999px; background:#ffffff0d; border:1px solid #f1d79540; color:#fff6e3; font:600 15px/1 'Instrument Sans', system-ui, sans-serif }
+.name-seat b small { color:#d9bc7b; font-size:12px }
+.name-go[data-ready=false] { filter:saturate(.35) brightness(.72); box-shadow:none }
+.name-gate .welcome-card { padding-bottom:22px }
 .welcome-confirm { display:grid; gap:8px; text-align:center }
 .welcome-confirm b { color:#fff6e3 } .welcome-confirm small { color:#b9c6be; line-height:1.4 }
 .welcome-confirm-actions { display:grid; gap:4px; margin-top:6px }

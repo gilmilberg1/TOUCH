@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import { named } from './names'
 // Tables on port 4186 are dealt one move from the first seat's win (see playwright.rooms.config.ts).
 const nearWin='http://127.0.0.1:4186/TOUCH/'
 
@@ -15,13 +16,13 @@ test('a private knockout: invite by link, start, play the final, crown the champ
   for (const context of contexts) await context.addInitScript(()=>localStorage.setItem('touch-tutorial-complete','1'))
   try {
     const [gil,dana]=await Promise.all(contexts.map(c=>c.newPage()))
+    await named(gil,'Gil')
     await gil.goto(nearWin)
     await gil.locator('.lobby-nav [data-tab="club"]').click()
     // The club's card says a private tournament does not touch the online rating.
     await expect(gil.locator('.club-cup')).toContainText('Does not affect your online rating.')
     await gil.locator('.club-cup').getByRole('button',{name:'Create a tournament'}).click()
     const sheet=gil.getByRole('dialog',{name:'Private tournament'})
-    await sheet.getByLabel('Player name').fill('Gil')
     await sheet.getByRole('button',{name:'Knockout'}).click()
     await sheet.getByRole('button',{name:'Create tournament'}).click()
     await gil.waitForURL(/#tournament=[a-f0-9]{32}$/)
@@ -29,9 +30,9 @@ test('a private knockout: invite by link, start, play the final, crown the champ
     // The host cannot start alone.
     await expect(gil.getByRole('button',{name:'Start the tournament'})).toBeDisabled()
     // A friend opens the invitation link, sees who invites, and joins.
+    await named(dana,'Dana')
     await dana.goto(gil.url())
     await expect(dana.getByRole('heading',{name:'Gil invites you to a tournament'})).toBeVisible()
-    await dana.getByLabel('Player name').fill('Dana')
     await dana.getByRole('button',{name:'Join the tournament'}).click()
     await expect(dana.getByText('Waiting for the organizer to start.')).toBeVisible()
     await expect(gil.getByRole('list',{name:'Players'})).toContainText(/Dana#\d{4}/)

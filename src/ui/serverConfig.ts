@@ -19,12 +19,14 @@ const cached = (): ServerConfig => { try { const saved = JSON.parse(localStorage
  */
 export function useServerConfig() {
   const [config, setConfig] = useState<ServerConfig>(cached)
+  // Whether the server answered since the page opened (the cached copy may be stale or missing).
+  const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     if (!roomsEnabled) return
     let live = true
     const load = () => fetch(roomsApi + '/api/config', { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
       .then(r => r.ok ? r.json() as Promise<ServerConfig> : Promise.reject(new Error('config')))
-      .then(next => { if (!live || !next?.features) return; setConfig(next); try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* optional */ } }, () => { /* keep the last answer */ })
+      .then(next => { if (!live || !next?.features) return; setConfig(next); setLoaded(true); try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* optional */ } }, () => { /* keep the last answer */ })
     void load()
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 180_000)
     const visible = () => { if (document.visibilityState === 'visible') void load() }
@@ -34,7 +36,7 @@ export function useServerConfig() {
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', visible); off() }
   }, [])
   const open = (feature: Feature) => !config.maintenance && config.features[feature]
-  return { config, open }
+  return { config, open, loaded }
 }
 
 function post(path: string, body: object) {

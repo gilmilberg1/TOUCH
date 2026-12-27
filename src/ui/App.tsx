@@ -41,6 +41,8 @@ import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, welcomeSeen } from './WelcomeGate'
+import { NameGate } from './NameGate'
+import { hasChosenName } from './playerName'
 import { go } from './transition'
 import { Board, seats, type Hint } from './Board'
 import { Back, Symbols, nameOf, faceSkinOf, faceSkinValue, setFaceSkin, useFaceSkin } from './Card'
@@ -193,7 +195,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [admin, setAdmin] = useState(() => roomsEnabled && /^#admin(\/\w+)?$/.test(location.hash))
   const [cupSheet, setCupSheet] = useState(false)
   // The owner's lobby settings (announcement, maintenance, feature switches) and the anonymous presence beacon.
-  const { config: serverConfig, open: serverOpen } = useServerConfig()
+  const { config: serverConfig, open: serverOpen, loaded: serverLoaded } = useServerConfig()
   // In Israel, online play closes half an hour before Shabbat and Yom Tov; the computer stays open until it begins.
   const rest = useRest(false)
   const featureOpen = (feature: Parameters<typeof serverOpen>[0]) => serverOpen(feature) && (feature === 'daily' || !rest.onlineClosed)
@@ -201,9 +203,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [matching,setMatching] = useState(false)
   // Quick match: the search keeps running in the waiting room and during a practice game against the computer.
   const [profile,setProfile] = useState<Profile|null>(storedProfile)
-  // A Google sign-in names a player who had no name yet (account.ts).
+  // In the Android app, Google's answer returns from the browser and finishes in Settings › Account; the name step
+  // waits for it, so the account's first name can be offered there.
+  const [linking, setLinking] = useState(() => inAndroidApp && !!window.touchPendingCredential)
+  // A Google sign-in offers its first name for the name step (account.ts); a chosen name lands here too.
   useEffect(() => {
-    const read = () => setProfile(storedProfile())
+    const read = () => { setProfile(storedProfile()); setLinking(false) }
     window.addEventListener('touch-profile', read)
     return () => window.removeEventListener('touch-profile', read)
   }, [])
@@ -738,13 +743,16 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [accountReturn, setAccountReturn] = useState(false)
   useEffect(() => {
     if (!inAndroidApp) return
-    const arrive = () => { setAccountReturn(true); setLobbySettings(true) }
+    const arrive = () => { setAccountReturn(true); setLobbySettings(true); setLinking(true) }
     window.touchCredentialArrived = arrive
     if (window.touchPendingCredential) arrive()
     return () => { delete window.touchCredentialArrived }
   }, [])
   // Only the sheet opened for the answer starts on the account page.
   useEffect(() => { if (accountReturn) setAccountReturn(false) }, [accountReturn])
+  // Closing Settings without finishing the sign-in lets the name step in.
+  const settingsWere = useRef(false)
+  useEffect(() => { if (settingsWere.current && !lobbySettings) setLinking(false); settingsWere.current = lobbySettings }, [lobbySettings])
   /** Sound, card marks and graphics, shared by the lobby's settings and the table menu. */
   const tablePreferences = { language, sound, setSound: (value: boolean) => { setSound(value); setSoundEnabled(value); if (value) cue('place') },
     vibration, setVibration: (value: boolean) => { setVibration(value); setVibrationEnabled(value); if (value) cue('place') },
@@ -803,6 +811,10 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [])
   const home = () => history.replaceState(null, '', location.pathname + location.search)
   if (admin) return <Suspense fallback={<div className="adm-loading" />}><AdminApp language={language} close={() => { home(); setAdmin(false) }} /></Suspense>
+  // Every player chooses a name once, after the welcome screen and before a shared link or the lobby.
+  // On a new device the welcome screen (Google or guest) comes first, once the server says whether Google is on.
+  if (roomsEnabled && !playing && !linking && !hasChosenName(profile) && !(welcomeOpen && (!serverLoaded || serverConfig.account?.google)))
+    return <NameGate language={language} picker={languagePicker} profile={profile} done={next => go(() => setProfile(next), 'open')} />
   if (monthly && !watching && !online) return <MonthlyCupPage language={language}
     close={() => go(() => { home(); rememberEvent(null); setMonthly(false) }, 'back')}
     play={room => go(() => {

@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.162 — every player chooses a name first
+
+- New name step (`NameGate`), right after the welcome screen (Google or guest) and before any shared link or the lobby. It can't be skipped or closed; the lobby opens only with a valid name (1–20 characters after trimming and folding spaces, not empty and not the placeholder "Player"/"שחקן"). It appears wherever online play is on (the hosted sites and the app), not on a local build without the server.
+- After Google the account's first name is filled in as a suggestion with the account's fixed tag (`nameFromAccount` now only suggests); the player keeps or changes it. A Google player who returns on a new device gets their saved name and is not asked. A player from before this change whose name is empty or "Player" is asked once and keeps their tag. An invitation or other shared link asks first and then opens the same link. In the Android app the step waits until Google's answer from the browser has finished in Settings › Account.
+- The screen shows how the player will appear at the table (name and tag). Settings has no way to change the name yet, so the screen doesn't promise one.
+- Tests: unit 340 passed (new `playerName` tests); main e2e 92 passed; rooms e2e 26 passed. The welcome tests cover guest → name step (empty, spaces, "player", folded spaces), Hebrew, an old "Player" profile keeping its tag, a Google suggestion (seeded, since a real Google answer can't run in tests), and an invitation link opened on a new device. Room tests now give their players a name before the page opens (`room-e2e/names.ts`), since the waiting rooms' name fields no longer appear once a name exists. The Android return path was not run here.
+- Screenshot: docs/screenshots/name-step-2.0.162.png (360×800, Hebrew and English: empty, Google suggestion, error).
+
 ## Live merge of 2.0.153–2.0.161
 
 - Merged to the live branch at the owner's request (fast-forward to e373b45; the live branch had nothing preview lacked): one Hebrew font and smoother 3D dragging (2.0.153), live updates without a refresh (2.0.154), tutorial step 9 (2.0.155), original card faces on the 3D tables (2.0.156–2.0.157), left side piles fanning out to the left (2.0.158), a scrolled pile returning to its last card (2.0.159) and the slider reaching the first card (2.0.161; 2.0.160's pinned card is removed there).

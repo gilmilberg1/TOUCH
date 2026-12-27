@@ -1,18 +1,18 @@
 import {test,expect} from '@playwright/test'
+import { named } from './names'
 import {listMoves,type Slot} from '../src/engine'
 import type {Screen} from '../src/ui/session'
 test('a spectator watches a friend table, and a TOUCH call against a human opens the proof',async({browser})=>{
   const clients=await Promise.all([0,1,2].map(()=>browser.newContext({viewport:{width:390,height:844},hasTouch:true})))
   try {
     const [host,friend,viewer]=await Promise.all(clients.map(c=>c.newPage()))
+    await named(host,'Gil')
     await host.goto('http://127.0.0.1:4185/TOUCH/')
     await host.getByRole('button',{name:'Play with a friend'}).click()
-    await host.getByLabel('Player name').fill('Gil')
-    await host.getByRole('button',{name:'Open the table'}).click()
     await host.waitForURL(/#room=[a-f0-9]{32}$/)
     const id=host.url().split('=').pop()!
+    await named(friend,'Dana')
     await friend.goto(host.url())
-    await friend.getByLabel('Your name (optional)').fill('Dana')
     await friend.getByRole('button',{name:'Join the game'}).click()
     await expect(friend.locator('.seat').last()).toHaveAccessibleName('Me')
     // Anyone with the watch link sees the public table, without a seat.

@@ -1,4 +1,5 @@
 import {test,expect,type Browser,type Page} from '@playwright/test'
+import { named } from './names'
 
 // Tables on port 4186 are dealt one move from the host's win (see playwright.rooms.config.ts).
 const nearWin='http://127.0.0.1:4186/TOUCH/'
@@ -10,10 +11,9 @@ async function clients(browser:Browser,count:number) {
   return {contexts,pages:await Promise.all(contexts.map(c=>c.newPage()))}
 }
 async function search(page:Page,base:string,name:string) {
+  await named(page,name)
   await page.goto(base)
   await page.getByRole('button',{name:'Find a player'}).click()
-  await page.getByLabel('Player name').fill(name)
-  await page.getByRole('button',{name:'Start searching'}).click()
 }
 async function room(page:Page) {
   return await page.evaluate(async()=>{
@@ -108,15 +108,14 @@ test('a declined invitation returns the other player to the search, and cancelli
 test('a friend opens the invitation on a phone browser, and the host sees when the friend leaves',async({browser})=>{
   const {contexts,pages:[gil,noa,late]}=await clients(browser,3)
   try {
+    await named(gil,'Gil')
     await gil.goto(nearWin)
     await gil.getByRole('button',{name:'Play with a friend'}).click()
-    await gil.getByLabel('Player name').fill('Gil')
-    await gil.getByRole('button',{name:'Open the table'}).click()
     await expect(gil.getByRole('heading',{name:'Invite a friend to your table'})).toBeVisible()
     await gil.waitForURL(/#room=[a-f0-9]{32}$/)
+    await named(noa,'Noa')
     await noa.goto(gil.url())
     await expect(noa.getByRole('heading',{name:'Gil is waiting for you at the table'})).toBeVisible()
-    await noa.getByLabel('Your name (optional)').fill('Noa')
     await noa.getByRole('button',{name:'Join the game'}).click()
     await expect(gil.getByRole('heading',{name:'Noa sat down at the table'})).toBeVisible()
     await expect(gil.locator('.seat').first()).toHaveAccessibleName(/^Noa#\d{4}$/)

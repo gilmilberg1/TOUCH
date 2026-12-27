@@ -1,4 +1,5 @@
 import { test, expect, type Browser } from '@playwright/test'
+import { named } from './names'
 // A server of its own (playwright.rooms.config.ts): what these tests switch applies to every player on it.
 const site = 'http://127.0.0.1:4187/TOUCH/'
 const KEY = 'e2e-admin-key'
@@ -69,9 +70,9 @@ test('unmarked bots look like players; the owner hands a seat to a bot from the 
     const scheduled = await owner.request.post(new URL('/api/admin/events', site).href, {
       headers: { Authorization: 'Bearer ' + KEY }, data: { theme: 'sapphire', size: 8, starts: Date.now() + 9_000, botLabel: false } })
     expect(scheduled.ok()).toBe(true)
+    await named(player, 'Noa')
     await player.goto(site)
     await player.getByRole('button', { name: /^Event · Sapphire Cup/ }).click()
-    await player.getByLabel('Player name').fill('Noa')
     await player.getByRole('button', { name: 'Reserve my seat' }).click()
     await expect(player.getByRole('heading', { name: 'Your match is ready' })).toBeVisible({ timeout: 25000 })
     await expect(player.locator('.event-group tbody tr')).toHaveCount(8)
@@ -93,10 +94,9 @@ test('the owner finds a player by name and blocks rated play; the server refuses
   const { owner, player, close } = await pages(browser)
   try {
     // A search teaches the server this device's name.
+    await named(player, 'Rami')
     await player.goto(site)
     await player.getByRole('button', { name: 'Find a player' }).click()
-    await player.getByLabel('Player name').fill('Rami')
-    await player.getByRole('button', { name: 'Start searching' }).click()
     await expect(player.getByRole('heading', { name: 'Finding a player' })).toBeVisible()
     await player.getByRole('button', { name: 'Cancel search' }).click()
 

@@ -1,3 +1,4 @@
+import { hasChosenName, suggestName } from './playerName'
 /** Whether this device's player saved their progress with an account (from the server). */
 export type AccountStatus = { linked: boolean; provider: string | null }
 /** A player name and tag; after a Google sign-in, the account's first name for a player who has none yet. */
@@ -29,13 +30,17 @@ export const accountStatus = () => call<AccountStatus>('/api/account')
 export const signInWithGoogle = (credential: string, adopt = false) => call<SignInResult>('/api/account/google', { credential, adopt }, 60_000)
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account/delete', {})
 
-/** Names this device's player after their Google account, unless they already chose a name. */
+/**
+ * Offers the Google account's first name (and its fixed tag) as this device's player name, unless the player already
+ * chose one. The name step (NameGate) fills it in; the player still confirms or changes it.
+ */
 export function nameFromAccount(profile: NamedProfile | undefined) {
-  try {
-    if (!profile || localStorage.getItem('touch-profile')) return
-    localStorage.setItem('touch-profile', JSON.stringify(profile))
-    window.dispatchEvent(new Event('touch-profile'))
-  } catch { /* storage is optional */ }
+  if (!profile || hasChosenName(storedProfileOf())) return
+  suggestName(profile)
+  window.dispatchEvent(new Event('touch-profile'))
+}
+function storedProfileOf(): NamedProfile | null {
+  try { return JSON.parse(localStorage.getItem('touch-profile') || 'null') } catch { return null }
 }
 
 /** Makes this device the given saved player (their token and name), then reloads so every screen reads it. */

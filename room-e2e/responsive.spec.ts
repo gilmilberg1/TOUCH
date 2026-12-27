@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test'
+import { named } from './names'
 import {canMove,listMoves,type Move,type Slot} from '../src/engine'
 import type {Screen} from '../src/ui/session'
 
@@ -7,13 +8,12 @@ test('online placements land at once and impossible ones are refused without the
   const clients=await Promise.all([0,1].map(()=>browser.newContext({viewport:{width:390,height:844},hasTouch:true})))
   try {
     const [host,friend]=await Promise.all(clients.map(c=>c.newPage()))
+    await named(host,'Gil')
     await host.goto('http://127.0.0.1:4185/TOUCH/')
     // The lobby's four round actions carry short labels; their full names stay for assistive technology.
     await expect(host.locator('.entry-actions .round-label')).toHaveText(['Find a player','With a friend','Computer','Learn'])
     await expect(host.getByRole('button',{name:'Play against the computer'})).toBeVisible()
     await host.getByRole('button',{name:'Play with a friend'}).click()
-    await host.getByLabel('Player name').fill('Gil')
-    await host.getByRole('button',{name:'Open the table'}).click()
     await host.waitForURL(/#room=[a-f0-9]{32}$/)
     const id=host.url().split('=').pop()!
     await friend.goto(host.url())
@@ -60,6 +60,6 @@ test('online placements land at once and impossible ones are refused without the
     await actor.getByRole('button',{name:'Discard',exact:true}).click()
     await expect(actor.locator('button[data-slot="waste-'+index+'"]').last()).toHaveAttribute('data-card',String(drawn),{timeout:400})
     expect(commands.length).toBe(1)
-    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'Partner':/^Gil#\d{4}$/,{timeout:5000})
+    await expect(actor.locator('.active-seat')).toHaveAccessibleName(index===0?'Tester#1000':/^Gil#\d{4}$/,{timeout:5000})
   } finally {await Promise.all(clients.map(c=>c.close()))}
 })

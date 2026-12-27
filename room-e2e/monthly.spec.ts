@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { named } from './names'
 // The owner key of the server on port 4186 is set in playwright.rooms.config.ts.
 const site = 'http://127.0.0.1:4186/TOUCH/'
 const KEY = 'e2e-owner-key'
@@ -25,13 +26,13 @@ test('the owner opens a test cup; a player joins, gets a match against a bot, ma
     const join = (n: number, name: string) => owner.request.post(api('/api/monthly/join'), { headers: { Authorization: 'Bearer ' + token(n) }, data: { profile: { name, tag: '1234' } } })
     expect((await join(1, 'Dana')).ok()).toBe(true)
 
+    await named(gil, 'Gil')
     await gil.goto(site)
     // The lobby coin opens the cup (unless another test's scheduled event holds that place).
     await gil.waitForTimeout(2500)
     if (await gil.locator('.monthly-medal').count()) await gil.locator('.monthly-medal').click()
     else { await gil.goto(site + '#monthly'); await gil.reload() }
     await expect(gil.getByRole('heading', { name: 'Registration is open' })).toBeVisible()
-    await gil.getByLabel('Player name').fill('Gil')
     await gil.getByRole('button', { name: 'Join the cup' }).click()
     await expect(gil.getByRole('heading', { name: 'You are in' })).toBeVisible()
     await gil.screenshot({ path: 'test-results/monthly-registration.png' })

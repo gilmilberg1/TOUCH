@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { named } from './names'
 // Tables on port 4186 are dealt one move from the first seat's win; its owner key is set in playwright.rooms.config.ts.
 const site = 'http://127.0.0.1:4186/TOUCH/'
 const KEY = 'e2e-owner-key'
@@ -49,13 +50,13 @@ test('the owner schedules an event; two players register, are drawn into differe
     await expect(poster.getByRole('button', { name: 'Register' })).toBeVisible()
 
     for (const [page, name] of [[gil, 'Gil'], [dana, 'Dana']] as [Page, string][]) {
+      await named(page, name)
       await page.goto(site)
       await page.getByRole('button', { name: /^Event · Sapphire Cup · Registration closes in 0:\d\d$/ }).click()
       await page.waitForURL(/#event=[a-f0-9]{24}$/)
       // Before closing nobody sees a group: the seats are empty until the draw.
       await expect(page.locator('.event-group')).toHaveCount(2)
       await expect(page.locator('.event-group').first()).toContainText('Seat A1')
-      await page.getByLabel('Player name').fill(name)
       await page.getByRole('button', { name: 'Reserve my seat' }).click()
       await expect(page.getByRole('heading', { name: 'Your seat is reserved' })).toBeVisible()
     }
