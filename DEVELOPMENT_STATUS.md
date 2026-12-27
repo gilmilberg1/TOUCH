@@ -1,5 +1,11 @@
 # Development status
 
+## Live merge of 2.0.153–2.0.161
+
+- Merged to the live branch at the owner's request (fast-forward to e373b45; the live branch had nothing preview lacked): one Hebrew font and smoother 3D dragging (2.0.153), live updates without a refresh (2.0.154), tutorial step 9 (2.0.155), original card faces on the 3D tables (2.0.156–2.0.157), left side piles fanning out to the left (2.0.158), a scrolled pile returning to its last card (2.0.159) and the slider reaching the first card (2.0.161; 2.0.160's pinned card is removed there).
+- Checked after the merge: the Frankfurt room server (Render deploy of e373b45) and the Cloudflare site serve 2.0.161; the GitHub Pages deployment for e373b45 succeeded (the site itself cannot be reached from this environment); release android-v2.0.168 was built from e373b45, and Cloudflare's APK download is byte-identical to it (18,031,434 bytes, under the 25 MiB limit).
+- No storage change in the merge (the server only gains the live-updates channel). The room server's start log after the deploy shows ratings in Turso, Google accounts on and 6 events restored, with no errors.
+
 ## 2.0.161 A side pile's slider reaches its first card (preview)
 
 - The owner clarified the bug: the last card was fine; the card scrolled TO was cut, so the King of a left pile on the 3D table could not be seen. 2.0.160's pinned last card answered the wrong problem and is removed; the last card behaves as in 2.0.159 again (whole at rest, glides back a moment after letting go).
