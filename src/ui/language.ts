@@ -203,7 +203,7 @@ const hebrew: Record<string,string> = {
   "Well done.":"כל הכבוד.",
   "Prove the route":"הוכיחו את המסלול",
   "NEW? START HERE":"חדשים? התחילו כאן",
-  "Choose your player name":"בחרו שם שחקן", "Player name":"שם השחקן", "Start searching":"התחלת חיפוש",
+  "Choose your player name":"בחרו שם שחקן", "Player name":"שם השחקן", "Not chosen yet":"עדיין לא נבחר", "Start searching":"התחלת חיפוש",
   "Partner disconnected":"המשחק הסתיים עקב ניתוק",
   "Time ran out: the turn passed":"נגמר הזמן: התור עבר",
   "Three turns ran out in a row: technical win":"שלושה תורות ברצף בלי משחק: ניצחון טכני",

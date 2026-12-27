@@ -5002,6 +5002,25 @@ li.done .gg-mid { color: #8ff0b8; }
 .name-seat b small { color:#d9bc7b; font-size:12px }
 .name-go[data-ready=false] { filter:saturate(.35) brightness(.72); box-shadow:none }
 .name-gate .welcome-card { padding-bottom:22px }
+/* Settings › Player name: the name step's field, in the light settings sheet's ink and ivory. */
+.name-settings { padding:6px 16px 18px }
+.name-settings-note { margin:4px 2px 0; color:var(--ink-soft, #4d5c53); font-size:14px; line-height:1.45 }
+.name-settings .name-field > span { color:#8a6a2a }
+.name-settings .name-box { background:#fffdf6; border-color:#cdb98b; box-shadow:inset 0 1px 3px #6b4b1a22 }
+.name-settings .name-box:focus-within { border-color:#b08742; box-shadow:inset 0 1px 3px #6b4b1a22, 0 0 0 3px #c9a35b40 }
+.name-settings .name-box.bad, .name-settings .name-box.bad:focus-within { border-color:#b5533a; box-shadow:inset 0 1px 3px #6b4b1a22, 0 0 0 3px #b5533a2e }
+.name-settings .name-box input { color:var(--ink, #1c2a20) }
+.name-settings .name-box input::placeholder { color:#9aa59d }
+.name-settings .name-count { color:#7f8a83 }
+.name-settings .name-hint { color:#4d6b58 }
+.name-settings .name-error { color:#a8432a }
+.name-settings .name-seat { justify-content:flex-start; margin:10px 0 14px; color:#4d5c53 }
+.name-settings .name-seat b { background:#f4ead3; border-color:#d9c08a; color:var(--ink, #1c2a20) }
+.name-settings .name-seat b small { color:#8a6a2a }
+.name-save { width:100%; height:50px; border-radius:999px; border:1px solid #f1d795; cursor:pointer;
+  background:radial-gradient(120% 140% at 50% 0, #f8e9bd, #ead08f 46%, #cfa75f 82%, #b08742); color:#1c2a20; font:700 16px/1 'Instrument Sans', system-ui, sans-serif;
+  box-shadow:0 8px 18px #0008, inset 0 1px #fffa }
+.name-save:disabled { filter:saturate(.35) brightness(.72); box-shadow:none; cursor:default }
 .welcome-confirm { display:grid; gap:8px; text-align:center }
 .welcome-confirm b { color:#fff6e3 } .welcome-confirm small { color:#b9c6be; line-height:1.4 }
 .welcome-confirm-actions { display:grid; gap:4px; margin-top:6px }

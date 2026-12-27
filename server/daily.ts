@@ -1,3 +1,4 @@
+import { blockedName } from '../src/nameFilter'
 import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { RoomError } from './rooms'
@@ -43,6 +44,7 @@ export class Daily {
     const name = typeof input.name === 'string' ? input.name.normalize('NFKC').trim() : ''
     const tag = typeof input.tag === 'string' ? input.tag.toUpperCase() : ''
     if (!name || Array.from(name).length > 20 || /[\p{C}]/u.test(name) || !/^[A-Z0-9]{4}$/.test(tag)) throw new RoomError(400, 'Invalid player name')
+    if (blockedName(name)) throw new RoomError(400, 'Choose another name')
     const seconds = input.seconds
     if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < MIN_SECONDS || seconds > MAX_SECONDS || typeof input.won !== 'boolean') throw new RoomError(400, 'Invalid daily request')
     this.db.prepare('INSERT OR IGNORE INTO daily (date, player, name, tag, seconds, won, created) VALUES (?, ?, ?, ?, ?, ?, ?)')

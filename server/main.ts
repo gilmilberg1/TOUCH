@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { Accounts, eraseAllPlayers, erasePlayer, googleKeys, googleProfile, verifyGoogle, type GoogleClaims } from './accounts'
 import { Admin } from './admin'
 import { Moderation, type Area } from './moderation'
-import { profileHooks } from './matchmaking'
+import { MatchError, profileHooks, readProfile } from './matchmaking'
 import { Daily } from './daily'
 import { Durable } from './durable'
 import { ScheduledEvents } from './events'
@@ -345,6 +345,22 @@ const server = createServer(async (req,res) => {
       json(result)
       return
     }
+    // A player's chosen name (the name step or Settings): checked like every profile, then kept for the leaderboard,
+    // the owner's player list and a Google sign-in on another device.
+    if (url.pathname === '/api/profile') {
+      if (req.method !== 'POST') throw new RoomError(405, 'Invalid request')
+      if (!/^[a-f0-9]{64}$/.test(bearer)) throw new RoomError(401, 'Invalid player')
+      guard(bearer, 'wallet')
+      const body = await bodyOf(req)
+      const digest = digestOf(bearer)
+      let profile: ReturnType<typeof readProfile>
+      try { profile = readProfile(body.profile, digest, false) } catch (error) {
+        throw error instanceof MatchError ? new RoomError(error.status, error.message) : error
+      }
+      if (!profile) throw new RoomError(400, 'Invalid player name')
+      await ratings.rename(digest, profile.name)
+      return json({ profile })
+    }
     const account = /^\/api\/account(?:\/(google|delete))?$/.exec(url.pathname)
     if (account) {
       const [, op] = account
@@ -371,8 +387,10 @@ const server = createServer(async (req,res) => {
       // A device that takes over a saved player also gets that player's name, so the lobby shows it at once. A player
       // with no name yet is named after their Google account (the game keeps a name the player already chose).
       if (result.status === 'switched') {
-        const mine = await ratings.mine(digestOf(result.token)).catch(() => null)
-        return json({ ...result, profile: mine ? { name: mine.name, tag: mine.tag } : googleProfile(claims) })
+        // The newest name that player chose (seen with every profile the server reads), else their rated name.
+        const device = await telemetry.device(digestOf(result.token)).catch(() => null)
+        const mine = device?.name && device.tag ? device : await ratings.mine(digestOf(result.token)).catch(() => null)
+        return json({ ...result, profile: mine?.name && mine.tag ? { name: mine.name, tag: mine.tag } : googleProfile(claims) })
       }
       if (result.status !== 'saved') return json(result)
       const named = googleProfile(claims)

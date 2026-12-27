@@ -14,6 +14,8 @@ describe('player names', () => {
     expect(nameProblem('שחקן')).toBe('default')
     expect(nameProblem('Players')).toBeNull()
     expect(nameProblem('גיל')).toBeNull()
+    expect(nameProblem('בן זונה')).toBe('blocked')
+    expect(nameProblem('Big Dick')).toBe('blocked')
   })
   it('counts only a real name as chosen', () => {
     expect(hasChosenName(null)).toBe(false)

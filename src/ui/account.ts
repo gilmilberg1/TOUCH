@@ -29,6 +29,8 @@ export const accountStatus = () => call<AccountStatus>('/api/account')
 /** Sends Google's signed answer; with `adopt` the device takes over a player already saved with that account. */
 export const signInWithGoogle = (credential: string, adopt = false) => call<SignInResult>('/api/account/google', { credential, adopt }, 60_000)
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account/delete', {})
+/** Tells the server the player's chosen name (the leaderboard, the owner's list, a sign-in on another device). */
+export const saveName = (profile: NamedProfile) => call<{ profile: NamedProfile }>('/api/profile', { profile })
 
 /**
  * Offers the Google account's first name (and its fixed tag) as this device's player name, unless the player already

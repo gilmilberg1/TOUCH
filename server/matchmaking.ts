@@ -1,3 +1,4 @@
+import { blockedName } from '../src/nameFilter'
 import { createHash, randomBytes } from 'node:crypto'
 
 /** A player's public name at the table. */
@@ -49,7 +50,10 @@ export function readProfile(input: unknown, digest: string, fallback = true): Pr
   const name = typeof supplied?.name === 'string' ? supplied.name.normalize('NFKC').trim() : 'Player'
   const tag = typeof supplied?.tag === 'string' ? supplied.tag.toUpperCase() : digest.slice(0, 4).toUpperCase()
   if (!name || Array.from(name).length > 20 || /[\p{C}]/u.test(name) || !/^[A-Z0-9]{4}$/.test(tag)) throw new MatchError(400, 'Invalid player name')
-  const profile = { name: profileHooks.rename?.(digest) ?? name, tag }
+  const forced = profileHooks.rename?.(digest)
+  // An owner's forced name replaces whatever the device sends; otherwise an offensive name is refused.
+  if (forced === undefined && blockedName(name)) throw new MatchError(400, 'Choose another name')
+  const profile = { name: forced ?? name, tag }
   if (supplied) profileHooks.seen?.(digest, profile)
   return profile
 }

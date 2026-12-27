@@ -1,3 +1,4 @@
+import { blockedName } from '../src/nameFilter'
 import { createCipheriv, createDecipheriv, createHash, createPublicKey, randomBytes, verify, type JsonWebKey } from 'node:crypto'
 import { RoomError } from './rooms'
 import type { Store } from './store'
@@ -45,7 +46,9 @@ export async function verifyGoogle(credential: string, clientId: string, keys: (
  * the same account gets the same tag on every device and the owner can tell players with one name apart.
  */
 export function googleProfile(claims: GoogleClaims) {
-  const name = Array.from((claims.firstName ?? '').normalize('NFKC').replace(/[\u0000-\u001f]/g, '').trim()).slice(0, 20).join('') || 'Player'
+  const first = Array.from((claims.firstName ?? '').normalize('NFKC').replace(/[\u0000-\u001f]/g, '').trim()).slice(0, 20).join('')
+  // An offensive first name is not offered; the name step then asks the player for one.
+  const name = first && !blockedName(first) ? first : 'Player'
   const tag = String(1000 + parseInt(sha('tag:' + claims.sub).slice(0, 8), 16) % 9000)
   return { name, tag }
 }

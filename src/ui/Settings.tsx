@@ -7,6 +7,7 @@ import { translate, type Language } from './language'
 export { cardBacks, photoTables, tableColors, touchSkins, type CardBack, type TableColor, type TouchSkin } from './cosmetics'
 import { photoTables } from './cosmetics'
 import { Face, holdClubDeck } from './Card'
+import { NameSettings } from './NameGate'
 /** The room's class for a table: photo tables share the photo layout and differ only in their picture. */
 export const tableClass = (color: string) => 'table-' + color + (color !== 'photo' && photoTables.includes(color) ? ' table-photo' : '')
 /** Photo tables with a landscape photograph too, whose piles also lie on the table in landscape. */
@@ -38,13 +39,14 @@ export type { Orientation } from './preferences'
 // Loaded when opened: it talks to the server.
 const AccountPage = lazy(() => import('./AccountPage').then(m => ({ default: m.AccountPage })))
 
-type Page = 'main' | 'about' | 'account'
+type Page = 'main' | 'about' | 'account' | 'name'
 type IconName = keyof typeof icons
 export const levels = ['easy', 'normal', 'hard', 'expert'] as const
 export const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
-const icons: Record<'sound' | 'vibration' | 'language' | 'about' | 'graphics' | 'marks' | 'layout' | 'account' | 'lastMove' | 'help' | 'motion' | 'contrast' | 'learn' | 'lessons' | 'reset', ReactNode> = {
+const icons: Record<'sound' | 'vibration' | 'language' | 'about' | 'graphics' | 'marks' | 'layout' | 'account' | 'name' | 'lastMove' | 'help' | 'motion' | 'contrast' | 'learn' | 'lessons' | 'reset', ReactNode> = {
   account: <><circle cx="12" cy="8.5" r="3.6" /><path d="M5 19.5c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" /></>,
+  name: <><rect x="3" y="6" width="18" height="12" rx="2.5" /><circle cx="8.5" cy="11" r="1.8" /><path d="M5.8 15.2c.5-1.3 1.5-2 2.7-2s2.2.7 2.7 2M14 10h4M14 13h3" /></>,
   sound: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
   language: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" /></>,
   about: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
@@ -165,6 +167,14 @@ export function SettingsPanel(props: SettingsProps) {
   const { language } = props
   const t = (text: string) => translate(language, text)
   const [page, setPage] = useState<Page>(props.startPage ?? 'main')
+  // The player's name and tag for the Player name row (updated when it changes there or anywhere else).
+  const readLabel = () => { try { const p = JSON.parse(localStorage.getItem('touch-profile') || 'null'); return p?.name ? `${p.name}#${p.tag}` : null } catch { return null } }
+  const [profileLabel, setProfileLabel] = useState(readLabel)
+  useEffect(() => {
+    const read = () => setProfileLabel(readLabel())
+    window.addEventListener('touch-profile', read)
+    return () => window.removeEventListener('touch-profile', read)
+  }, [])
   const panel = useRef<HTMLDivElement>(null)
   // Seven taps on the game version open the hidden card backs on this device.
   const taps = useRef(0)
@@ -220,6 +230,7 @@ export function SettingsPanel(props: SettingsProps) {
               <button key={value} lang={value} aria-pressed={language === value} onClick={() => props.setLanguage(value)}>{label}</button>)}
           </div>
         </PreferenceRow>
+        <LinkRow icon="name" page="name" title={t('Player name')} note={profileLabel ?? t('Not chosen yet')} onClick={() => setPage('name')} />
         <LinkRow icon="account" page="account" title={t('Account')} note={t('Save your progress with Google')} onClick={() => setPage('account')} />
         <LinkRow icon="about" page="about" title={t('About & privacy')} note={props.androidVersion ? `${t('App version')} ${props.androidVersion}` : `${t('Game version')} ${props.version}`} onClick={() => setPage('about')} />
       </Group>
@@ -228,9 +239,9 @@ export function SettingsPanel(props: SettingsProps) {
       <div className="settings-page-head">
         <button className="settings-back" onClick={() => setPage('main')}>
           <span className="settings-chevron" aria-hidden="true" /><span>{t('Back')}</span></button>
-        <h3>{t(page === 'account' ? 'Account' : 'About & privacy')}</h3>
+        <h3>{t(page === 'account' ? 'Account' : page === 'name' ? 'Player name' : 'About & privacy')}</h3>
       </div>
-      {page === 'account' ? <Suspense fallback={null}><AccountPage language={language} inApp={props.inApp} /></Suspense> : <div className="preference-group settings-page-body settings-about">
+      {page === 'name' ? <NameSettings language={language} /> : page === 'account' ? <Suspense fallback={null}><AccountPage language={language} inApp={props.inApp} /></Suspense> : <div className="preference-group settings-page-body settings-about">
         <p className="settings-about-brand"><span aria-hidden="true">♠</span> TOUCH</p>
         <p>{t('Private rooms · No account needed')}</p>
         <a className="settings-link entry-privacy" href={props.privacyUrl}>{t('Privacy')}<span className="settings-chevron" aria-hidden="true" /></a>

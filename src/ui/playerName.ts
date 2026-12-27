@@ -1,4 +1,5 @@
 import type { Profile } from './OnlineRoom'
+import { blockedName } from '../nameFilter'
 
 /** The longest player name, in characters (as the name fields everywhere). */
 export const NAME_MAX = 20
@@ -12,11 +13,20 @@ export function cleanName(raw: string) {
   return Array.from(raw.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join('').trim()
 }
 
+export type NameProblem = 'empty' | 'default' | 'blocked'
 /** Why a typed name can't be used, or null when it can. */
-export function nameProblem(raw: string): 'empty' | 'default' | null {
+export function nameProblem(raw: string): NameProblem | null {
   const name = cleanName(raw)
   if (!name) return 'empty'
-  return DEFAULTS.includes(name.toLocaleLowerCase()) ? 'default' : null
+  if (DEFAULTS.includes(name.toLocaleLowerCase())) return 'default'
+  return blockedName(name) ? 'blocked' : null
+}
+
+/** The message for a name that can't be used, in the player's language. */
+export function nameProblemText(problem: NameProblem, he: boolean) {
+  if (problem === 'empty') return he ? 'הקלידו שם כדי להמשיך.' : 'Type a name to continue.'
+  if (problem === 'default') return he ? 'בחרו שם, לא „שחקן”.' : 'Choose a name, not “Player”.'
+  return he ? 'השם הזה לא מתאים לשולחן. בחרו שם אחר.' : 'That name isn’t right for the table. Please choose another.'
 }
 
 /** Whether this player already chose a real name (not empty and not a placeholder). */
@@ -45,5 +55,6 @@ export function chooseName(raw: string, tag: string): Profile {
     localStorage.removeItem(SUGGESTION)
   } catch { /* storage is optional */ }
   window.dispatchEvent(new Event('touch-profile'))
+  void import('./account').then(account => account.saveName(profile)).catch(() => { /* the next game sends it anyway */ })
   return profile
 }
