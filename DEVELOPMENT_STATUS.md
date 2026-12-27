@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.157 Original card faces on the 3D tables (preview)
+
+- The owner chose the original faces (deck/) over the club deck for the 3D tables; they are now the default there. `?faces=club` brings back the club deck and `?faces=mix` the original faces with a bold corner rank, for comparison; `?faces=original` returns to the default.
+- Covered cards in a fan keep the existing crisp rank-and-suit strip over their corner, as before 2.0.81.
+- Far-pile readability measured at 720 px (360×800, ratio 2) on the Mahogany room: the farthest cards (the partner's piles) are about 78×71 device px. Their corner rank is about 6–7 device px tall (about 3 CSS px), against about 13 px with the club deck, so the corner numbers there are hard to read. The pips and court pictures in the middle of the card stay clear, and so does the card's value on number cards. docs/screenshots/far-cards-original-2.0.157.png (original above, club deck below).
+- Checks: tsc clean, unit 337 passed, main e2e 91 passed (the Mahogany faces test now expects the original artwork and the strip index on covered cards).
+
 ## 2.0.156 Preview switch for the card faces on the 3D tables (preview)
 
 - For the owner to compare on his own phone; the default does not change. `?faces=original` shows the original faces (deck/) on the 3D tables, `?faces=mix` shows the original faces with a bold rank and suit over each top corner (readable on the far piles), `?faces=club` returns to the club deck. The choice is kept in this browser until changed.

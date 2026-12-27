@@ -1843,7 +1843,7 @@ test('club preview opens mid-game and plays independently of the saved round', a
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBe('original saved round')
 })
 
-test('on the Mahogany room table every face is the club deck artwork exactly as drawn, courts with their pictures', async ({ browser }) => {
+test('on the Mahogany room table every face is the original artwork exactly as drawn, covered cards with a readable index', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
   try {
     const page = await context.newPage()
@@ -1853,9 +1853,8 @@ test('on the Mahogany room table every face is the club deck artwork exactly as 
       'normal', false, false, 'photo')
     await expect(page.locator('.drawn .piece.selected')).toHaveCount(1)
     await expect.poll(() => page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && !(a.effect as KeyframeEffect).getTiming?.().iterations?.toString().includes('Infinity')).length)).toBe(0)
-    // Each face shows only its club deck artwork (large indices), filling the card, unscaled, uncut and with nothing
-    // drawn over it; covered cards in a fan show their strip of the same artwork, whose index needs no overlay.
-    // A court card adds its classic picture between the indices.
+    // Each face shows its original artwork (the owner's choice), filling the card, unscaled and uncut. Covered cards in
+    // a fan show their strip of the same artwork with a crisp rank and suit over its corner.
     const faces = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.surface .face-art')].map(art => {
       const img = art.querySelector<HTMLElement>('img.card.face')!, style = getComputedStyle(img)
       return {
@@ -1868,7 +1867,7 @@ test('on the Mahogany room table every face is the club deck artwork exactly as 
     }))
     expect(faces.length).toBeGreaterThanOrEqual(12)
     expect(faces.filter(face => face.covered)).toHaveLength(2)
-    for (const face of faces) expect(face, JSON.stringify(face)).toMatchObject({ club: true, picture: face.court ? 1 : 0, index: 'none', over: 'none', visible: 'visible', scale: 'none', clip: 'none', transform: 'none', fills: true })
+    for (const face of faces) expect(face, JSON.stringify(face)).toMatchObject({ club: false, picture: 0, index: face.covered ? 'grid' : 'none', over: 'none', visible: 'visible', scale: 'none', clip: 'none', transform: 'none', fills: true })
     expect(faces.filter(face => face.court).length).toBeGreaterThanOrEqual(3)
     // The tableau fan lies in a light arc: its end cards turn outward, the middle one stays upright.
     expect(await page.locator('[data-slot="tableau-0"] .piece').evaluateAll(pieces => pieces.map(piece => getComputedStyle(piece).rotate)))
