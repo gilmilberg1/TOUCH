@@ -521,8 +521,10 @@ test('mouse drag a card chain, cancel outside and reject an impossible placement
   const bottom = p.locator('[data-card="8"]')
   const r = (await bottom.boundingBox())!,
     dst = (await pile(p, 'tableau-1').boundingBox())!
+  // A pile on the left half fans out to the left, so its covered card shows its right strip.
+  const strip = await p.locator('.lane[data-slot="tableau-0"]').getAttribute('data-out') === 'left' ? r.x + r.width - 4 : r.x + 4
   async function drag(x: number, y: number) {
-    await p.mouse.move(r.x + 4, r.y + 15)
+    await p.mouse.move(strip, r.y + 15)
     await p.mouse.down()
     await p.mouse.move(x, y, { steps: 7 })
     await p.mouse.up()
@@ -1869,10 +1871,42 @@ test('on the Mahogany room table every face is the original artwork exactly as d
     expect(faces.filter(face => face.covered)).toHaveLength(2)
     for (const face of faces) expect(face, JSON.stringify(face)).toMatchObject({ club: false, picture: 0, index: face.covered ? 'grid' : 'none', over: 'none', visible: 'visible', scale: 'none', clip: 'none', transform: 'none', fills: true })
     expect(faces.filter(face => face.court).length).toBeGreaterThanOrEqual(3)
-    // The tableau fan lies in a light arc: its end cards turn outward, the middle one stays upright.
+    // The tableau fan lies in a light arc: its end cards turn outward, the middle one stays upright. A left pile fans
+    // out to the left, so its first card (in markup) is the rightmost.
     expect(await page.locator('[data-slot="tableau-0"] .piece').evaluateAll(pieces => pieces.map(piece => getComputedStyle(piece).rotate)))
-      .toEqual(['-2deg', '0deg', '2deg'])
+      .toEqual(['2deg', '0deg', '-2deg'])
+    expect(await page.locator('[data-slot="tableau-0"] .piece[data-count="1"]').evaluate(top => top.getBoundingClientRect().left
+      < top.parentElement!.querySelector<HTMLElement>('.piece:not([data-count="1"])')!.getBoundingClientRect().left)).toBe(true)
   } finally { await context.close() }
+})
+test('a long side pile rests on its last card at the outer edge, on the left and the right, in English and Hebrew', async ({ browser }) => {
+  const c = (rank: number, suit: number) => suit * 13 + rank - 1
+  const long = (suit: number) => [13, 12, 11, 10, 9, 8, 7].map((rank, n) => c(rank, (suit + n) % 2 ? suit : suit + 1))
+  const tableau = [long(2), [c(6, 1)], [c(4, 1)], [c(3, 3)], long(0), [c(6, 3)], [c(2, 1)], [c(7, 3)]]
+  for (const language of ['en', 'he']) {
+    const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+    try {
+      const page = await context.newPage()
+      const state = fixture({ tableau, players: [personal({ reserve: [c(4, 3)], stock: [c(6, 0)] }), personal({ reserve: [c(12, 2)], stock: [c(3, 0)] })] })
+      await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
+      await page.addInitScript(({ s, language }) => {
+        localStorage.setItem('touch-language', language)
+        localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty: 'normal', elapsed: 0, savedAt: Date.now() }))
+        localStorage.setItem('touch-preferences-v1', JSON.stringify({ language, difficulty: 'normal', speed: 500, orientation: 'auto', tableColor: 'emerald', sound: false }))
+      }, { s: state, language })
+      await page.goto('/')
+      await page.getByRole('button', { name: /Continue your game|המשך/ }).first().click()
+      await expect(page.locator('.lane[data-slot="tableau-0"] .piece')).toHaveCount(7)
+      await page.waitForTimeout(1500)
+      const sides = await page.evaluate(() => ['tableau-0', 'tableau-4'].map(slot => {
+        const lane = document.querySelector<HTMLElement>(`.lane[data-slot="${slot}"]`)!, box = lane.getBoundingClientRect()
+        const top = lane.querySelector<HTMLElement>('.piece[data-count="1"]')!.getBoundingClientRect()
+        return { out: lane.dataset.out, overflow: lane.dataset.overflow, inside: top.left >= box.left - 1 && top.right <= box.right + 1,
+          outer: lane.dataset.out === 'left' ? top.left - box.left < 6 : box.right - top.right < 6 }
+      }))
+      expect(sides, language).toEqual([{ out: 'left', overflow: 'true', inside: true, outer: true }, { out: 'right', overflow: 'true', inside: true, outer: true }])
+    } finally { await context.close() }
+  }
 })
 test('the Mahogany room lies in 3D in landscape on its landscape photograph, and other photo tables stay flat there', async ({ browser }) => {
   const prefs = (tableColor: string) => JSON.stringify({ language: 'en', difficulty: 'normal', speed: 500, orientation: 'auto', tableColor, sound: false })

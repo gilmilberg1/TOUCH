@@ -31,6 +31,7 @@ function TableauLane({ language,
   cardWidth,
   length,
   spare = 0,
+  outLeft = false,
   children,
 }: {
   language:Language
@@ -41,26 +42,35 @@ function TableauLane({ language,
   length: number
   /** Room a fan may take past its lane toward the middle of the table before it scrolls (the 3D tables). */
   spare?: number
+  /** The pile fans out to the left (it lies on the left half of the screen). */
+  outLeft?: boolean
   children: React.ReactNode
 }) {
   const scroll = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const overflow = Math.max(0, Math.ceil(width + 2 - laneWidth - spare))
-  // On the 3D tables the top card stays where a lone card sits and the fan grows toward the middle of the table
-  // (rightward in the left lanes 0-3, leftward in the right lanes 4-7), never toward the screen's edge.
+  // On the 3D tables the top card stays where a lone card sits, at the outer side, and the covered cards reach toward
+  // the middle of the table (rightward on the left, leftward on the right), never toward the screen's edge.
   const alone = (laneWidth - cardWidth) / 2
-  const fanAt = overflow ? 0 : 'index' in slot && slot.index < 4 ? Math.min(alone, laneWidth - width + spare) : Math.max(-spare, alone - (width - cardWidth))
+  const fanAt = overflow ? 0 : outLeft ? Math.min(alone, laneWidth - width + spare) : Math.max(-spare, alone - (width - cardWidth))
+  // Scroll positions counted from the left edge (0) to the right end, in both writing directions: a right-to-left
+  // box counts its scrollLeft from 0 at the right end down to a negative number at the left edge.
+  const rtl = (el: HTMLElement) => getComputedStyle(el).direction === 'rtl'
+  const setFromLeft = (el: HTMLElement, x: number) => { el.scrollLeft = rtl(el) ? x - (el.scrollWidth - el.clientWidth) : x }
+  const fromLeft = (el: HTMLElement) => rtl(el) ? el.scrollLeft + (el.scrollWidth - el.clientWidth) : el.scrollLeft
   useLayoutEffect(() => {
-    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth
-    if (slider.current) slider.current.value = String(overflow)
-  }, [length, overflow])
+    // A pile too long for its lane rests scrolled to its last card: the left end on the left, the right end on the right.
+    const el = scroll.current
+    if (el) setFromLeft(el, outLeft ? 0 : el.scrollWidth - el.clientWidth)
+    if (slider.current) slider.current.value = String(el ? fromLeft(el) : outLeft ? 0 : overflow)
+  }, [length, overflow, outLeft])
   return (
-    <div className="lane" data-slot={key(slot)} data-overflow={overflow > 0 || undefined} aria-label={label(slot,language)}>
+    <div className="lane" data-slot={key(slot)} data-overflow={overflow > 0 || undefined} data-out={outLeft ? 'left' : 'right'} aria-label={label(slot,language)}>
       <div
         className="fan-scroll"
         ref={scroll}
         onScroll={(e) => {
-          if (slider.current) slider.current.value = String(e.currentTarget.scrollLeft)
+          if (slider.current) slider.current.value = String(fromLeft(e.currentTarget))
         }}
       >
         <div className="fan" style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>
@@ -73,10 +83,11 @@ function TableauLane({ language,
           className="fan-slider"
           ref={slider}
           aria-label={(language==='he'?'גלילה ':'Scroll ') + label(slot,language)}
+          dir="ltr"
           min={0}
           max={overflow}
           onInput={(e) => {
-            if (scroll.current) scroll.current.scrollLeft = e.currentTarget.valueAsNumber
+            if (scroll.current) setFromLeft(scroll.current, e.currentTarget.valueAsNumber)
           }}
         />
       )}
@@ -188,7 +199,7 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
   const [shake, setShake] = useState<number>()
   const shakeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(shakeTimer.current), [])
-  const [size, setSize] = useState({ lane: 200, card: 65, plane: false })
+  const [size, setSize] = useState({ lane: 200, card: 65, plane: false, left: 0b1111 })
   const position = view.position
   const freshDeal =
     position.tableau.every((pile) => pile.length === 1) &&
@@ -203,8 +214,17 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const lane = board.current?.querySelector<HTMLElement>('.lane')
     const foundation = board.current?.querySelector<HTMLElement>('.foundation-slot')
     if (!lane || !foundation) return
+    // `left`: the side piles on the left half of the screen (a bit per tableau index), which fan out to the left.
+    const sides = () => {
+      const box = board.current?.getBoundingClientRect()
+      if (!box) return 0b1111
+      return [...board.current!.querySelectorAll<HTMLElement>('.lane[data-slot^="tableau-"]')].reduce((bits, el) => {
+        const r = el.getBoundingClientRect()
+        return r.left + r.width / 2 < box.left + box.width / 2 ? bits | 1 << Number(el.dataset.slot!.slice(8)) : bits
+      }, 0)
+    }
     const update = () => setSize({ lane: lane.clientWidth, card: foundation.clientWidth,
-      plane: !!board.current && getComputedStyle(board.current).getPropertyValue('--photo-plane').trim() === '1' })
+      plane: !!board.current && getComputedStyle(board.current).getPropertyValue('--photo-plane').trim() === '1', left: sides() })
     const obs = new ResizeObserver(update)
     obs.observe(lane)
     obs.observe(foundation)
@@ -729,19 +749,22 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       Math.max(size.card * 0.205, (size.lane - size.card - 5) / Math.max(1, pile.length - 1)),
     )
     const width = size.card + step * Math.max(0, pile.length - 1)
+    // A pile on the left half fans out to the left, the mirror of the right: its last card is outermost.
+    const outLeft = !!(size.left & 1 << i)
+    const at = (n: number) => outLeft ? pile.length - 1 - n : n
     return (
-      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} cardWidth={size.card} length={pile.length} spare={spare}>
+      <TableauLane language={language} key={key(slot)} slot={slot} width={width} laneWidth={size.lane} cardWidth={size.card} length={pile.length} spare={spare} outLeft={outLeft}>
         {pile.length
           ? pile.map((id, n) =>
               card(slot, id, pile.length - n, {
-                left: n * step,
+                left: at(n) * step,
                 top:
                   pile.length < 2
                     ? 0
                     : Math.sin((Math.PI * n) / (pile.length - 1)) * Math.min(4, pile.length * 0.45),
                 // A light arc, like cards held in a hand (the 3D tables use it): -0.5..0.5 along the fan, and how
                 // far each card rises (most in the middle).
-                '--arc': pile.length < 2 ? 0 : n / (pile.length - 1) - 0.5,
+                '--arc': pile.length < 2 ? 0 : at(n) / (pile.length - 1) - 0.5,
                 '--rise': pile.length < 2 ? 0 : Math.sin((Math.PI * n) / (pile.length - 1)) * Math.min(10, pile.length * 2.5),
               } as CSSProperties),
             )

@@ -2746,6 +2746,10 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 :root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index b { font-size: calc(var(--w) * .21); font-weight: 600; letter-spacing: -.08em; }
 :root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index i { font-size: calc(var(--w) * .18); font-style: normal; }
 .cards-large .lane .piece:not([data-count="1"]) .card-index { background: transparent; }
+/* A pile on the left half fans out to the left, so a covered card shows its right strip: its rank and suit sit at
+   the top right there. */
+.lane[data-out='left'] .piece:not([data-count="1"]) .card-index { left: auto !important; right: 1%; }
+.room.table-plane .surface .lane[data-out='left'] .piece:not([data-count='1']) .face-art .card-index { right: 0.5%; border-radius: 0 3px 0 0; }
 /* A double-tapped card that no foundation accepts. */
 .surface .piece.shake { animation: card-shake .42s ease-in-out; }
 @keyframes card-shake {

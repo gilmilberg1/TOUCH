@@ -59,4 +59,5 @@ DONE 2.0.154 Live updates: coins, settings, events and ratings change without a 
 DONE 2.0.155 Tutorial step 9: target below the card, both cards lit, one instruction.
 DONE 2.0.156 Address switch ?faces=original|mix|club for the 3D tables' card faces.
 DONE 2.0.157 Original card faces are the default on the 3D tables.
+DONE 2.0.158 Left side piles fan out to the left, the mirror of the right.
 NEXT Wait for the owner's review of the preview.

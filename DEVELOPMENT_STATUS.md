@@ -1,5 +1,15 @@
 # Development status
 
+## 2.0.158 Left side piles fan out to the left (preview)
+
+- The side piles on the left half of the screen now fan out to the left, mirroring the right: the last card (the one played on) is at the outer edge and the first card stays by the foundations. The side is measured on screen, so Hebrew and English lay out the same way.
+- A pile too long for its lane rests scrolled to its last card on both sides: the left end on the left, the right end on the right. The scroll slider starts at that end, and both work in right-to-left pages.
+- On the 3D tables the top card keeps a lone card's place at the outer side and the covered cards reach toward the middle; the light arc is mirrored, so the end cards still turn outward.
+- Covered cards on the left show their right strip, so their rank and suit sit at the top right there, on flat and 3D tables.
+- Drag, drop, double-tap and card flights read the cards' positions on screen, so they follow the new direction.
+- Picture of the real build (flat English, flat Hebrew, 3D English, 3D Hebrew; 720 px wide): docs/screenshots/left-piles-out-2.0.158.png.
+- Checks: tsc clean, unit 337 passed, main e2e 92 passed (new: a long pile rests on its last card at the outer edge on both sides, English and Hebrew; the drag and 3D arc tests follow the new direction), rooms e2e 23 passed.
+
 ## 2.0.157 Original card faces on the 3D tables (preview)
 
 - The owner chose the original faces (deck/) over the club deck for the 3D tables; they are now the default there. `?faces=club` brings back the club deck and `?faces=mix` the original faces with a bold corner rank, for comparison; `?faces=original` returns to the default.
