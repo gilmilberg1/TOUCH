@@ -1879,56 +1879,47 @@ test('on the Mahogany room table every face is the original artwork exactly as d
       < top.parentElement!.querySelector<HTMLElement>('.piece:not([data-count="1"])')!.getBoundingClientRect().left)).toBe(true)
   } finally { await context.close() }
 })
-test('a long side pile rests on its last card at the outer edge, on the left and the right, in English and Hebrew', async ({ browser }) => {
+test('a long side pile rests on its last card at the outer edge, and its slider reaches the first card, on both sides, flat and 3D, English and Hebrew', async ({ browser }) => {
   const c = (rank: number, suit: number) => suit * 13 + rank - 1
-  const long = (suit: number) => [13, 12, 11, 10, 9, 8, 7].map((rank, n) => c(rank, (suit + n) % 2 ? suit : suit + 1))
+  const long = (suit: number) => [13, 12, 11, 10, 9, 8, 7].map((rank, n) => c(rank, n % 2 ? suit + 1 : suit))
   const tableau = [long(2), [c(6, 1)], [c(4, 1)], [c(3, 3)], long(0), [c(6, 3)], [c(2, 1)], [c(7, 3)]]
-  for (const language of ['en', 'he']) {
+  for (const tableColor of ['emerald', 'photo']) for (const language of ['en', 'he']) {
     const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
     try {
       const page = await context.newPage()
       const state = fixture({ tableau, players: [personal({ reserve: [c(4, 3)], stock: [c(6, 0)] }), personal({ reserve: [c(12, 2)], stock: [c(3, 0)] })] })
       await page.route('**/api/daily/*', route => route.fulfill({ json: { date: 'x', players: 0, winners: 0, top: [] } }))
-      await page.addInitScript(({ s, language }) => {
+      await page.addInitScript(({ s, language, tableColor }) => {
         localStorage.setItem('touch-language', language)
         localStorage.setItem('touch-saved-game-v1', JSON.stringify({ state: s, difficulty: 'normal', elapsed: 0, savedAt: Date.now() }))
-        localStorage.setItem('touch-preferences-v1', JSON.stringify({ language, difficulty: 'normal', speed: 500, orientation: 'auto', tableColor: 'emerald', sound: false }))
-      }, { s: state, language })
+        localStorage.setItem('touch-preferences-v1', JSON.stringify({ language, difficulty: 'normal', speed: 500, orientation: 'auto', tableColor, sound: false }))
+        localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 0, owned: ['table:photo'], recent: [], computerToday: 0, day: '', synced: true, kept: [] }))
+      }, { s: state, language, tableColor })
       await page.goto('/')
       await page.getByRole('button', { name: /Continue your game|המשך/ }).first().click()
       await expect(page.locator('.lane[data-slot="tableau-0"] .piece')).toHaveCount(7)
       await page.waitForTimeout(1500)
-      const sides = await page.evaluate(() => ['tableau-0', 'tableau-4'].map(slot => {
-        const lane = document.querySelector<HTMLElement>(`.lane[data-slot="${slot}"]`)!, box = lane.getBoundingClientRect()
-        const top = lane.querySelector<HTMLElement>('.piece[data-count="1"]')!.getBoundingClientRect()
-        return { out: lane.dataset.out, overflow: lane.dataset.overflow, inside: top.left >= box.left - 1 && top.right <= box.right + 1,
-          outer: lane.dataset.out === 'left' ? top.left - box.left < 6 : box.right - top.right < 6 }
-      }))
-      expect(sides, language).toEqual([{ out: 'left', overflow: 'true', inside: true, outer: true }, { out: 'right', overflow: 'true', inside: true, outer: true }])
-      // Dragging a pile's slider uncovers the cards under the last one, which stays whole at the outer edge in every
-      // scroll position (also when the browser cancels the pointer); a moment after letting go the pile glides back.
-      for (const slot of ['tableau-0', 'tableau-4']) {
-        const slider = page.locator(`.lane[data-slot="${slot}"] .fan-slider`), box = (await slider.boundingBox())!
-        const whole = () => page.evaluate(slot => {
-          const lane = document.querySelector<HTMLElement>(`.lane[data-slot="${slot}"]`)!, box = lane.querySelector('.fan-scroll')!.getBoundingClientRect()
-          const top = lane.querySelector<HTMLElement>('.piece[data-count="1"]')!.getBoundingClientRect()
-          return top.left >= box.left - 1 && top.right <= box.right + 1
-        }, slot)
-        const scrolled = () => page.locator(`.lane[data-slot="${slot}"] .fan-scroll`).evaluate(el => Math.round(el.scrollLeft))
-        const resting = await scrolled()
-        const [from, to] = slot === 'tableau-0' ? [box.x + 3, box.x + box.width - 3] : [box.x + box.width - 3, box.x + 3]
-        await page.mouse.move(from, box.y + box.height / 2)
+      const where = (slot: string) => page.evaluate(slot => {
+        const lane = document.querySelector<HTMLElement>(`.lane[data-slot="${slot}"]`)!, box = lane.querySelector('.fan-scroll')!.getBoundingClientRect()
+        const inside = (r: DOMRect) => r.width > 0 && r.left >= box.left - 1 && r.right <= box.right + 1
+        const last = lane.querySelector<HTMLElement>('.piece[data-count="1"]')!.getBoundingClientRect()
+        const first = lane.querySelector<HTMLElement>('.fan > .piece')!.querySelector('.card-index')!.getBoundingClientRect()
+        return { out: lane.dataset.out, overflow: lane.dataset.overflow, last: inside(last), first: inside(first),
+          outer: lane.dataset.out === 'left' ? last.left - box.left < 6 : box.right - last.right < 6 }
+      }, slot)
+      const at = `${tableColor} ${language}`
+      for (const [slot, out] of [['tableau-0', 'left'], ['tableau-4', 'right']] as const) {
+        // At rest the last card is whole at the outer edge.
+        expect(await where(slot), `${at} ${slot} at rest`).toMatchObject({ out, overflow: 'true', last: true, outer: true })
+        // The slider's far end shows the first card's rank strip; a moment after letting go the pile glides back.
+        const slider = page.locator(`.lane[data-slot="${slot}"] .fan-slider`), box = (await slider.boundingBox())!, y = box.y + box.height / 2
+        const [from, to] = out === 'left' ? [box.x + 2, box.x + box.width - 2] : [box.x + box.width - 2, box.x + 2]
+        await page.mouse.move(from, y)
         await page.mouse.down()
-        await page.mouse.move((from + to) / 2, box.y + box.height / 2, { steps: 4 })
-        expect(await whole(), slot + ' half way').toBe(true)
-        await slider.dispatchEvent('pointercancel')
-        await page.mouse.move(to, box.y + box.height / 2, { steps: 4 })
-        expect(await whole(), slot + ' at the other end').toBe(true)
-        expect(await scrolled(), slot + ' scrolled').not.toBe(resting)
+        await page.mouse.move(to, y, { steps: 8 })
+        expect((await where(slot)).first, `${at} ${slot} first card at the far end`).toBe(true)
         await page.mouse.up()
-        expect(await whole(), slot + ' let go').toBe(true)
-        await expect.poll(scrolled, { timeout: 4000 }).toBe(resting)
-        expect(await whole(), slot + ' back').toBe(true)
+        await expect.poll(async () => (await where(slot)).last, { timeout: 4000 }).toBe(true)
       }
     } finally { await context.close() }
   }

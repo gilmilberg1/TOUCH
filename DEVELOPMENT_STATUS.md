@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.161 A side pile's slider reaches its first card (preview)
+
+- The owner clarified the bug: the last card was fine; the card scrolled TO was cut, so the King of a left pile on the 3D table could not be seen. 2.0.160's pinned last card answered the wrong problem and is removed; the last card behaves as in 2.0.159 again (whole at rest, glides back a moment after letting go).
+- Cause: on the 3D tables a pile may reach 20 units past its lane before it scrolls, so the slider's range (the overflow) was about 20 units shorter than the box's real scroll range. On a left pile the slider's far end stopped before the first card, whose visible strip is only about a quarter of a card, so the King's rank stayed hidden. A right pile's first card is at the start of the box, so it showed. The flat table has no extra room and was not affected.
+- Fix: the slider spans the box's real scroll range (scrollWidth - clientWidth), so both ends are reachable on both sides; the extra room still only decides whether a pile scrolls at all. A finger still counts as down until it lifts (from 2.0.160), so a browser's pointer cancel does not start the glide back under it.
+- Checked by dragging the slider itself to each end on piles of 5, 7, 9 and 13 cards (13 = King to Ace), left and right, 3D and flat, English and Hebrew: the last card is whole at rest and the first card's rank strip is inside the lane at the far end in every case. The same check on 2.0.159's code fails for every left pile on the 3D table and passes for the right piles, matching the recordings.
+- Picture (rows: 3D EN, 3D HE, flat EN, flat HE; left pile at rest · slider at the far end, King visible · after letting go): docs/screenshots/pile-far-end-2.0.161.png.
+- Checks: tsc clean, unit 337 passed, main e2e 92 passed (the long-pile test now runs on the flat and 3D tables in both languages and checks the first card's rank at the slider's far end), rooms e2e 23 passed.
+
 ## 2.0.160 The last card of a side pile is pinned at the outer edge (preview)
 
 - 2.0.159 did not fix the cut last card on the owner's phone. His new recording showed the pile reaching its last card and then jumping back under the finger. No cause was proven; the likely one is a phone browser cancelling the pointer while it pans the slider, which ended the hold early.

@@ -62,4 +62,5 @@ DONE 2.0.157 Original card faces are the default on the 3D tables.
 DONE 2.0.158 Left side piles fan out to the left, the mirror of the right.
 DONE 2.0.159 A scrolled side pile glides back to its last card after release.
 DONE 2.0.160 The last card of a side pile is pinned at the outer edge in every scroll position.
+DONE 2.0.161 A side pile's slider reaches its first card on the 3D tables; the pinned last card is removed.
 NEXT Wait for the owner's review of the preview.

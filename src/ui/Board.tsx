@@ -60,15 +60,14 @@ function TableauLane({ language,
   const fromLeft = (el: HTMLElement) => rtl(el) ? el.scrollLeft + (el.scrollWidth - el.clientWidth) : el.scrollLeft
   // A pile too long for its lane rests scrolled to its last card: the left end on the left, the right end on the right.
   const rest = (el: HTMLElement) => outLeft ? 0 : el.scrollWidth - el.clientWidth
-  // The last card is pinned at the outer edge of the lane in every scroll position: only the covered cards slide
-  // under it, so no scroll position can cut it.
-  const fan = useRef<HTMLDivElement>(null)
-  const pin = (el: HTMLElement) => fan.current?.style.setProperty('--pin', Math.round(fromLeft(el) - rest(el)) + 'px')
+  // The slider spans the box's real scroll range, so both ends of the pile can be reached: on the 3D tables a pile
+  // may reach past its lane before it scrolls, so that range is longer than the overflow that decides the scrolling.
+  const [range, setRange] = useState(overflow)
   useLayoutEffect(() => {
     const el = scroll.current
-    if (el) { setFromLeft(el, rest(el)); pin(el) }
+    if (el) { setRange(Math.max(1, Math.ceil(el.scrollWidth - el.clientWidth))); setFromLeft(el, rest(el)) }
     if (slider.current) slider.current.value = String(el ? fromLeft(el) : outLeft ? 0 : overflow)
-  }, [length, overflow, outLeft, width])
+  }, [length, overflow, outLeft, width, range])
   // Scrolling uncovers the cards under the last one; a moment after the finger lets go, the pile glides back to its
   // last card.
   const held = useRef(false)
@@ -94,11 +93,10 @@ function TableauLane({ language,
         ref={scroll}
         onScroll={(e) => {
           if (slider.current) slider.current.value = String(fromLeft(e.currentTarget))
-          pin(e.currentTarget)
           settle()
         }}
       >
-        <div className="fan" ref={fan} style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>
+        <div className="fan" style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>
           {children}
         </div>
       </div>
@@ -110,7 +108,7 @@ function TableauLane({ language,
           aria-label={(language==='he'?'גלילה ':'Scroll ') + label(slot,language)}
           dir="ltr"
           min={0}
-          max={overflow}
+          max={range}
           onInput={(e) => {
             if (scroll.current) setFromLeft(scroll.current, e.currentTarget.valueAsNumber)
           }}
