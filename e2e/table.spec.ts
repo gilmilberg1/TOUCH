@@ -1905,7 +1905,8 @@ test('a long side pile rests on its last card at the outer edge, on the left and
           outer: lane.dataset.out === 'left' ? top.left - box.left < 6 : box.right - top.right < 6 }
       }))
       expect(sides, language).toEqual([{ out: 'left', overflow: 'true', inside: true, outer: true }, { out: 'right', overflow: 'true', inside: true, outer: true }])
-      // Dragging a pile's slider uncovers the cards under the last one; a moment after letting go it glides back.
+      // Dragging a pile's slider uncovers the cards under the last one, which stays whole at the outer edge in every
+      // scroll position (also when the browser cancels the pointer); a moment after letting go the pile glides back.
       for (const slot of ['tableau-0', 'tableau-4']) {
         const slider = page.locator(`.lane[data-slot="${slot}"] .fan-slider`), box = (await slider.boundingBox())!
         const whole = () => page.evaluate(slot => {
@@ -1913,13 +1914,21 @@ test('a long side pile rests on its last card at the outer edge, on the left and
           const top = lane.querySelector<HTMLElement>('.piece[data-count="1"]')!.getBoundingClientRect()
           return top.left >= box.left - 1 && top.right <= box.right + 1
         }, slot)
+        const scrolled = () => page.locator(`.lane[data-slot="${slot}"] .fan-scroll`).evaluate(el => Math.round(el.scrollLeft))
+        const resting = await scrolled()
         const [from, to] = slot === 'tableau-0' ? [box.x + 3, box.x + box.width - 3] : [box.x + box.width - 3, box.x + 3]
         await page.mouse.move(from, box.y + box.height / 2)
         await page.mouse.down()
-        await page.mouse.move(to, box.y + box.height / 2, { steps: 8 })
+        await page.mouse.move((from + to) / 2, box.y + box.height / 2, { steps: 4 })
+        expect(await whole(), slot + ' half way').toBe(true)
+        await slider.dispatchEvent('pointercancel')
+        await page.mouse.move(to, box.y + box.height / 2, { steps: 4 })
+        expect(await whole(), slot + ' at the other end').toBe(true)
+        expect(await scrolled(), slot + ' scrolled').not.toBe(resting)
         await page.mouse.up()
-        expect(await whole(), slot + ' scrolled').toBe(false)
-        await expect.poll(whole, { timeout: 4000 }).toBe(true)
+        expect(await whole(), slot + ' let go').toBe(true)
+        await expect.poll(scrolled, { timeout: 4000 }).toBe(resting)
+        expect(await whole(), slot + ' back').toBe(true)
       }
     } finally { await context.close() }
   }

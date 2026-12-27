@@ -2746,6 +2746,8 @@ footer .controls > button.hint-source { box-shadow: 0 0 0 3px #ffd76a; animation
 :root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index b { font-size: calc(var(--w) * .21); font-weight: 600; letter-spacing: -.08em; }
 :root:not(.cards-large) .lane .piece:not([data-count="1"]) .card-index i { font-size: calc(var(--w) * .18); font-style: normal; }
 .cards-large .lane .piece:not([data-count="1"]) .card-index { background: transparent; }
+/* The last card of a side pile stays at the lane's outer edge however the pile is scrolled (Board sets --pin). */
+.lane .fan > .piece[data-count='1'] { margin-left: var(--pin, 0px); }
 /* A pile on the left half fans out to the left, so a covered card shows its right strip: its rank and suit sit at
    the top right there. */
 .lane[data-out='left'] .piece:not([data-count="1"]) .card-index { left: auto !important; right: 1%; }

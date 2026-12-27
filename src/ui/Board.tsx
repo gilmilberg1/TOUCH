@@ -60,11 +60,15 @@ function TableauLane({ language,
   const fromLeft = (el: HTMLElement) => rtl(el) ? el.scrollLeft + (el.scrollWidth - el.clientWidth) : el.scrollLeft
   // A pile too long for its lane rests scrolled to its last card: the left end on the left, the right end on the right.
   const rest = (el: HTMLElement) => outLeft ? 0 : el.scrollWidth - el.clientWidth
+  // The last card is pinned at the outer edge of the lane in every scroll position: only the covered cards slide
+  // under it, so no scroll position can cut it.
+  const fan = useRef<HTMLDivElement>(null)
+  const pin = (el: HTMLElement) => fan.current?.style.setProperty('--pin', Math.round(fromLeft(el) - rest(el)) + 'px')
   useLayoutEffect(() => {
     const el = scroll.current
-    if (el) setFromLeft(el, rest(el))
+    if (el) { setFromLeft(el, rest(el)); pin(el) }
     if (slider.current) slider.current.value = String(el ? fromLeft(el) : outLeft ? 0 : overflow)
-  }, [length, overflow, outLeft])
+  }, [length, overflow, outLeft, width])
   // Scrolling uncovers the cards under the last one; a moment after the finger lets go, the pile glides back to its
   // last card.
   const held = useRef(false)
@@ -83,16 +87,18 @@ function TableauLane({ language,
   const hold = (on: boolean) => () => { held.current = on; if (!on) settle() }
   return (
     <div className="lane" data-slot={key(slot)} data-overflow={overflow > 0 || undefined} data-out={outLeft ? 'left' : 'right'} aria-label={label(slot,language)}
-      onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={hold(false)}>
+      // A phone browser may cancel the pointer while it pans the slider, so a finger counts as down until it lifts.
+      onPointerDown={hold(true)} onPointerUp={hold(false)} onTouchStart={hold(true)} onTouchEnd={hold(false)} onTouchCancel={hold(false)}>
       <div
         className="fan-scroll"
         ref={scroll}
         onScroll={(e) => {
           if (slider.current) slider.current.value = String(fromLeft(e.currentTarget))
+          pin(e.currentTarget)
           settle()
         }}
       >
-        <div className="fan" style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>
+        <div className="fan" ref={fan} style={{ width, '--fan-at': fanAt + 'px' } as CSSProperties}>
           {children}
         </div>
       </div>

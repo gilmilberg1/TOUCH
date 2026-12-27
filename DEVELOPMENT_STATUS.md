@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.160 The last card of a side pile is pinned at the outer edge (preview)
+
+- 2.0.159 did not fix the cut last card on the owner's phone. His new recording showed the pile reaching its last card and then jumping back under the finger. No cause was proven; the likely one is a phone browser cancelling the pointer while it pans the slider, which ended the hold early.
+- The last card no longer depends on the scroll position: it stays whole and fixed at the outer edge of its lane, on top, and only the covered cards slide under it when the pile is scrolled. A finger counts as down until it lifts (touch end), not until the browser cancels the pointer. A moment after letting go the covered cards still glide back.
+- Checked with touch events, including a pointercancel during the drag, on the 3D and flat tables, both sides, English and Hebrew: the last card is whole at rest, half way, at the far end, while the finger stays down, on release and after the return. Dragging the pinned card while the pile is scrolled, and dragging a group of two, both still work.
+- Picture (rows: 3D EN, 3D HE, flat EN, flat HE; at rest · half scrolled · fully scrolled · after letting go): docs/screenshots/pile-pinned-2.0.160.png.
+- Checks: tsc clean, unit 337 passed, main e2e 92 passed (the long-pile test now checks the last card is whole half way, after a pointercancel, at the far end, on release and after the return), rooms e2e 23 passed.
+
 ## 2.0.159 A scrolled side pile returns to its last card (preview)
 
 - Reported from two phone recordings (3D table, English, 720 px): the left and right long piles stood scrolled to their first cards, with the last card cut at the screen edge.

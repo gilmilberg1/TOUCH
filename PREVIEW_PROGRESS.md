@@ -61,4 +61,5 @@ DONE 2.0.156 Address switch ?faces=original|mix|club for the 3D tables' card fac
 DONE 2.0.157 Original card faces are the default on the 3D tables.
 DONE 2.0.158 Left side piles fan out to the left, the mirror of the right.
 DONE 2.0.159 A scrolled side pile glides back to its last card after release.
+DONE 2.0.160 The last card of a side pile is pinned at the outer edge in every scroll position.
 NEXT Wait for the owner's review of the preview.
