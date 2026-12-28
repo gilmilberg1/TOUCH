@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.164 — the name filter no longer joins words
+
+- The owner's report: real names were blocked because the filter joined the words of a name and found a root across the space ("Dani Gal", "Roni Gabay", "Yoni Gershon", "Moni Gabai", "Toni Garcia"), and "Nigeria", "Niger", "Isis", "Dick" and "As" were blocked too; meanwhile "ז.ו.נ.ה", "ז ו נ ה", "s h i t" and "bitchqueen" passed. All confirmed before the fix.
+- Now each word is checked on its own and words are never joined. Only a run of single letters separated by dots or spaces is read as one word ("f.u.c.k", "s h i t", "ז.ו.נ.ה"). Roots ("bitch", "fuck", "whore", …) block a single word that contains them. Only letters stretched three or more times are folded, so doubled letters stay and "Niger" no longer reads as a slur. "Dick" and "Isis" are first names and were taken off the list ("dickhead" stays). The game and the server use the same file, so both changed together.
+- Unchanged: a player from before the filter whose saved name fails it is still asked once for a new name (the owner hasn't decided on that rule yet).
+- Tests: unit 346 passed (new cases: 20 blocked English and Hebrew names, 50 ordinary Israeli and foreign names that must pass, including the reported ones); rooms e2e 30 passed (the rename test now uses "Big Whore" instead of "Big Dick"). Main e2e not rerun: it has no server and no name filter in it.
+
 ## 2.0.163 — change your name in Settings, and a basic name filter
 
 - Settings › General › Player name (the row shows name#tag) opens a page with the name step's field and rules. The tag stays. Saving updates this device at once and tells the server (`POST /api/profile`), which keeps it in the owner's player list (devices table) and on the leaderboard (ratings, when the player has rated games). Every later game sends the new name anyway. A Google sign-in that takes over a saved player on another device now restores the newest name that player used (devices table), then their rated name, then the Google first name.

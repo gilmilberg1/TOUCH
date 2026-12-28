@@ -49,7 +49,7 @@ test('Settings › Player name: rename with the same rules, the tag stays, and t
   await expect(field).toHaveValue('Dana')
   const save = page.getByRole('button', { name: 'Save name' })
   await expect(save).toBeDisabled()
-  await field.fill('Big Dick')
+  await field.fill('Big Whore')
   await expect(page.getByRole('alert')).toHaveText('That name isn’t right for the table. Please choose another.')
   await expect(save).toBeDisabled()
   await field.fill('player')

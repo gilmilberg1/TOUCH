@@ -3,16 +3,22 @@ import { blockedName } from '../src/nameFilter'
 
 describe('the offensive name filter', () => {
   it('blocks offensive English names, also disguised', () => {
-    for (const name of ['fuck', 'FUCK you', 'f.u.c.k', 'Fuuuuck', 'fvck'.replace('v', 'u'), 'sh1t', 'b1tch', 'Big Dick', 'ass', 'a$$hole', 'motherfucker', 'nigga', 'Hitler', 'cunt'])
+    for (const name of ['fuck', 'FUCK you', 'f.u.c.k', 'f u c k', 's h i t', 'Fuuuuck', 'sh1t', 'b1tch', 'bitchqueen', 'ass', 'a$$hole',
+      'motherfucker', 'nigga', 'n1gger', 'Hitler', 'cunt', 'dickhead', 'Big Whore'])
       expect(blockedName(name), name).toBe(true)
   })
-  it('blocks offensive Hebrew names, with prefixes and final letters', () => {
-    for (const name of ['זונה', 'בן זונה', 'בנזונה', 'שרמוטה', 'השרמוטה', 'וזין', 'זין', 'מזדיין', 'כוס אמא', 'כוסאמק', 'מניאק', 'המניאק', 'חרא', 'מפגר', 'כושי', 'היטלר', 'זוֹנָה'])
+  it('blocks offensive Hebrew names, with prefixes, final letters and separated letters', () => {
+    for (const name of ['זונה', 'בן זונה', 'בןזונה', 'שרמוטה', 'השרמוטה', 'וזין', 'זין', 'מזדיין', 'כוס אמא', 'כוסאמק', 'מניאק', 'המניאק',
+      'חרא', 'מפגר', 'כושי', 'היטלר', 'זוֹנָה', 'ז.ו.נ.ה', 'ז ו נ ה', 'ש.ר.מ.ו.ט.ה'])
       expect(blockedName(name), name).toBe(true)
   })
-  it('lets ordinary names through, also ones that contain a bad word inside them', () => {
-    for (const name of ['Gil', 'Cassandra', 'Dickens', 'Scunthorpe', 'Hancock', 'Assaf', 'Titan', 'Classic', 'Shitaki'.replace('Shitaki', 'Sasha'), 'Peniston',
-      'גיל', 'זיו', 'נועה', 'חן', 'כוכב', 'מזל', 'זיוה', 'אסף', 'ענבל', 'Player 1', 'TOUCH King', 'שירה'])
+  it('lets ordinary names through, also when the letters of two words meet', () => {
+    for (const name of ['Dani Gal', 'Roni Gabay', 'Yoni Gershon', 'Moni Gabai', 'Toni Garcia', 'Benny Gantz', 'Ronnie Garcia',
+      'Nigeria', 'Niger', 'Isis', 'Dick', 'Dick Smith', 'As', 'Assaf', 'Cassandra', 'Dickens', 'Scunthorpe', 'Hancock', 'Titan',
+      'Classic', 'Peniston', 'Shitrit', 'Sasha', 'Analia', 'Cumberbatch', 'Hitchcock', 'Michael', 'Kunta', 'Gal Gadot',
+      'Player 1', 'TOUCH King', 'A.J. Smith', 'J R R Tolkien',
+      'גיל', 'זיו', 'נועה', 'חן', 'כוכב', 'מזל', 'זיוה', 'אסף', 'ענבל', 'שירה', 'דני גל', 'רוני גבאי', 'יוני גרשון', 'שטרית',
+      'כוסו', 'זינגר', 'מנחם', 'אסנת', 'ניגריה', 'א.ב. יהושע', 'רון בן ישי'])
       expect(blockedName(name), name).toBe(false)
   })
 })
