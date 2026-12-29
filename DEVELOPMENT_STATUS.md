@@ -1,5 +1,17 @@
 # Development status
 
+## 2.0.170 — buying a 3D table on a phone (preview only)
+
+- **Fixed:** on the owner's Android phone, a tap on a table in the 3D carousel opened its sheet, which closed again at once, so the table could not be bought.
+  - Cause: the carousel opened the sheet on `pointerup`. On a touch screen the browser sends its click after that, and the click landed on the sheet's backdrop, which closes it.
+  - The tap is now acted on at its click, so the sheet opens after the click. A drag still never opens anything, a tap on a neighbour still only brings it to the middle, and Enter still opens the table.
+- The gold price under the table, and the "You own this" / "In use" / "Locked" pill, are now buttons. They open the same sheet as the table, with the same confirmation before any coins are spent, or "Use it" for an owned table. Prices and coins are unchanged.
+- Tests:
+  - New `room-e2e/tables-touch.spec.ts` on a touch phone, with real touch input through CDP. It taps the middle table at three heights, and the sheet is still open a second later each time. It taps the two neighbours, which only move. It taps the price, buys, confirms, and the table is owned. Finally it taps the state pill, which offers "Use it".
+  - The same test with the 2.0.169 carousel code fails at "still open a second later", which is the owner's report.
+  - Unit: 358 passed. Main e2e: 96 passed. Rooms e2e: 35 passed.
+  - Not yet tried on the owner's phone.
+
 ## 2.0.169 — store review part 2: first-win gift, my goal, weekly goal, missions against the computer, Shabbat-safe streaks (preview only)
 
 - **First-win gift:** after the first win that counts toward items (online, or against the computer at Normal or above), the lobby offers one of the five wave backs: Blue silk, Teal stone, Amethyst wave, Mother of pearl, Prismatic light. It opens in an ivory TOUCH pack. "Later" puts it off for this visit only.

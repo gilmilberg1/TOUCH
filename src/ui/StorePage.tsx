@@ -129,9 +129,11 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     const how = !owned && today?.currency === 'champion' ? t('Bought with Champion coins') : !owned && !today && c.achievement ? t(c.achievement.detail) : ''
     return <>
       <strong className="tables3d-name">{t(c.label)}</strong>
-      {owned ? <span className="tables3d-pill owned">{t(state === 'equipped' ? 'In use' : 'You own this')}</span>
-        : today ? <span className="tables3d-pill"><b>{today.price}</b><Coin kind={today.currency} />{today.daily && today.regular > today.price && <s>{today.regular}</s>}</span>
-        : <span className="tables3d-pill owned">{t('Locked')}</span>}
+      {/* The price or state under the table opens the same sheet as a tap on the table, with its confirmation. */}
+      {owned ? <button type="button" className="tables3d-pill owned" onClick={() => show({ item: c })}>{t(state === 'equipped' ? 'In use' : 'You own this')}</button>
+        : today ? <button type="button" className="tables3d-pill" onClick={() => show({ item: c })} aria-label={`${t(c.label)} · ${today.price}`}>
+          <b>{today.price}</b><Coin kind={today.currency} />{today.daily && today.regular > today.price && <s>{today.regular}</s>}</button>
+        : <button type="button" className="tables3d-pill owned" onClick={() => show({ item: c })}>{t('Locked')}</button>}
       <span className="tables3d-cond">{[t(roundTable(c.value) ? 'Round table' : 'Long table'), wins, how].filter(Boolean).join(' · ')}</span>
     </>
   }

@@ -94,6 +94,8 @@ export function TableCarousel({ tables, start, rtl, label, onOpen, children }: {
     // Dragging starts after 6 px and counts from there, so the tables do not jump.
     let drag: { x: number; p: number; lx: number; lt: number; v: number } | null = null
     let moved = false
+    /** Where a tap without a drag landed (0 to 1 across the ring), handled on the click that follows it. */
+    let tap: number | null = null
     const unit = () => width * .5
     const down = (e: PointerEvent) => {
       if (e.button) return
@@ -121,14 +123,21 @@ export function TableCarousel({ tables, start, rtl, label, onOpen, children }: {
       drag = null
       if (!moved) {
         if (e.type !== 'pointerup') { m.goal = Math.round(m.pos); return }
-        const r = (d.x - el.getBoundingClientRect().left) / width
-        const step = r < .25 ? side : r > .75 ? -side : 0
-        if (step) m.goal = Math.round(m.pos) + step
-        else open.current(tables[((Math.round(m.pos) % N) + N) % N])
+        // The tap is acted on at its click. On a touch screen the browser sends that click after pointerup; a sheet
+        // opened at pointerup would already be under the finger, and the click would land on its backdrop and close it.
+        tap = (d.x - el.getBoundingClientRect().left) / width
         return
       }
       // A flick moves on by its speed, two tables at most.
       m.goal = Math.max(at - 2, Math.min(at + 2, Math.round(m.pos + v * 150)))
+    }
+    const click = () => {
+      const r = tap
+      tap = null
+      if (r === null) return
+      const step = r < .25 ? side : r > .75 ? -side : 0
+      if (step) m.goal = Math.round(m.pos) + step
+      else open.current(tables[((Math.round(m.pos) % N) + N) % N])
     }
     const key = (e: KeyboardEvent) => {
       const step = { ArrowLeft: side, ArrowRight: -side }[e.key]
@@ -136,6 +145,7 @@ export function TableCarousel({ tables, start, rtl, label, onOpen, children }: {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open.current(tables[((Math.round(m.goal) % N) + N) % N]) }
     }
     el.addEventListener('pointerdown', down)
+    el.addEventListener('click', click)
     addEventListener('pointermove', move)
     addEventListener('pointerup', end)
     addEventListener('pointercancel', end)
@@ -167,6 +177,7 @@ export function TableCarousel({ tables, start, rtl, label, onOpen, children }: {
       live = false
       cancelAnimationFrame(frame)
       el.removeEventListener('pointerdown', down)
+      el.removeEventListener('click', click)
       removeEventListener('pointermove', move)
       removeEventListener('pointerup', end)
       removeEventListener('pointercancel', end)
