@@ -42,7 +42,7 @@ import { WalletChip } from './WalletChip'
 import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
-import { WelcomeGate, welcomeSeen } from './WelcomeGate'
+import { WelcomeGate, markSeen as markWelcomeSeen, welcomeSeen } from './WelcomeGate'
 import { startMoneyDemo } from './money'
 import { NameGate } from './NameGate'
 import { hasChosenName } from './playerName'
@@ -753,7 +753,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [accountReturn, setAccountReturn] = useState(false)
   useEffect(() => {
     if (!inAndroidApp) return
-    const arrive = () => { setAccountReturn(true); setLobbySettings(true); setLinking(true) }
+    // On a new device the welcome screen may still be up: it steps aside, so Settings › Account can finish the sign-in.
+    const arrive = () => { markWelcomeSeen(); setWelcomeOpen(false); setAccountReturn(true); setLobbySettings(true); setLinking(true) }
     window.touchCredentialArrived = arrive
     if (window.touchPendingCredential) arrive()
     return () => { delete window.touchCredentialArrived }

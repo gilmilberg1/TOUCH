@@ -74,9 +74,8 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
       <small>{t(linked ? 'Sign in with the same Google account on another device to continue there with your coins, items and rating.'
         : 'Your coins, items and rating are kept on this device only. Save them with Google to keep them if you change phones.')}</small>
     </p>
-    {!linked && status && (inApp ? <button className="gold account-browser" onClick={() => { location.href = LINK_PAGE }}>{t('Continue with Google')}</button>
-      : !client ? <p className="account-note">{t('Saving progress is coming soon.')}</p>
-        : step.kind === 'exists' ? <div className="account-confirm" role="alertdialog" aria-label={t('Switch to your saved player?')}>
+    {/* The switch question and the wait come first, so they also show in the app after its browser sign-in returns. */}
+    {!linked && status && (step.kind === 'exists' ? <div className="account-confirm" role="alertdialog" aria-label={t('Switch to your saved player?')}>
           <b>{t('Switch to your saved player?')}</b>
           <small>{t('This Google account already has saved progress. This device will continue with it, and the guest progress here will be left behind.')}</small>
           <div className="account-actions">
@@ -84,7 +83,10 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
             <button onClick={() => setStep({ kind: 'idle' })}>{t('Cancel')}</button>
           </div>
         </div>
-          : <div className="account-google" ref={button} aria-busy={step.kind === 'busy'} />)}
+      : step.kind === 'busy' && inApp ? <p className="account-note account-wait" role="status" aria-busy="true">{t('Checking with Google…')}</p>
+      : inApp ? <button className="gold account-browser" onClick={() => { location.href = LINK_PAGE }}>{t('Continue with Google')}</button>
+      : !client ? <p className="account-note">{t('Saving progress is coming soon.')}</p>
+      : <div className="account-google" ref={button} aria-busy={step.kind === 'busy'} />)}
     <p className="account-note">{t('We keep no email or picture from Google. Your first name names your player.')}</p>
     {message && <p className="account-message" role="status">{message}</p>}
     <div className="account-danger">

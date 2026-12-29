@@ -1921,6 +1921,14 @@ footer:not(.proof) .status strong {
 @media (max-width: 700px) {
   .room .surface { min-height: calc(100svh - 123px - 2 * var(--gap)); }
 }
+/* In portrait the header grows by the camera cutout (--safe-top), so the table gives that height back: otherwise the
+   page is taller than the screen, scrolls under the finger and the TOUCH button is cut at the bottom (owner's phone). */
+@media (orientation: portrait) {
+  .room .surface { min-height: calc(100svh - 115px - var(--safe-top, 0px) - 2 * var(--gap)); }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .room .surface { min-height: calc(100svh - 123px - var(--safe-top, 0px) - 2 * var(--gap)); }
+}
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 700px) {
   .room .surface { min-height: calc(100svh - 2 * var(--gap)); --rail: 9px; }
 }
@@ -5298,3 +5306,7 @@ button.goal-line { cursor: pointer; }
 .store-secondary.goal.set { border-color: #e5c17b; color: #f1d69a; }
 @media (prefers-reduced-motion: reduce) { .goal-bar > i { transition: none; } }
 .store-goal { margin: 4px auto 12px; }
+/* The app's Google button (it opens the browser sign-in): a full pill, not squashed by the page's grid. */
+.settings-account .account-browser { display: flex; align-items: center; justify-content: center; width: min(100%, 300px); min-height: 48px; justify-self: center;
+  padding: 0 22px; border-radius: 999px; font-size: 1rem; line-height: 1.2; }
+.settings-account .account-wait { justify-self: center; min-height: 48px; display: grid; place-items: center; }

@@ -50,3 +50,58 @@ test('in the Android app, Google\'s answer from the browser opens the account pa
   // A made-up token is refused by the server, and the page says so.
   await expect(page.getByTestId('account-page').locator('.account-message')).toContainText('Google sign-in failed')
 })
+
+/** Plays Google's answer back the way the Android wrapper does when the browser returns to the app. */
+const handBack=(c:string)=>{ const w=window as unknown as {touchGoogleCredential?:(c:string)=>void;touchPendingCredential?:string;touchCredentialArrived?:()=>void}
+  if(w.touchGoogleCredential){w.touchGoogleCredential(c)}else{w.touchPendingCredential=c;if(w.touchCredentialArrived)w.touchCredentialArrived()} }
+const SAVED_TOKEN='e'.repeat(64)
+
+/** The server's answers for a Google account that already has a saved player: first "exists", then "switched". */
+async function savedAccount(page:import('@playwright/test').Page){
+  const asked:{credential:string;adopt:boolean}[]=[]
+  await page.route('**/api/account/google',async route=>{
+    const body=JSON.parse(route.request().postData()!); asked.push(body)
+    await new Promise(r=>setTimeout(r,400)) // the wait shows while the server answers
+    await route.fulfill({json:body.adopt?{status:'switched',token:SAVED_TOKEN,profile:{name:'Gil',tag:'4242'}}:{status:'exists'}})
+  })
+  return asked
+}
+
+test('in the Android app, an account with a saved player asks to switch, and Switch continues with that player',async({page})=>{
+  await page.addInitScript(()=>{ (window as unknown as {TouchAndroid:object}).TouchAndroid={} })
+  const asked=await savedAccount(page)
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  await expect(page.getByRole('button',{name:'Settings'})).toBeVisible()
+  await page.evaluate(handBack,'aaaa.bbbb.cccc')
+  const account=page.getByTestId('account-page')
+  await expect(account.getByRole('status').filter({hasText:'Checking with Google…'})).toBeVisible()
+  const ask=account.getByRole('alertdialog',{name:'Switch to your saved player?'})
+  await expect(ask).toBeVisible()
+  await expect(account.getByRole('button',{name:'Continue with Google'})).toHaveCount(0)
+  if(process.env.SHOT) await page.screenshot({path:process.env.SHOT+'/app-switch.png'})
+  await ask.getByRole('button',{name:'Switch'}).click()
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('touch-match-token'))).toBe(SAVED_TOKEN)
+  expect(asked).toEqual([{credential:'aaaa.bbbb.cccc',adopt:false},{credential:'aaaa.bbbb.cccc',adopt:true}])
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('touch-profile')??'null'))).toEqual({name:'Gil',tag:'4242'})
+})
+
+test('a new install of the app: the answer from the browser is not lost behind the welcome screen',async({browser})=>{
+  // A fresh device: no welcome answer and no player name yet.
+  const context=await browser.newContext({storageState:{cookies:[],origins:[]}})
+  try {
+    const page=await context.newPage()
+    await page.addInitScript(()=>{ (window as unknown as {TouchAndroid:object}).TouchAndroid={} })
+    const asked=await savedAccount(page)
+    await page.goto('http://127.0.0.1:4185/TOUCH/')
+    const welcome=page.getByTestId('welcome-gate')
+    await expect(welcome).toBeVisible()
+    // The player taps Continue with Google; the browser sign-in returns to the same page.
+    await page.evaluate(handBack,'dddd.eeee.ffff')
+    await expect(welcome).toHaveCount(0)
+    const ask=page.getByTestId('account-page').getByRole('alertdialog',{name:'Switch to your saved player?'})
+    await expect(ask).toBeVisible()
+    await ask.getByRole('button',{name:'Switch'}).click()
+    await expect.poll(()=>page.evaluate(()=>localStorage.getItem('touch-match-token'))).toBe(SAVED_TOKEN)
+    expect(asked.map(a=>a.adopt)).toEqual([false,true])
+  } finally { await context.close() }
+})

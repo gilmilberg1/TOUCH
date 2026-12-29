@@ -4,7 +4,7 @@
   --champagne:#efd49a;
 }
 .lobby-screen:is(.screen-store,.screen-skins) { background:var(--pine) }
-:is(.tab-store,.tab-skins) .entry-topbar { background:var(--pine); color:var(--champagne); min-height:50px; padding-block:max(6px,env(safe-area-inset-top)) 2px }
+:is(.tab-store,.tab-skins) .entry-topbar { background:var(--pine); color:var(--champagne); min-height:50px; padding-block:max(6px,var(--safe-top,env(safe-area-inset-top))) 2px }
 :is(.tab-store,.tab-skins) .entry-brand { font:600 16px Georgia,serif; letter-spacing:.24em }
 :is(.tab-store,.tab-skins) .entry-icon { border:none; background:none }
 :is(.screen-store,.screen-skins) .lobby-page-head,.store-shelf > h2:not(.sets-heading) {
@@ -553,3 +553,9 @@ button.model:focus-visible { outline:2px solid var(--champagne,#efd49a); outline
 .model-3d > .table-model { position:absolute; inset:0; margin:auto; width:min(100cqw,150cqh); aspect-ratio:3/2; object-fit:contain }
 .model-3d-stage { position:absolute; inset:0; opacity:0; transition:opacity .25s }
 .model-3d.shown > .model-3d-stage { opacity:1 }
+/* On the website the money items show where they are sold instead of a price (owner, 2.0.171). */
+.store-price.app-only { display:inline-block; max-width:100%; box-sizing:border-box; padding:3px 9px; border:1px solid #d9b86a8c; border-radius:999px;
+  color:#f3d58a; background:#0b2a1fcc; font-size:.7rem; font-weight:650; line-height:1.25; text-align:center; white-space:normal; overflow-wrap:anywhere }
+.store-grid .store-price.app-only { font-size:.64rem; padding:3px 6px }
+.store-sheet-note.app-only { margin:4px 0 0; padding:10px 14px; border-radius:12px; text-align:center; color:#7a5a1e;
+  background:#f4e7c7; font-weight:700 }

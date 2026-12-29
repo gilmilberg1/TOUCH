@@ -162,16 +162,21 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     </button>
   }
 
-  /** Items sold for money: only inside the Android app, or in the preview's review view. */
-  const money = moneyStoreShown()
+  /** Items sold for money are shown everywhere; their prices only in the Android app (or the preview's review view). */
+  const money = true, priced = moneyStoreShown()
+  /** A money item's price, or on the website the line that sends the player to the app. */
+  const moneyPrice = (p: MoneyProduct) => priced
+    ? <span className="store-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s className="store-was">{shekels(p.regular, language)}</s>}</span>
+    : <span className="store-price app-only">{t('Waiting for you in the app')}</span>
+  const moneyLabel = (p: MoneyProduct, name: string) => `${name} · ${priced ? shekels(p.agorot, language) : t('Waiting for you in the app')}`
   const moneyProduct = (c: Cosmetic) => shownProducts('item').find(p => p.id === c.money)
   const moneyTile = (p: MoneyProduct) => {
     const c = p.items?.length === 1 ? cosmetic(p.items[0]) : undefined
     return <li key={p.id} data-money={p.id}>
-      <button onClick={() => show({ money: p })} aria-label={`${t(c?.label ?? p.label)} · ${shekels(p.agorot, language)}`}>
+      <button onClick={() => show({ money: p })} aria-label={moneyLabel(p, t(c?.label ?? p.label))}>
         <span className={'store-art ' + (c?.kind ?? 'back')}>{c && (c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />)}</span>
         <strong>{t(c?.label ?? p.label)}</strong>
-        <span className="store-price money"><b>{shekels(p.agorot, language)}</b></span>
+        {moneyPrice({ ...p, regular: undefined })}
       </button>
     </li>
   }
@@ -184,13 +189,13 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
       <div className="store-coinpacks">{packs.map(p => <button key={p.id} className="store-coinpack" data-money={p.id} onClick={() => show({ money: p })}>
         <span className="store-coinpack-art" data-size={packs.indexOf(p)}><Coin big /><Coin big /><Coin big /></span>
         <strong>{t('{n} coins').replace('{n}', (p.coins ?? 0).toLocaleString(language === 'he' ? 'he-IL' : 'en-US'))}</strong>
-        <span className="store-price money"><b>{shekels(p.agorot, language)}</b></span>
+        {moneyPrice({ ...p, regular: undefined })}
       </button>)}</div>
       {(items.length > 0 || sets.length > 0) && <><h2 className="sets-heading">{t('Only in the app')}</h2>
         {sets.map(p => <button key={p.id} className="store-set money" data-money={p.id} onClick={() => show({ money: p })}>
           <span className="store-set-art"><span className="set-display suits" aria-hidden="true">{p.items!.map(id => <ItemPreview key={id} item={cosmetic(id)!} />)}</span></span>
           <span className="store-set-text"><strong>{t(p.label)}</strong>
-            <span className="store-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s className="store-was">{shekels(p.regular, language)}</s>}</span></span>
+            {moneyPrice(p)}</span>
         </button>)}
         <ul className="store-grid back">{items.map(moneyTile)}</ul></>}
     </section>
@@ -405,6 +410,7 @@ function MoneySheet({ product: p, equipped, language, close }: { product: MoneyP
   const t = (text: string) => translate(language, text)
   const [trying, setTrying] = useState(false)
   const pieces = (p.items ?? []).map(cosmetic).filter((c): c is Cosmetic => !!c)
+  const priced = moneyStoreShown()
   const item = pieces.length === 1 ? pieces[0] : undefined
   const label = p.kind === 'coins' ? t('{n} coins').replace('{n}', (p.coins ?? 0).toLocaleString(language === 'he' ? 'he-IL' : 'en-US')) : t(item?.label ?? p.label)
   const look: Equipped = item ? { ...equipped, [item.kind]: item.value } : equipped
@@ -416,12 +422,13 @@ function MoneySheet({ product: p, equipped, language, close }: { product: MoneyP
       {shut => <>
         <div className="store-sheet-head">
           <div><h3 id="money-sheet-title">{label}</h3><span>{t(p.kind === 'coins' ? 'Coins' : p.kind === 'set' ? 'Set' : KIND_LABEL[item!.kind])} · {t('Only in the app')}</span></div>
-          <div className="store-sheet-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s>{shekels(p.regular, language)}</s>}</div>
+          {priced && <div className="store-sheet-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s>{shekels(p.regular, language)}</s>}</div>}
         </div>
-        {p.regular && <p className="store-saves">{t('Saves {n}').replace('{n}', shekels(p.regular - p.agorot, language))}</p>}
+        {priced && p.regular && <p className="store-saves">{t('Saves {n}').replace('{n}', shekels(p.regular - p.agorot, language))}</p>}
+        {!priced && <p className="store-sheet-note app-only">{t('Waiting for you in the app')}</p>}
         {p.kind === 'set' && <ul className="store-sheet-items">{pieces.map(c => <li key={c.id}><span>{t(c.label)}</span><small>{t(KIND_LABEL[c.kind])}</small></li>)}</ul>}
         <div className="store-sheet-actions model-actions">
-          <button className="store-cta" disabled>{t('Buying opens soon')}</button>
+          {priced && <button className="store-cta" disabled>{t('Buying opens soon')}</button>}
           {item && <button className="store-secondary try" onClick={() => setTrying(true)}>{t('Try it on')}</button>}
           <button className="store-secondary" onClick={shut}>{t('Back to the store')}</button>
         </div>

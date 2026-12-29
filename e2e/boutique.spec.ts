@@ -23,6 +23,8 @@ test('the store shows the rooms in a 3D carousel and the flat tables in a 2D row
   await expect(ring).toHaveAttribute('data-focus', 'club')
   await expect(store.locator('.tables3d-cond')).toHaveText('Round table')
   // A drag moves one table and goes round endlessly; a tap on the side brings that neighbour to the middle.
+  // Focusing the ring (a tap or the keys) must not scroll the screen strip sideways.
+  expect(Math.round((await ring.boundingBox())!.x)).toBe(0)
   const box = (await ring.boundingBox())!
   const swipe = async (from: number, to: number) => {
     await page.mouse.move(box.x + from, box.y + box.height / 2)

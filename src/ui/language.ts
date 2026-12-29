@@ -740,6 +740,8 @@ const hebrew: Record<string,string> = {
   "Saves {n}": "חוסך {n}",
   "Only in the app": "רק באפליקציה",
   "Sold only in the app": "נמכר רק באפליקציה",
+  "Waiting for you in the app": "מחכה לך באפליקציה",
+  "Checking with Google…": "בודקים מול גוגל…",
   "Review view: these items are sold only in the Android app. Buying opens soon.": "תצוגה לבדיקה: הפריטים האלה נמכרים רק באפליקציית האנדרואיד. הרכישה תיפתח בקרוב.",
   "Buying opens soon": "הרכישה תיפתח בקרוב",
   "All four suit backs": "ארבעת גבי הצורות",

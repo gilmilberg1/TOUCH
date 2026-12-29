@@ -200,7 +200,15 @@ export function useLobbyStrip<T extends string>(tab: T, order: readonly T[], swi
     unbind.current?.()
     unbind.current = undefined
     viewport.current = el
-    if (el) { unbind.current = bindDrag(el); requestAnimationFrame(attach) }
+    if (el) {
+      const stopDrag = bindDrag(el)
+      // The strip moves screens by transform only. Focusing something inside a screen (the 3D ring on a tap) makes the
+      // browser scroll this hidden-overflow box sideways, which would leave every screen shifted; undo that at once.
+      const keep = () => { if (el.scrollLeft) el.scrollLeft = 0 }
+      el.addEventListener('scroll', keep, { passive: true })
+      unbind.current = () => { stopDrag?.(); el.removeEventListener('scroll', keep) }
+      requestAnimationFrame(attach)
+    }
   }, [])
   const stripRef = useCallback((el: HTMLElement | null) => { strip.current = el; if (el) requestAnimationFrame(attach) }, [])
 

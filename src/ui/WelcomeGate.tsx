@@ -10,7 +10,7 @@ const LINK_PAGE = 'https://touch.gilmilberg1.workers.dev/TOUCH/link-google.html'
 export function welcomeSeen() {
   try { return localStorage.getItem(SEEN) !== null } catch { return true }
 }
-function markSeen() {
+export function markSeen() {
   try { localStorage.setItem(SEEN, String(Date.now())) } catch { /* storage is optional */ }
 }
 

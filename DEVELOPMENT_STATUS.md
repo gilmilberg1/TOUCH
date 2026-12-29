@@ -1,5 +1,14 @@
 # Development status
 
+## 2.0.171 — Google sign-in in the app, camera cutout, money items on the website (preview)
+- Google sign-in in the Android app: the "Switch to your saved player?" question now shows when the Google account already has a player (before, the app's "Continue with Google" button was drawn instead, so the switch never happened). A "Checking with Google…" wait shows while the server answers. On a new install the browser's answer is no longer lost behind the welcome screen: the welcome screen steps aside and Settings › Account finishes the sign-in.
+- Camera cutout (--app-inset-top): the game table in portrait no longer grows taller than the screen (it scrolled and cut the TOUCH and Hint buttons); the Store/Skins top bar sits below the cutout; the app's "Continue with Google" button is a full 48px pill.
+- Website store: coin packs, the four suit backs and the suit set are shown with "מחכה לך באפליקציה" and no price or buy button; the Skins line says the same. The app keeps its shekel prices and "Buying opens soon". Night Palace stays hidden.
+- Lobby strip: focusing something inside a screen (a tap on the 3D tables ring) could scroll the strip sideways and leave the screen shifted; any sideways scroll of the viewport is now undone at once.
+- Tests: new room tests for the app sign-in (exists → Switch → switched, from the lobby and from a fresh install; both fail on 2.0.170) and for the cutout layout; the website money test rewritten. Results: unit 358 passed, main e2e 96 passed, rooms e2e 38 passed.
+- Not tested on a real phone: the Android browser hand-back itself, and real cutout sizes (checked with a 34px inset in Chromium).
+- Screenshot: docs/screenshots/app-google-web-store-2.0.171.png
+
 ## 2.0.170 — buying a 3D table on a phone (preview only)
 
 - **Fixed:** on the owner's Android phone, a tap on a table in the 3D carousel opened its sheet, which closed again at once, so the table could not be bought.

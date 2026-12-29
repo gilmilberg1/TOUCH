@@ -68,5 +68,8 @@ export function startMoneyDemo() {
 /** True for the review view on the preview site, where the money items are shown only to be looked at. */
 export const moneyDemo = () => typeof location !== 'undefined' && location.hostname === PREVIEW_HOST && sessionStorage.getItem(DEMO_KEY) === '1'
 
-/** Whether the money items are shown: inside the Android app, or in the preview's review view. Never on the website. */
+/**
+ * Whether the money items show their prices: inside the Android app, or in the preview's review view. On the website
+ * they are shown too (owner, 2.0.171), but with no price and no way to buy, only "Waiting for you in the app".
+ */
 export const moneyStoreShown = () => (typeof window !== 'undefined' && 'TouchAndroid' in window) || moneyDemo()

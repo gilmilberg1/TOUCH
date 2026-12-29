@@ -1,13 +1,28 @@
 import { expect, test } from '@playwright/test'
 
-// Items sold for money appear only inside the Android app (or the preview's review view), and nothing can be bought yet.
-test('the website shows no items for money, and the suit backs are not sold for coins', async ({ page }) => {
+// Items sold for money: on the website they are shown with "Waiting for you in the app" and no price or buy button;
+// inside the Android app (or the preview's review view) they carry their shekel prices, and nothing can be bought yet.
+test('the website shows the money items with "Waiting for you in the app", no price and no buy button', async ({ page }) => {
   await page.goto('/TOUCH/#money-store')
   await page.getByRole('navigation').getByRole('button', { name: /Store/ }).click()
   await expect(page.locator('.store-tabs')).toBeVisible()
-  await expect(page.locator('[data-money]')).toHaveCount(0)
+  for (const id of ['coins_500', 'coins_1200', 'coins_2600', 'set_suitbacks', 'back_rubyheart']) {
+    const tile = page.locator(`[data-money="${id}"]`).first()
+    await expect(tile).toContainText('Waiting for you in the app')
+    await expect(tile).not.toContainText('₪')
+  }
+  await expect(page.locator('[data-money*="nightpalace"]')).toHaveCount(0)
+  if (process.env.SHOT) await page.locator('.store-money').screenshot({ path: process.env.SHOT + '/web-money.png' })
+  await page.locator('[data-money="back_rubyheart"] button').click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.locator('.store-sheet-note.app-only')).toHaveText('Waiting for you in the app')
+  await expect(sheet.getByRole('button', { name: 'Buying opens soon' })).toHaveCount(0)
+  await expect(sheet.locator('.store-sheet-price')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Back to the store' }).click()
+  await expect(sheet).toHaveCount(0)
+  // The suit backs are still not sold for coins.
   await page.getByRole('tab', { name: 'Backs' }).click()
-  await expect(page.locator('[data-item="back:rubyheart"]')).toHaveCount(0)
+  await expect(page.locator('.screen-store [data-item="back:rubyheart"]')).toHaveCount(0)
 })
 
 test('inside the app: coin packs and suit backs in shekels, and the buy button gives nothing', async ({ page }) => {

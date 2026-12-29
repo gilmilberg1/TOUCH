@@ -96,11 +96,11 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   // Sets: shown with their case, back and chip, with what they save.
   await wood.getByRole('button', { name: 'Back to the store' }).click()
   await page.getByRole('tab', { name: 'Deals' }).click()
-  await expect(page.locator('.store-set').first()).toBeVisible()
+  await expect(page.locator('.store-set:not(.money)').first()).toBeVisible()
   for (const part of ['.set-case', '.shop-preview.back', '.touch-swatch']) {
-    await expect(page.locator('.store-set').first().locator(part)).toBeVisible()
+    await expect(page.locator('.store-set:not(.money)').first().locator(part)).toBeVisible()
   }
-  await page.locator('.store-set').first().click()
+  await page.locator('.store-set:not(.money)').first().click()
   await expect(page.locator('.store-sheet .store-saves')).toContainText('Saves')
   await expect(page.locator('.store-sheet-items')).toContainText('TOUCH button')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
