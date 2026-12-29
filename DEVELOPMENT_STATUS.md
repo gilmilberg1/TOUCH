@@ -1,5 +1,19 @@
 # Development status
 
+## 2.0.167 — store review, part 1: new prices, sold card faces, wins locks, table shelves (preview only)
+
+- New coin prices from the owner's store review: the five wave backs 120, brass and leather backs 200, rose 400, peacock 500, the jewel backs 900, vault 1200, clockwork and ivory ace 1500. TOUCH buttons from 500 (golden ace, leather) to 2000 (sapphire). Tables: burgundy and slate 150, wood 300, home 900, club 1800, vacation and mahogany 2000, gold vein 3000. Champion items: crown 1, sunburst 1, celestial 2, velvet 2.
+- Card faces are now sold: black & gold 1800; marble 2500, prism 3500 and eclipse 4000, which also need 50, 100 and 150 wins. Classic and ivory stay free. There is no grandfathering: once the server confirms the wallet, a face the player does not own goes back to classic.
+- Wins: a rated or scheduled-event game won against a person, or a computer game won at Normal or above (45 seconds or longer), counts once. These wins are kept in their own `wins` table, so the daily pay limits do not cap them. Counting starts now; earlier games are not counted.
+- The server refuses an item, or a set holding one, until the wins are reached ("Not enough wins yet"). The gold vein table needs 75 wins, and so does the ivory set, which includes that table. The store and Skins show "75 wins · you have 31", and the sheet shows a progress bar with "Play and win".
+- For review: the admin player card shows wins and has "Give or take wins…". This writes a `grant` row in the wins table and a line in the log. The lock itself is unchanged for every other player.
+- The daily offer is now only something from 300 to 1500 coins (a set by its full price) that needs no wins. It is still 20% off.
+- Earnings: an online win pays 8 (was 5), an online loss 2 (was 1). Computer wins pay 2/3/4/6 by level (was 2/4/6/10), and only 10 paid computer games a day count (was 20).
+- Night palace money prices: ₪6.90 each for the back, faces and TOUCH button, ₪17.90 for the table, ₪29.90 for the set. Still hidden, and still nothing for sale.
+- Tables: the 2D/3D switch is gone from the store and Skins. There is one screen with two shelves, "Rooms" (home, club, vacation, mahogany, gold vein, velvet) and "From above" (emerald, navy, burgundy, slate, wood, royal, midnight). A room tile is a crop of the room picture the game uses; a flat tile is its surface from above with a deal in the player's own cards. A flat table's sheet shows the flat surface and does not turn. Prize tables show how to get them. The in-game "Customize table" menu keeps its 2D/3D categories.
+- Not built yet (part 2): the wave-back gift after the first win, "My goal", the weekly goal, daily missions against the computer, the Shabbat-safe streaks, and the app store opening with the goal and the daily offer.
+- Tests: unit 353 passed (new: prices, faces, wins-locked items and sets, daily offer limit, wins counted once and beyond the pay limit, owner wins grant). Main e2e 92 passed: the tables test was rewritten for the two shelves, and the daily-offer test moved to a day whose set still fits. Rooms e2e 32 passed, with the wallet test updated for the new prices. Not tried on a real phone.
+
 ## 2.0.166 — prices for money items (shown only in the app, not for sale yet)
 
 - The owner's prices, in shekels (`src/ui/money.ts`): coins 500 for ₪4.90, 1,200 for ₪9.90 and 2,600 for ₪19.90; each of the four suit backs ₪4.90, all four ₪14.90. The night palace set (back, faces and TOUCH button ₪4.90 each, table ₪12.90, the set ₪19.90 instead of ₪27.60) is ready but hidden until its art exists.

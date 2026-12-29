@@ -1,13 +1,14 @@
-import { TableModes, TablePicture, useTableMode } from './TableGallery'
+import { TABLE_ORDER, TABLE_SHELVES, TablePicture, TableScene } from './TableGallery'
 import { useEffect, useMemo, useState } from 'react'
 import { loadAchievements } from './achievements'
-import { cosmetic, cosmetics, photoTables, standing, type Cosmetic, type Standing } from './cosmetics'
+import { cosmetic, cosmetics, standing, type Cosmetic, type Standing } from './cosmetics'
 import { CARD_HINT, ItemModel, KIND_LABEL, SetModel } from './ItemModel'
 import { ModelSheet, TryOn } from './ModelSheet'
 import { translate, type Language } from './language'
-import { bundles, dailyOffer, israelDay, EARN, priceToday, type Bundle, type Currency } from './shopItems'
+import { bundles, dailyOffer, israelDay, EARN, priceToday, winsFor, type Bundle, type Currency } from './shopItems'
 import { CategoryTabs, Coin, ItemPreview, type Equipped } from './Skins'
 import { SetCase } from './SetCase'
+import { WinsNeed } from './WinsNeed'
 import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
 import { moneyDemo, moneyStoreShown, shekels, shownProducts, type MoneyProduct } from './money'
 
@@ -79,7 +80,6 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
   const t = (text: string) => translate(language, text)
   const wallet = useWallet()
   const start = focus ? cosmetic(focus) : undefined
-  const mode = useTableMode(start?.kind === 'table' ? start.value : equipped.table)
   const [tab, setTab] = useState<StoreTab>(start ? tabOf(start) : 'deals')
   const [open, setOpen] = useState<Open | undefined>(start ? { item: start } : undefined)
   /** Which way the last swipe went in the sheet, so the next item slides in from that side. */
@@ -109,10 +109,12 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     const state = states.get(c.id)!.state
     return <li key={c.id} data-item={c.id} className={owned ? 'owned' : today && today.price <= (balanceOf(wallet, today.currency) ?? 0) ? 'affordable' : undefined}>
       <button onClick={() => show({ item: c })} aria-label={`${t(c.label)} · ${owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today?.price}`}>
-        <span className={'store-art ' + c.kind}>{c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}</span>
+        <span className={'store-art ' + c.kind}>{c.kind === 'table' ? <TableScene table={c.value} look={equipped} /> : <ItemPreview item={c} />}</span>
         <strong>{t(c.label)}</strong>
         {owned ? <span className="store-owned">{t(state === 'equipped' ? 'In use' : 'You own this')}</span>
-          : today && <Price price={today.price} regular={today.daily ? today.regular : undefined} currency={today.currency} />}
+          : today ? <Price price={today.price} regular={today.daily ? today.regular : undefined} currency={today.currency} />
+          : c.achievement ? <span className="store-how">{t(c.achievement.detail)}</span> : null}
+        {!owned && today && c.wins ? <WinsNeed need={c.wins} have={wallet.wins ?? 0} language={language} /> : null}
       </button>
     </li>
   }
@@ -162,13 +164,15 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     </section>
   }
 
-  const all = cosmetics.filter(c => tabOf(c) === tab && (tab !== 'tables' || mode.matches(c)))
+  const all = cosmetics.filter(c => tabOf(c) === tab)
   const forSale = all.filter(c => !mine(c) && c.price !== undefined)
     .map(c => { const p = priceToday(c.id, wallet.owned); return { c, price: p.price, currency: p.currency } }).sort((a, b) => a.price - b.price)
   const owned = all.filter(mine)
   /** The items a sheet can swipe through: the item's own category (tables of its own kind, flat or room) in shelf order. */
   const lineOf = (c: Cosmetic) => {
-    const same = cosmetics.filter(x => x.kind === c.kind && (x.kind !== 'table' || photoTables.includes(x.value) === photoTables.includes(c.value)))
+    // Tables swipe in their shelf order, rooms then the flat tables, as the shelves show them.
+    if (c.kind === 'table') return TABLE_ORDER.map(v => cosmetic('table:' + v)).filter((x): x is Cosmetic => !!x)
+    const same = cosmetics.filter(x => x.kind === c.kind)
     const sale = same.filter(x => !mine(x) && x.price !== undefined)
       .sort((a, b) => priceToday(a.id, wallet.owned).price - priceToday(b.id, wallet.owned).price)
     return [...sale, ...same.filter(mine)]
@@ -178,12 +182,16 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
 
   /** A category: affordable first, then the rest by price bands; owned items behind a button. */
   const shelf = (id: StoreTab) => {
+    // Tables: one scrolling screen with two named shelves, each table with its price or state.
+    if (id === 'tables') return TABLE_SHELVES.map(([title, values]) => <section key={title} className="store-shelf tables-shelf">
+      <h2 className="sets-heading">{t(title)}</h2>
+      <ul className="store-grid tables">{values.map(v => cosmetic('table:' + v)).filter((c): c is Cosmetic => !!c).map(tile)}</ul>
+    </section>)
     const now = forSale.filter(x => x.price <= (balanceOf(wallet, x.currency) ?? 0))
     const later = forSale.filter(x => x.currency === 'coins' && x.price > coins)
     // Items for Champion or Ace coins that are not affordable yet wait on a shelf of their own.
     const special = (['champion', 'ace'] as const).map(currency => [currency, forSale.filter(x => x.currency === currency && !now.includes(x))] as const)
     return <>
-      {id === 'tables' && <TableModes language={language} mode={mode} />}
       {forSale.length === 0 && <p className="store-empty">{t(id === 'face' ? 'Every card face is already yours. Choose one in Skins.' : 'You have everything in this category.')}</p>}
       {now.length > 0 && <section className="store-shelf"><h2>{t('You can buy now')}</h2><ul className={'store-grid ' + id}>{now.map(x => tile(x.c))}</ul></section>}
       {BANDS.map(([lo, hi, label]) => {
@@ -211,7 +219,7 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     return <button className="store-hero" data-theme={dailySet?.id} data-item={thing.id} onClick={() => show(dailySet ? { set: dailySet } : { item: dailyItem! })}>
       <span className="daily-title">{t('Offer of the day')}</span>
       <span className={'store-hero-art ' + (dailySet ? 'set' : dailyItem!.kind)}>
-        {dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TablePicture table={dailyItem!.value} /> : <ItemPreview item={dailyItem!} />}
+        {dailySet ? <SetArt set={dailySet} /> : dailyItem!.kind === 'table' ? <TableScene table={dailyItem!.value} look={equipped} /> : <ItemPreview item={dailyItem!} />}
       </span>
       <span className="store-hero-text">
         <strong>{t(thing.label)}</strong>
@@ -279,6 +287,8 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
   const special = currency === 'coins' ? undefined : SPECIAL[currency]
   const coins = balanceOf(wallet, currency)
   const short = coins === null || !offer ? 0 : Math.max(0, offer.price - coins)
+  /** Wins this item (or set) needs, and whether the player still lacks them: they come before the coins. */
+  const need = winsFor(id), wins = wallet.wins ?? 0, winsShort = owned || !offer ? 0 : Math.max(0, need - wins)
   async function purchase() {
     if (!offer) return
     setBusy(true); setError(undefined)
@@ -306,6 +316,12 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
           <span>{t(c.label)}</span><small>{offer!.missing.includes(x) ? t(KIND_LABEL[c.kind]) : t('You own this')}</small></li> })}</ul>}
         {owned ? <p className="store-sheet-note">{t(s?.state === 'equipped' ? 'In use' : 'You own this.')}</p>
           : !offer ? a && <p className="store-sheet-note">{t(a.detail)}</p>
+          : winsShort > 0 ? <div className="store-progress wins">
+            <div><span>{t('{n} wins · you have {m}').replace('{n}', String(need)).replace('{m}', String(wins))}</span><b>{t('{n} more wins').replace('{n}', String(winsShort))}</b></div>
+            <span className="store-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={wins} aria-label={t('Wins toward this item')}>
+              <i style={{ width: `${Math.min(100, Math.round(wins / need * 100))}%` }} /></span>
+            <small>{t('Wins against a person, or the computer at Normal or above')}</small>
+          </div>
           : coins !== null && short > 0 && <div className="store-progress">
             <div><span>{t(special?.have ?? 'You have {n} coins').replace('{n}', String(coins))}</span><b>{t('{n} more to buy').replace('{n}', String(short))}</b></div>
             <span className="store-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={offer.price} aria-valuenow={coins} aria-label={t('Coins toward this item')}>
@@ -316,6 +332,7 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
           {owned ? item && <button className="store-cta" disabled={s?.state === 'equipped'} onClick={() => equip(item)}>{t(s?.state === 'equipped' ? 'In use' : 'Use it')}</button>
             : !offer ? null
             : !online || coins === null ? <button className="store-cta" disabled>{t('Connect to the internet to buy')}</button>
+            : winsShort > 0 ? <button className="store-cta" onClick={play}>{t('Play and win')}</button>
             : short > 0 ? special ? <button className="store-cta" disabled>{t(special.more).replace('{n}', String(short))}</button>
               : <button className="store-cta" onClick={play}>{t('Play and earn coins')}</button>
             : confirming ? <button className="store-cta" disabled={busy} onClick={() => void purchase()}>{busy ? t('Buying…') : t('Confirm purchase')}</button>

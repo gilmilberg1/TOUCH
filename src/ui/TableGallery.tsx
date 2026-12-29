@@ -1,9 +1,13 @@
 import { TableMiniature } from './TableMiniature'
-import { useState } from 'react'
+import clubRoom from './club-table.webp'
+import velvetRoom from './velvet-table.webp'
+import homeRoom from './home-table.webp'
+import vacationRoom from './vacation-table.webp'
+import marbleRoom from './marble-table.webp'
+import photoRoom from './photo-table.webp'
 import { Back, faceImage, faceSkinOf } from './Card'
 import type { BackDesign } from './backs'
-import { photoTables, type Cosmetic } from './cosmetics'
-import { translate, type Language } from './language'
+import { photoTables } from './cosmetics'
 import type { Equipped } from './Skins'
 
 /** Use the same tableau for every surface so the player can compare contrast and perspective. */
@@ -26,16 +30,24 @@ export function TablePicture({ table, look }: { table: string; look?: Equipped }
   </span>
 }
 
-export function useTableMode(initial: string) {
-  const [perspective, setPerspective] = useState(photoTables.includes(initial))
-  return { perspective, setPerspective, matches: (item: Cosmetic) => photoTables.includes(item.value) === perspective }
-}
+/**
+ * The tables in two shelves, the same in the store and in Skins (the store review, 2.0.167): the rooms, seen as in
+ * the game, and the flat tables seen from above. No 2D/3D switch any more.
+ */
+export const TABLE_SHELVES: readonly [string, readonly string[]][] = [
+  ['Rooms', ['home', 'club', 'vacation', 'photo', 'marble', 'velvet']],
+  ['From above', ['emerald', 'navy', 'burgundy', 'slate', 'wood', 'royal', 'midnight']],
+]
+/** Every table in shelf order: what a sheet swipes through. */
+export const TABLE_ORDER: readonly string[] = TABLE_SHELVES.flatMap(([, values]) => values)
 
-export function TableModes({ language, mode }: { language: Language; mode: ReturnType<typeof useTableMode> }) {
-  return <div className="table-modes">
-    {[false, true].map(photo => <button key={String(photo)} aria-pressed={mode.perspective === photo}
-      aria-label={translate(language, photo ? '3D tables' : '2D tables')} onClick={() => mode.setPerspective(photo)}>
-      <bdi dir="ltr">{photo ? '3D' : '2D'}</bdi>
-    </button>)}
-  </div>
+const ROOMS: Record<string, string> = { club: clubRoom, velvet: velvetRoom, home: homeRoom, vacation: vacationRoom, marble: marbleRoom, photo: photoRoom }
+/**
+ * A table's tile: a crop of the real game view. A room shows the room the game is played in; a flat table shows its
+ * surface from above with a deal of cards in the player's own back and faces.
+ */
+export function TableScene({ table, look }: { table: string; look: Equipped }) {
+  const room = ROOMS[table]
+  if (room) return <span className="table-scene" data-color={table} aria-hidden="true"><img src={room} alt="" draggable={false} /></span>
+  return <TablePicture table={table} look={look} />
 }

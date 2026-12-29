@@ -30,7 +30,7 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   // Not enough coins: the sheet shows how far along the player is and a way to go and earn more.
   await page.locator('.store-grid [data-item="back:silk"] button').click()
   const detail = page.getByRole('dialog', { name: 'Blue silk' })
-  await expect(detail.locator('.store-progress')).toContainText('250 more to buy')
+  await expect(detail.locator('.store-progress')).toContainText('70 more to buy')
   await expect(detail.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
   await detail.getByRole('button', { name: 'Back to the store' }).click()
   await expect(detail).toHaveCount(0)
@@ -42,11 +42,11 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   expect((await (await earn()).json()).added).toBe(0)
   // Coins are slow to earn: the owner gives the rest, with a reason, from the admin.
   const digest = createHash('sha256').update(token!).digest('hex')
-  const grant = await page.request.post(api + 'admin/players/' + digest + '/coins', { headers: owner, data: { delta: 300, reason: 'E2E prize' } })
-  expect(await grant.json()).toEqual({ coins: 375, moved: 300 })
+  const grant = await page.request.post(api + 'admin/players/' + digest + '/coins', { headers: owner, data: { delta: 100, reason: 'E2E prize' } })
+  expect(await grant.json()).toEqual({ coins: 175, moved: 100 })
 
   await page.reload()
-  await expect(chip).toContainText('375')
+  await expect(chip).toContainText('175')
   await page.locator('.lobby-nav [data-tab="store"]').click()
   await backs()
   // Affordable items come first, under their own heading.
@@ -55,19 +55,19 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await page.locator('.store-grid [data-item="back:silk"] button').click()
   // Buying asks once more before spending.
   await detail.getByRole('button', { name: /Buy for/ }).click()
-  await expect(detail).toContainText('Spend 300 coins on Blue silk?')
+  await expect(detail).toContainText('Spend 120 coins on Blue silk?')
   await detail.getByRole('button', { name: 'Cancel' }).click()
-  await expect(chip).toContainText('375')
+  await expect(chip).toContainText('175')
   await detail.getByRole('button', { name: /Buy for/ }).click()
   await detail.getByRole('button', { name: 'Confirm purchase' }).click()
-  // The server confirmed it: a 300-coin back opens from the TOUCH envelope; the end screen holds it, ready to use.
+  // The server confirmed it: a 120-coin back opens from the TOUCH envelope; the end screen holds it, ready to use.
   const pack = page.getByRole('dialog', { name: 'TOUCH pack' })
   await expect(pack).toHaveClass(/seal-envelope/)
   await pack.getByRole('button', { name: 'Skip' }).click()
   await expect(pack.locator('.pack-tile strong')).toHaveText(['Blue silk'])
   await pack.getByRole('button', { name: 'Continue' }).click()
   await expect(pack).toHaveCount(0)
-  await expect(chip).toContainText('75')
+  await expect(chip).toContainText('55')
   // Owned items wait behind "What I have"; Skins is where they are chosen.
   await page.getByRole('button', { name: /What I have/ }).click()
   await expect(page.locator('.store-grid [data-item="back:silk"]')).toContainText('You own this')
@@ -82,15 +82,15 @@ test('the wallet opens with welcome coins, skins show what is short, and a bough
   await page.locator('[data-item="table:wood"]').getByRole('button').click()
   await page.locator('.model-sheet').getByRole('button', { name: 'In the store' }).click()
   const wood = page.getByRole('dialog', { name: 'Wood' })
-  // The wood table costs 600, or 480 on a day it is the offer of the day.
-  const woodPrice = dailyOffer() === 'table:wood' ? 480 : 600
+  // The wood table costs 300, or 240 on a day it is the offer of the day.
+  const woodPrice = dailyOffer() === 'table:wood' ? 240 : 300
   await expect(wood.locator('.store-sheet-price b')).toHaveText(String(woodPrice))
-  await expect(wood.locator('.store-progress')).toContainText(`${woodPrice - 75} more to buy`)
+  await expect(wood.locator('.store-progress')).toContainText(`${woodPrice - 55} more to buy`)
   await expect(wood.getByRole('button', { name: 'Play and earn coins' })).toBeEnabled()
 
   // The owner's player card shows the balance, the item and the gift.
   const card = await (await page.request.get(api + 'admin/players/' + digest, { headers: owner })).json()
-  expect(card.wallet).toMatchObject({ coins: 75, owned: [{ item: 'back:silk', how: 'bought' }] })
+  expect(card.wallet).toMatchObject({ coins: 55, owned: [{ item: 'back:silk', how: 'bought' }] })
   expect(card.wallet.recent.map((e: { reason: string }) => e.reason)).toEqual(['buy', 'grant', 'achievement', 'welcome'])
 
   // Sets: shown with their case, back and chip, with what they save.

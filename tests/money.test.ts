@@ -9,10 +9,10 @@ describe('items sold for money', () => {
     expect(price).toEqual({
       coins_500: 490, coins_1200: 990, coins_2600: 1990,
       back_rubyheart: 490, back_silverclub: 490, back_onyxspade: 490, back_emeralddiamond: 490, set_suitbacks: 1490,
-      back_nightpalace: 490, face_nightpalace: 490, skin_nightpalace: 490, table_nightpalace: 1290, set_nightpalace: 1990,
+      back_nightpalace: 690, face_nightpalace: 690, skin_nightpalace: 690, table_nightpalace: 1790, set_nightpalace: 2990,
     })
     expect(moneyProducts.filter(p => p.kind === 'coins').map(p => p.coins)).toEqual([500, 1200, 2600])
-    expect(moneyProducts.find(p => p.id === 'set_nightpalace')!.regular).toBe(2760)
+    expect(moneyProducts.find(p => p.id === 'set_nightpalace')!.regular).toBe(3860)
   })
   it('keeps the night palace hidden until its art exists', () => {
     expect(shownProducts().some(p => p.id.includes('nightpalace'))).toBe(false)

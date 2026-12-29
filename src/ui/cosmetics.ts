@@ -36,7 +36,7 @@ export const cardBacks = [['classic', 'Classic blue'], ['jade', 'Jade'], ['onyx'
 /** TOUCH button skins: the club green is free (`clubgreen`: `club` is the Club room table), the rest are earned or bought. */
 export const touchSkins = [['clubgreen', 'Club green'], ['ace', 'Golden ace'], ['coin', 'Gold coin'], ['crown', 'Champion crown'], ['crystal', 'Amethyst'], ['leather', 'Leather'],
   ['blackgold', 'Black & gold'], ['sapphire', 'Sapphire'], ['medallion', 'Silver medallion'], ['chip', 'Casino']] as const
-/** Card faces (the front of the card): the classic deck and the two premium skins, open to everyone for now. */
+/** Card faces (the front of the card): classic and ivory are free, the other four are sold (2.0.167). */
 export const cardFaces = [['classicface', 'Classic faces'], ['ivoryface', 'Ivory & gold'], ['noirface', 'Black & gold'], ['eclipseface', 'Eclipse'], ['prismface', 'Prism'], ['marbleface', 'Marble']] as const
 export type CardFace = (typeof cardFaces)[number][0]
 export type CardBack = (typeof cardBacks)[number][0]
@@ -59,6 +59,8 @@ export type Cosmetic = {
   currency?: Exclude<Currency, 'coins'>
   /** Sold only in the shop. */
   exclusive?: boolean
+  /** Wins needed before it can be bought, for the items that need them. */
+  wins?: number
   /** The money product that sells it, for items sold only for money in the app. */
   money?: string
   /** The achievement that opens it, if one does. */
@@ -69,7 +71,7 @@ const entry = (kind: ShopKind, category: Category, value: string, label: string)
   const sale = forSale(value), achievement = achievements.find(a => rewards(a).some(u => u.value === value))
   const money = moneyFor(kind + ':' + value)
   return { id: kind + ':' + value, kind, category, value, label, ...(money && !money.hidden ? { exclusive: true, money: money.id } : {}),
-    ...(sale ? { price: sale.price, ...(sale.exclusive ? { exclusive: true } : {}), ...(sale.currency && sale.currency !== 'coins' ? { currency: sale.currency } : {}) } : {}), ...(achievement ? { achievement } : {}) }
+    ...(sale ? { price: sale.price, ...(sale.exclusive ? { exclusive: true } : {}), ...(sale.wins ? { wins: sale.wins } : {}), ...(sale.currency && sale.currency !== 'coins' ? { currency: sale.currency } : {}) } : {}), ...(achievement ? { achievement } : {}) }
 }
 
 export const cosmetics: readonly Cosmetic[] = [

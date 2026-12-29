@@ -234,6 +234,15 @@ export class Admin {
       this.log('coins', { name: who.name, tag: who.tag, delta: result.moved, reason, coins: result.coins, ...(currency !== 'coins' ? { currency } : {}) })
       return result
     }
+    if (op === 'wins') {
+      if (!wallet) throw new RoomError(503, 'The wallet is not available')
+      const count = input.count, reason = typeof input.reason === 'string' ? input.reason.normalize('NFKC').trim() : ''
+      if (typeof count !== 'number' || !Number.isInteger(count) || !count || Math.abs(count) > 1000) throw new RoomError(400, 'Enter a whole number of wins')
+      if (!reason || Array.from(reason).length > 120 || /[\p{C}]/u.test(reason)) throw new RoomError(400, 'Write a reason')
+      const result = await wallet.grantWins(digest, count, reason)
+      this.log('wins', { name: who.name, tag: who.tag, count, reason, wins: result.wins })
+      return result
+    }
     if (op === 'reset') {
       await ratings.reset(digest)
       this.log('rating-reset', { name: who.name, tag: who.tag })

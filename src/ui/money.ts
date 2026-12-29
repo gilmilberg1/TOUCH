@@ -35,11 +35,11 @@ export const moneyProducts: readonly MoneyProduct[] = [
   ...SUIT_BACKS.map(v => ({ id: 'back_' + v, kind: 'item' as const, label: SUIT_LABEL[v], agorot: 490, items: ['back:' + v] })),
   { id: 'set_suitbacks', kind: 'set', label: 'All four suit backs', agorot: 1490, regular: 4 * 490, items: SUIT_BACKS.map(v => 'back:' + v) },
   // The night palace set (deep blue, gold, moon): its art does not exist yet, so it stays hidden.
-  { id: 'back_nightpalace', kind: 'item', label: 'Night palace back', agorot: 490, items: ['back:nightpalace'], hidden: true },
-  { id: 'face_nightpalace', kind: 'item', label: 'Night palace faces', agorot: 490, items: ['face:nightpalace'], hidden: true },
-  { id: 'skin_nightpalace', kind: 'item', label: 'Night palace TOUCH button', agorot: 490, items: ['skin:nightpalace'], hidden: true },
-  { id: 'table_nightpalace', kind: 'item', label: 'Night palace table', agorot: 1290, items: ['table:nightpalace'], hidden: true },
-  { id: 'set_nightpalace', kind: 'set', label: 'Night palace set', agorot: 1990, regular: 490 * 3 + 1290, items: NIGHT_PALACE, hidden: true },
+  { id: 'back_nightpalace', kind: 'item', label: 'Night palace back', agorot: 690, items: ['back:nightpalace'], hidden: true },
+  { id: 'face_nightpalace', kind: 'item', label: 'Night palace faces', agorot: 690, items: ['face:nightpalace'], hidden: true },
+  { id: 'skin_nightpalace', kind: 'item', label: 'Night palace TOUCH button', agorot: 690, items: ['skin:nightpalace'], hidden: true },
+  { id: 'table_nightpalace', kind: 'item', label: 'Night palace table', agorot: 1790, items: ['table:nightpalace'], hidden: true },
+  { id: 'set_nightpalace', kind: 'set', label: 'Night palace set', agorot: 2990, regular: 690 * 3 + 1790, items: NIGHT_PALACE, hidden: true },
 ]
 
 /** The products a player can see: hidden ones are left out. */

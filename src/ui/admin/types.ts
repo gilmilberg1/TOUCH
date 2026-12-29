@@ -28,7 +28,7 @@ export type PlayerCard = {
   account?: boolean
   events: { id: string; theme: string; title?: string; starts: number; status: string; champion: boolean }[]
   /** Null until the device first opened its wallet. */
-  wallet: { coins: number; ace?: number; champion?: number; earned: number; spent: number; created: number; owned: { item: string; how: string; at: number }[]
+  wallet: { coins: number; ace?: number; champion?: number; wins?: number; earned: number; spent: number; created: number; owned: { item: string; how: string; at: number }[]
     recent: { reason: string; ref: string; delta: number; at: number; note?: string; currency?: 'ace' | 'champion' }[] } | null
 }
 export type Players = { top: (Rating & { digest: string; account?: boolean })[]; recent: PlayerRow[]; blocked: (Block & { digest: string })[] }

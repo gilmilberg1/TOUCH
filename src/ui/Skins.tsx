@@ -1,4 +1,5 @@
-import { TableModes, TablePicture, useTableMode } from './TableGallery'
+import { TABLE_ORDER, TABLE_SHELVES, TableScene } from './TableGallery'
+import { WinsNeed } from './WinsNeed'
 import { CARD_HINT, ItemModel, KIND_LABEL } from './ItemModel'
 import { ModelSheet, TryOn } from './ModelSheet'
 import { useEffect, useMemo, useState } from 'react'
@@ -99,7 +100,6 @@ export function Collection({ language, equipped, equip, focus, openStore, away }
   const t = (text: string) => translate(language, text)
   const wallet = useWallet()
   const start = focus ? cosmetic(focus) : undefined
-  const mode = useTableMode(start?.kind === 'table' ? start.value : equipped.table)
   const [kind, setKind] = useState<Cosmetic['kind']>(start?.kind ?? 'back')
   const [filter, setFilter] = useState('All')
   const [trial, setTrial] = useState<Cosmetic>()
@@ -110,32 +110,23 @@ export function Collection({ language, equipped, equip, focus, openStore, away }
   const earned = loadAchievements()
   const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
   const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])
-  const items = cosmetics.filter(c => c.kind === kind && (kind !== 'table' || mode.matches(c)))
-    .sort((a, b) => Number(states.get(a.id)!.state === 'locked') - Number(states.get(b.id)!.state === 'locked'))
+  // Tables keep their shelf order (rooms, then from above); the other kinds show what is owned first.
+  const items = kind === 'table' ? TABLE_ORDER.map(v => cosmetic('table:' + v)).filter((c): c is Cosmetic => !!c)
+    : cosmetics.filter(c => c.kind === kind).sort((a, b) => Number(states.get(a.id)!.state === 'locked') - Number(states.get(b.id)!.state === 'locked'))
   const have = items.filter(c => states.get(c.id)!.state !== 'locked').length
   const visible = items.filter(c => filter === 'All' || (filter === 'Locked') === (states.get(c.id)!.state === 'locked'))
   const index = COLLECTION.findIndex(([id]) => id === kind)
   const [, , plural] = COLLECTION[index]
   useEffect(() => { if (start) document.querySelector(`.collection [data-item="${start.id}"]`)?.scrollIntoView({ block: 'center' }) }, [])
-  return <div className="collection" dir={language === 'he' ? 'rtl' : 'ltr'}>
-    <CategoryTabs language={language} tabs={COLLECTION} active={kind} onSelect={id => { setKind(id); setFilter('All') }} />
-    {kind === 'table' && <TableModes language={language} mode={mode} />}
-    <div className="collection-tools">
-      <div className="collection-filter" role="group" aria-label={t('Show')}>
-        {['All', 'Owned', 'Locked'].map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(f)}</button>)}
-      </div>
-      <span className="collection-count" dir="ltr" aria-label={t('{n} of {m} ' + plural).replace('{n}', String(have)).replace('{m}', String(items.length))}>{have} / {items.length}</span>
-    </div>
-    {!visible.length && <p className="collection-foot">{t('Nothing here yet.')}</p>}
-    <ul key={kind === 'table' ? String(mode.perspective) : kind} className={'collection-grid store-panel ' + kind} role="tabpanel">
-      {visible.map(c => {
+  const grid = (list: readonly Cosmetic[], key: string) => <ul key={key} className={'collection-grid store-panel ' + kind} role="tabpanel">
+      {list.map(c => {
         const st = states.get(c.id)!
         const locked = st.state === 'locked'
         return <li key={c.id} data-item={c.id} className={'collection-item ' + st.state + (c.id === start?.id ? ' focus' : '')}>
           <button className="collection-open" onClick={() => show(c)}
             aria-label={[t('Try on'), t(c.label), t(locked ? 'Locked' : st.state === 'equipped' ? 'In use' : 'Owned')].join(' · ')}>
             <span className="collection-art">
-              {c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />}
+              {c.kind === 'table' ? <TableScene table={c.value} look={equipped} /> : <ItemPreview item={c} />}
               {locked && <span className="collection-lock">{LOCK}</span>}
               {st.state === 'equipped' && <span className="collection-check">✓</span>}
             </span>
@@ -143,7 +134,20 @@ export function Collection({ language, equipped, equip, focus, openStore, away }
           </button>
         </li>
       })}
-    </ul>
+  </ul>
+  return <div className="collection" dir={language === 'he' ? 'rtl' : 'ltr'}>
+    <CategoryTabs language={language} tabs={COLLECTION} active={kind} onSelect={id => { setKind(id); setFilter('All') }} />
+    <div className="collection-tools">
+      <div className="collection-filter" role="group" aria-label={t('Show')}>
+        {['All', 'Owned', 'Locked'].map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{t(f)}</button>)}
+      </div>
+      <span className="collection-count" dir="ltr" aria-label={t('{n} of {m} ' + plural).replace('{n}', String(have)).replace('{m}', String(items.length))}>{have} / {items.length}</span>
+    </div>
+    {!visible.length && <p className="collection-foot">{t('Nothing here yet.')}</p>}
+    {kind === 'table'
+      ? TABLE_SHELVES.map(([title, values]) => { const list = visible.filter(c => values.includes(c.value))
+        return list.length > 0 && <section key={title} className="collection-shelf"><h2 className="sets-heading">{t(title)}</h2>{grid(list, title)}</section> })
+      : grid(visible, kind)}
     {trial && (() => {
       const at = Math.max(0, visible.findIndex(c => c.id === trial.id))
       const state = states.get(trial.id)?.state
@@ -154,7 +158,8 @@ export function Collection({ language, equipped, equip, focus, openStore, away }
           {CARD_HINT[trial.kind] && <p className="model-hint">{t(CARD_HINT[trial.kind]!)}</p>}
           <div className="store-sheet-head"><div><h3 id="collection-sheet-title">{t(trial.label)}</h3><span>{t(KIND_LABEL[trial.kind])}</span></div></div>
           {state === 'locked' ? <p className="store-sheet-note">{trial.achievement ? `${t(trial.achievement.title)} · ${t(trial.achievement.detail)}`
-            : trial.price === undefined ? t('Coming soon') : t('Locked')}</p>
+            : trial.price === undefined ? t('Coming soon') : t('Locked')}
+            {trial.wins ? <> · <WinsNeed need={trial.wins} have={wallet.wins ?? 0} language={language} /></> : null}</p>
             : <p className="store-sheet-note">{t(state === 'equipped' ? 'In use' : 'You own this.')}</p>}
           <div className="store-sheet-actions model-actions">
             {state === 'locked' ? trial.price !== undefined && <button className="store-cta" onClick={() => openStore(trial.id)}>{t('In the store')}</button>

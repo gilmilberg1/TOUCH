@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { localStore } from '../server/store'
 import { Wallet } from '../server/wallet'
-import { ACHIEVEMENT_COINS, BUNDLE_RATIO, DAILY_RATIO, EARN, bundle, bundleOffer, dailyOffer, forSale, shopItem, shopItems } from '../src/ui/shopItems'
+import { ACHIEVEMENT_COINS, BUNDLE_RATIO, DAILY_MAX, DAILY_RATIO, EARN, bundle, bundleOffer, dailyOffer, forSale, shopItem, shopItems, winsFor } from '../src/ui/shopItems'
 
 const A = 'a'.repeat(64), B = 'b'.repeat(64)
 const game = (n: number, extra: Record<string, unknown> = {}) => ({ id: n.toString(16).padStart(16, '0'), level: 'expert', result: 'win', ms: 120_000, ...extra })
@@ -20,7 +20,7 @@ describe('coin wallet', () => {
     expect((await wallet.view(A)).coins).toBe(EARN.welcome)
     expect(EARN.welcome).toBe(50)
     expect(await wallet.earn(A, game(1))).toBe(EARN.computer.expert)
-    expect(EARN.computer.expert).toBe(10)
+    expect(EARN.computer.expert).toBe(6)
     // The game sends the same report again after losing its connection: nothing more.
     expect(await wallet.earn(A, game(1))).toBe(0)
     // Every level pays a win, less on easier levels; a loss adds nothing.
@@ -85,14 +85,14 @@ describe('coin wallet', () => {
     const { wallet } = setup()
     expect(await wallet.grant(A, 500, 'Prize')).toEqual({ coins: EARN.welcome + 500, moved: 500 })
     await wallet.buy(A, 'back:silk')
-    expect(await wallet.grant(A, -10_000, 'Abuse')).toEqual({ coins: 0, moved: -(EARN.welcome + 500 - 300) })
+    expect(await wallet.grant(A, -10_000, 'Abuse')).toEqual({ coins: 0, moved: -(EARN.welcome + 500 - 120) })
     const card = await wallet.card(A)
     expect(card).toMatchObject({ coins: 0, owned: [{ item: 'back:silk', how: 'bought' }] })
     expect(card!.recent[0]).toMatchObject({ reason: 'grant', note: 'Abuse' })
     expect(await wallet.card(B)).toBeNull()
     const stats = await wallet.stats('2026-01-01')
     expect(stats.items).toEqual([{ item: 'back:silk', count: 1 }])
-    expect(stats.days[0]).toMatchObject({ day: '2026-12-07', earned: EARN.welcome + 500, spent: 300, sold: 1 })
+    expect(stats.days[0]).toMatchObject({ day: '2026-12-07', earned: EARN.welcome + 500, spent: 120, sold: 1 })
     expect(stats).toMatchObject({ wallets: 1, balance: 0 })
   })
 
@@ -100,7 +100,7 @@ describe('coin wallet', () => {
     const special = shopItems.filter(i => i.currency && i.currency !== 'coins')
     expect(special.filter(i => i.currency === 'champion').map(i => i.id)).toEqual(['skin:crown', 'back:sunburst', 'back:celestial', 'table:velvet'])
     expect(special.filter(i => i.currency === 'ace')).toEqual([])
-    expect(shopItems.filter(i => !i.currency).every(i => i.price >= 300)).toBe(true)
+    expect(shopItems.filter(i => !i.currency).every(i => i.price >= 120)).toBe(true)
     const { wallet } = setup()
     await wallet.grant(A, 5000, 'Test')
     await expect(wallet.buy(A, 'back:sunburst')).rejects.toThrow('Not enough Champion coins')
@@ -110,9 +110,9 @@ describe('coin wallet', () => {
     await wallet.credit(A, 'champion', 'event-2', 1, 'champion')
     await wallet.grant(A, 1, 'Test', 'ace')
     const coins = (await wallet.view(A)).coins
-    expect(await wallet.buy(A, 'back:sunburst', 2)).toEqual(['back:sunburst'])
+    expect(await wallet.buy(A, 'back:sunburst', 1)).toEqual(['back:sunburst'])
     await expect(wallet.buy(A, 'back:rubyheart', 1)).rejects.toThrow('Invalid wallet request')
-    expect(await wallet.view(A)).toMatchObject({ coins, champion: 0, ace: 1 })
+    expect(await wallet.view(A)).toMatchObject({ coins, champion: 1, ace: 1 })
     expect((await wallet.view(A)).owned).not.toContain('back:rubyheart')
     // Coin statistics count everyday coins only.
     const stats = await wallet.stats('2026-01-01')
@@ -173,5 +173,54 @@ describe('preview test coins', () => {
     await db.exec('UPDATE wallets SET coins=10')
     expect((await wallet.view(A)).coins).toBe(100_000)
     expect((await new Wallet(localStore(db)).view(B)).coins).toBe(EARN.welcome)
+  })
+
+  it('prices the store review (2.0.167): sold faces, wins-locked items and the daily offer only up to 1500', () => {
+    const price = (id: string) => shopItem(id)?.price
+    expect(['back:silk', 'back:tealstone', 'back:amethystwave', 'back:pearl', 'back:hologram'].map(price)).toEqual([120, 120, 120, 120, 120])
+    expect(['back:vault', 'back:clockwork', 'back:ivoryace', 'skin:sapphire', 'table:burgundy', 'table:club', 'table:marble'].map(price)).toEqual([1200, 1500, 1500, 2000, 150, 1800, 3000])
+    expect(['face:noirface', 'face:marbleface', 'face:prismface', 'face:eclipseface'].map(price)).toEqual([1800, 2500, 3500, 4000])
+    expect(['face:noirface', 'face:marbleface', 'face:prismface', 'face:eclipseface', 'table:marble'].map(winsFor)).toEqual([0, 50, 100, 150, 75])
+    expect(shopItem('face:classicface')).toBeUndefined()
+    expect(shopItem('face:ivoryface')).toBeUndefined()
+    // A set that holds a wins-locked item needs those wins too.
+    expect(winsFor('bundle:ivory')).toBe(75)
+    expect(['skin:crown', 'back:sunburst', 'back:celestial', 'table:velvet'].map(price)).toEqual([1, 1, 2, 2])
+    expect(EARN).toMatchObject({ ratedWin: 8, ratedOther: 2, computerCap: 10, computer: { easy: 2, normal: 3, hard: 4, expert: 6 } })
+    for (let d = 1; d <= 60; d++) {
+      const day = '2027-01-' + String(((d - 1) % 28) + 1).padStart(2, '0') + (d > 28 ? 'x' : '')
+      const id = dailyOffer(day), b = bundle(id)
+      const regular = b ? bundleOffer(b, []).regular : shopItem(id)!.price
+      expect(regular).toBeLessThanOrEqual(DAILY_MAX)
+      expect(winsFor(id)).toBe(0)
+    }
+  })
+
+  it('counts wins against a person and the computer at Normal or above, and refuses wins-locked items until there are enough', async () => {
+    const { wallet } = setup()
+    await wallet.grant(A, 20_000, 'Test')
+    await expect(wallet.buy(A, 'face:marbleface')).rejects.toThrow('Not enough wins yet')
+    await expect(wallet.buy(A, 'bundle:ivory')).rejects.toThrow('Not enough wins yet')
+    // Easy wins, losses and too-short games do not count; Normal and above do, and the same game counts once.
+    await wallet.earn(A, game(1, { level: 'easy' }))
+    await wallet.earn(A, game(2, { result: 'loss' }))
+    await wallet.earn(A, game(3, { ms: 10_000 }))
+    await wallet.earn(A, game(4, { level: 'normal' }))
+    await wallet.earn(A, game(4, { level: 'normal' }))
+    expect((await wallet.view(A)).wins).toBe(1)
+    // Wins still count after the day's paid games run out.
+    for (let n = 10; n < 10 + EARN.computerCap + 3; n++) await wallet.earn(A, game(n))
+    expect((await wallet.view(A)).wins).toBe(1 + EARN.computerCap + 3)
+    await wallet.win(A, 'rated', 'room:1')
+    await wallet.win(A, 'rated', 'room:1')
+    await wallet.win(A, 'event', 'room:2')
+    expect(await wallet.winsOf(A)).toBe(EARN.computerCap + 6)
+    // The owner can give wins for checking the locked items, and take them back.
+    expect(await wallet.grantWins(A, 50, 'Review')).toEqual({ wins: EARN.computerCap + 56 })
+    expect(await wallet.buy(A, 'face:marbleface')).toEqual(['face:marbleface'])
+    await expect(wallet.buy(A, 'face:eclipseface')).rejects.toThrow('Not enough wins yet')
+    await wallet.grantWins(A, -1000, 'Undo')
+    expect(await wallet.winsOf(A)).toBe(0)
+    expect(await wallet.buy(A, 'face:noirface')).toEqual(['face:noirface'])
   })
 })

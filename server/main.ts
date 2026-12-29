@@ -83,6 +83,11 @@ rooms.onGameEnd = game => {
     result: game.draw ? 'draw' : 'done' })
   // A first game with a person completes an invitation (friend tables included); bots do not count.
   if (!game.bot) for (const digest of game.seats) void wallet.played(digest)
+  // A rated or scheduled-event game won against a person counts toward items that need wins.
+  if (!game.bot && !game.draw && game.winner !== undefined && game.winner !== null && (game.rated || (game.tournament && tournaments.isEvent(game.tournament)))) {
+    const digest = game.seats[game.winner]
+    if (digest && !isBot(digest)) void wallet.win(digest, game.tournament ? 'event' : 'rated', game.room + ':' + game.round)
+  }
   // Only rated rounds pay here (both players); events pay when they end. Friend tables and private cups pay nothing.
   if (game.tournament || game.bot || !game.rated) return
   const ref = game.room + ':' + game.round

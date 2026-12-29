@@ -68,4 +68,5 @@ DONE 2.0.163 Rename in Settings and a basic offensive-name filter (game and serv
 DONE 2.0.164 Name filter checks each word on its own (real names pass, spaced-out curses are caught).
 DONE 2.0.165 Darker Eclipse and Prism faces (near-black center, dimmer Prism frame).
 DONE 2.0.166 Money items and prices in the store (app only, buying not connected; review at #money-store).
+DONE 2.0.167 store review part 1: new prices, sold card faces with wins locks (server enforced, admin can give wins for review), daily offer up to 1500, new earnings, night palace prices, Rooms / From above table shelves.
 NEXT Wait for the owner's review of the preview.

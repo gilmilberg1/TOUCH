@@ -1,34 +1,35 @@
 import { expect, test } from '@playwright/test'
 
-test('table modes and previews are independent of the equipped surface', async ({ page }) => {
+test('tables in two shelves, rooms and from above, with real-view tiles and previews', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/')
   for (const tab of ['store', 'skins']) {
     await page.locator('.lobby-nav [data-tab="' + tab + '"]').click()
-    await expect(page.locator('.sample-deal, .model-sheet')).toHaveCount(0)
+    await expect(page.locator('.model-sheet')).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'TOUCH buttons', exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Tables', exact: true }).click()
-    const grid = page.locator('[data-screen]:not([aria-hidden])').locator('.store-grid, .collection-grid')
-    await expect(grid.locator('.flat').first()).toBeVisible()
-    await page.getByRole('button', { name: '3D tables' }).click()
-    await expect(grid.locator('.flat')).toHaveCount(0)
-    await expect(page.locator('.sample-deal, .model-stage')).toHaveCount(0)
-    const rooms = grid.locator('.perspective')
-    await expect(grid.locator('.color-swatch')).toHaveCount(0)
-    // Each 3D miniature is the angled render of its own room's table, loaded in full.
-    expect(await rooms.evaluateAll(items => items.length > 0 && items.every(el => el instanceof HTMLImageElement &&
-      el.complete && el.naturalWidth > 0 && el.src.includes('/' + el.getAttribute('data-color')!)))).toBe(true)
-    const first = await rooms.first().getAttribute('data-color')
-    await rooms.first().click()
-    // The half sheet shows the table turning on its own sprite sheet, with the page dimmed behind it.
+    const screen = page.locator('[data-screen]:not([aria-hidden])')
+    // No 2D/3D switch any more: one screen with the Rooms shelf, then From above.
+    await expect(page.getByRole('button', { name: '3D tables' })).toHaveCount(0)
+    await expect(screen.locator('h2.sets-heading').filter({ hasText: /^(Rooms|From above)$/ })).toHaveText(['Rooms', 'From above'])
+    const rooms = screen.locator('.table-scene img')
+    await expect(rooms).toHaveCount(6)
+    // Each room tile is a crop of the room the game is played in, loaded in full.
+    expect(await rooms.evaluateAll(items => items.every(el => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0
+      && el.src.includes('/' + el.parentElement!.getAttribute('data-color')! + '-table')))).toBe(true)
+    // A flat table shows its surface from above with a deal on it.
+    await expect(screen.locator('.table-picture.flat .sample-deal').first()).toBeVisible()
+    const first = await screen.locator('.table-scene').first().getAttribute('data-color')
+    await screen.locator('.table-scene').first().click()
+    // A room's sheet shows its table turning, with the page dimmed behind it.
     const sheet = page.locator('.model-sheet')
     const model = sheet.locator('.model-stage .model-table')
     await expect(model).toHaveAttribute('data-color', first!)
     await expect(model).toHaveClass(/ready/)
-    await expect(page.locator('[data-screen]:not([aria-hidden]) .lobby-page')).toBeVisible()
-    // The arrows and a swipe move along the same category without closing the sheet.
+    await expect(screen.locator('.lobby-page')).toBeVisible()
+    // The arrows and a swipe move along the shelves in order without closing the sheet.
     await sheet.getByRole('button', { name: 'Next' }).click()
-    await expect(model).toHaveAttribute('data-color', (await rooms.nth(1).getAttribute('data-color'))!)
+    await expect(model).toHaveAttribute('data-color', (await screen.locator('.table-scene').nth(1).getAttribute('data-color'))!)
     const stage = sheet.locator('.model-stage')
     await stage.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: 60, clientY: 120 }] })
     await stage.dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: 180, clientY: 124 }] })
@@ -42,9 +43,13 @@ test('table modes and previews are independent of the equipped surface', async (
     await expect(sheet).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
-    await page.getByRole('button', { name: '2D tables' }).click()
-    await expect(grid.locator('.perspective')).toHaveCount(0)
-    expect(await page.locator('[data-screen]:not([aria-hidden]) .lobby-page').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    // A flat table's sheet shows the flat surface, not a turning table.
+    await screen.locator('[data-item="table:navy"] button').click()
+    await expect(sheet.locator('.model-table.flat.still .table-picture.flat .sample-deal')).toBeVisible()
+    await expect(sheet.locator('.model-turn')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    expect(await screen.locator('.lobby-page').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   }
   const filters = page.locator('.collection-filter')
   await filters.getByRole('button', { name: 'Locked' }).click()
@@ -125,21 +130,21 @@ test('category selection glides and follows a reversal in either reading directi
 
 test('the daily offer honors set credit and shows the same price at checkout on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 690 })
-  await page.clock.setFixedTime(new Date('2026-01-30T10:33:00Z'))
+  await page.clock.setFixedTime(new Date('2026-01-11T10:33:00Z'))
   await page.addInitScript(() => {
-    localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 2500, owned: ['skin:sapphire'], synced: true }))
+    localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 2500, owned: ['skin:leather'], synced: true }))
   })
   await page.goto('/')
   await page.locator('.lobby-nav [data-tab=store]').click()
   const hero = page.locator('.store-hero')
-  await expect(hero).toHaveAttribute('data-item', 'bundle:sapphire')
+  await expect(hero).toHaveAttribute('data-item', 'bundle:mahogany')
   await expect(hero.locator('.daily-time')).toHaveText('11:27')
-  await expect(hero.locator('.store-was')).toHaveText('1300')
-  await expect(hero.locator('.store-price b')).toHaveText('780')
+  await expect(hero.locator('.store-was')).toHaveText('500')
+  await expect(hero.locator('.store-price b')).toHaveText('300')
   await expect(page.locator('.store-sets .store-set')).toHaveCount(3)
   expect(await page.locator('[data-screen]:not([aria-hidden]) .store-tabs button > span:last-child').evaluateAll(labels =>
     labels.every(el => el.scrollWidth <= el.clientWidth))).toBe(true)
   await hero.click()
-  await expect(page.locator('.store-sheet-price b')).toHaveText('780')
+  await expect(page.locator('.store-sheet-price b')).toHaveText('300')
   await expect(page.locator('.store-sheet-items li.owned')).toHaveCount(1)
 })

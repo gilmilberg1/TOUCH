@@ -322,6 +322,11 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   useLayoutEffect(() => setBackDesign(cardBack), [cardBack])
   const [touchSkin, setTouchSkin] = useState<TouchSkin>(touchSkins.some(([v]) => v === preferences.touchSkin) && available(preferences.touchSkin) ? preferences.touchSkin : 'clubgreen')
   const faceSkin = useFaceSkin()
+  // Card faces are sold since 2.0.167: once the server has confirmed what is owned, a face the player does not
+  // own goes back to the classic deck (the new rules apply to everyone).
+  useEffect(() => {
+    if (wallet.fresh && faceSkin !== 'classic' && !available(faceSkinValue[faceSkin])) setFaceSkin('classic')
+  }, [wallet.fresh, wallet.owned.join(), faceSkin])
   useEffect(() => {
     const root = document.documentElement
     for (const [value] of touchSkins) root.classList.toggle('touch-skin-' + value, value === touchSkin)

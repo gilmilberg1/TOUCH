@@ -22,6 +22,8 @@ export type WalletState = {
   recent: LedgerEntry[]
   /** Games against the computer paid today (local date), to show what the next game can earn. */
   computerToday: number
+  /** Wins toward items that need them, as the server counts them; 0 until it has answered. */
+  wins: number
   day: string
   /** Whether the server took this device's earlier achievements and the items it had in use. */
   synced: boolean
@@ -49,11 +51,11 @@ const listeners = new Set<() => void>()
 function current(): WalletState {
   if (!state) {
     const saved = read<Partial<WalletState> | null>(KEY, null)
-    if (saved && Array.isArray(saved.owned)) state = { coins: null, champion: 0, ace: 0, recent: [], computerToday: 0, day: today(), synced: false, kept: [], ...saved, fresh: false } as WalletState
+    if (saved && Array.isArray(saved.owned)) state = { coins: null, champion: 0, ace: 0, recent: [], computerToday: 0, wins: 0, day: today(), synced: false, kept: [], ...saved, fresh: false } as WalletState
     else {
       // The first time the wallet opens here, what is already in use stays this player's.
       const kept = inUse()
-      state = { coins: null, champion: 0, ace: 0, owned: kept, recent: [], computerToday: 0, day: today(), synced: false, kept }
+      state = { coins: null, champion: 0, ace: 0, owned: kept, recent: [], computerToday: 0, wins: 0, day: today(), synced: false, kept }
       write(KEY, state)
     }
   }
@@ -108,7 +110,7 @@ function celebrate(recent: LedgerEntry[]) {
 }
 function apply(view: WalletView) {
   celebrate(view.recent ?? [])
-  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, day: today(), fresh: true })
+  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, wins: view.wins ?? 0, day: today(), fresh: true })
 }
 
 /** Sends what is waiting (the first sync, then earnings in order) and reads the balance; safe to call often. */

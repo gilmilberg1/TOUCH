@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { ACHIEVEMENT_COINS, EARN, bundle, priceToday, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
+import { ACHIEVEMENT_COINS, EARN, bundle, priceToday, winsFor, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
 import { RoomError } from './rooms'
 import type { Row, Store } from './store'
@@ -53,6 +53,9 @@ export class Wallet {
       await this.store.query('CREATE INDEX IF NOT EXISTS ledger_day ON ledger(digest, day)')
       await this.store.query('CREATE TABLE IF NOT EXISTS invites (code TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, at INTEGER NOT NULL)')
       await this.store.query('CREATE TABLE IF NOT EXISTS referrals (invitee TEXT PRIMARY KEY, inviter TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0)')
+      // Wins that open items needing them: rated and event games won against a person, and games won against the
+      // computer at Normal or above. Kept apart from the ledger, because the daily pay limits do not limit them.
+      await this.store.query('CREATE TABLE IF NOT EXISTS wins (digest TEXT NOT NULL, ref TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (digest, ref))')
       // The champion and ace coins came later: wallets and entries made before them read as 0 and as coins.
       for (const sql of ['ALTER TABLE wallets ADD COLUMN ace INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE wallets ADD COLUMN champion INTEGER NOT NULL DEFAULT 0',
         "ALTER TABLE ledger ADD COLUMN currency TEXT NOT NULL DEFAULT 'coins'"])
@@ -194,6 +197,31 @@ export class Wallet {
       if (num(count?.n) <= EARN.inviteLimit) await this.credit(inviter, 'invite', id, EARN.invite)
     } catch (error) { console.error('Invitation reward failed:', error instanceof Error ? error.message : error) }
   }
+  /** Records one win once, for (digest, ref); `kind` is 'rated', 'event', 'computer' or, from the owner, 'grant'. */
+  private async addWin(digest: string, kind: string, ref: string, count = 1) {
+    await this.store.query('INSERT OR IGNORE INTO wins(digest,ref,kind,count,at) VALUES (?,?,?,?,?)', [digest, ref, kind, count, this.now()])
+  }
+  /** A game won against a person (rated or a scheduled event): counts toward items that need wins. */
+  win(digest: string, kind: 'rated' | 'event', ref: string) {
+    return this.serial(async () => { await this.ready(); await this.addWin(digest, kind, kind + ':' + ref); this.onChange(digest) })
+      .catch(error => console.error('Recording a win failed:', error instanceof Error ? error.message : error))
+  }
+  /** How many wins this player has toward items that need them. */
+  async winsOf(digest: string) {
+    await this.ready()
+    const [row] = await this.store.query('SELECT COALESCE(SUM(count),0) AS n FROM wins WHERE digest=?', [digest])
+    return Math.max(0, num(row?.n))
+  }
+  /** The owner adds (or takes back, with a negative count) wins, with a note: for checking the items that need them. */
+  grantWins(digest: string, count: number, note: string) {
+    return this.serial(async () => {
+      await this.ready()
+      const at = this.now()
+      await this.addWin(digest, 'grant', 'grant:' + at + ':' + Math.random().toString(36).slice(2, 8) + ':' + note.slice(0, 40), count)
+      this.onChange(digest)
+      return { wins: await this.winsOf(digest) }
+    })
+  }
   /** The balance, what is owned, the latest entries, and how many games against the computer were paid today. */
   async view(digest: string): Promise<WalletView> {
     await this.ready()
@@ -201,7 +229,7 @@ export class Wallet {
     const owned = await this.store.query('SELECT item FROM owned WHERE digest=? ORDER BY at', [digest])
     const recent = await this.store.query('SELECT reason,ref,delta,at,currency FROM ledger WHERE digest=? ORDER BY at DESC, rowid DESC LIMIT 10', [digest])
     const [today] = await this.store.query("SELECT COUNT(*) AS n FROM ledger WHERE digest=? AND reason='computer' AND day=?", [digest, zoneDay(this.now())])
-    return { coins, ace, champion, owned: owned.map(row => String(row.item)), recent: recent.map(entry), computerToday: num(today?.n) }
+    return { coins, ace, champion, owned: owned.map(row => String(row.item)), recent: recent.map(entry), computerToday: num(today?.n), wins: await this.winsOf(digest) }
   }
   /**
    * The first sync from a device that played before the wallet: its achievements are paid once, and the
@@ -238,6 +266,7 @@ export class Wallet {
       if (typeof id !== 'string' || !/^[a-f0-9]{16,32}$/.test(id) || !LEVELS.includes(level as Level) || !['win', 'loss', 'draw'].includes(result as string)
         || typeof ms !== 'number' || !Number.isFinite(ms)) throw new RoomError(400, 'Invalid wallet request')
       if (ms < EARN.computerMinMs) return 0
+      if (result === 'win' && level !== 'easy') await this.addWin(digest, 'computer', 'computer:' + id)
       return this.add(digest, 'computer', id, result === 'win' ? EARN.computer[level as Level] : EARN.computerLoss)
     })
   }
@@ -269,7 +298,7 @@ export class Wallet {
     if (!row) return null
     const owned = await this.store.query('SELECT item, how, at FROM owned WHERE digest=? ORDER BY at DESC', [digest])
     const recent = await this.store.query('SELECT reason,ref,delta,at,note,currency FROM ledger WHERE digest=? ORDER BY at DESC, rowid DESC LIMIT 20', [digest])
-    return { coins: num(row.coins), ace: num(row.ace), champion: num(row.champion), earned: num(row.earned), spent: num(row.spent), created: num(row.created),
+    return { coins: num(row.coins), ace: num(row.ace), champion: num(row.champion), wins: await this.winsOf(digest), earned: num(row.earned), spent: num(row.spent), created: num(row.created),
       owned: owned.map(r => ({ item: String(r.item), how: String(r.how), at: num(r.at) })),
       recent: recent.map(r => ({ ...entry(r), ...(r.note ? { note: String(r.note) } : {}) })) }
   }
@@ -301,6 +330,8 @@ export class Wallet {
       const offer = priceToday(id, rows.map(row => String(row.item)), zoneDay(this.now()))
       if (!offer.missing.length) throw new RoomError(409, 'You already own this')
       if (typeof expected === 'number' && expected !== offer.price) throw new RoomError(409, 'The price has changed. Please look again.')
+      const need = winsFor(id)
+      if (need && await this.winsOf(digest) < need) throw new RoomError(403, 'Not enough wins yet')
       // Items marked with the Champion or the Ace coin are bought only with that coin.
       const currency = offer.currency, column = COLUMN[currency]
       const balance = (await this.open(digest))[currency]

@@ -127,6 +127,9 @@ export function TableModel({ table, play = true, delay = 0, interactive = true, 
 export function ItemModel({ item, equipped, label, ...motion }: Motion & { item: Pick<Cosmetic, 'kind' | 'value'>; equipped: Equipped; label?: string }) {
   if (item.kind === 'back') return <CardModel back={item.value} face={equipped.face} show="back" label={label} {...motion} />
   if (item.kind === 'face') return <CardModel back={equipped.back} face={item.value} show="face" label={label} {...motion} />
+  // A flat table is seen from above, as in the game, with the player's own cards on it: it does not turn.
+  if (item.kind === 'table' && !photoTables.includes(item.value)) return <span className="model model-table flat still" data-color={item.value} role="img" aria-label={label}>
+    <TablePicture table={item.value} look={equipped} /></span>
   if (item.kind === 'table') return <TableModel table={item.value} label={label} {...motion} />
   return <ChipModel skin={item.value} label={label} {...motion} />
 }
