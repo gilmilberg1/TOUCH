@@ -1,5 +1,13 @@
 # Development status
 
+## 2.0.165 — darker Eclipse and Prism faces
+
+- The owner found the glowing faces too glaring to play with. All 52 Eclipse faces: the center background is near black and the gold frame is unchanged. All 52 Prism faces (red and blue alike): the center background is near black and the crystal frame is slightly dimmer. Pips, ranks and court figures keep their brightness. Made with the owner-approved steps, kept in `scripts/deck/skin-kit/darken.py`.
+- Added after looking at all 24 courts: on court cards the figure's silhouette is protected, because the dark navy robe folds (Eclipse K♣ and J♠, Prism Q♠ and J♣) otherwise sank into the black. No mask edges were visible at full size.
+- The covered-card strip in a fan (each skin's own stock colour) is now near black to match. Image file names are content-hashed, so players who loaded the old images get the new ones.
+- Tests: unit 346 passed; main e2e 91 passed, 1 failed once (the intro round, which uses the regular deck), then passed 3 of 3 on a rerun. Not checked on a phone.
+- Screenshot: docs/screenshots/eclipse-prism-darker-2.0.165.png (courts of both skins and Prism pips, before on top and after below).
+
 ## 2.0.164 — the name filter no longer joins words
 
 - The owner's report: real names were blocked because the filter joined the words of a name and found a root across the space ("Dani Gal", "Roni Gabay", "Yoni Gershon", "Moni Gabai", "Toni Garcia"), and "Nigeria", "Niger", "Isis", "Dick" and "As" were blocked too; meanwhile "ז.ו.נ.ה", "ז ו נ ה", "s h i t" and "bitchqueen" passed. All confirmed before the fix.

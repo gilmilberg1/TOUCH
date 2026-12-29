@@ -5090,8 +5090,8 @@ html, body { overflow-x: clip; }
 .lane .piece:not([data-count="1"]) .face-art:is(.skin-ivory, .skin-noir, .skin-eclipse, .skin-prism, .skin-marble) .card-index.red { color: var(--skin-red); }
 .face-art.skin-ivory { --skin-stock: linear-gradient(160deg, #fbf4e6, #f1e6cf); --skin-edge: #b8944f80; --skin-ink: #1d2221; --skin-red: #b3262f; }
 .face-art.skin-noir { --skin-stock: linear-gradient(160deg, #2a292f, #111018); --skin-edge: #c9a24f99; --skin-ink: #e9cf8f; --skin-red: #e8727c; }
-.face-art.skin-eclipse { --skin-stock: linear-gradient(160deg, #1b2436, #050d16); --skin-edge: #b8873f99; --skin-ink: #dcbd76; --skin-red: #e2606a; }
-.face-art.skin-prism { --skin-stock: linear-gradient(160deg, #26305a, #0d1324); --skin-edge: #cfd6e399; --skin-ink: #efe8da; --skin-red: #ec6b76; }
+.face-art.skin-eclipse { --skin-stock: linear-gradient(160deg, #0a0f1a, #020408); --skin-edge: #b8873f99; --skin-ink: #dcbd76; --skin-red: #e2606a; }
+.face-art.skin-prism { --skin-stock: linear-gradient(160deg, #10131f, #06070d); --skin-edge: #cfd6e399; --skin-ink: #efe8da; --skin-red: #ec6b76; }
 .face-art.skin-marble { --skin-stock: linear-gradient(160deg, #f3efe9, #e2dcd3); --skin-edge: #c9a45c99; --skin-ink: #2c2f2c; --skin-red: #7c1e24; }
 
 /* ── Rewards in the top bar: an engraved coin with a red dot while something waits to be claimed ── */
