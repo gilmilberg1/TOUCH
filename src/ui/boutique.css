@@ -506,3 +506,49 @@ button.model:focus-visible { outline:2px solid var(--champagne,#efd49a); outline
 .store-how { display:block; font-size:.76rem; line-height:1.25; color:#d8cdb9; text-wrap:balance }
 .store-progress.wins small { display:block; margin-top:4px; font-size:.78rem; opacity:.8 }
 .model-table.flat.still > .table-picture { border-radius:14px }
+
+/* ── Tables: the premium 3D carousel and the row of classic 2D tables (2.0.168, the owner's approved prototype) ── */
+.store-tables { display:block; overflow:hidden; margin-inline:-16px }
+.tables3d-title { margin:14px 0 0; text-align:center; font-size:30px; font-weight:700; line-height:1.1;
+  background:linear-gradient(#fae2a0,#c49242); -webkit-background-clip:text; background-clip:text; color:transparent }
+.tables3d { --W:100%; position:relative }
+.tables3d-ring { position:relative; width:100%; aspect-ratio:1 / .72; touch-action:pan-y; user-select:none; -webkit-user-select:none;
+  cursor:grab; overflow:hidden; outline-offset:-4px; container-type:inline-size }
+.tables3d-ring:focus-visible { outline:2px solid #fff }
+.tables3d-back { position:absolute; top:0; left:-12%; width:124%; aspect-ratio:640 / 295; background-size:100% 100%; opacity:0;
+  will-change:transform,opacity; pointer-events:none }
+.tables3d-stage { position:absolute; left:0; right:0; bottom:0; height:66cqw; opacity:0; transition:opacity .25s }
+.tables3d-stage.shown { opacity:1 }
+.tables3d-stage > canvas, .model-3d-stage > canvas { display:block; width:100%; height:100% }
+.three-still { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none }
+.tables3d-flat { position:absolute; left:22%; top:26%; width:56% }
+.tables3d-flat > .table-model { width:100%; height:auto }
+.tables3d-info { display:flex; flex-direction:column; align-items:center; text-align:center; min-height:112px; margin-top:6px }
+.tables3d-name { font-size:28px; font-weight:700; line-height:1.15 }
+.tables3d-pill { display:inline-flex; align-items:center; gap:7px; margin-top:8px; padding:5px 18px; border-radius:30px;
+  background:linear-gradient(#f8e2aa,#d6a85c); color:#2c1c08; font-weight:700; font-size:19px }
+.tables3d-pill .coin-mark { width:25px; height:25px }
+.tables3d-pill s { font-weight:500; font-size:15px; opacity:.7 }
+.tables3d-pill.owned { background:none; color:#e9cf96; border:1px solid #e9cf9666; font-weight:500; font-size:16px }
+.tables3d-cond { color:#c4d4c8; font-size:14.5px; margin-top:6px }
+.tables3d-dots { display:flex; justify-content:center; gap:9px; margin:4px 0 26px }
+.tables3d-dots i { width:7px; height:7px; border-radius:9px; background:#4b7566; transition:width .25s, background .25s }
+.tables3d-dots i.on { width:22px; background:#deba70 }
+.tables2d-title { margin:0 18px; padding-top:20px; border-top:1px solid #8a744366; text-align:center; font-size:19px; font-weight:500; color:#ced9d0 }
+.tables2d-row { display:flex; gap:10px; overflow-x:auto; scrollbar-width:none; margin:0; padding:14px 18px 26px; list-style:none }
+.tables2d-row::-webkit-scrollbar { display:none }
+.tables2d-row > li { flex:0 0 78px }
+.tables2d-row button { all:unset; display:block; width:100%; text-align:center; cursor:pointer; font-size:14px; font-weight:500 }
+.tables2d-row button:focus-visible { outline:2px solid #fff; outline-offset:2px; border-radius:9px }
+.tables2d-art { display:block; position:relative; width:100%; aspect-ratio:78 / 60; overflow:hidden; border-radius:9px; margin-bottom:5px; container-type:inline-size }
+.tables2d-art > .table-picture { position:absolute; inset:0; width:100%; height:100% }
+.tables2d-name { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.tables2d-row small { display:flex; justify-content:center; align-items:center; gap:4px; font-size:13px; color:#a9bdb1 }
+.tables2d-row small .coin-mark { width:14px; height:14px }
+@media (prefers-reduced-motion: reduce) { .tables3d-stage, .tables3d-dots i { transition:none } }
+
+/* A room's table in 3D on an item sheet and in the pack opening. */
+.model-table.room > .model-3d { position:absolute; inset:0; display:block }
+.model-3d > .table-model { position:absolute; inset:0; margin:auto; width:min(100cqw,150cqh); aspect-ratio:3/2; object-fit:contain }
+.model-3d-stage { position:absolute; inset:0; opacity:0; transition:opacity .25s }
+.model-3d.shown > .model-3d-stage { opacity:1 }

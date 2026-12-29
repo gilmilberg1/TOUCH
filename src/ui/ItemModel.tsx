@@ -6,11 +6,15 @@ import { reducedMotion } from './motion'
 import type { Bundle } from './shopItems'
 import type { Equipped } from './Skins'
 import { TablePicture } from './TableGallery'
+import { TableModel3D } from './TableModel3D'
 
 /** The ace of spades shows a face skin, as in the galleries. */
 const ACE = 26
 
-/** One slow turn of each table, rendered by scripts/store/render-tables.py --turntable: FRAMES frames, COLS a row. */
+/**
+ * One slow turn of each flat table, rendered by scripts/store/render-tables.py --turntable: FRAMES frames, COLS a row.
+ * The six rooms' tables are real 3D models instead (TableModel3D, 2.0.168).
+ */
 const sheets = import.meta.glob('./turntables/*.webp', { eager: true, import: 'default' }) as Record<string, string>
 const FRAMES = 30, COLS = 6, ROWS = Math.ceil(FRAMES / COLS)
 /** One turn takes this long: slow enough to look at the table, not a spin (owner feedback: it turned too fast). */
@@ -74,7 +78,18 @@ export function ChipModel({ skin, play = true, delay = 0, interactive = true, la
  * A table turning once in place on its own sprite sheet, cross-fading between neighbouring frames so the turn
  * is smooth. The first frame is the gallery angle, so the turn ends where the gallery picture is.
  */
-export function TableModel({ table, play = true, delay = 0, interactive = true, label }: Motion & { table: string; label?: string }) {
+export function TableModel(props: Motion & { table: string; label?: string }) {
+  if (photoTables.includes(props.table)) {
+    const { table, interactive = true, label } = props
+    const Tag = interactive ? 'button' : 'span'
+    return <Tag className="model model-table room ready" data-color={table} aria-label={interactive ? label : undefined}
+      role={interactive ? undefined : 'img'} type={interactive ? 'button' : undefined}><TableModel3D table={table} /></Tag>
+  }
+  return <TurningTable {...props} />
+}
+
+/** A flat table turning once on its picture sheet (the pack opening). */
+function TurningTable({ table, play = true, delay = 0, interactive = true, label }: Motion & { table: string; label?: string }) {
   const sheet = sheets[`./turntables/${table}.webp`]
   const front = useRef<HTMLSpanElement>(null)
   const next = useRef<HTMLSpanElement>(null)

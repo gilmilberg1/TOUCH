@@ -31,12 +31,12 @@ export function TablePicture({ table, look }: { table: string; look?: Equipped }
 }
 
 /**
- * The tables in two shelves, the same in the store and in Skins (the store review, 2.0.167): the rooms, seen as in
- * the game, and the flat tables seen from above. No 2D/3D switch any more.
+ * The tables in two shelves, the same in the store and in Skins: the rooms' tables in 3D, the premium ones, and the
+ * flat tables seen from above (the owner's words, 2.0.168: plainly 2D and 3D, 3D being the premium one).
  */
 export const TABLE_SHELVES: readonly [string, readonly string[]][] = [
-  ['Rooms', ['home', 'club', 'vacation', 'photo', 'marble', 'velvet']],
-  ['From above', ['emerald', 'navy', 'burgundy', 'slate', 'wood', 'royal', 'midnight']],
+  ['Premium 3D tables', ['home', 'club', 'vacation', 'photo', 'marble', 'velvet']],
+  ['Classic 2D tables', ['emerald', 'navy', 'burgundy', 'slate', 'wood', 'royal', 'midnight']],
 ]
 /** Every table in shelf order: what a sheet swipes through. */
 export const TABLE_ORDER: readonly string[] = TABLE_SHELVES.flatMap(([, values]) => values)

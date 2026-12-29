@@ -1,56 +1,70 @@
 import { expect, test } from '@playwright/test'
 
-test('tables in two shelves, rooms and from above, with real-view tiles and previews', async ({ page }) => {
+test('the store shows the rooms in a 3D carousel and the flat tables in a 2D row; Skins keeps its two shelves', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/')
-  for (const tab of ['store', 'skins']) {
-    await page.locator('.lobby-nav [data-tab="' + tab + '"]').click()
-    await expect(page.locator('.model-sheet')).toHaveCount(0)
-    await expect(page.getByRole('tab', { name: 'TOUCH buttons', exact: true })).toBeVisible()
-    await page.getByRole('tab', { name: 'Tables', exact: true }).click()
-    const screen = page.locator('[data-screen]:not([aria-hidden])')
-    // No 2D/3D switch any more: one screen with the Rooms shelf, then From above.
-    await expect(page.getByRole('button', { name: '3D tables' })).toHaveCount(0)
-    await expect(screen.locator('h2.sets-heading').filter({ hasText: /^(Rooms|From above)$/ })).toHaveText(['Rooms', 'From above'])
-    const rooms = screen.locator('.table-scene img')
-    await expect(rooms).toHaveCount(6)
-    // Each room tile is a crop of the room the game is played in, loaded in full.
-    expect(await rooms.evaluateAll(items => items.every(el => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0
-      && el.src.includes('/' + el.parentElement!.getAttribute('data-color')! + '-table')))).toBe(true)
-    // A flat table shows its surface from above with a deal on it.
-    await expect(screen.locator('.table-picture.flat .sample-deal').first()).toBeVisible()
-    const first = await screen.locator('.table-scene').first().getAttribute('data-color')
-    await screen.locator('.table-scene').first().click()
-    // A room's sheet shows its table turning, with the page dimmed behind it.
-    const sheet = page.locator('.model-sheet')
-    const model = sheet.locator('.model-stage .model-table')
-    await expect(model).toHaveAttribute('data-color', first!)
-    await expect(model).toHaveClass(/ready/)
-    await expect(screen.locator('.lobby-page')).toBeVisible()
-    // The arrows and a swipe move along the shelves in order without closing the sheet.
-    await sheet.getByRole('button', { name: 'Next' }).click()
-    await expect(model).toHaveAttribute('data-color', (await screen.locator('.table-scene').nth(1).getAttribute('data-color'))!)
-    const stage = sheet.locator('.model-stage')
-    await stage.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: 60, clientY: 120 }] })
-    await stage.dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: 180, clientY: 124 }] })
-    await expect(model).toHaveAttribute('data-color', first!)
-    // Try it on: the player's game on this table for a few seconds; a tap returns to the sheet.
-    await sheet.getByRole('button', { name: 'Try it on' }).click()
-    const trying = page.getByRole('dialog', { name: 'Try it on' })
-    await expect(trying.locator(`.table-picture[data-color="${first}"] .sample-deal`)).toBeVisible()
-    await trying.click()
-    await expect(trying).toHaveCount(0)
-    await expect(sheet).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(sheet).toHaveCount(0)
-    // A flat table's sheet shows the flat surface, not a turning table.
-    await screen.locator('[data-item="table:navy"] button').click()
-    await expect(sheet.locator('.model-table.flat.still .table-picture.flat .sample-deal')).toBeVisible()
-    await expect(sheet.locator('.model-turn')).toHaveCount(0)
-    await page.keyboard.press('Escape')
-    await expect(sheet).toHaveCount(0)
-    expect(await screen.locator('.lobby-page').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.locator('.lobby-nav [data-tab="store"]').click()
+  await page.getByRole('tab', { name: 'Tables', exact: true }).click()
+  const store = page.locator('[data-screen]:not([aria-hidden])')
+  await expect(store.locator('.tables3d-title')).toHaveText('Premium 3D tables')
+  await expect(store.locator('.tables2d-title')).toHaveText('Classic 2D tables')
+  const ring = store.locator('.tables3d-ring')
+  // The table in focus is the one in use, or the first room; its name, price and shape are under it.
+  await expect(ring).toHaveAttribute('data-focus', 'home')
+  await expect(store.locator('.tables3d-name')).toHaveText('Home sweet home')
+  await expect(store.locator('.tables3d-cond')).toHaveText('Long table')
+  await expect(store.locator('.tables3d-dots i.on')).toHaveCount(1)
+  // The 3D canvas fades in once everything is on the graphics chip; vertical scroll still starts on it.
+  await expect(store.locator('.tables3d-stage.shown canvas')).toHaveCount(1)
+  expect(await ring.evaluate(el => getComputedStyle(el).touchAction)).toBe('pan-y')
+  // Arrow keys move one table; in English the next table waits on the right.
+  await ring.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(ring).toHaveAttribute('data-focus', 'club')
+  await expect(store.locator('.tables3d-cond')).toHaveText('Round table')
+  // A drag moves one table and goes round endlessly; a tap on the side brings that neighbour to the middle.
+  const box = (await ring.boundingBox())!
+  const swipe = async (from: number, to: number) => {
+    await page.mouse.move(box.x + from, box.y + box.height / 2)
+    await page.mouse.down()
+    for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + from + (to - from) * i / 8, box.y + box.height / 2)
+    await page.waitForTimeout(120)
+    await page.mouse.up()
   }
+  await swipe(250, 80)
+  await expect(ring).toHaveAttribute('data-focus', 'vacation')
+  await swipe(80, 250)
+  await swipe(80, 250)
+  await swipe(80, 250)
+  await expect(ring).toHaveAttribute('data-focus', 'velvet')
+  await expect(store.locator('.tables3d-pill')).toContainText('2')
+  await page.mouse.click(box.x + box.width - 20, box.y + box.height / 2)
+  await expect(ring).toHaveAttribute('data-focus', 'home')
+  // A tap in the middle opens the table's sheet, with the same 3D table turning; opening it many times keeps one canvas.
+  const sheet = page.locator('.model-sheet')
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * .7)
+    await expect(sheet.locator('.model-table.room .model-3d.shown canvas')).toHaveCount(1)
+    expect(await page.locator('canvas').count()).toBe(1)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await expect(store.locator('.tables3d-stage canvas')).toHaveCount(1)
+  }
+  // The flat tables: a small sideways row, each opening its sheet with the flat surface.
+  const row = store.locator('.tables2d-row')
+  await expect(row.locator('li')).toHaveCount(7)
+  await expect(row.locator('[data-item="table:royal"] button')).toHaveAttribute('aria-label', 'Royal purple · Win against the Expert computer.')
+  await row.locator('[data-item="table:navy"] button').click()
+  await expect(sheet.locator('.model-table.flat.still .table-picture.flat .sample-deal')).toBeVisible()
+  await page.keyboard.press('Escape')
+  expect(await store.locator('.lobby-page').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+
+  // Skins keeps its layout with the same two titles.
+  await page.locator('.lobby-nav [data-tab="skins"]').click()
+  await page.getByRole('tab', { name: 'Tables', exact: true }).click()
+  const skins = page.locator('[data-screen]:not([aria-hidden])')
+  await expect(skins.locator('h2.sets-heading').filter({ hasText: /tables$/ })).toHaveText(['Premium 3D tables', 'Classic 2D tables'])
+  await expect(skins.locator('.table-scene img')).toHaveCount(6)
   const filters = page.locator('.collection-filter')
   await filters.getByRole('button', { name: 'Locked' }).click()
   await expect(page.locator('.collection-item.locked').first()).toBeVisible()

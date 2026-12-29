@@ -9,6 +9,8 @@ import { bundles, dailyOffer, israelDay, EARN, priceToday, winsFor, type Bundle,
 import { CategoryTabs, Coin, ItemPreview, type Equipped } from './Skins'
 import { SetCase } from './SetCase'
 import { WinsNeed } from './WinsNeed'
+import { TableCarousel } from './TableCarousel'
+import { roundTable } from './three/shapes'
 import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
 import { moneyDemo, moneyStoreShown, shekels, shownProducts, type MoneyProduct } from './money'
 
@@ -108,13 +110,40 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     const today = c.price === undefined ? undefined : priceToday(c.id, wallet.owned)
     const state = states.get(c.id)!.state
     return <li key={c.id} data-item={c.id} className={owned ? 'owned' : today && today.price <= (balanceOf(wallet, today.currency) ?? 0) ? 'affordable' : undefined}>
-      <button onClick={() => show({ item: c })} aria-label={`${t(c.label)} · ${owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today?.price}`}>
+      <button onClick={() => show({ item: c })} aria-label={`${t(c.label)} · ${owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today ? today.price : t(c.achievement?.detail ?? 'Locked')}`}>
         <span className={'store-art ' + c.kind}>{c.kind === 'table' ? <TableScene table={c.value} look={equipped} /> : <ItemPreview item={c} />}</span>
         <strong>{t(c.label)}</strong>
         {owned ? <span className="store-owned">{t(state === 'equipped' ? 'In use' : 'You own this')}</span>
           : today ? <Price price={today.price} regular={today.daily ? today.regular : undefined} currency={today.currency} />
           : c.achievement ? <span className="store-how">{t(c.achievement.detail)}</span> : null}
         {!owned && today && c.wins ? <WinsNeed need={c.wins} have={wallet.wins ?? 0} language={language} /> : null}
+      </button>
+    </li>
+  }
+  /** Under the 3D carousel: the table's name, its price or state, and its shape with any condition. */
+  const tableInfo = (c: Cosmetic) => {
+    const owned = mine(c), state = states.get(c.id)!.state
+    const today = c.price === undefined ? undefined : priceToday(c.id, wallet.owned)
+    const wins = !owned && c.wins ? t('{n} wins · you have {m}').replace('{n}', String(c.wins)).replace('{m}', String(wallet.wins ?? 0)) : ''
+    const how = !owned && today?.currency === 'champion' ? t('Bought with Champion coins') : !owned && !today && c.achievement ? t(c.achievement.detail) : ''
+    return <>
+      <strong className="tables3d-name">{t(c.label)}</strong>
+      {owned ? <span className="tables3d-pill owned">{t(state === 'equipped' ? 'In use' : 'You own this')}</span>
+        : today ? <span className="tables3d-pill"><b>{today.price}</b><Coin kind={today.currency} />{today.daily && today.regular > today.price && <s>{today.regular}</s>}</span>
+        : <span className="tables3d-pill owned">{t('Locked')}</span>}
+      <span className="tables3d-cond">{[t(roundTable(c.value) ? 'Round table' : 'Long table'), wins, how].filter(Boolean).join(' · ')}</span>
+    </>
+  }
+  /** A flat table in the small 2D row: its picture from above, its name, and its price or state. */
+  const flatTile = (c: Cosmetic) => {
+    const owned = mine(c), state = states.get(c.id)!.state
+    const today = c.price === undefined ? undefined : priceToday(c.id, wallet.owned)
+    const what = owned ? t(state === 'equipped' ? 'In use' : 'You own this') : today ? String(today.price) : t('Prize')
+    return <li key={c.id} data-item={c.id} className={owned ? 'owned' : undefined}>
+      <button onClick={() => show({ item: c })} aria-label={`${t(c.label)} · ${owned || today ? what : t(c.achievement?.detail ?? 'Prize')}`}>
+        <span className="tables2d-art"><TablePicture table={c.value} /></span>
+        <span className="tables2d-name">{t(c.label)}</span>
+        <small>{what}{!owned && today && <Coin kind={today.currency} />}</small>
       </button>
     </li>
   }
@@ -182,11 +211,20 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
 
   /** A category: affordable first, then the rest by price bands; owned items behind a button. */
   const shelf = (id: StoreTab) => {
-    // Tables: one scrolling screen with two named shelves, each table with its price or state.
-    if (id === 'tables') return TABLE_SHELVES.map(([title, values]) => <section key={title} className="store-shelf tables-shelf">
-      <h2 className="sets-heading">{t(title)}</h2>
-      <ul className="store-grid tables">{values.map(v => cosmetic('table:' + v)).filter((c): c is Cosmetic => !!c).map(tile)}</ul>
-    </section>)
+    // Tables: the rooms' tables turning in a 3D carousel (the premium ones), then a small row of the flat tables.
+    if (id === 'tables') {
+      const [[premium, rooms], [classic, flats]] = TABLE_SHELVES
+      const room = rooms.indexOf(equipped.table)
+      return <section className="store-tables">
+        <h2 className="tables3d-title">{t(premium)}</h2>
+        {!away && <TableCarousel tables={rooms} start={room < 0 ? 0 : room} rtl={language === 'he'} label={t('3D tables, swipe sideways')}
+          onOpen={v => show({ item: cosmetic('table:' + v)! })}>
+          {v => tableInfo(cosmetic('table:' + v)!)}
+        </TableCarousel>}
+        <h2 className="tables2d-title">{t(classic)}</h2>
+        <ul className="tables2d-row">{flats.map(v => cosmetic('table:' + v)).filter((c): c is Cosmetic => !!c).map(flatTile)}</ul>
+      </section>
+    }
     const now = forSale.filter(x => x.price <= (balanceOf(wallet, x.currency) ?? 0))
     const later = forSale.filter(x => x.currency === 'coins' && x.price > coins)
     // Items for Champion or Ace coins that are not affordable yet wait on a shelf of their own.

@@ -1,5 +1,26 @@
 # Development status
 
+## 2.0.168 — premium 3D tables carousel and light 3D tables on the sheets (preview only)
+
+- The store's Tables screen follows the owner's approved prototype ("מעולה" on his phone). It has a gold "Premium 3D tables" title, then an endless carousel of the six rooms' tables in real 3D (three.js r150), with no frame around them. The table in focus stands close, and its neighbours stand smaller and further back. Every table turns slowly: a full turn in 15 seconds in focus, 40% of that at the sides, also while swiping. Behind the tables is the focused table's room, softly blurred, cross-fading with the swipe. The backdrops are inline 160 x 74 webp pictures (1.5 to 2.3 KB each), so they are there at the first paint.
+- Moving the carousel:
+  - One table per swipe, two at most on a hard flick. It is endless both ways and runs right to left in Hebrew.
+  - A tap on a neighbour brings it to the middle; a tap on the middle table opens its existing sheet.
+  - Arrow keys move it, and Enter opens the table.
+  - A vertical drag that starts on the carousel still scrolls the page (touch-action: pan-y). The screen strip no longer takes the swipe.
+  - With reduced motion the tables do not turn and do not ease.
+- Under the carousel: the table's name, a gold price pill (or "In use" / "You own this"), "Round table" or "Long table" with any condition (wins needed, Champion coins), and six dots. Club and velvet are round; the other four are long.
+- "Classic 2D tables" is a small sideways row of the 7 flat tables, each with its picture, name and price or state; a tap opens the same sheet. "Rooms" and "From above" are gone, and Skins uses the same two titles in its existing layout.
+- The six rooms' tables on the item sheets (store and Skins) and in the pack opening are now the same light 3D models, turning slowly without end. They replace the 2592 x 1440 turntable picture sheets, which were deleted (about 1.9 MB). The flat tables keep their pictures. Where WebGL is missing, the table's still picture shows instead.
+- The club and velvet gallery pictures were rendered again from the 3D model, so they are round (`scripts/store/table3d-still.ts`). The textures and backdrops are cut from the game's rooms by `scripts/store/table3d-textures.py`.
+- The 3D code and three.js (about 600 KB, a separate file) load only when the Tables screen or a room table's sheet opens, so the game's first load does not include them. The page has one renderer and one WebGL context, shared by the carousel and the sheets. A sheet over the carousel borrows the canvas, and the carousel keeps a still picture of its last frame meanwhile. The renderer is disposed 3 seconds after the last 3D view closes. Nothing is drawn while the view is off screen or the page is hidden. All tables are uploaded in one hidden frame before the canvas fades in (0.25 s), so nothing compiles in the middle of a swipe.
+- Fixed: the royal and midnight tiles had the accessibility label "undefined". They now say how to win them.
+- Tests:
+  - Unit: 353 passed.
+  - Main e2e: 96 passed. The tables test was rewritten for the carousel (keys, drag, endless wrap, tap on a neighbour, opening the sheet 6 times with one canvas, the 2D row, Skins titles). The new `e2e/tables3d.spec.ts` covers a touch swipe in Hebrew, a vertical scroll that starts on the carousel, the fallback without WebGL, and reduced motion. Frame time with the processor slowed 4x in headless Chromium with software GL: median 33 ms.
+  - Rooms e2e: 32 passed.
+  - Not tried on a real phone. The look was compared with the prototype only in screenshots.
+
 ## 2.0.167 — store review, part 1: new prices, sold card faces, wins locks, table shelves (preview only)
 
 - New coin prices from the owner's store review: the five wave backs 120, brass and leather backs 200, rose 400, peacock 500, the jewel backs 900, vault 1200, clockwork and ivory ace 1500. TOUCH buttons from 500 (golden ace, leather) to 2000 (sapphire). Tables: burgundy and slate 150, wood 300, home 900, club 1800, vacation and mahogany 2000, gold vein 3000. Champion items: crown 1, sunburst 1, celestial 2, velvet 2.
