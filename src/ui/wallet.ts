@@ -1,3 +1,4 @@
+import { soldForMoney } from './money'
 import { useSyncExternalStore } from 'react'
 import { ENVELOPE_MAX, EARN, currencyOf, forSale, shopItem, type Level, type LedgerEntry, type WalletView } from './shopItems'
 import { today } from './progress'
@@ -67,7 +68,9 @@ function update(change: Partial<WalletState>) {
 /** Whether this device owns a shop item, by its card back, table color or TOUCH skin value. */
 export function owns(value: string) {
   const item = forSale(value)
-  return !!item && current().owned.includes(item.id)
+  if (item) return current().owned.includes(item.id)
+  // An item sold only for money (or once sold for Ace coins): owned when the server lists it.
+  return soldForMoney(value) && current().owned.some(id => id.slice(id.indexOf(':') + 1) === value)
 }
 
 let api: string | null = null

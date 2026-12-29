@@ -1,5 +1,17 @@
 # Development status
 
+## 2.0.166 — prices for money items (shown only in the app, not for sale yet)
+
+- The owner's prices, in shekels (`src/ui/money.ts`): coins 500 for ₪4.90, 1,200 for ₪9.90 and 2,600 for ₪19.90; each of the four suit backs ₪4.90, all four ₪14.90. The night palace set (back, faces and TOUCH button ₪4.90 each, table ₪12.90, the set ₪19.90 instead of ₪27.60) is ready but hidden until its art exists.
+- Money items show only inside the Android app: in the Store's Deals (Coins, then "Only in the app") and in their own category ("Only in the app" shelf). The website never shows them. To review them on the preview site: https://touch-preview.onrender.com/TOUCH/#money-store, with a dashed note saying it is a review view.
+- Nothing can be bought: there is no Google Play account yet, so the button reads "Buying opens soon" and is disabled. Nothing is credited from the client, and the server has no purchase route. The suit backs are no longer sold for Ace coins: the server refuses them as an unknown item, so they cannot be bought for coins of any kind. Players who already own a suit back keep it.
+- Fixed before it shipped: an item with no coin price and no achievement counted as free for everyone, which would have given the suit backs to all players. Items sold for money now belong only to players whose wallet lists them.
+- Purchases kept apart from earned coins: the ledger already has a `source` column (`play`, `grant`). When Google Play is connected, purchases will be recorded with `source = 'purchase'` and the Google order id as `ref`, so a refund can take back exactly that row. No storage change was needed, and the live database was not touched.
+- Unchanged: the Shabbat closing for Israel already covers the store.
+- Suggestion, not built: when Google Play is connected, show the price that Google Play gives for the player's country.
+- Tests: unit 351 passed (prices, hidden set, suit backs not for coins, shekel format; suit backs owned only by their owners); rooms e2e 32 passed (new `room-e2e/money.spec.ts`: the website shows no money items; inside the app the prices show and the buy button is disabled, with no purchase request sent); main e2e 92 passed. Not run inside the real Android app.
+- Screenshot: docs/screenshots/money-store-2.0.166.png (390 wide, the review view: Hebrew on top and English below; the Deals tab, the four suit backs' sheet, and the 1,200 coins sheet).
+
 ## 2.0.165 — darker Eclipse and Prism faces
 
 - The owner found the glowing faces too glaring to play with. All 52 Eclipse faces: the center background is near black and the gold frame is unchanged. All 52 Prism faces (red and blue alike): the center background is near black and the crystal frame is slightly dimmer. Pips, ranks and court figures keep their brightness. Made with the owner-approved steps, kept in `scripts/deck/skin-kit/darken.py`.

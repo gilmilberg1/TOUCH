@@ -38,8 +38,7 @@ export const shopItems: readonly ShopItem[] = [
   item('table', 'home', 600), item('table', 'vacation', 700), item('table', 'marble', 800),
   // Only for Champion coins (one for each official event won): the long goals.
   item('skin', 'crown', 1, false, 'champion'), item('back', 'sunburst', 2, true, 'champion'), item('back', 'celestial', 2, true, 'champion'), item('table', 'velvet', 3, true, 'champion'),
-  // The suit backs, only for Ace coins.
-  item('back', 'rubyheart', 1, true, 'ace'), item('back', 'silverclub', 1, true, 'ace'), item('back', 'onyxspade', 1, true, 'ace'), item('back', 'emeralddiamond', 1, true, 'ace'),
+  // The four suit backs are sold only for money, in the app (see money.ts); players who own one keep it.
 ]
 
 /** A themed set sold together for less than its items: a card back, a table and a TOUCH button (a chip). */

@@ -80,6 +80,14 @@ describe('achievements', () => {
       expect(JSON.parse(localStorage.getItem('touch-wallet-v1')!).kept).toEqual(['table:photo'])
     })
   })
+  it('gives the money-only suit backs only to players whose wallet owns them', () => {
+    localStorage.clear()
+    localStorage.setItem('touch-wallet-v1', JSON.stringify({ coins: 0, ace: 0, champion: 0, owned: ['back:onyxspade'], recent: [], computerToday: 0 }))
+    vi.resetModules()
+    return import('../src/ui/achievements').then(fresh => {
+      expect(['rubyheart', 'silverclub', 'onyxspade', 'emeralddiamond'].map(v => fresh.available(v))).toEqual([false, false, true, false])
+    })
+  })
   it('queues a reveal for each new card back, once', () => {
     expect(pendingReveals()).toEqual([])
     recordEarned(['hard-win', 'fast-win'])

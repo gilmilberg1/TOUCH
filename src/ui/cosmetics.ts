@@ -1,4 +1,5 @@
 import { achievements, available, loadAchievements, rewards, type Achievement, type Earned } from './achievements'
+import { moneyFor } from './money'
 import { forSale, type Currency, type ShopKind } from './shopItems'
 
 /**
@@ -56,15 +57,18 @@ export type Cosmetic = {
   price?: number
   /** The coin the price is in, when it is not the everyday coin. */
   currency?: Exclude<Currency, 'coins'>
-  /** Sold only in the shop, for coins. */
+  /** Sold only in the shop. */
   exclusive?: boolean
+  /** The money product that sells it, for items sold only for money in the app. */
+  money?: string
   /** The achievement that opens it, if one does. */
   achievement?: Achievement
 }
 
 const entry = (kind: ShopKind, category: Category, value: string, label: string): Cosmetic => {
   const sale = forSale(value), achievement = achievements.find(a => rewards(a).some(u => u.value === value))
-  return { id: kind + ':' + value, kind, category, value, label,
+  const money = moneyFor(kind + ':' + value)
+  return { id: kind + ':' + value, kind, category, value, label, ...(money && !money.hidden ? { exclusive: true, money: money.id } : {}),
     ...(sale ? { price: sale.price, ...(sale.exclusive ? { exclusive: true } : {}), ...(sale.currency && sale.currency !== 'coins' ? { currency: sale.currency } : {}) } : {}), ...(achievement ? { achievement } : {}) }
 }
 

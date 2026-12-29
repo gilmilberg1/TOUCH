@@ -3,6 +3,7 @@ import { liveStreak, loadDaily, loadStats, today, totals } from './progress'
 import { ACHIEVEMENT_COINS, forSale } from './shopItems'
 import { addPack } from './packs'
 import { earnAchievements, owns } from './wallet'
+import { soldForMoney } from './money'
 
 /** Local achievements. Some unlock a table color, a card back or a TOUCH button skin, and each pays coins into the wallet. */
 
@@ -139,9 +140,9 @@ export function giveRewards(values: string[]) {
 export const HIDDEN_BACKS = ['jade', 'onyx']
 /** Whether a table color, card back or TOUCH skin may be chosen: free, earned, gifted or bought with coins. */
 export function available(value: string, earned: Earned = loadAchievements()) {
-  const by = unlockedBy(value), price = forSale(value)
-  if (!by && !price) return true
-  return (!!by && !by.soon && !!earned[by.id]) || loadGifts().includes(value) || (!!price && owns(value))
+  const by = unlockedBy(value), price = forSale(value), money = soldForMoney(value)
+  if (!by && !price && !money) return true
+  return (!!by && !by.soon && !!earned[by.id]) || loadGifts().includes(value) || ((!!price || money) && owns(value))
 }
 
 /**

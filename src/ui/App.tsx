@@ -41,6 +41,7 @@ import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
 import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, welcomeSeen } from './WelcomeGate'
+import { startMoneyDemo } from './money'
 import { NameGate } from './NameGate'
 import { hasChosenName } from './playerName'
 import { go } from './transition'
@@ -788,6 +789,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
       '#champion-box': { seal: 'champion', items: [], champion: 1, demo: true },
       '#envelope': { seal: 'envelope', items: ['back:silk'], demo: true },
       '#envelope-coins': { seal: 'ivory', items: [], coins: 40, demo: true },
+    }
+    // #money-store opens the store with the items sold for money, only to look at them.
+    if (location.hash === '#money-store' && startMoneyDemo()) {
+      history.replaceState(history.state, '', location.pathname + location.search)
+      setStoreFocus(undefined); showTab('store')
+      return
     }
     const demo = demos[location.hash]
     if (location.hostname !== 'touch-preview.onrender.com' || !demo) return

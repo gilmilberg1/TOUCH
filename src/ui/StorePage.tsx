@@ -9,6 +9,7 @@ import { bundles, dailyOffer, israelDay, EARN, priceToday, type Bundle, type Cur
 import { CategoryTabs, Coin, ItemPreview, type Equipped } from './Skins'
 import { SetCase } from './SetCase'
 import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
+import { moneyDemo, moneyStoreShown, shekels, shownProducts, type MoneyProduct } from './money'
 
 /** The store's categories: deals first, then one per kind of item. */
 export type StoreTab = 'deals' | 'back' | 'face' | 'tables' | 'chips'
@@ -54,7 +55,7 @@ function SetArt({ set }: { set: Bundle }) {
 }
 
 /** What the store can open in its bottom sheet: one item, or a set. */
-type Open = { item: Cosmetic } | { set: Bundle }
+type Open = { item: Cosmetic } | { set: Bundle } | { money: MoneyProduct }
 
 /**
  * The Store: everything that can be bought with coins, earned by play only (nothing here costs money).
@@ -127,6 +128,40 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     </button>
   }
 
+  /** Items sold for money: only inside the Android app, or in the preview's review view. */
+  const money = moneyStoreShown()
+  const moneyProduct = (c: Cosmetic) => shownProducts('item').find(p => p.id === c.money)
+  const moneyTile = (p: MoneyProduct) => {
+    const c = p.items?.length === 1 ? cosmetic(p.items[0]) : undefined
+    return <li key={p.id} data-money={p.id}>
+      <button onClick={() => show({ money: p })} aria-label={`${t(c?.label ?? p.label)} · ${shekels(p.agorot, language)}`}>
+        <span className={'store-art ' + (c?.kind ?? 'back')}>{c && (c.kind === 'table' ? <TablePicture table={c.value} /> : <ItemPreview item={c} />)}</span>
+        <strong>{t(c?.label ?? p.label)}</strong>
+        <span className="store-price money"><b>{shekels(p.agorot, language)}</b></span>
+      </button>
+    </li>
+  }
+  const moneyOwned = (p: MoneyProduct) => !!p.items?.length && p.items.every(id => wallet.owned.includes(id) || mine(cosmetic(id)!))
+  const moneySection = () => {
+    const packs = shownProducts('coins'), items = shownProducts('item').filter(p => !moneyOwned(p)), sets = shownProducts('set').filter(p => !moneyOwned(p))
+    return <section className="store-money" aria-label={t('Only in the app')}>
+      {moneyDemo() && <p className="store-money-demo" role="note">{t('Review view: these items are sold only in the Android app. Buying opens soon.')}</p>}
+      <h2 className="sets-heading">{t('Coins')}</h2>
+      <div className="store-coinpacks">{packs.map(p => <button key={p.id} className="store-coinpack" data-money={p.id} onClick={() => show({ money: p })}>
+        <span className="store-coinpack-art" data-size={packs.indexOf(p)}><Coin big /><Coin big /><Coin big /></span>
+        <strong>{t('{n} coins').replace('{n}', (p.coins ?? 0).toLocaleString(language === 'he' ? 'he-IL' : 'en-US'))}</strong>
+        <span className="store-price money"><b>{shekels(p.agorot, language)}</b></span>
+      </button>)}</div>
+      {(items.length > 0 || sets.length > 0) && <><h2 className="sets-heading">{t('Only in the app')}</h2>
+        {sets.map(p => <button key={p.id} className="store-set money" data-money={p.id} onClick={() => show({ money: p })}>
+          <span className="store-set-art"><span className="set-display suits" aria-hidden="true">{p.items!.map(id => <ItemPreview key={id} item={cosmetic(id)!} />)}</span></span>
+          <span className="store-set-text"><strong>{t(p.label)}</strong>
+            <span className="store-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s className="store-was">{shekels(p.regular, language)}</s>}</span></span>
+        </button>)}
+        <ul className="store-grid back">{items.map(moneyTile)}</ul></>}
+    </section>
+  }
+
   const all = cosmetics.filter(c => tabOf(c) === tab && (tab !== 'tables' || mode.matches(c)))
   const forSale = all.filter(c => !mine(c) && c.price !== undefined)
     .map(c => { const p = priceToday(c.id, wallet.owned); return { c, price: p.price, currency: p.currency } }).sort((a, b) => a.price - b.price)
@@ -139,7 +174,7 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     return [...sale, ...same.filter(mine)]
   }
   const sets = [...(dailySet ? [dailySet] : []), ...bundles.filter(b => b.id !== daily)]
-  const line: Open[] = !open ? [] : 'set' in open ? sets.map(set => ({ set })) : lineOf(open.item).map(item => ({ item }))
+  const line: Open[] = !open || 'money' in open ? [] : 'set' in open ? sets.map(set => ({ set })) : lineOf(open.item).map(item => ({ item }))
 
   /** A category: affordable first, then the rest by price bands; owned items behind a button. */
   const shelf = (id: StoreTab) => {
@@ -155,6 +190,8 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
         const band = later.filter(x => x.price >= lo && x.price < hi)
         return band.length > 0 && <section key={label} className="store-shelf"><h2>{t(label)}</h2><ul className={'store-grid ' + id}>{band.map(x => tile(x.c))}</ul></section>
       })}
+      {money && (() => { const sold = all.filter(c => !mine(c) && moneyProduct(c)).map(c => moneyProduct(c)!)
+        return sold.length > 0 && <section className="store-shelf special money"><h2>{t('Only in the app')}</h2><ul className={'store-grid ' + id}>{sold.map(moneyTile)}</ul></section> })()}
       {special.map(([currency, items]) => items.length > 0 && <section key={currency} className={'store-shelf special ' + currency}>
         <h2><Coin kind={currency} />{t(SPECIAL[currency].shelf)}</h2><ul className={'store-grid ' + id}>{items.map(x => tile(x.c))}</ul></section>)}
       {owned.length > 0 && <section className="store-mine">
@@ -191,6 +228,7 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     <CategoryTabs language={language} tabs={TABS} active={tab} onSelect={choose} shop />
     <div key={tab} className="store-panel" role="tabpanel">
       {tab === 'deals' ? <>
+        {money && moneySection()}
         {hero()}
         <section className="store-shelf">
           <h2 className="sets-heading">{t('Sets')}</h2>
@@ -207,7 +245,8 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
         </details>
       </> : shelf(tab)}
     </div>
-    {open && <StoreSheet open={open} by={by} line={line} go={show} standing={'item' in open ? states.get(open.item.id)! : undefined}
+    {open && 'money' in open && <MoneySheet product={open.money} equipped={equipped} language={language} close={() => show(undefined)} />}
+    {open && !('money' in open) && <StoreSheet open={open} by={by} line={line} go={show} standing={'item' in open ? states.get(open.item.id)! : undefined}
       equipped={equipped} language={language} online={online} close={() => show(undefined)}
       equip={item => { equip(item); show(undefined) }} play={() => { show(undefined); play() }} />}
   </div>
@@ -220,7 +259,7 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
  * Not enough coins shows how far along they are and a way to go and earn more; a purchase asks once more.
  */
 function StoreSheet({ open, by, line, go, standing: s, equipped, language, online, close, equip, play }: {
-  open: Open; by: number; line: Open[]; go: (next: Open, by: number) => void
+  open: Exclude<Open, { money: MoneyProduct }>; by: number; line: Open[]; go: (next: Open, by: number) => void
   standing?: Standing; equipped: Equipped; language: Language; online: boolean
   close: () => void; equip: (item: Cosmetic) => void; play: () => void
 }) {
@@ -251,7 +290,7 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
   const look: Equipped = { table: pick('table') ?? equipped.table, back: pick('back') ?? equipped.back, skin: pick('skin') ?? equipped.skin, face: pick('face') ?? equipped.face }
   const label = t(item?.label ?? set!.label)
   const a = item?.achievement
-  const at = Math.max(0, line.findIndex(o => ('item' in o ? o.item.id : o.set.id) === id))
+  const at = Math.max(0, line.findIndex(o => ('item' in o ? o.item.id : 'set' in o ? o.set.id : o.money.id) === id))
   const step = confirming || busy || line.length < 2 ? undefined : (n: 1 | -1) => go(line[(at + n + line.length) % line.length], n)
   return <>
     <ModelSheet language={language} labelledBy="store-sheet-title" close={close} at={at} count={line.length} step={step} slide={{ id, by }}
@@ -284,6 +323,40 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
           {confirming && <p className="store-sheet-confirm">{t(special?.spend ?? 'Spend {n} coins on {item}?').replace('{n}', String(offer!.price)).replace('{item}', label)}</p>}
           {!confirming && <button className="store-secondary try" onClick={() => setTrying(true)}>{t('Try it on')}</button>}
           <button className="store-secondary" onClick={() => confirming ? setConfirming(false) : shut()}>{t(confirming ? 'Cancel' : 'Back to the store')}</button>
+        </div>
+      </>}
+    </ModelSheet>
+    {trying && <TryOn language={language} look={look} close={() => setTrying(false)} />}
+  </>
+}
+
+/**
+ * A money item's sheet. Buying is not connected yet (no Google Play account): the button says that buying opens
+ * soon and nothing is ever credited from here. Later the server credits a purchase only after Google confirms it.
+ */
+function MoneySheet({ product: p, equipped, language, close }: { product: MoneyProduct; equipped: Equipped; language: Language; close: () => void }) {
+  const t = (text: string) => translate(language, text)
+  const [trying, setTrying] = useState(false)
+  const pieces = (p.items ?? []).map(cosmetic).filter((c): c is Cosmetic => !!c)
+  const item = pieces.length === 1 ? pieces[0] : undefined
+  const label = p.kind === 'coins' ? t('{n} coins').replace('{n}', (p.coins ?? 0).toLocaleString(language === 'he' ? 'he-IL' : 'en-US')) : t(item?.label ?? p.label)
+  const look: Equipped = item ? { ...equipped, [item.kind]: item.value } : equipped
+  const stage = item ? <ItemModel item={item} equipped={equipped} label={label} />
+    : p.kind === 'coins' ? <span className="model-coins" aria-hidden="true"><Coin big /><Coin big /><Coin big /></span>
+    : <span className="set-display suits big" aria-hidden="true">{pieces.map(c => <ItemPreview key={c.id} item={c} />)}</span>
+  return <>
+    <ModelSheet language={language} labelledBy="money-sheet-title" close={close} at={0} count={1} slide={{ id: p.id, by: 0 }} stage={stage}>
+      {shut => <>
+        <div className="store-sheet-head">
+          <div><h3 id="money-sheet-title">{label}</h3><span>{t(p.kind === 'coins' ? 'Coins' : p.kind === 'set' ? 'Set' : KIND_LABEL[item!.kind])} · {t('Only in the app')}</span></div>
+          <div className="store-sheet-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s>{shekels(p.regular, language)}</s>}</div>
+        </div>
+        {p.regular && <p className="store-saves">{t('Saves {n}').replace('{n}', shekels(p.regular - p.agorot, language))}</p>}
+        {p.kind === 'set' && <ul className="store-sheet-items">{pieces.map(c => <li key={c.id}><span>{t(c.label)}</span><small>{t(KIND_LABEL[c.kind])}</small></li>)}</ul>}
+        <div className="store-sheet-actions model-actions">
+          <button className="store-cta" disabled>{t('Buying opens soon')}</button>
+          {item && <button className="store-secondary try" onClick={() => setTrying(true)}>{t('Try it on')}</button>}
+          <button className="store-secondary" onClick={shut}>{t('Back to the store')}</button>
         </div>
       </>}
     </ModelSheet>

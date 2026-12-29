@@ -96,22 +96,24 @@ describe('coin wallet', () => {
     expect(stats).toMatchObject({ wallets: 1, balance: 0 })
   })
 
-  it('sells the Champion and Ace items only for their own coin, and keeps those coins apart', async () => {
+  it('sells the Champion items only for Champion coins, never the money-only suit backs, and keeps those coins apart', async () => {
     const special = shopItems.filter(i => i.currency && i.currency !== 'coins')
     expect(special.filter(i => i.currency === 'champion').map(i => i.id)).toEqual(['skin:crown', 'back:sunburst', 'back:celestial', 'table:velvet'])
-    expect(special.filter(i => i.currency === 'ace').length).toBe(4)
+    expect(special.filter(i => i.currency === 'ace')).toEqual([])
     expect(shopItems.filter(i => !i.currency).every(i => i.price >= 300)).toBe(true)
     const { wallet } = setup()
     await wallet.grant(A, 5000, 'Test')
     await expect(wallet.buy(A, 'back:sunburst')).rejects.toThrow('Not enough Champion coins')
-    await expect(wallet.buy(A, 'back:rubyheart')).rejects.toThrow('Not enough Ace coins')
+    // The suit backs are sold only for money in the app: never for coins of any kind, and no purchase credits them yet.
+    for (const id of ['back:rubyheart', 'back:silverclub', 'back:onyxspade', 'back:emeralddiamond', 'coins_500', 'set_suitbacks']) await expect(wallet.buy(A, id)).rejects.toThrow('Invalid wallet request')
     await wallet.credit(A, 'champion', 'event-1', 1, 'champion')
     await wallet.credit(A, 'champion', 'event-2', 1, 'champion')
     await wallet.grant(A, 1, 'Test', 'ace')
     const coins = (await wallet.view(A)).coins
     expect(await wallet.buy(A, 'back:sunburst', 2)).toEqual(['back:sunburst'])
-    expect(await wallet.buy(A, 'back:rubyheart', 1)).toEqual(['back:rubyheart'])
-    expect(await wallet.view(A)).toMatchObject({ coins, champion: 0, ace: 0 })
+    await expect(wallet.buy(A, 'back:rubyheart', 1)).rejects.toThrow('Invalid wallet request')
+    expect(await wallet.view(A)).toMatchObject({ coins, champion: 0, ace: 1 })
+    expect((await wallet.view(A)).owned).not.toContain('back:rubyheart')
     // Coin statistics count everyday coins only.
     const stats = await wallet.stats('2026-01-01')
     expect(stats.days[0]).toMatchObject({ spent: 0, sold: 0 })

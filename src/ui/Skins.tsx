@@ -303,7 +303,7 @@ export function ItemDetail({ item, standing: s, equipped, language, online, wall
     <section className="shop-detail skins-detail" role="dialog" aria-modal="true" aria-labelledby="skins-detail-title" dir={language === 'he' ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}>
       {bought && item.kind === 'back' ? <RevealCard design={item.value as BackDesign} /> : <div className="shop-detail-preview"><Scene item={item} equipped={equipped} /></div>}
       <h3 id="skins-detail-title">{t(item.label)}</h3>
-      {item.exclusive && <small className="skins-exclusive-line">{t('Shop exclusive')}</small>}
+      {item.exclusive && <small className="skins-exclusive-line">{t(item.money ? 'Sold only in the app' : 'Shop exclusive')}</small>}
       {bought ? <p className="shop-status" role="status">{t('It is yours!')}</p>
         : s.state === 'equipped' ? <p className="shop-status">{t('Equipped')}</p>
         : s.state === 'owned' ? <p className="shop-status">{t('You own this.')}</p>

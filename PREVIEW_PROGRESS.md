@@ -67,4 +67,5 @@ DONE 2.0.162 Name step for every player (Google suggestion, guest, old profiles,
 DONE 2.0.163 Rename in Settings and a basic offensive-name filter (game and server).
 DONE 2.0.164 Name filter checks each word on its own (real names pass, spaced-out curses are caught).
 DONE 2.0.165 Darker Eclipse and Prism faces (near-black center, dimmer Prism frame).
+DONE 2.0.166 Money items and prices in the store (app only, buying not connected; review at #money-store).
 NEXT Wait for the owner's review of the preview.

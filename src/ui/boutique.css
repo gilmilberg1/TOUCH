@@ -457,3 +457,37 @@ button.model:focus-visible { outline:2px solid var(--champagne,#efd49a); outline
   margin:0; padding:5px 13px; border-radius:16px; background:#021510b8; box-shadow:0 0 0 1px #d9b46a55; text-align:center;
   color:#f6ebcd; font:500 .82rem/1.3 Arial,sans-serif;
 }
+
+/* Items sold for money (only in the Android app, or the preview's review view). */
+.store-panel > .store-money { grid-column:1/-1; display:grid; gap:10px; min-width:0; margin-bottom:6px }
+.store-money > h2 { margin:4px 0 0 }
+.store-money .store-coinpacks { margin-bottom:6px }
+.store-money-demo { margin:0 0 12px; padding:9px 12px; border:1px dashed #d8b46a99; border-radius:12px; color:#f1dfb4; font-size:.82rem; line-height:1.4; background:#d8b46a14 }
+.store-coinpacks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:14px }
+.store-coinpack { display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 4px 10px; border:1px solid #d8b46a55; border-radius:14px; color:inherit;
+  background:radial-gradient(ellipse 80% 60% at 50% 30%, #d8b46a2e, #0000 70%), linear-gradient(#173128, #0c1d17); font:inherit; cursor:pointer }
+.store-coinpack strong { font-size:.86rem; font-weight:600 }
+.store-coinpack-art { position:relative; display:block; width:56px; height:46px }
+.store-coinpack-art .coin-mark { position:absolute; width:30px; height:30px; margin:0; filter:drop-shadow(0 2px 3px #0008) }
+.store-coinpack-art .coin-mark:nth-child(1) { left:13px; top:14px }
+.store-coinpack-art .coin-mark:nth-child(2) { left:3px; top:8px; display:none }
+.store-coinpack-art .coin-mark:nth-child(3) { left:23px; top:4px; display:none }
+.store-coinpack-art[data-size="1"] .coin-mark:nth-child(2), .store-coinpack-art[data-size="2"] .coin-mark:nth-child(2),
+.store-coinpack-art[data-size="2"] .coin-mark:nth-child(3) { display:block }
+.store-price.money b { direction:ltr; unicode-bidi:isolate; color:#f6dc9c; font-weight:600 }
+.store-price.money { display:inline-flex; gap:6px; align-items:baseline }
+.store-set.money { width:100%; margin-bottom:10px; flex-direction:row; justify-content:flex-start; gap:12px; padding:10px 12px; text-align:start }
+.store-set.money .store-set-art { width:auto; flex:none }
+.store-set.money .store-set-text { align-items:flex-start; text-align:start }
+.set-display.suits { display:flex; align-items:center; width:auto; aspect-ratio:auto; gap:0; padding:4px 2px }
+.set-display.suits .shop-preview.back { position:relative; inset:auto; flex:none; width:30px; margin-inline-start:-9px; border-radius:6%; box-shadow:0 3px 6px #0009 }
+.set-display.suits .shop-preview.back:first-child { margin-inline-start:0 }
+.set-display.suits .shop-preview.back:nth-child(1) { transform:rotate(-9deg) } .set-display.suits .shop-preview.back:nth-child(2) { transform:rotate(-3deg) translateY(-2px) }
+.set-display.suits .shop-preview.back:nth-child(3) { transform:rotate(3deg) translateY(-2px) } .set-display.suits .shop-preview.back:nth-child(4) { transform:rotate(9deg) }
+.set-display.suits.big { justify-content:center; padding:24px 0 }
+.set-display.suits.big .shop-preview.back { width:min(21vw,92px); margin-inline-start:-16px }
+.model-coins { position:relative; display:block; width:160px; height:120px; margin:auto }
+.model-coins .coin-mark { position:absolute; width:84px; height:84px; margin:0; filter:drop-shadow(0 6px 10px #000a) }
+.model-coins .coin-mark:nth-child(1) { left:10px; top:30px } .model-coins .coin-mark:nth-child(2) { left:66px; top:30px } .model-coins .coin-mark:nth-child(3) { left:38px; top:0 }
+.store-sheet-price.money b { direction:ltr; unicode-bidi:isolate; font-size:1.25rem; color:#f6dc9c }
+.store-sheet-price.money s { margin-inline-start:6px; direction:ltr; unicode-bidi:isolate }
