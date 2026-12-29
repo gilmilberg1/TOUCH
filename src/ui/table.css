@@ -5265,3 +5265,36 @@ html, body { overflow-x: clip; }
 .monthly-pair span.lost { opacity: .5; }
 .monthly-pair span.you { color: var(--ev-accent); }
 .monthly-table { margin-bottom: 28px; }
+
+/* Weekly goal on the Rewards tab (2.0.169): seven pips for the days played this week, a gold tick at 3 and 5. */
+.week-goal { display: grid; gap: 8px; }
+.week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.week-days li { position: relative; height: 8px; border-radius: 999px; background: #0b2a1f1f; box-shadow: inset 0 1px 2px #0b2a1f26; }
+.week-days li.got { background: linear-gradient(90deg, #a47b3c, #e5c17b); box-shadow: 0 1px 3px #79501f55; }
+.week-days li.step::after { content: ''; position: absolute; inset-inline-end: -4px; top: -4px; width: 2px; height: 16px; border-radius: 1px; background: #79501f; }
+.week-note { opacity: .7; font-size: .78rem; line-height: 1.35; }
+
+/* First-win gift (2.0.169): five wave backs side by side, the chosen one lifted with a gold ring. */
+.gift-sheet { display: grid; gap: 12px; }
+.gift-backs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.gift-backs button { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 6px 2px 8px; border: 1px solid transparent; border-radius: 12px; background: none; color: inherit; transition: transform .2s, border-color .2s, background .2s; }
+.gift-backs button.chosen { transform: translateY(-4px); border-color: #e5c17b; background: #e5c17b14; box-shadow: 0 6px 16px #0006; }
+.gift-backs .model { height: 96px; pointer-events: none; }
+.gift-backs small { font-size: .66rem; line-height: 1.15; text-align: center; opacity: .85; }
+.settings-done.gift-later { min-height: 40px; background: none; border: 0; box-shadow: none; opacity: .75; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .gift-backs button { transition: none; } }
+
+/* "My goal" (2.0.169): a slim line with a thin gold bar, on the Play screen, in the store, and after every game. */
+.goal-line { display: grid; gap: 4px; width: min(100%, 340px); margin: 0 auto; padding: 8px 14px; border: 1px solid #e5c17b40; border-radius: 14px;
+  background: #0b2a1fd9; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 14px #0007; color: #f6ecd6; font: 600 .84rem/1.3 'Instrument Sans', 'Heebo', sans-serif; text-align: start; }
+button.goal-line { cursor: pointer; }
+.goal-line > small { color: #e5c17b; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; }
+.goal-line > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.goal-gained { display: inline-flex; align-items: center; gap: 3px; color: #f1d69a; }
+.goal-bar { display: block; height: 4px; border-radius: 999px; background: #ffffff1a; overflow: hidden; }
+.goal-bar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a47b3c, #f1d69a); transition: width .6s ease; }
+.entry-goal { justify-self: center; align-self: center; width: min(100%, 300px); margin: 0 auto 4px; }
+.result-goal { margin-top: 6px; }
+.store-secondary.goal.set { border-color: #e5c17b; color: #f1d69a; }
+@media (prefers-reduced-motion: reduce) { .goal-bar > i { transition: none; } }
+.store-goal { margin: 4px auto 12px; }

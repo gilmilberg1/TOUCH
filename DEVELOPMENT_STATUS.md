@@ -1,5 +1,24 @@
 # Development status
 
+## 2.0.169 — store review part 2: first-win gift, my goal, weekly goal, missions against the computer, Shabbat-safe streaks (preview only)
+
+- **First-win gift:** after the first win that counts toward items (online, or against the computer at Normal or above), the lobby offers one of the five wave backs: Blue silk, Teal stone, Amethyst wave, Mother of pearl, Prismatic light. It opens in an ivory TOUCH pack. "Later" puts it off for this visit only.
+  - The server gives it once per player and only from that list (`POST /api/wallet/gift`, `owned.how = 'gift'`). The wallet view says when it is waiting (`gift: true`).
+- **My goal:**
+  - In the store, an item or set the player can't afford yet (or lacks the wins for) has "Set as my goal".
+  - The goal shows as a slim line with a gold bar in three places: on the Play screen (a tap opens it in the store), first on the store's Deals tab, and at the end of every game against the computer or online round, for example "+3 · 147 more coins for Brass arcs".
+  - Kept on this device. It disappears once the item is owned.
+- **Weekly goal:** 20 coins for playing on 3 days of the week (Sunday to Saturday), and 30 more for 5 days. It sits on the Rewards tab with seven bars and a mark at 3 and 5, and counts in the rewards badge.
+  - Any game counts as a day played: online, against the computer (also past the 10 paid games a day), or the daily deal. The server keeps a new `played(digest, day)` table for this.
+- **Missions:** "Play a game" and "Win a game" now count games against the computer. A win counts from the Normal level up, as for items. The online-only missions are gone.
+- **Shabbat and Yom Tov do not break streaks.** The login calendar (server) and the daily deal streak (device) wait over Shabbat and Yom Tov days without a game instead of starting again. Both use the existing rest calendar (`restDay`, `runReaches` in `src/rest.ts`). A missed weekday still breaks them.
+- **Store order:** the Deals tab opens with the player's goal, then the offer of the day, then (in the app only) the money packs, then the sets.
+- Tests:
+  - Unit: 358 passed. New cases: missions against the computer (including an Easy win that does not count), the weekly goal at 3 and 5 days and its Sunday reset, the login run over Shabbat, the gift given once and only from the list, and the daily streak over Shabbat and over Rosh Hashana 5788 (2 and 3 October 2027).
+  - Main e2e: 96 passed.
+  - Rooms e2e: 34 passed. The new `room-e2e/drive.spec.ts` covers the gift after a computer win, the missions and weekly goal on the Rewards tab, and My goal in the store, on the Play screen and first in Deals. `match.spec.ts` now dismisses the gift sheet that the first online win opens.
+  - Not tried on a real phone. The weekly goal over a real week and a real Shabbat was tested only with a simulated clock.
+
 ## 2.0.168 — premium 3D tables carousel and light 3D tables on the sheets (preview only)
 
 - The store's Tables screen follows the owner's approved prototype ("מעולה" on his phone). It has a gold "Premium 3D tables" title, then an endless carousel of the six rooms' tables in real 3D (three.js r150), with no frame around them. The table in focus stands close, and its neighbours stand smaller and further back. Every table turns slowly: a full turn in 15 seconds in focus, 40% of that at the sides, also while swiping. Behind the tables is the focused table's room, softly blurred, cross-fading with the swipe. The backdrops are inline 160 x 74 webp pictures (1.5 to 2.3 KB each), so they are there at the first paint.

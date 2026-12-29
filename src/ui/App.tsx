@@ -28,6 +28,8 @@ import type { Cosmetic } from './cosmetics'
 import { catchInvite, configureWallet, earnComputerGame, sendInvite, refreshWallet, todayRewards, useWallet, waiting, type TodayView } from './wallet'
 import { RewardsPage } from './RewardsPage'
 import { PackOpening } from './TouchPack'
+import { GiftSheet } from './GiftSheet'
+import { GoalLine } from './goal'
 import { addPack, usePacks } from './packs'
 import { useFreshVersion } from './freshVersion'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
@@ -162,6 +164,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [skinsFocus, setSkinsFocus] = useState<string>()
   const [storeFocus, setStoreFocus] = useState<string>()
   const [walletOpen, setWalletOpen] = useState(false)
+  /** The first-win gift sheet, put off with "Later" for this visit only. */
+  const [giftLater, setGiftLater] = useState(false)
   // The computer game's setup (difficulty, pace, highlight) before a game starts.
   const [computerSetup, setComputerSetup] = useState(false)
   // Browser and Android back from Club, Skins or Progress return to Play (one history entry while away from it).
@@ -948,6 +952,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           <section className={'entry-actions' + (roomsEnabled ? ' with-rooms' : '')}>
             {notice}
             <p className="entry-tagline"><span aria-hidden="true">♠</span>{t('ONE TABLE · EVERY MOVE MATTERS')}</p>
+            <GoalLine language={language} className="entry-goal" open={id=>go(()=>{ setStoreFocus(id); showTab('store') }, 'open')} />
             {roomsEnabled && featureOpen('matchmaking') ? <RoundAction primary icon="search" className="entry-primary pill" label={t('Find a player')} onClick={()=>go(findPlayer, 'push')} />
               : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
             {roomsEnabled && !serverConfig.maintenance && !rest.onlineClosed && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
@@ -997,6 +1002,8 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
         </nav>
         {walletOpen && <WalletSheet language={language} close={()=>go(()=>setWalletOpen(false), 'close')} browse={()=>go(()=>{ setWalletOpen(false); setStoreFocus(undefined); showTab('store') }, 'open')} />}
         {(!firstEntry.current || entryReady) && <DeckReveal language={language} equip={setCardBack} />}
+        {wallet.gift && !giftLater && !packs.opening && !walletOpen && (!firstEntry.current || entryReady) &&
+          <GiftSheet language={language} face={equipped.face} owned={wallet.owned} close={()=>go(()=>setGiftLater(true), 'close')} />}
         {cupSheet && <TournamentSheet language={language} close={()=>go(()=>setCupSheet(false), 'close')}
           open={id=>go(()=>{ setCupSheet(false); history.replaceState(null, '', '#tournament=' + id); setCup(id) }, 'push')} />}
         {boardOpen && <DailyBoard language={language} date={today()} streak={dailyStreak} close={()=>go(()=>setBoardOpen(false), 'close')} play={()=>go(()=>{setBoardOpen(false);startGame({ seed: dailySeed(today()) }, today())}, 'table')} />}
@@ -1066,6 +1073,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
                 {!!dailyRank && <span className="result-badge">#{dailyRank} {t('today')}</span>}
                 {!!highlights.dailyStreak && <span className="result-badge">{t('Daily streak')}: {highlights.dailyStreak}</span>}
                 {earnedCoins > 0 && <span className="result-badge coin-badge"><Coin />+{earnedCoins} {t('coins')}</span>}
+                <GoalLine language={language} gained={earnedCoins} className="result-goal" />
                 {newAchievements.map(id => {
                   const a = achievements.find(item => item.id === id)!
                   return <span key={id} className="result-badge achievement-badge">★ {t('New achievement!')} {t(a.title)}{rewards(a).map(u => <span key={u.value}> · 🎁 {t(u.label)}</span>)}</span>

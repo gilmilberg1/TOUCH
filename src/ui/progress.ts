@@ -1,5 +1,6 @@
 import type { GameState } from '../engine'
 import type { AiDifficulty } from '../ai'
+import { runReaches } from '../rest'
 
 /** Local-only player progress: a resumable game against the computer, records per difficulty and the daily deal. */
 
@@ -69,15 +70,12 @@ export function dailySeed(date: string) {
 }
 const blankDaily = (): Daily => ({ last: null, streak: 0, bestStreak: 0, results: {} })
 export const loadDaily = (): Daily => read<Daily>(DAILY_KEY) ?? blankDaily()
-const previous = (date: string) => {
-  const [y, m, d] = date.split('-').map(Number)
-  return today(new Date(y, m - 1, d - 1))
-}
 /** A day counts once: the first finished attempt of each date is the one that is recorded. */
 export function recordDaily(date: string, won: boolean, seconds: number): Daily {
   const daily = loadDaily()
   if (daily.results[date]) return daily
-  const streak = won ? (daily.last === previous(date) ? daily.streak + 1 : 1) : 0
+  // Shabbat and Yom Tov do not break the run: the days in between may all be rest days.
+  const streak = won ? (runReaches(daily.last, date) ? daily.streak + 1 : 1) : 0
   const next: Daily = {
     last: won ? date : daily.last,
     streak,
@@ -87,7 +85,7 @@ export function recordDaily(date: string, won: boolean, seconds: number): Daily 
   write(DAILY_KEY, next)
   return next
 }
-/** The streak still alive today: it counts if the last win was today or yesterday. */
+/** The streak still alive today: it counts if the last win was today, yesterday, or before a Shabbat or Yom Tov. */
 export function liveStreak(daily: Daily, date = today()) {
-  return daily.last === date || daily.last === previous(date) ? daily.streak : 0
+  return daily.last === date || runReaches(daily.last, date) ? daily.streak : 0
 }

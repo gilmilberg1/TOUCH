@@ -7,6 +7,7 @@ import { ModelSheet, TryOn } from './ModelSheet'
 import { translate, type Language } from './language'
 import { bundles, dailyOffer, israelDay, EARN, priceToday, winsFor, type Bundle, type Currency } from './shopItems'
 import { CategoryTabs, Coin, ItemPreview, type Equipped } from './Skins'
+import { GoalLine, canBeGoal, setGoal, useGoal } from './goal'
 import { SetCase } from './SetCase'
 import { WinsNeed } from './WinsNeed'
 import { TableCarousel } from './TableCarousel'
@@ -274,8 +275,13 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     <CategoryTabs language={language} tabs={TABS} active={tab} onSelect={choose} shop />
     <div key={tab} className="store-panel" role="tabpanel">
       {tab === 'deals' ? <>
-        {money && moneySection()}
+        {/* The player's goal and the offer of the day come first; in the app the money packs follow them. */}
+        <GoalLine language={language} className="store-goal" open={goalId => {
+          const b = bundles.find(x => x.id === goalId), c = cosmetic(goalId)
+          if (b) show({ set: b }); else if (c) show({ item: c })
+        }} />
         {hero()}
+        {money && moneySection()}
         <section className="store-shelf">
           <h2 className="sets-heading">{t('Sets')}</h2>
           <div className="store-sets">{bundles.filter(b => b.id !== daily).map(setCard)}</div>
@@ -315,6 +321,7 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [trying, setTrying] = useState(false)
+  const goal = useGoal()
   const item = 'item' in open ? open.item : undefined
   const set = 'set' in open ? open.set : undefined
   const id = item?.id ?? set!.id
@@ -377,6 +384,9 @@ function StoreSheet({ open, by, line, go, standing: s, equipped, language, onlin
             : <button className="store-cta" onClick={() => setConfirming(true)}>{t('Buy for')} <Coin kind={currency} />{offer.price}</button>}
           {confirming && <p className="store-sheet-confirm">{t(special?.spend ?? 'Spend {n} coins on {item}?').replace('{n}', String(offer!.price)).replace('{item}', label)}</p>}
           {!confirming && <button className="store-secondary try" onClick={() => setTrying(true)}>{t('Try it on')}</button>}
+          {!confirming && !owned && offer && currency === 'coins' && canBeGoal(id) && (short > 0 || winsShort > 0) &&
+            <button className={'store-secondary goal' + (goal === id ? ' set' : '')} aria-pressed={goal === id} onClick={() => setGoal(goal === id ? null : id)}>
+              {goal === id ? '★ ' + t('My goal') : '☆ ' + t('Set as my goal')}</button>}
           <button className="store-secondary" onClick={() => confirming ? setConfirming(false) : shut()}>{t(confirming ? 'Cancel' : 'Back to the store')}</button>
         </div>
       </>}

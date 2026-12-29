@@ -14,7 +14,7 @@ test("today's rewards: the login reward is claimed once, and missions wait until
   await expect(sheet.locator('.today-calendar li')).toHaveCount(7)
   await expect(sheet.locator('.today-calendar li[aria-current="date"]')).toContainText('Day 1')
   await expect(sheet.getByRole('button', { name: 'Play an online game' })).toHaveCount(0)
-  await expect(sheet.locator('.today-missions li button')).toHaveText(['Not yet', 'Not yet', 'Not yet'])
+  await expect(sheet.locator('.today-missions').first().locator('li button')).toHaveText(['Not yet', 'Not yet', 'Not yet'])
   if (process.env.SHOT) { await page.waitForTimeout(1200); await page.screenshot({ path: process.env.SHOT + '/today.png' }) }
   await sheet.getByRole('button', { name: 'Claim 2' }).click()
   await expect(sheet.getByRole('status')).toHaveText('+2')

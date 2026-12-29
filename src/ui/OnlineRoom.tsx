@@ -4,6 +4,7 @@ import { TouchCalls } from './TouchCalls'
 import { canMove, movePublic, type Move, type Player } from '../engine'
 import { recordEarned } from './achievements'
 import { Coin } from './Skins'
+import { GoalLine } from './goal'
 import { EARN } from './shopItems'
 import { refreshWallet } from './wallet'
 import { Board } from './Board'
@@ -386,6 +387,7 @@ function RoundEnd({language,data,self,opponentName,busy,again,leave,findAnother,
       {t('Rating')} <b dir="ltr">{rating.rating}</b> <span dir="ltr" className={rating.delta>0?'up':rating.delta<0?'down':''}>{signed(rating.delta)}</span>
       {rating.tier && <small>{t('Tier '+rating.tier)}</small>}</> : t('Updating rating…')}</p>}
     {coins>0 && <p className="round-coins"><Coin />+{coins} {t('coins')}</p>}
+    <GoalLine language={language} gained={coins} className="result-goal" />
     <p className="round-status" role="status">{status}</p>
     <div className="waiting-actions">
       {data.tournament ? <button className="waiting-primary" onClick={toTournament ?? leave}>{t('Back to the tournament')}</button>

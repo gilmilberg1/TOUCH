@@ -143,4 +143,6 @@ export const ACHIEVEMENT_COINS: Record<string, number> = {
 export type LedgerEntry = { reason: string; ref: string; delta: number; at: number; currency?: Currency }
 export type WalletView = { coins: number; ace: number; champion: number; owned: string[]; recent: LedgerEntry[]; computerToday: number
   /** Wins that count toward items that need them. */
-  wins: number }
+  wins: number
+  /** True when the first-win gift (one of the five wave backs) is waiting to be chosen. */
+  gift?: boolean }

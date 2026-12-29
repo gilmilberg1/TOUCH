@@ -77,6 +77,8 @@ test('practice while searching, accept together, then another round counted once
     const packs=await lobby.evaluate(()=>JSON.parse(localStorage.getItem('touch-packs-v1')??'[]'))
     expect(packs.some((p: { seal: string; items: string[] })=>p.seal==='envelope'&&p.items.includes('back:aurora'))).toBe(true)
     await expect(lobby.getByRole('dialog',{name:'Aurora'})).toHaveCount(0)
+    // The first win also offers a wave back as a gift (store review, 2.0.169); "Later" puts it off for this visit.
+    await lobby.getByRole('dialog',{name:'Choose a card back as a gift'}).getByRole('button',{name:'Later'}).click()
     await lobby.locator('.lobby-nav [data-tab="progress"]').click()
     const sheet=lobby.locator('.progress-page')
     await expect(sheet.locator('.rating-mine')).toContainText(/1238.*New.*Place \d+ · Wins 2 · Losses 0 · Draws 0/)

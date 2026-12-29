@@ -327,7 +327,7 @@ const server = createServer(async (req,res) => {
       res.end(JSON.stringify(result))
       return
     }
-    const purse = /^\/api\/wallet(?:\/(sync|earn|buy|today|claim|invite|invited))?$/.exec(url.pathname)
+    const purse = /^\/api\/wallet(?:\/(sync|earn|buy|today|claim|invite|invited|gift))?$/.exec(url.pathname)
     if (purse) {
       const [, op] = purse
       if (req.method !== (op && op !== 'today' && op !== 'invite' ? 'POST' : 'GET')) throw new RoomError(405, 'Invalid wallet request')
@@ -343,6 +343,7 @@ const server = createServer(async (req,res) => {
         if (op === 'invited') return { accepted: await wallet.accept(digest, body.code) }
         if (op === 'claim') { const added = await wallet.claim(digest, body.id); return { ...await wallet.view(digest), added, today: await wallet.today(digest) } }
         if (op === 'sync') await wallet.sync(digest, body)
+        if (op === 'gift') { const given = await wallet.gift(digest, body.item); return { ...await wallet.view(digest), given } }
         const added = op === 'earn' ? await wallet.earn(digest, body) : 0
         const bought = op === 'buy' ? await wallet.buy(digest, body.item, body.price) : undefined
         return { ...await wallet.view(digest), ...(op === 'earn' ? { added } : {}), ...(bought ? { bought } : {}) }

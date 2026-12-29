@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { ACHIEVEMENT_COINS, EARN, bundle, priceToday, winsFor, shopItem, type Currency, type Level, type LedgerEntry, type ShopKind, type WalletView } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
+import { dayBefore, restDay } from '../src/rest'
 import { RoomError } from './rooms'
 import type { Row, Store } from './store'
 
@@ -14,20 +15,31 @@ const COLUMN: Record<Currency, string> = { coins: 'coins', ace: 'ace', champion:
 type Balances = Record<Currency, number>
 
 /** Why coins moved. `source` is `play` or `grant` today; `iap` is reserved for coin packs, which do not exist. */
-export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'champion' | 'cup' | 'buy' | 'grant' | 'login' | 'mission' | 'invite'
+export type Reason = 'welcome' | 'computer' | 'achievement' | 'daily' | 'rated' | 'friend' | 'event' | 'event-champion' | 'champion' | 'cup' | 'buy' | 'grant' | 'login' | 'mission' | 'invite' | 'week'
 /** Coins for each day of a login run; day 7 is the week's prize, then the run starts again. */
 export const LOGIN_REWARDS = [2, 3, 4, 5, 6, 8, 15]
-/** The day's missions, each checked against what the server itself paid today. */
-const MISSIONS: { id: string; reward: number; done: (reason: string, delta: number) => boolean }[] = [
-  { id: 'daily', reward: 3, done: reason => reason === 'daily' },
-  { id: 'online', reward: 5, done: reason => reason === 'rated' || reason === 'event' },
-  { id: 'win', reward: 8, done: (reason, delta) => reason === 'rated' && delta >= EARN.ratedWin },
-]
+/**
+ * The day's missions, each checked against what the server itself saw today. Since the store review (2.0.169) a game
+ * against the computer counts too: "play" is any game (online, against the computer, or the daily deal) and "win" a
+ * win that counts toward items (online, or against the computer at Normal or above).
+ */
+const MISSIONS: { id: string; reward: number }[] = [{ id: 'daily', reward: 3 }, { id: 'play', reward: 5 }, { id: 'win', reward: 8 }]
+/** The weekly goal: coins for playing on 3 days of the week (Sunday to Saturday), and more for 5. */
+export const WEEK_GOALS = [{ id: 'week3', days: 3, reward: 20 }, { id: 'week5', days: 5, reward: 30 }] as const
+/** The five wave backs; after the first win the player picks one as a gift. */
+export const GIFT_BACKS = ['back:silk', 'back:tealstone', 'back:amethystwave', 'back:pearl', 'back:hologram'] as const
+/** The Sunday that starts a date's week (YYYY-MM-DD). */
+export function weekStart(day: string) {
+  const [y, m, d] = day.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return new Date(Date.UTC(y, m - 1, d - date.getUTCDay())).toISOString().slice(0, 10)
+}
 export type InviteView = { code: string; joined: number; paid: number; reward: number; limit: number }
 /** Invitation codes: no 0/O or 1/I, easy to read aloud. */
 const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export type TodayView = { day: string; login: { day: number; rewards: number[]; claimed: boolean }
-  missions: { id: string; reward: number; done: boolean; claimed: boolean }[] }
+  missions: { id: string; reward: number; done: boolean; claimed: boolean }[]
+  week: { start: string; days: number; goals: { id: string; days: number; reward: number; claimed: boolean }[] } }
 const DAILY_CAPS: Partial<Record<Reason, number>> = { computer: EARN.computerCap, rated: EARN.ratedCap }
 
 /**
@@ -56,6 +68,9 @@ export class Wallet {
       // Wins that open items needing them: rated and event games won against a person, and games won against the
       // computer at Normal or above. Kept apart from the ledger, because the daily pay limits do not limit them.
       await this.store.query('CREATE TABLE IF NOT EXISTS wins (digest TEXT NOT NULL, ref TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (digest, ref))')
+      // The days each player played any game (online, against the computer, the daily deal): for the missions and
+      // the weekly goal, which count games the pay limits no longer pay.
+      await this.store.query('CREATE TABLE IF NOT EXISTS played (digest TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (digest, day))')
       // The champion and ace coins came later: wallets and entries made before them read as 0 and as coins.
       for (const sql of ['ALTER TABLE wallets ADD COLUMN ace INTEGER NOT NULL DEFAULT 0', 'ALTER TABLE wallets ADD COLUMN champion INTEGER NOT NULL DEFAULT 0',
         "ALTER TABLE ledger ADD COLUMN currency TEXT NOT NULL DEFAULT 'coins'"])
@@ -110,7 +125,11 @@ export class Wallet {
   /** Server-side earnings (online games, the daily challenge, events); never throws into the game. */
   credit(digest: string, reason: Reason, ref: string, delta: number, currency: Currency = 'coins') {
     if (!DIGEST.test(digest)) return Promise.resolve(0)
-    return this.serial(async () => { await this.ready(); return this.add(digest, reason, ref, delta, 'play', undefined, currency) })
+    return this.serial(async () => {
+      await this.ready()
+      if (reason === 'daily') await this.markPlayed(digest)
+      return this.add(digest, reason, ref, delta, 'play', undefined, currency)
+    })
       .catch(error => { console.error('Wallet credit failed:', error instanceof Error ? error.message : error); return 0 })
   }
   /**
@@ -120,19 +139,38 @@ export class Wallet {
   async today(digest: string): Promise<TodayView> {
     await this.ready()
     const now = this.now(), day = zoneDay(now)
-    const days = Array.from({ length: 8 }, (_, k) => zoneDay(now - k * 86_400_000))
-    const rows = await this.store.query(`SELECT reason, ref, delta FROM ledger WHERE digest=? AND ((reason='login' AND ref IN (${days.map(() => '?').join(',')})) OR day=?)`, [digest, ...days, day])
+    // Enough days back to cross a week of logins with a Shabbat and a two-day Yom Tov in it.
+    const days = [day]
+    while (days.length < 21) days.push(dayBefore(days[days.length - 1]))
+    const week = weekStart(day)
+    const rows = await this.store.query(`SELECT reason, ref, delta FROM ledger WHERE digest=? AND ((reason='login' AND ref IN (${days.map(() => '?').join(',')})) OR day=? OR (reason='week' AND ref LIKE ?))`,
+      [digest, ...days, day, week + ':%'])
     const logged = new Set(rows.filter(r => r.reason === 'login').map(r => String(r.ref)))
-    // The run before today: yesterday, the day before, ... while each has a login.
+    // The run before today: yesterday, the day before, ... while each has a login. A Shabbat or Yom Tov without
+    // a login is passed over: the run waits over it instead of breaking.
     let run = 0
-    while (run < 7 && logged.has(days[run + 1])) run++
+    for (const past of days.slice(1)) {
+      if (logged.has(past)) { if (++run >= 7) break } else if (!restDay(past)) break
+    }
     const claimedToday = logged.has(day)
     // Today's place in the calendar: after a claimed run of n days, today is day n+1 (1 after a full week).
     const position = (run % 7) + 1
-    const missions = MISSIONS.map(m => ({ id: m.id, reward: m.reward,
-      done: rows.some(r => m.done(String(r.reason), num(r.delta))),
+    const playedDays = (await this.store.query('SELECT day FROM played WHERE digest=? AND day>=? AND day<=?', [digest, week, day])).map(r => String(r.day))
+    const winsToday = (await this.store.query("SELECT at FROM wins WHERE digest=? AND kind!='grant' AND at>=?", [digest, now - 2 * 86_400_000]))
+      .some(r => zoneDay(num(r.at)) === day)
+    const done: Record<string, boolean> = {
+      daily: rows.some(r => r.reason === 'daily'),
+      play: playedDays.includes(day) || rows.some(r => ['rated', 'event', 'computer', 'daily'].includes(String(r.reason))),
+      win: winsToday,
+    }
+    const missions = MISSIONS.map(m => ({ id: m.id, reward: m.reward, done: done[m.id],
       claimed: rows.some(r => r.reason === 'mission' && String(r.ref) === day + ':' + m.id) }))
-    return { day, login: { day: position, rewards: LOGIN_REWARDS, claimed: claimedToday }, missions }
+    const goals = WEEK_GOALS.map(g => ({ id: g.id, days: g.days, reward: g.reward, claimed: rows.some(r => r.reason === 'week' && String(r.ref) === week + ':' + g.id) }))
+    return { day, login: { day: position, rewards: LOGIN_REWARDS, claimed: claimedToday }, missions, week: { start: week, days: playedDays.length, goals } }
+  }
+  /** Notes that this player played a game today. */
+  private markPlayed(digest: string) {
+    return this.store.query('INSERT OR IGNORE INTO played(digest,day) VALUES (?,?)', [digest, zoneDay(this.now())])
   }
   /** Pays today's login reward or a finished mission, once. Returns what was added (0 if not due). */
   claim(digest: string, id: unknown) {
@@ -140,9 +178,27 @@ export class Wallet {
       await this.ready()
       const view = await this.today(digest)
       if (id === 'login') return view.login.claimed ? 0 : this.add(digest, 'login', view.day, LOGIN_REWARDS[view.login.day - 1])
+      const goal = view.week.goals.find(g => g.id === id)
+      if (goal) return goal.claimed || view.week.days < goal.days ? 0 : this.add(digest, 'week', view.week.start + ':' + goal.id, goal.reward)
       const mission = view.missions.find(m => m.id === id)
       if (!mission || !mission.done || mission.claimed) return 0
       return this.add(digest, 'mission', view.day + ':' + mission.id, mission.reward)
+    })
+  }
+  /**
+   * The first-win gift: after the first win that counts, the player picks one of the five wave backs, once.
+   * Returns the item given, or null when no gift is due.
+   */
+  gift(digest: string, item: unknown) {
+    return this.serial(async () => {
+      await this.ready()
+      if (typeof item !== 'string' || !(GIFT_BACKS as readonly string[]).includes(item)) throw new RoomError(400, 'Invalid gift')
+      // Read directly: view() would wait behind this same queue.
+      const owned = await this.store.query('SELECT item, how FROM owned WHERE digest=?', [digest])
+      if (await this.winsOf(digest) < 1 || owned.some(r => r.how === 'gift' || r.item === item)) return null
+      await this.store.query('INSERT OR IGNORE INTO owned(digest,item,how,at) VALUES (?,?,?,?)', [digest, item, 'gift', this.now()])
+      this.onChange(digest)
+      return item
     })
   }
   /** This player's invitation code (made on first use), how many friends joined with it and how many were paid. */
@@ -188,6 +244,7 @@ export class Wallet {
     if (!DIGEST.test(digest)) return
     try {
       await this.ready()
+      await this.markPlayed(digest)
       const [ref] = await this.store.query('SELECT inviter, id FROM referrals WHERE invitee=? AND paid=0', [digest])
       if (!ref) return
       await this.store.query('UPDATE referrals SET paid=1 WHERE invitee=?', [digest])
@@ -229,7 +286,10 @@ export class Wallet {
     const owned = await this.store.query('SELECT item FROM owned WHERE digest=? ORDER BY at', [digest])
     const recent = await this.store.query('SELECT reason,ref,delta,at,currency FROM ledger WHERE digest=? ORDER BY at DESC, rowid DESC LIMIT 10', [digest])
     const [today] = await this.store.query("SELECT COUNT(*) AS n FROM ledger WHERE digest=? AND reason='computer' AND day=?", [digest, zoneDay(this.now())])
-    return { coins, ace, champion, owned: owned.map(row => String(row.item)), recent: recent.map(entry), computerToday: num(today?.n), wins: await this.winsOf(digest) }
+    const items = owned.map(row => String(row.item))
+    const wins = await this.winsOf(digest)
+    const gift = wins > 0 && !(await this.store.query("SELECT 1 FROM owned WHERE digest=? AND how='gift'", [digest])).length && GIFT_BACKS.some(b => !items.includes(b))
+    return { coins, ace, champion, owned: items, recent: recent.map(entry), computerToday: num(today?.n), wins, gift }
   }
   /**
    * The first sync from a device that played before the wallet: its achievements are paid once, and the
@@ -265,6 +325,7 @@ export class Wallet {
       const { id, level, result, ms } = body
       if (typeof id !== 'string' || !/^[a-f0-9]{16,32}$/.test(id) || !LEVELS.includes(level as Level) || !['win', 'loss', 'draw'].includes(result as string)
         || typeof ms !== 'number' || !Number.isFinite(ms)) throw new RoomError(400, 'Invalid wallet request')
+      await this.markPlayed(digest)
       if (ms < EARN.computerMinMs) return 0
       if (result === 'win' && level !== 'easy') await this.addWin(digest, 'computer', 'computer:' + id)
       return this.add(digest, 'computer', id, result === 'win' ? EARN.computer[level as Level] : EARN.computerLoss)

@@ -77,6 +77,30 @@ export function restsAround(ms: number): Rest[] {
   }
   return rests
 }
+/** Whether a calendar date (YYYY-MM-DD) is a Shabbat or Yom Tov day: streaks wait over it instead of breaking. */
+export function restDay(date: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  return kindsOf(y, m, d).length > 0
+}
+/** The day before a calendar date (YYYY-MM-DD). */
+export function dayBefore(date: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)
+}
+/**
+ * Whether a run of days whose last day was `last` still reaches `date`: `last` is the day before, or the days in
+ * between are all Shabbat or Yom Tov (store review 2.0.169: the login and daily streaks do not break over them).
+ */
+export function runReaches(last: string | null, date: string) {
+  if (!last) return false
+  let day = dayBefore(date)
+  for (let k = 0; k < 10; k++) {
+    if (day === last) return true
+    if (!restDay(day)) return false
+    day = dayBefore(day)
+  }
+  return false
+}
 /** The rest in progress at a moment, if any. */
 export const restAt = (ms: number) => restsAround(ms).find(r => r.start <= ms && ms < r.end)
 /** The rest in progress or the next one. */

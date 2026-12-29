@@ -24,6 +24,8 @@ export type WalletState = {
   computerToday: number
   /** Wins toward items that need them, as the server counts them; 0 until it has answered. */
   wins: number
+  /** True while the first-win gift (one of the five wave backs) waits to be chosen. */
+  gift?: boolean
   day: string
   /** Whether the server took this device's earlier achievements and the items it had in use. */
   synced: boolean
@@ -110,7 +112,7 @@ function celebrate(recent: LedgerEntry[]) {
 }
 function apply(view: WalletView) {
   celebrate(view.recent ?? [])
-  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, wins: view.wins ?? 0, day: today(), fresh: true })
+  update({ coins: view.coins, champion: view.champion ?? 0, ace: view.ace ?? 0, owned: view.owned, recent: view.recent, computerToday: view.computerToday, wins: view.wins ?? 0, gift: !!view.gift, day: today(), fresh: true })
 }
 
 /** Sends what is waiting (the first sync, then earnings in order) and reads the balance; safe to call often. */
@@ -171,12 +173,28 @@ export async function buy(id: string, price?: number, seal: 'gold' | 'daily' = '
   }
 }
 
+/** The five wave backs offered after the first win; the server checks the same list. */
+export const GIFT_BACKS = ['back:silk', 'back:tealstone', 'back:amethystwave', 'back:pearl', 'back:hologram'] as const
+/** Takes the first-win gift; opens it in an ivory pack. Resolves with an error message when it fails. */
+export async function chooseGift(item: string): Promise<string | undefined> {
+  try {
+    const reply = await call('/gift', { item }) as WalletView & { given?: string | null }
+    apply(reply)
+    if (reply.given) addPack({ seal: 'ivory', items: [reply.given] })
+    return undefined
+  } catch (error) {
+    return (error as Error).message === 'offline' ? 'Connect to the internet to buy' : (error as Error).message
+  }
+}
+
 export function useWallet() {
   return useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener) } }, current)
 }
 
 export type TodayView = { day: string; login: { day: number; rewards: number[]; claimed: boolean }
-  missions: { id: string; reward: number; done: boolean; claimed: boolean }[] }
+  missions: { id: string; reward: number; done: boolean; claimed: boolean }[]
+  /** The weekly goal: days played this week (from Sunday) and the two steps, 3 and 5 days. */
+  week?: { start: string; days: number; goals: { id: string; days: number; reward: number; claimed: boolean }[] } }
 /** Today's login reward and missions, as the server sees them; null when offline. */
 export async function todayRewards(): Promise<TodayView | null> {
   try { return await call('/today') as unknown as TodayView } catch { return null }
@@ -192,6 +210,7 @@ export async function claimReward(id: string): Promise<{ added: number; today: T
 }
 /** How many rewards wait to be claimed. */
 export const waiting = (today: TodayView | null) => !today ? 0 : (today.login.claimed ? 0 : 1) + today.missions.filter(m => m.done && !m.claimed).length
+  + (today.week?.goals.filter(g => !g.claimed && today.week!.days >= g.days).length ?? 0)
 
 export type InviteView = { code: string; joined: number; paid: number; reward: number; limit: number }
 /** This player's invitation code and how many friends it brought; null when offline. */

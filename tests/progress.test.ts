@@ -40,11 +40,21 @@ describe('player progress', () => {
     expect(dailySeed('2026-12-03')).toBe(dailySeed('2026-12-03'))
     expect(dailySeed('2026-12-03')).not.toBe(dailySeed('2026-12-04'))
     expect(today(new Date(2026, 0, 5))).toBe('2026-01-05')
-    expect(recordDaily('2026-12-31', true, 100).streak).toBe(1)
-    expect(recordDaily('2027-01-01', true, 100).streak).toBe(2)
-    expect(recordDaily('2027-01-01', false, 100).streak).toBe(2) // only the first attempt counts
-    expect(liveStreak(loadDaily(), '2027-01-02')).toBe(2)
-    expect(liveStreak(loadDaily(), '2027-01-03')).toBe(0)
-    expect(recordDaily('2027-01-03', true, 100).streak).toBe(1)
+    expect(recordDaily('2026-12-29', true, 100).streak).toBe(1) // Tuesday
+    expect(recordDaily('2026-12-30', true, 100).streak).toBe(2)
+    expect(recordDaily('2026-12-30', false, 100).streak).toBe(2) // only the first attempt counts
+    expect(liveStreak(loadDaily(), '2026-12-31')).toBe(2)
+    expect(liveStreak(loadDaily(), '2027-01-01')).toBe(0) // a weekday was missed
+    expect(recordDaily('2027-01-01', true, 100).streak).toBe(1) // Friday
+  })
+  it('keeps the daily streak over Shabbat and a two-day Yom Tov instead of breaking it', () => {
+    // Friday 1 January 2027, then Shabbat 2 January without a game: Sunday still continues the run.
+    expect(recordDaily('2027-01-01', true, 100).streak).toBe(1)
+    expect(liveStreak(loadDaily(), '2027-01-03')).toBe(1)
+    expect(recordDaily('2027-01-03', true, 100).streak).toBe(2)
+    // Rosh Hashana 2027 falls on Saturday 2 and Sunday 3 October: Friday's run reaches Monday.
+    expect(recordDaily('2027-10-01', true, 100).streak).toBe(1)
+    expect(liveStreak(loadDaily(), '2027-10-04')).toBe(1)
+    expect(recordDaily('2027-10-04', true, 100).streak).toBe(2)
   })
 })

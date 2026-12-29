@@ -4,7 +4,8 @@ import { openNextPack } from './packs'
 import { Coin } from './Skins'
 import { claimReward, myInvite, type InviteView, type TodayView } from './wallet'
 
-const MISSION_TEXT: Record<string, string> = { daily: 'Play the daily deal', online: 'Play an online game', win: 'Win an online game' }
+/** Since 2.0.169 a game against the computer counts too (a win at Normal or above). */
+const MISSION_TEXT: Record<string, string> = { daily: 'Play the daily deal', play: 'Play a game, online or against the computer', win: 'Win a game, online or against the computer' }
 
 /**
  * The Rewards tab: a seven-day login calendar (the reward grows each day in a row; day 7 is the week's prize)
@@ -64,6 +65,24 @@ export function RewardsPage({ language, site, today, change, packs = 0 }: { lang
           {m.claimed ? <i>✓</i> : <button disabled={!m.done || busy !== null} onClick={() => void claim(m.id)}>{m.done ? t('Claim') : t('Not yet')}</button>}
         </li>)}
       </ul>
+      {today.week && <>
+        <h3 className="progress-title">{t('Weekly goal')}</h3>
+        <div className="week-goal" role="group" aria-label={t('Weekly goal')}>
+          <ol className="week-days" aria-label={t('{n} of 7 days played this week').replace('{n}', String(today.week.days))}>
+            {Array.from({ length: 7 }, (_, i) => <li key={i} className={(i < today.week!.days ? 'got' : '') + (i === 2 || i === 4 ? ' step' : '')} />)}
+          </ol>
+          <ul className="today-missions">
+            {today.week.goals.map(g => {
+              const ready = today.week!.days >= g.days
+              return <li key={g.id} className={g.claimed ? 'claimed' : ready ? 'done' : ''}>
+                <span><b>{t('Play on {n} days this week').replace('{n}', String(g.days))}</b><small><Coin /> {g.reward} · {Math.min(today.week!.days, g.days)}/{g.days}</small></span>
+                {g.claimed ? <i>✓</i> : <button disabled={!ready || busy !== null} onClick={() => void claim(g.id)}>{ready ? t('Claim') : t('Not yet')}</button>}
+              </li>
+            })}
+          </ul>
+          <small className="week-note">{t('The week starts on Sunday. Shabbat and holidays do not break your streaks.')}</small>
+        </div>
+      </>}
       {invite && <>
         <h3 className="progress-title">{t('Invite a friend')}</h3>
         <div className="today-invite">
