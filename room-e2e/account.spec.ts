@@ -55,16 +55,20 @@ test('in the Android app, Google\'s answer from the browser opens the account pa
 const handBack=(c:string)=>{ const w=window as unknown as {touchGoogleCredential?:(c:string)=>void;touchPendingCredential?:string;touchCredentialArrived?:()=>void}
   if(w.touchGoogleCredential){w.touchGoogleCredential(c)}else{w.touchPendingCredential=c;if(w.touchCredentialArrived)w.touchCredentialArrived()} }
 const SAVED_TOKEN='e'.repeat(64)
+const stored=(p:import('@playwright/test').Page)=>p.evaluate(()=>({token:localStorage.getItem('touch-match-token'),profile:JSON.parse(localStorage.getItem('touch-profile')??'null')}))
 
 /** The server's answers for a Google account that already has a saved player: first "exists", then "switched". */
 async function savedAccount(page:import('@playwright/test').Page){
   const asked:{credential:string;adopt:boolean}[]=[]
+  // The first answer waits until the test has seen the wait line (or 5 s), however slow the page is to open.
+  let release=()=>{}
+  const seen=new Promise<void>(r=>{ release=r; setTimeout(r,5000) })
   await page.route('**/api/account/google',async route=>{
     const body=JSON.parse(route.request().postData()!); asked.push(body)
-    await new Promise(r=>setTimeout(r,400)) // the wait shows while the server answers
+    if(!body.adopt) await seen
     await route.fulfill({json:body.adopt?{status:'switched',token:SAVED_TOKEN,profile:{name:'Gil',tag:'4242'}}:{status:'exists'}})
   })
-  return asked
+  return Object.assign(asked,{release:()=>release()})
 }
 
 test('in the Android app, an account with a saved player asks to switch, and Switch continues with that player',async({page})=>{
@@ -75,14 +79,15 @@ test('in the Android app, an account with a saved player asks to switch, and Swi
   await page.evaluate(handBack,'aaaa.bbbb.cccc')
   const account=page.getByTestId('account-page')
   await expect(account.getByRole('status').filter({hasText:'Checking with Google…'})).toBeVisible()
+  asked.release()
   const ask=account.getByRole('alertdialog',{name:'Switch to your saved player?'})
   await expect(ask).toBeVisible()
   await expect(account.getByRole('button',{name:'Continue with Google'})).toHaveCount(0)
   if(process.env.SHOT) await page.screenshot({path:process.env.SHOT+'/app-switch.png'})
-  await ask.getByRole('button',{name:'Switch'}).click()
-  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('touch-match-token'))).toBe(SAVED_TOKEN)
-  expect(asked).toEqual([{credential:'aaaa.bbbb.cccc',adopt:false},{credential:'aaaa.bbbb.cccc',adopt:true}])
-  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('touch-profile')??'null'))).toEqual({name:'Gil',tag:'4242'})
+  // Switching saves the player and reloads the page.
+  await Promise.all([page.waitForEvent('load'),ask.getByRole('button',{name:'Switch'}).click()])
+  expect(await stored(page)).toEqual({token:SAVED_TOKEN,profile:{name:'Gil',tag:'4242'}})
+  expect([...asked]).toEqual([{credential:'aaaa.bbbb.cccc',adopt:false},{credential:'aaaa.bbbb.cccc',adopt:true}])
 })
 
 test('a new install of the app: the answer from the browser is not lost behind the welcome screen',async({browser})=>{
@@ -98,10 +103,11 @@ test('a new install of the app: the answer from the browser is not lost behind t
     // The player taps Continue with Google; the browser sign-in returns to the same page.
     await page.evaluate(handBack,'dddd.eeee.ffff')
     await expect(welcome).toHaveCount(0)
+    asked.release()
     const ask=page.getByTestId('account-page').getByRole('alertdialog',{name:'Switch to your saved player?'})
     await expect(ask).toBeVisible()
-    await ask.getByRole('button',{name:'Switch'}).click()
-    await expect.poll(()=>page.evaluate(()=>localStorage.getItem('touch-match-token'))).toBe(SAVED_TOKEN)
+    await Promise.all([page.waitForEvent('load'),ask.getByRole('button',{name:'Switch'}).click()])
+    expect((await stored(page)).token).toBe(SAVED_TOKEN)
     expect(asked.map(a=>a.adopt)).toEqual([false,true])
   } finally { await context.close() }
 })

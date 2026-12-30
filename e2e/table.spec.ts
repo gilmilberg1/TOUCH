@@ -1517,8 +1517,9 @@ test('the one-minute intro: one move, the computer skips a foundation route, the
   expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
   await page.getByRole('button', { name: 'Play a real game' }).click()
   await expect(page.getByRole('button', { name: 'Table menu' })).toBeVisible()
-  // A new player's first real game is coached on Easy.
-  await expect(page.locator('.coach')).toBeVisible()
+  // A new player's first real game is coached on Easy. The deal is random: when the computer opens, the coach speaks
+  // once the turn comes back, or after its 10-second pause at the latest.
+  await expect(page.locator('.coach')).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('.hint-button')).toBeVisible()
   await leaveTable(page)
   // The offer is gone, and Learn to play brings the intro back with the full lessons one tap away.

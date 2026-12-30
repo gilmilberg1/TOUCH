@@ -1,5 +1,8 @@
 # Development status
 
+## 2.0.171 — test steadiness (preview)
+- The live push of 2.0.171 deployed to Cloudflare and Render and built the APK; the GitHub Pages job failed twice on timing-dependent tests. Fixed on preview: the app sign-in test now holds the stub answer until the wait line is seen and waits for the reload after Switch (50/50 runs passed); the intro test gives the coach up to 15 s on a deal the computer opens (10/10 passed). No app code changed.
+
 ## 2.0.171 — Google sign-in in the app, camera cutout, money items on the website (preview)
 - Google sign-in in the Android app: the "Switch to your saved player?" question now shows when the Google account already has a player (before, the app's "Continue with Google" button was drawn instead, so the switch never happened). A "Checking with Google…" wait shows while the server answers. On a new install the browser's answer is no longer lost behind the welcome screen: the welcome screen steps aside and Settings › Account finishes the sign-in.
 - Camera cutout (--app-inset-top): the game table in portrait no longer grows taller than the screen (it scrolled and cut the TOUCH and Hint buttons); the Store/Skins top bar sits below the cutout; the app's "Continue with Google" button is a full 48px pill.
