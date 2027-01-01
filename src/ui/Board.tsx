@@ -591,7 +591,8 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
       start: performance.now(),
       trail: [{ y: e.clientY, t: performance.now() }],
     }
-    el.setPointerCapture(e.pointerId)
+    // The tutorial's golden touch drags with pointer events of its own, which have no pointer to capture.
+    if (e.nativeEvent.isTrusted) el.setPointerCapture(e.pointerId)
   }
   function drag(e: PointerEvent) {
     const g = gesture.current

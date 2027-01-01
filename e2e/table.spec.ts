@@ -785,71 +785,193 @@ test('drawing a nine displays its rank while its artwork is delayed',async({page
   } finally {release()}
 })
 
-test('hands-on tutorial waits for the player, explains refusals and leads into a game', async ({ page }) => {
-  test.setTimeout(60000)
-  const tap = async (k: string) => page.locator('button[data-slot="' + k + '"]').last().click()
-  const next = page.locator('.tutorial-card button.gold')
+/** Where the parts of a room stand on the screen, whole pixels. */
+const roomParts = (page: Page) => page.evaluate(() => Object.fromEntries([
+  ['header', '.room > header'], ['brand', '.room > header .brand'], ['leave', '.room > header .table-leave'], ['menu', '.room > header .table-menu'],
+  ['surface', '.surface'], ['partner', '.surface > .seat:first-of-type'], ['me', '.surface > .seat:last-of-type'],
+  ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [['lane-' + i, `.lane[data-slot="tableau-${i}"]`], ['center-' + i, `.foundation-slot[data-slot="foundation-${i}"]`]]),
+  ['footer', '.room > footer'], ['hint', 'footer .hint-button'], ['touch', 'footer .touch'],
+].map(([name, selector]) => {
+  const r = document.querySelector(selector)?.getBoundingClientRect()
+  return [name, r && [r.x, r.y, r.width, r.height].map(Math.round)]
+})))
+/** The room's parts once two readings 300 ms apart agree, so the table's entrance is over. */
+async function settled(page: Page) {
+  let last = ''
+  for (let i = 0; i < 20; i++) {
+    const now = JSON.stringify(await roomParts(page))
+    if (now === last) return JSON.parse(now) as Record<string, number[] | undefined>
+    last = now; await page.waitForTimeout(300)
+  }
+  throw new Error('The room did not settle')
+}
+for (const [width, height] of [[360, 800], [360, 640], [412, 915], [844, 390]]) for (const tableColor of ['emerald', 'photo'])
+  test(`the tutorial is the game's own room: every part stands where it does in a game (${width}x${height}, ${tableColor})`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.addInitScript(color => {
+      localStorage.setItem('touch-intro-seen', '1'); localStorage.setItem('touch-tutorial-complete', '1')
+      localStorage.setItem('touch-gifts-v1', JSON.stringify([color]))
+      localStorage.setItem('touch-preferences-v1', JSON.stringify({ tableColor: color, reduceMotion: true }))
+    }, tableColor)
+    await page.goto('/')
+    await playNow(page)
+    await expect(page.locator('footer .hint-button')).toBeVisible()
+    // Measure on the player's turn, as the tutorial stands: on the computer's turn its seat line is longer and can wrap.
+    await expect(page.locator('.surface > .seat:first-of-type')).not.toContainText('Playing now', { timeout: 30_000 })
+    const game = await settled(page)
+    await page.reload()
+    await page.evaluate(() => localStorage.setItem('touch-lessons-v1', 'lesson:The stock'))
+    await page.locator('.entry-learn').click()
+    await expect(page.locator('footer .hint-button')).toBeVisible()
+    // The stage's sentence comes in after the table; measure once it is there and the deal has settled.
+    await expect(page.locator('.learn-say')).toBeVisible()
+    expect(await settled(page)).toEqual(game)
+    // The sentence and the stage buttons stand in the open: over no card, plate or button.
+    const clear = await page.evaluate(() => {
+      const own = [...document.querySelectorAll('.learn-say, .learn-nav button')].map(el => el.getBoundingClientRect())
+      return own.length === 3 && [...document.querySelectorAll('.surface .piece, .surface .foundation-slot, .surface .personal-pile button, .seat-name, footer button, header nav button')].every(el => {
+        const r = el.getBoundingClientRect()
+        return !r.width || own.every(o => r.right <= o.left + 1 || r.left >= o.right - 1 || r.bottom <= o.top + 1 || r.top >= o.bottom - 1)
+      })
+    })
+    expect(clear).toBe(true)
+  })
+
+test('the tutorial shows each move on the real table, waits for the player and ends in a won game', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  const say = page.locator('.learn-say p')
+  const waiting = page.locator('footer .hint-button:enabled')
+  /** A real one-finger drag from a pile's card to another pile. */
+  const touchDrag = async (from: string, to: string, count = 1) => {
+    const at = async (place: string, n = 1) => (await page.locator(`:is(.piece[data-count="${n}"], .vacant)[data-slot="${place}"]`).last().boundingBox())!
+    const a = await at(from, count), b = await at(to)
+    // A covered card of a run is held by its open edge, on the side away from the card over it.
+    const next = count > 1 ? await at(from, count - 1) : undefined, edge = next ? (next.x > a.x ? 5 : a.width - 5) : a.width / 2, x = a.x + edge, y = a.y + a.height / 2, u = b.x + b.width / 2, v = b.y + b.height / 2
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    // At a finger's pace, resting on the target before letting go: a quick upward drag of the drawn card is a flick
+    // to the waste (Board), and the way to a side pile above the stock goes straight up.
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (u - x) * i / 8, y: y + (v - y) * i / 8 }] }); await page.waitForTimeout(30) }
+    await page.waitForTimeout(200)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await cdp.detach()
+  }
+  const turn = async (text: string | RegExp) => { await expect(say).toContainText(text, { timeout: 25_000 }); await expect(waiting).toBeVisible() }
   await page.goto('/')
   await expect(page.locator('.entry-new')).toBeVisible()
   await page.getByRole('button', { name: /Learn to play/ }).click()
-  await page.getByRole('button', { name: 'All lessons' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Welcome to TOUCH')
-  await next.click()
-  await expect(page.locator('.surface>.seat:last-of-type .personal')).toHaveClass(/tutorial-focus/)
-  for (const title of ['Free your reserve', 'Stock and waste', 'Eight shared piles', 'The center comes first']) {
-    await next.click()
-    await expect(page.locator('#tutorial-title')).toHaveText(title)
-    await expect(page.locator('.surface .tutorial-focus')).toBeVisible()
-  }
-  await next.click()
-  await expect(page.getByRole('dialog')).toContainText('Black on red, red on black')
-  await expect(next).toBeDisabled()
-  await tap('tableau-1'); await tap('tableau-0')
-  await expect(page.locator('[data-slot="tableau-0"] [data-card]')).toHaveCount(2)
-  await expect(page.locator('.tutorial-result')).toBeVisible()
-  await next.click()
-  await tap('tableau-0'); await tap('foundation-0')
-  await next.click()
-  await page.locator('button[data-stock="0"]').click()
-  await expect(page.locator('.tutorial-hint')).toHaveText('Play your reserve before drawing.')
-  await expect(page.locator('.personal-pile.reserve-nudge')).toHaveCount(1)
-  await tap('reserve-0'); await tap('tableau-2')
-  await next.click()
-  await page.locator('button[data-stock="0"]').click(); await tap('tableau-3')
-  await next.click()
-  await page.getByRole('button', { name: 'Discard' }).click()
-  await next.click()
-  await tap('tableau-0'); await tap('reserve-1')
-  await next.click()
-  await expect(page.locator('.tutorial-focus')).toHaveCount(0)
-  await tap('reserve-0'); await tap('tableau-1')
-  await expect(page.locator('.tutorial-hint')).toContainText('priority')
-  await tap('tableau-2'); await tap('foundation-0')
-  await tap('reserve-0'); await tap('tableau-1')
-  await next.click()
-  await page.locator('footer .discard').click()
-  await page.locator('footer .touch').click()
+  // 1. The goal: three hearts are shown, the last one is the player's.
+  await turn('One card left')
+  await touchDrag('reserve-0', 'foundation-0')
+  // 2. The center. A wrong place first: the card goes home and nothing moves on.
+  await turn('Now you.')
+  await touchDrag('reserve-0', 'foundation-1')
+  await expect(page.locator('.surface .hint-source')).toHaveCount(1)
+  await expect(page.locator('[data-slot="reserve-0"] [data-visual], [data-slot="reserve-0"].piece')).not.toHaveCount(0)
+  await touchDrag('reserve-0', 'foundation-0')
+  await turn('One more.')
+  await touchDrag('reserve-0', 'foundation-1')
+  await turn('An ace opens')
+  await touchDrag('reserve-0', 'foundation-5')
+  // 3. The sides, by taps this time.
+  await turn('Now you.')
+  await page.locator('.piece[data-slot="reserve-0"]').tap(); await page.locator('.piece[data-slot="tableau-3"]').last().tap()
+  await turn('One more.')
+  await touchDrag('reserve-0', 'tableau-1')
+  // 4. Not allowed: a wrong try gets its reason and nothing moves.
+  await turn('where does the nine go')
+  await touchDrag('reserve-0', 'tableau-0')
+  await expect(say).toContainText('The same color')
+  await expect(page.locator('.lane[data-slot="tableau-0"] .piece')).toHaveCount(1)
+  await touchDrag('reserve-0', 'tableau-3')
+  await turn('where does the six go')
+  await touchDrag('reserve-0', 'tableau-4')
+  // 5. Clearing a place.
+  await turn('Clear a place for the queen')
+  await touchDrag('tableau-4', 'tableau-1')
+  await turn('And now the queen')
+  await touchDrag('reserve-0', 'tableau-4')
+  // 6. A run of three, held by its lowest card.
+  await turn('Two empty places carry three')
+  await touchDrag('tableau-6', 'tableau-1', 3)
+  await expect(page.locator('.lane[data-slot="tableau-1"] .piece')).toHaveCount(4)
+  await turn('Another place is free')
+  await touchDrag('reserve-0', 'tableau-6')
+  // 7. Loading the opponent: reserve, waste, and a side card.
+  await turn('Load their reserve')
+  await touchDrag('reserve-0', 'reserve-1')
+  await turn('Their waste takes a card too')
+  await touchDrag('reserve-0', 'waste-1')
+  await turn('A side card too')
+  await touchDrag('tableau-4', 'reserve-1')
+  await turn('Now the king has a place')
+  await touchDrag('reserve-0', 'tableau-4')
+  // 8. The way to the center.
+  await turn('Free the nine')
+  await touchDrag('tableau-4', 'tableau-0')
+  await turn('And up.')
+  await touchDrag('tableau-4', 'foundation-2')
+  await turn('The eight has no place')
+  await touchDrag('tableau-2', 'reserve-1')
+  await turn('And up.')
+  await touchDrag('tableau-2', 'foundation-0')
+  // 9. The order: the reserve is refused while a card can climb.
+  await turn('Now you, in that order.')
+  await touchDrag('reserve-0', 'tableau-0')
+  await expect(say).toContainText('The center comes first')
+  await expect(page.locator('.lane[data-slot="tableau-0"] .piece')).toHaveCount(1)
+  await touchDrag('tableau-1', 'foundation-1')
+  await turn('And now?')
+  await touchDrag('reserve-0', 'tableau-0')
+  await expect(page.locator('.learn-count')).toHaveText('3'); await turn('And now?')
+  await touchDrag('reserve-0', 'reserve-1')
+  await expect(page.locator('.learn-count')).toHaveText('4'); await turn('And now?')
+  await page.locator('[data-stock="0"]').tap()
+  // 10. The stock.
+  await turn('Tap the stock')
+  await page.locator('[data-stock="0"]').tap()
+  await turn('Find it a place')
+  await touchDrag('drawn-0', 'tableau-1')
+  await turn('You may draw again')
+  await page.locator('[data-stock="0"]').tap()
+  await turn('No place?')
+  await touchDrag('drawn-0', 'waste-0')
+  // 11. When a pile runs out.
+  await turn('The last reserve card')
+  await touchDrag('reserve-0', 'tableau-0')
+  await turn('The waste turns over')
+  await page.locator('[data-stock="0"]').tap()
+  await turn('comes back first')
+  await touchDrag('drawn-0', 'tableau-5')
+  // 12. TOUCH.
+  await turn('Now you. Watch')
+  await page.locator('footer .touch').tap()
   await expect(page.locator('.touch-alarm')).toBeVisible()
-  await expect(page.locator('.tutorial-card')).toBeHidden()
-  await expect(page.locator('.tutorial-task')).toContainText('Select the computer')
-  await expect(page.locator('.touch-alarm')).toBeHidden()
-  await tap('reserve-1')
-  await expect(page.locator('.tutorial-task')).toContainText('A♥')
-  await tap('foundation-0')
-  await page.locator('footer .submit').click()
-  await next.click()
-  await tap('tableau-3'); await tap('tableau-2')
-  await expect(page.locator('.tutorial-hint')).toContainText('Tap Call TOUCH first')
-  await page.locator('footer button.touch').click()
-  await tap('tableau-3'); await tap('tableau-2'); await tap('tableau-3'); await tap('foundation-4')
-  await page.getByRole('button', { name: 'Submit proof' }).click()
-  await expect(page.locator('.tutorial-result')).toContainText('Correct TOUCH')
-  await next.click()
-  await expect(page.getByRole('dialog')).toContainText('You are ready')
-  await page.getByRole('button', { name: 'Start playing' }).click()
-  await expect(page.getByRole('button', { name: 'Call TOUCH' })).toBeVisible()
+  await expect(say).toContainText('Which move did they miss?', { timeout: 10_000 })
+  await touchDrag('reserve-1', 'foundation-1')
+  await expect(say).toContainText('Submit your proof')
+  await page.getByRole('button', { name: 'Submit proof' }).tap()
+  // 13. A hidden miss, proved in two moves.
+  await turn('TOUCH!')
+  await page.locator('footer .touch').tap()
+  await expect(say).toContainText('First clear the card', { timeout: 10_000 })
+  await touchDrag('tableau-2', 'tableau-6')
+  await expect(say).toContainText('And up.')
+  await touchDrag('tableau-2', 'foundation-0')
+  await expect(say).toContainText('Submit your proof')
+  await page.getByRole('button', { name: 'Submit proof' }).tap()
+  // 14. The short game is listed in the tutorial's menu, and leaving is always one tap away.
+  await expect(page.locator('.learn-progress i').last()).toHaveClass('now', { timeout: 20_000 })
+  await page.locator('.table-menu').tap()
+  await expect(page.locator('.learn-stages button')).toHaveCount(15)
+  await page.getByRole('button', { name: 'Continue' }).tap()
+  await page.locator('.table-leave').tap()
+  await expect(page.getByRole('button', { name: /Learn to play/ })).toBeVisible()
   await page.reload()
   await expect(page.locator('.entry-new')).toHaveCount(0)
+  await context.close()
 })
 test('a game against the computer survives a reload and the daily deal is offered', async ({ page }) => {
   await page.goto('/')
@@ -1404,7 +1526,7 @@ test('every screen change fades the old screen at once, then brings the new one 
   })
   const motions = async () => (await page.evaluate(() => (window as unknown as { motions: string[] }).motions)).filter(Boolean)
   await page.getByRole('button', { name: /Learn to play/ }).click()
-  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.locator('header').getByRole('button', { name: 'Leave the tutorial' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await expect(page.locator('.settings-sheet')).toBeVisible()
   await closeSettings(page)
@@ -1497,38 +1619,6 @@ test('in the Android app the lobby waits for the opening picture to fade, then e
   await expect(page.locator('.entry-primary')).toHaveCSS('animation-name', 'entry-rise')
 })
 
-test('the one-minute intro: one move, the computer skips a foundation route, the player calls TOUCH and proves it', async ({ page }) => {
-  await page.goto('/')
-  // The quick round stays accessible through Learn alongside the full guided path.
-  await page.getByRole('button', { name: 'Learn to play' }).click()
-  const card = page.getByRole('dialog')
-  await expect(card).toContainText('You drew the 10♦')
-  await page.locator('footer .discard').click()
-  await expect(card).toContainText('Spot the missed move', { timeout: 4000 })
-  await expect(page.locator('.lane[data-slot="tableau-0"] [data-card="40"]')).toHaveCount(1)
-  // Placing a card now is refused: it is the computer's turn.
-  await page.getByRole('button', { name: 'Call TOUCH' }).click()
-  await expect(page.locator('.touch-alarm')).toBeHidden()
-  await expect(card).toContainText('Prove it')
-  await page.locator('button[data-source="reserve-1"]').click()
-  await page.locator('.foundation-slot[data-slot="foundation-0"]').click()
-  await page.getByRole('button', { name: 'Submit proof' }).click()
-  await expect(card).toContainText('Correct TOUCH!')
-  expect(await page.evaluate(() => localStorage.getItem('touch-saved-game-v1'))).toBeNull()
-  await page.getByRole('button', { name: 'Play a real game' }).click()
-  await expect(page.getByRole('button', { name: 'Table menu' })).toBeVisible()
-  // A new player's first real game is coached on Easy. The deal is random: when the computer opens, the coach speaks
-  // once the turn comes back, or after its 10-second pause at the latest.
-  await expect(page.locator('.coach')).toBeVisible({ timeout: 15_000 })
-  await expect(page.locator('.hint-button')).toBeVisible()
-  await leaveTable(page)
-  // The offer is gone, and Learn to play brings the intro back with the full lessons one tap away.
-  await expect(page.locator('.learn-welcome')).toHaveCount(0)
-  await page.getByRole('button', { name: /Learn to play/ }).click()
-  await expect(card).toContainText('ONE-MINUTE INTRO')
-  await page.getByRole('button', { name: 'Skip' }).click()
-  await expect(page.getByRole('button', { name: /Learn to play/ })).toBeVisible()
-})
 test('the table is repainted in full once it settles after a move, and cards fly on whole pixels in 2D', async ({ page }) => {
   await page.goto('/')
   await playNow(page)
@@ -2040,8 +2130,8 @@ test('settings: grouped, previewed, motion and contrast switches, learning links
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem('touch-preferences-v1')!))
   expect(saved).toMatchObject({ sound: true, vibration: true, largeIndices: false, reduceMotion: false, highContrast: false, beginnerHelp: false, cardBack: 'jade', difficulty: 'hard' })
   // Learn opens the lessons straight from Settings.
-  await sheet.getByRole('button', { name: /^All lessons/ }).click()
-  await expect(page.locator('#tutorial-title')).toBeVisible()
+  await sheet.getByRole('button', { name: /^Learn to play/ }).click()
+  await expect(page.locator('.learn-progress')).toBeVisible()
 })
 test('beginner help coaches an ordinary Easy game against the computer', async ({ page }) => {
   await page.goto('/')

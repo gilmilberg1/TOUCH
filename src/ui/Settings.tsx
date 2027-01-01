@@ -44,7 +44,7 @@ type IconName = keyof typeof icons
 export const levels = ['easy', 'normal', 'hard', 'expert'] as const
 export const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
-const icons: Record<'sound' | 'vibration' | 'language' | 'about' | 'graphics' | 'marks' | 'layout' | 'account' | 'name' | 'lastMove' | 'help' | 'motion' | 'contrast' | 'learn' | 'lessons' | 'reset', ReactNode> = {
+const icons: Record<'sound' | 'vibration' | 'language' | 'about' | 'graphics' | 'marks' | 'layout' | 'account' | 'name' | 'lastMove' | 'help' | 'motion' | 'contrast' | 'learn' | 'reset', ReactNode> = {
   account: <><circle cx="12" cy="8.5" r="3.6" /><path d="M5 19.5c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5" /></>,
   name: <><rect x="3" y="6" width="18" height="12" rx="2.5" /><circle cx="8.5" cy="11" r="1.8" /><path d="M5.8 15.2c.5-1.3 1.5-2 2.7-2s2.2.7 2.7 2M14 10h4M14 13h3" /></>,
   sound: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
@@ -59,7 +59,6 @@ const icons: Record<'sound' | 'vibration' | 'language' | 'about' | 'graphics' | 
   motion: <><path d="M4 12h11M4 7h7M4 17h7" /><circle cx="18.5" cy="12" r="2.5" /></>,
   contrast: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" /></>,
   learn: <><path d="M4 5.5h6a2 2 0 0 1 2 2V19a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V19a2 2 0 0 1 2-2h6z" /></>,
-  lessons: <><path d="M3 9l9-4 9 4-9 4z" /><path d="M7 11v4.5c1.4 1.2 3 1.8 5 1.8s3.6-.6 5-1.8V11M21 9v5" /></>,
   reset: <><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7" /></>,
 }
 export const Icon = ({ name }: { name: IconName }) =>
@@ -102,9 +101,8 @@ export type SettingsProps = TablePreferences & {
   setHighContrast: (on: boolean) => void
   /** Restores the settings above (never cosmetics, language, account, coins or progress). */
   reset: () => void
-  /** The one-minute intro and the full lessons. */
+  /** The guided tutorial. */
   learn: () => void
-  lessons: () => void
 }
 
 /** One preference row: an icon, a title and the control at the end; a note may follow under it. */
@@ -220,8 +218,7 @@ export function SettingsPanel(props: SettingsProps) {
         <PreferenceRow icon="contrast" title={t('High contrast')}><Switch label={t('High contrast')} on={props.highContrast} set={props.setHighContrast} /></PreferenceRow>
       </Group>
       <Group title={t('Learn')}>
-        <LinkRow icon="learn" title={t('Learn to play')} note={t('The one-minute round')} onClick={props.learn} />
-        <LinkRow icon="lessons" title={t('All lessons')} note={t('The guided lessons, step by step')} onClick={props.lessons} />
+        <LinkRow icon="learn" title={t('Learn to play')} note={t('The guided tutorial, step by step')} onClick={props.learn} />
       </Group>
       <Group title={t('General')}>
         <PreferenceRow icon="language" title={t('Language')}>

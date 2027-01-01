@@ -1,5 +1,12 @@
 # Development status
 
+## 2.0.172 — guided tutorial on the game's table (preview)
+- Applied the owner-approved tutorial patch (14 stages on the real Board; replaces the intro round and the lessons; removes the small white flower on the jack of spades in the classic and Ivory decks). The patch's own note lists what changed.
+- First run in a real browser. Test fixes only, no change to stages, wording or look: the room-geometry test now measures the game on the player's turn (on the computer's turn its seat line "Playing now · Normal" wraps and moves the table 12 px) and waits for the stage's sentence and a settled table; the walkthrough drags at a finger's pace and rests on the target; the screen-fade test leaves by "Leave the tutorial".
+- Results: unit 399 passed; main e2e 104 passed (room geometry 32/32 over 4 repeats, full 14-stage touch walkthrough to a won game passed); rooms e2e 38 passed; build passed.
+- Known, not changed: in stage 10 the way from the drawn card to side pile 1 goes straight up, and Board reads a quick upward drag of the drawn card as a throw to the waste ("It still has a place."). A real finger that is fast there hits the same.
+- Not checked: a real phone's touch, sound and smoothness.
+
 ## 2.0.171 — test steadiness (preview)
 - The live push of 2.0.171 deployed to Cloudflare and Render and built the APK; the GitHub Pages job failed twice on timing-dependent tests. Fixed on preview: the app sign-in test now holds the stub answer until the wait line is seen and waits for the reload after Switch (50/50 runs passed); the intro test gives the coach up to 15 s on a deal the computer opens (10/10 passed). No app code changed.
 

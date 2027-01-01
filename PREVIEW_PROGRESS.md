@@ -73,4 +73,5 @@ DONE 2.0.168 premium 3D tables carousel (owner's prototype), light 3D tables on 
 DONE 2.0.169 store review part 2: first-win wave back, My goal, weekly goal 3/5 days, missions against the computer, Shabbat-safe streaks, Deals opens with goal and offer.
 DONE 2.0.170 a touch tap on a 3D table no longer closes its sheet at once; the price and state pill open the sheet too.
 DONE 2.0.171 Google sign-in switch in the app, cutout fixes, money items on the website with the app line.
+DONE 2.0.172 guided tutorial on the game's table (owner-approved patch), e2e run in a real browser.
 NEXT Wait for the owner's review of the preview.

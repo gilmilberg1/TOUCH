@@ -30,3 +30,14 @@ export function firstVisit() {
         'saved-game-v1', 'lessons-v1'].some(name => localStorage.getItem('touch-' + name) !== null)
   } catch { return false }
 }
+
+/** The tutorial was played or put away: nothing to resume, and the lobby stops pointing to it. */
+export function finishLessons() {
+  rememberLesson()
+  try { localStorage.setItem('touch-tutorial-complete', '1') } catch { /* optional */ }
+}
+
+/** The lobby's first offer was seen, so it is not made again. */
+export function introSeen() {
+  try { localStorage.setItem('touch-intro-seen', '1') } catch { /* optional */ }
+}

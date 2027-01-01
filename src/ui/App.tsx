@@ -33,15 +33,15 @@ import { GoalLine } from './goal'
 import { addPack, usePacks } from './packs'
 import { useFreshVersion } from './freshVersion'
 import { achievements, addCorrectCalls, available, loadAchievements, markAchievementsSeen, recordAchievements, rewards, unseenAchievements, type AchievementId, type Facts } from './achievements'
-import { firstVisit, checkpoint, rememberLesson } from './learning'
-import { lessons } from './lessons'
+import { firstVisit, checkpoint, introSeen, rememberLesson } from './learning'
+import { stages } from './learn/scenes'
 import { Tutorial } from './Tutorial'
+import { useSureTap } from './sureTap'
 import { Coach } from './Coach'
 import { defaultPreferences, readPreferences, type Preferences } from './preferences'
 import { WalletChip } from './WalletChip'
 import { RulingWhy } from './RulingWhy'
 import { TableToast } from './TableToast'
-import { IntroRound, introSeen } from './IntroRound'
 import { WelcomeGate, markSeen as markWelcomeSeen, welcomeSeen } from './WelcomeGate'
 import { startMoneyDemo } from './money'
 import { NameGate } from './NameGate'
@@ -238,13 +238,12 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [quick.search])
   const findPlayer = () => { quick.again(); setMatching(true) }
   const [tutorial, setTutorial] = useState(false)
-  const [intro, setIntro] = useState(false)
   // The one-time welcome (Google or guest), not over a shared link (an invitation, a watched table, an event).
   const [welcomeOpen, setWelcomeOpen] = useState(() => !welcomeSeen() && !location.hash && !new URLSearchParams(location.search).has('invite'))
-  // Until the tutorial or the intro round is finished (or the tutorial skipped), the lobby points new players to them.
-  const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' && localStorage.getItem('touch-intro-complete') !== '1' } catch { return false } }, [tutorial, intro])
-  const [offerIntro, setOfferIntro] = useState(() => welcome || (!invited && !location.hash && checkpoint(lessons.length, lessons.map(l => l.title)) !== undefined))
-  const resumeStep = useMemo(() => checkpoint(lessons.length, lessons.map(l => l.title)), [tutorial])
+  // Until the tutorial is finished or left, the lobby points new players to them.
+  const newPlayer = useMemo(() => { try { return localStorage.getItem('touch-tutorial-complete') !== '1' && localStorage.getItem('touch-intro-complete') !== '1' } catch { return false } }, [tutorial])
+  const [offerIntro, setOfferIntro] = useState(() => welcome || (!invited && !location.hash && checkpoint(stages.length, stages) !== undefined))
+  const resumeStep = useMemo(() => checkpoint(stages.length, stages), [tutorial])
 
   const [lobbySettings,setLobbySettings] = useState(false)
   const [lastRoom,setLastRoom] = useState(storedRoom)
@@ -337,7 +336,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   }, [touchSkin])
   // The lobby animates in only the first time it appears after the app opens, not on returning from a game.
   const firstEntry = useRef(true)
-  useEffect(() => { if (playing || tutorial || intro || online || matching) firstEntry.current = false }, [playing, tutorial, intro, online, matching])
+  useEffect(() => { if (playing || tutorial || online || matching) firstEntry.current = false }, [playing, tutorial, online, matching])
   // In the Android app the native opening picture covers the page until it has loaded (plus 180 ms),
   // then fades out over 600 ms; hold the entrance until it is gone so it is seen rather than played underneath.
   const [entryReady, setEntryReady] = useState(() => !inAndroidApp)
@@ -374,35 +373,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const [finalMs, setFinalMs] = useState(0)
   const [dealingNow, setDealingNow] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const tap = useRef<{ button: HTMLButtonElement; x: number; y: number } | null>(null)
-  // Some touch browsers suppress the compatibility click just after a drag.
-  // Activate a stationary single-finger tap once, using the same button action as a keyboard click.
-  function startTap(e: React.TouchEvent) {
-    const button = (e.target as Element).closest('button')
-    const point = e.touches[0]
-    tap.current =
-      button && !button.disabled && e.touches.length === 1 ? { button, x: point.clientX, y: point.clientY } : null
-  }
-  function trackTap(e: React.TouchEvent) {
-    const point = e.changedTouches[0],
-      start = tap.current
-    if (start && Math.hypot(point.clientX - start.x, point.clientY - start.y) > 6) tap.current = null
-  }
-  function endTap(e: React.TouchEvent) {
-    trackTap(e)
-    const start = tap.current,
-      point = e.changedTouches[0]
-    tap.current = null
-    if (
-      !start ||
-      !e.cancelable ||
-      e.touches.length ||
-      !start.button.contains(document.elementFromPoint(point.clientX, point.clientY))
-    )
-      return
-    e.preventDefault()
-    start.button.click()
-  }
+  const sureTap = useSureTap()
   useEffect(() => {
     if (!playing) return
     const w = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
@@ -778,8 +749,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   const settingsPanel = () => <SettingsPanel {...tablePreferences} setLanguage={setLanguage} orientation={orientation} setOrientation={setOrientation}
     highlightLastMove={highlightLastMove} setHighlightLastMove={setHighlightLastMove} beginnerHelp={beginnerHelp} setBeginnerHelp={setBeginnerHelp}
     reduceMotion={reduceMotion} setReduceMotion={setReduceMotion} highContrast={highContrast} setHighContrast={setHighContrast}
-    reset={resetPreferences} learn={() => go(() => { setLobbySettings(false); setIntro(true) }, 'push')}
-    lessons={() => go(() => { setLobbySettings(false); setTutorial(true) }, 'push')}
+    reset={resetPreferences} learn={() => go(() => { setLobbySettings(false); setTutorial(true) }, 'push')}
     inApp={inAndroidApp} androidVersion={androidVersion} privacyUrl={PRIVACY} downloadUrl={ANDROID_DOWNLOAD} version={__APP_VERSION__} startPage={accountReturn ? 'account' : undefined} />
   /** Puts an owned cosmetic to use. */
   const equip = (item: Cosmetic) => {
@@ -882,11 +852,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
     search={quick.search} lastOpponent={quick.lastOpponent} answer={accept => void quick.answer(accept)} again={quick.again}
     practice={() => go(() => { setPractice(true); startGame({}) }, 'table')}
     exit={() => go(() => { quick.cancel(); setMatching(false) }, 'back')} />
-  if (intro) return <IntroRound language={language} picker={languagePicker} tableColor={tableColor}
-    close={() => go(() => { setIntro(false); setOfferIntro(false) }, 'back')}
-    play={() => go(() => { setIntro(false); setOfferIntro(false); startGame({}, undefined, firstGames()) }, 'table')}
-    lessons={() => go(() => { setIntro(false); setOfferIntro(false); setTutorial(true) }, 'push')} />
-  if (tutorial) return <Tutorial language={language} picker={languagePicker} tableColor={tableColor} close={() => go(() => { setTutorial(false); setOfferIntro(false) }, 'back')} play={() => go(() => { setTutorial(false); startGame({}, undefined, firstGames()) }, 'table')} />
+  if (tutorial) return <Tutorial language={language} tableColor={tableColor} orientation={orientation} highlightLastMove={highlightLastMove} close={() => go(() => { setTutorial(false); setOfferIntro(false) }, 'back')} play={() => go(() => { setTutorial(false); startGame({}, undefined, firstGames()) }, 'table')} />
   const googleClient = serverConfig.account?.google
   if (!playing && welcomeOpen && roomsEnabled && googleClient) return <WelcomeGate language={language} picker={languagePicker} client={googleClient}
     inApp={inAndroidApp} termsUrl={TERMS} privacyUrl={PRIVACY} done={() => go(() => setWelcomeOpen(false), 'open')} />
@@ -933,7 +899,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
             <section className="learn-welcome" aria-labelledby="welcome-title">
               <h1 id="welcome-title">{t(resumeStep === undefined ? 'Welcome to TOUCH' : 'Continue learning')}</h1>
               <p>{resumeStep === undefined ? t('Clear your cards first. Catch a missed move.') :
-                t('Lesson') + ' ' + (resumeStep + 1) + ' / ' + lessons.length + ' · ' + t(lessons[resumeStep].title)}</p>
+                t('Lesson') + ' ' + (resumeStep + 1) + ' / ' + stages.length + ' · ' + t(stages[resumeStep])}</p>
               <button className="gold" onClick={() => go(() => setTutorial(true), 'push')}>
                 {t(resumeStep === undefined ? 'Start guided play' : 'Resume lesson')}</button>
               <button className="welcome-skip" onClick={() => { rememberLesson(); introSeen(); setOfferIntro(false) }}>
@@ -958,7 +924,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
               : <RoundAction primary icon="cards" className="entry-primary pill" label={t('Play now')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
             {roomsEnabled && !serverConfig.maintenance && !rest.onlineClosed && <RoundAction icon="friend" className="entry-friend pill" label={t('With a friend')} aria-label={t('Play with a friend')} onClick={()=>go(()=>setOnline(true), 'push')} />}
             {roomsEnabled && <RoundAction icon="computer" className="entry-computer minor" label={t('Computer')} aria-label={t('Play against the computer')} onClick={()=>go(()=>setComputerSetup(true), 'open')} />}
-            <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setIntro(true), 'push')}>
+            <RoundAction icon="book" className="entry-learn minor" label={t('Learn')} aria-label={t('Learn to play')} onClick={()=>go(()=>setTutorial(true), 'push')}>
               {newPlayer && <span className="entry-new">{t('NEW? START HERE')}</span>}</RoundAction>
           </section>
               </> : <section className="lobby-page" aria-labelledby={here ? 'lobby-page-title' : undefined}>
@@ -1024,12 +990,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
   return (
     <main
       className={'room orientation-' + orientation + ' ' + roomTable + (proof ? ' proving' : '')}
-      onTouchStartCapture={startTap}
-      onTouchMoveCapture={trackTap}
-      onTouchEndCapture={endTap}
-      onTouchCancelCapture={() => {
-        tap.current = null
-      }}
+      {...sureTap}
     >
       <Symbols />
       <header>
