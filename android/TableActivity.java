@@ -7,7 +7,15 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.annotation.TargetApi;
 import android.content.Intent;
+import android.credentials.CredentialManager;
+import android.credentials.CredentialOption;
+import android.credentials.GetCredentialException;
+import android.credentials.GetCredentialRequest;
+import android.credentials.GetCredentialResponse;
+import android.os.CancellationSignal;
+import android.os.OutcomeReceiver;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -197,6 +205,17 @@ public final class TableActivity extends Activity {
             });
         }
 
+        /**
+         * Google sign-in over the game with Android's own account sheet (Credential Manager, Android 14 and later).
+         * The answer goes to the page like the browser sign-in's; "unsupported" or "error" makes the page fall back to
+         * the browser sign-in, "cancelled" leaves the player where they were.
+         */
+        @JavascriptInterface public void googleSignIn(String clientId) {
+            if (clientId == null || !clientId.matches("[0-9]{6,20}-[a-z0-9]{8,64}\\.apps\\.googleusercontent\\.com")) { failGoogle("error"); return; }
+            if (Build.VERSION.SDK_INT < 34) { failGoogle("unsupported"); return; }
+            runOnUiThread(() -> requestGoogle(clientId));
+        }
+
         /** Redraw the whole table once it settles: some GPUs left stray pixels where cards had moved. */
         @JavascriptInterface public void repaint() {
             runOnUiThread(() -> table.invalidate());
@@ -276,6 +295,47 @@ public final class TableActivity extends Activity {
             + JSONObject.quote(pendingCredential) + ")";
         pendingCredential = null;
         table.evaluateJavascript(js, null);
+    }
+
+    /** Keys of Google's ID token credential (the values the Google ID library puts in its request and answer). */
+    private static final String GOOGLE_ID = "com.google.android.libraries.identity.googleid.";
+    private static final String GOOGLE_ID_TOKEN = GOOGLE_ID + "TYPE_GOOGLE_ID_TOKEN_CREDENTIAL";
+
+    @TargetApi(34)
+    private void requestGoogle(String clientId) {
+        try {
+            Bundle data = new Bundle();
+            data.putString(GOOGLE_ID + "BUNDLE_KEY_GOOGLE_ID_TOKEN_SUBTYPE", GOOGLE_ID_TOKEN);
+            data.putString(GOOGLE_ID + "BUNDLE_KEY_SERVER_CLIENT_ID", clientId);
+            // Every Google account on the phone is offered, not only ones that signed in before.
+            data.putBoolean(GOOGLE_ID + "BUNDLE_KEY_FILTER_BY_AUTHORIZED_ACCOUNTS", false);
+            data.putBoolean(GOOGLE_ID + "BUNDLE_KEY_REQUEST_VERIFIED_PHONE_NUMBER", false);
+            data.putBoolean(GOOGLE_ID + "BUNDLE_KEY_AUTO_SELECT_ENABLED", false);
+            CredentialOption option = new CredentialOption.Builder(GOOGLE_ID_TOKEN, data, data).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder(new Bundle()).addCredentialOption(option).build();
+            CredentialManager manager = getSystemService(CredentialManager.class);
+            if (manager == null) { failGoogle("unsupported"); return; }
+            manager.getCredential(this, request, new CancellationSignal(), getMainExecutor(),
+                new OutcomeReceiver<GetCredentialResponse, GetCredentialException>() {
+                    @Override public void onResult(GetCredentialResponse response) {
+                        String token = response.getCredential().getData().getString(GOOGLE_ID + "BUNDLE_KEY_ID_TOKEN");
+                        if (!GOOGLE_ID_TOKEN.equals(response.getCredential().getType()) || token == null
+                            || !token.matches("[A-Za-z0-9._-]{20,4096}")) { failGoogle("error"); return; }
+                        pendingCredential = token;
+                        if (pageReady) deliverGoogle();
+                    }
+                    @Override public void onError(GetCredentialException error) {
+                        failGoogle(GetCredentialException.TYPE_USER_CANCELED.equals(error.getType()) ? "cancelled" : "error");
+                    }
+                });
+        } catch (RuntimeException error) {
+            failGoogle("error");
+        }
+    }
+
+    /** Tells the page that the account sheet gave no answer; see ShareBridge.googleSignIn. */
+    private void failGoogle(String why) {
+        runOnUiThread(() -> table.evaluateJavascript("window.touchGoogleFailed&&window.touchGoogleFailed(" + JSONObject.quote(why) + ")", null));
     }
 
     @Override public void onDestroy() {

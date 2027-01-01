@@ -2,7 +2,8 @@ name: Build and release Android APK
 
 on:
   push:
-    branches: [touch/v2-milestone-1]
+    # The live branch releases the APK; a preview push builds a test APK only when its commit message says [preview-apk].
+    branches: [touch/v2-milestone-1, preview]
     # Documentation-only pushes do not need a new APK.
     paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
@@ -22,7 +23,7 @@ env:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/touch/v2-milestone-1'
+    if: github.ref == 'refs/heads/touch/v2-milestone-1' || (github.ref == 'refs/heads/preview' && contains(github.event.head_commit.message, '[preview-apk]'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,6 +52,28 @@ jobs:
           grep -q "android:versionCode=\"$code\"" android/AndroidManifest.xml
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
+      # The test APK opens the preview site and never takes the old address's one-time handover.
+      - name: Point the preview APK at the preview site
+        if: github.ref == 'refs/heads/preview'
+        run: |
+          sed -i 's/REMOTE_HOST = "touch.gilmilberg1.workers.dev"/REMOTE_HOST = "touch-preview.onrender.com"/; s/getBoolean(MOVED, false)/getBoolean(MOVED, true)/' android/TableActivity.java
+          grep -q 'REMOTE_HOST = "touch-preview.onrender.com"' android/TableActivity.java
+      # The app asks Android's Credential Manager for a Google ID token with the Google ID library's own keys, without
+      # the library. Check every key against the library, and show what its request puts in.
+      - name: Check the Google ID keys against the library
+        if: github.ref == 'refs/heads/preview'
+        run: |
+          base=https://dl.google.com/dl/android/maven2/com/google/android/libraries/identity/googleid/googleid
+          version="$(curl -fsSL "$base/maven-metadata.xml" | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')"
+          echo "googleid $version"
+          dir="$RUNNER_TEMP/googleid"; mkdir -p "$dir"
+          curl -fsSL -o "$dir/g.aar" "$base/$version/googleid-$version.aar"
+          (cd "$dir" && unzip -q g.aar classes.jar && unzip -q classes.jar -d classes)
+          strings -n 8 $(find "$dir/classes" -name '*.class') | grep -o 'com\.google\.android\.libraries\.identity\.googleid\.[A-Z_]*' | sort -u
+          for class in $(find "$dir/classes" -name 'GetGoogleIdOption*.class'); do javap -c -p "$class" | grep -E 'ldc|invokevirtual.*Bundle\.put' || true; done
+          for key in $(grep -o 'GOOGLE_ID + "[A-Z_]*"' android/TableActivity.java | sed 's/.*"\(.*\)"/\1/' | sort -u); do
+            strings -n 8 $(find "$dir/classes" -name '*.class') | grep -qx "com.google.android.libraries.identity.googleid.$key" || { echo "::error::Key $key is not in the Google ID library"; exit 1; }
+          done
       - run: npm ci
       - run: npm run build
       - name: Package APK
@@ -89,6 +112,7 @@ jobs:
           echo "$badging" | grep -q "name='$PACKAGE_NAME' versionCode='$CODE'"
           sha256sum release/TOUCH.apk
       - name: Publish GitHub release
+        if: github.ref == 'refs/heads/touch/v2-milestone-1'
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ steps.version.outputs.name }}
@@ -101,8 +125,23 @@ jobs:
           gh release create "$tag" release/TOUCH.apk release/version.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "TOUCH Android $NAME" --notes "$notes" --latest
+      # A test APK for the owner's phone: a prerelease, never the "latest" APK the game links to.
+      - name: Publish the preview test APK
+        if: github.ref == 'refs/heads/preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          tag="android-preview-v$NAME"
+          notes="TEST BUILD for the preview site (touch-preview.onrender.com), not for players. TOUCH for Android $NAME (version code $CODE), built from ${GITHUB_SHA::7}, same certificate as the released app."
+          node -p "require('./package.json').version" > release/version.txt
+          gh release create "$tag" release/TOUCH.apk release/version.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "TOUCH Android $NAME (preview test)" --notes "$notes" --prerelease --latest=false
       # Google Play needs an Android App Bundle. This step must never block the APK release above.
       - name: Build, sign and attach the Google Play bundle
+        if: github.ref == 'refs/heads/touch/v2-milestone-1'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

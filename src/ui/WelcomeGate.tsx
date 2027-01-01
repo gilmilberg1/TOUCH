@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { accountStatus, becomePlayer, googleId, nameFromAccount, signInWithGoogle } from './account'
+import { accountStatus, becomePlayer, googleId, guestHasProgress, nameFromAccount, signInWithGoogle, startAppGoogle } from './account'
 import { translate, type Language } from './language'
 
 const SEEN = 'touch-welcome-seen'
 /** The browser sign-in page for the Android app (as in Settings › Account). */
-const LINK_PAGE = 'https://touch.gilmilberg1.workers.dev/TOUCH/link-google.html'
 
 /** Whether the one-time welcome screen was already answered on this device. */
 export function welcomeSeen() {
@@ -42,11 +41,19 @@ export function WelcomeGate({ language, picker, client, inApp, termsUrl, privacy
     try {
       const result = await signInWithGoogle(credential, adopt)
       if (result.status === 'switched') { markSeen(); becomePlayer(result.token, result.profile); return }
-      if (result.status === 'exists') { setExists(credential); setBusy(false); return }
+      if (result.status === 'exists') { if (!adopt && !guestHasProgress(result)) return answer(credential, true); setExists(credential); setBusy(false); return }
       nameFromAccount(result.profile)
       finish()
     } catch (error) { setBusy(false); setMessage(t((error as Error).message || 'Google sign-in failed')) }
   }
+
+  // In the app, Android's account sheet answers here while the welcome screen is up (see startAppGoogle).
+  useEffect(() => {
+    if (!inApp) return
+    window.touchGoogleCredential = credential => { void answer(credential) }
+    return () => { delete window.touchGoogleCredential }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inApp])
 
   // Google draws its own button (its black pill, which suits the dark card; its rules do not allow restyling it).
   useEffect(() => {
@@ -87,7 +94,7 @@ export function WelcomeGate({ language, picker, client, inApp, termsUrl, privacy
           <button className="welcome-guest" onClick={() => setExists(null)}>{t('Cancel')}</button>
         </div>
       </div>
-        : inApp ? <button className="welcome-google-pill" onClick={() => { markSeen(); location.href = LINK_PAGE }}>
+        : inApp ? <button className="welcome-google-pill" disabled={busy} onClick={() => { setBusy(true); startAppGoogle(client, () => setBusy(false)) }}>
           <GoogleG /><span>{t('Continue with Google')}</span></button>
           : <div className="welcome-google-pill welcome-google-slot" aria-busy={busy}><div ref={button} className="welcome-google-button" /></div>}
       <button className="welcome-guest" onClick={finish}>{t('Continue as guest')}</button>

@@ -90,7 +90,7 @@ test('in the Android app, an account with a saved player asks to switch, and Swi
   expect([...asked]).toEqual([{credential:'aaaa.bbbb.cccc',adopt:false},{credential:'aaaa.bbbb.cccc',adopt:true}])
 })
 
-test('a new install of the app: the answer from the browser is not lost behind the welcome screen',async({browser})=>{
+test('a new install of the app: the welcome screen takes Google\'s answer itself and asks before switching',async({browser})=>{
   // A fresh device: no welcome answer and no player name yet.
   const context=await browser.newContext({storageState:{cookies:[],origins:[]}})
   try {
@@ -100,14 +100,62 @@ test('a new install of the app: the answer from the browser is not lost behind t
     await page.goto('http://127.0.0.1:4185/TOUCH/')
     const welcome=page.getByTestId('welcome-gate')
     await expect(welcome).toBeVisible()
-    // The player taps Continue with Google; the browser sign-in returns to the same page.
+    // The answer from Google (the account sheet, or the browser sign-in of an older app) reaches the welcome screen.
     await page.evaluate(handBack,'dddd.eeee.ffff')
-    await expect(welcome).toHaveCount(0)
     asked.release()
-    const ask=page.getByTestId('account-page').getByRole('alertdialog',{name:'Switch to your saved player?'})
+    // This server says nothing of the guest's progress, so the question is asked on the welcome screen itself.
+    const ask=welcome.getByRole('alertdialog',{name:'Switch to your saved player?'})
     await expect(ask).toBeVisible()
     await Promise.all([page.waitForEvent('load'),ask.getByRole('button',{name:'Switch'}).click()])
     expect((await stored(page)).token).toBe(SAVED_TOKEN)
     expect(asked.map(a=>a.adopt)).toEqual([false,true])
   } finally { await context.close() }
+})
+
+test('the new app: Continue with Google opens Android\'s account sheet over the game, and a fresh guest goes straight to the saved player',async({page})=>{
+  // An app with the account sheet: googleSignIn answers like the Android wrapper does (window.touchGoogleCredential).
+  await page.addInitScript(()=>{ const w=window as unknown as Record<string,unknown>
+    w.TouchAndroid={ googleSignIn:(id:string)=>{ (w as {asked?:string}).asked=id; setTimeout(()=>(w.touchGoogleCredential as (c:string)=>void)('gggg.hhhh.iiii'),300) } } })
+  const asked:{credential:string;adopt:boolean}[]=[]
+  await page.route('**/api/account/google',async route=>{
+    const body=JSON.parse(route.request().postData()!); asked.push(body)
+    await route.fulfill({json:body.adopt?{status:'switched',token:SAVED_TOKEN,profile:{name:'Gil',tag:'4242'}}:{status:'exists',progress:false}})
+  })
+  const browser:string[]=[]
+  page.on('request',r=>{ if(r.url().includes('link-google.html')) browser.push(r.url()) })
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  await page.getByRole('button',{name:'Settings'}).click()
+  await page.getByRole('button',{name:/Account/}).click()
+  // No question: nothing on this device would be left behind.
+  await Promise.all([page.waitForEvent('load'),page.getByTestId('account-page').getByRole('button',{name:'Continue with Google'}).click()])
+  expect(await stored(page)).toEqual({token:SAVED_TOKEN,profile:{name:'Gil',tag:'4242'}})
+  expect([...asked]).toEqual([{credential:'gggg.hhhh.iiii',adopt:false},{credential:'gggg.hhhh.iiii',adopt:true}])
+  expect(browser).toEqual([])
+})
+
+test('the new app: a closed account sheet stays on the page; a sheet that cannot open falls back to the browser sign-in',async({page})=>{
+  await page.addInitScript(()=>{ const w=window as unknown as Record<string,unknown>
+    w.TouchAndroid={ googleSignIn:()=>{ const why=String(localStorage.getItem('sheet')); setTimeout(()=>(w.touchGoogleFailed as (why:string)=>void)(why),100) } } })
+  await page.route('**/link-google.html',route=>route.fulfill({contentType:'text/html',body:'<title>browser sign-in</title>'}))
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  await page.evaluate(()=>localStorage.setItem('sheet','cancelled'))
+  await page.getByRole('button',{name:'Settings'}).click()
+  await page.getByRole('button',{name:/Account/}).click()
+  const google=page.getByTestId('account-page').getByRole('button',{name:'Continue with Google'})
+  await google.click()
+  await expect(google).toBeEnabled()
+  await expect(page).toHaveURL(/127\.0\.0\.1:4185\/TOUCH\//)
+  await page.evaluate(()=>localStorage.setItem('sheet','error'))
+  await google.click()
+  await expect(page).toHaveTitle('browser sign-in')
+})
+
+test('a guest who already has games is still asked before switching',async({page})=>{
+  await page.addInitScript(()=>{ (window as unknown as {TouchAndroid:object}).TouchAndroid={}
+    localStorage.setItem('touch-stats-v1',JSON.stringify({easy:{played:2,wins:1,losses:1,draws:0,bestSeconds:90,streak:0,bestStreak:1}})) })
+  await page.route('**/api/account/google',route=>route.fulfill({json:{status:'exists',progress:false}}))
+  await page.goto('http://127.0.0.1:4185/TOUCH/')
+  await expect(page.getByRole('button',{name:'Settings'})).toBeVisible()
+  await page.evaluate(handBack,'jjjj.kkkk.llll')
+  await expect(page.getByTestId('account-page').getByRole('alertdialog',{name:'Switch to your saved player?'})).toBeVisible()
 })

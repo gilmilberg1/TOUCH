@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { accountStatus, becomePlayer, nameFromAccount, deleteAccount, forgetPlayer, googleId, signInWithGoogle, type AccountStatus } from './account'
+import { accountStatus, becomePlayer, nameFromAccount, deleteAccount, forgetPlayer, googleId, guestHasProgress, signInWithGoogle, startAppGoogle, type AccountStatus } from './account'
 import { translate, type Language } from './language'
 import { useServerConfig } from './serverConfig'
 
@@ -11,7 +11,6 @@ type Step = { kind: 'idle' } | { kind: 'busy' } | { kind: 'exists'; credential: 
  * never the email; the first name only names a new player. The player can sign this device out, or delete their player and all its data.
  */
 /** The browser sign-in page for the Android app (served with the game, same origin as the Google client's allowed origin). */
-const LINK_PAGE = 'https://touch.gilmilberg1.workers.dev/TOUCH/link-google.html'
 
 export function AccountPage({ language, inApp }: { language: Language; inApp: boolean }) {
   const t = (text: string) => translate(language, text)
@@ -33,7 +32,8 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
     try {
       const result = await signInWithGoogle(credential, adopt)
       if (result.status === 'switched') { becomePlayer(result.token, result.profile); return }
-      if (result.status === 'exists') { setStep({ kind: 'exists', credential }); return }
+      // A guest with nothing to lose goes straight to the saved player; otherwise the player is asked.
+      if (result.status === 'exists') { if (!adopt && !guestHasProgress(result)) return answer(credential, true); setStep({ kind: 'exists', credential }); return }
       nameFromAccount(result.profile)
       setStatus({ linked: true, provider: 'google' }); setStep({ kind: 'idle' }); setMessage(t('Your progress is saved with Google.'))
     } catch (error) { setStep({ kind: 'idle' }); setMessage(t((error as Error).message || 'Google sign-in failed')) }
@@ -84,7 +84,7 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
           </div>
         </div>
       : step.kind === 'busy' && inApp ? <p className="account-note account-wait" role="status" aria-busy="true">{t('Checking with Google…')}</p>
-      : inApp ? <button className="gold account-browser" onClick={() => { location.href = LINK_PAGE }}>{t('Continue with Google')}</button>
+      : inApp ? <button className="gold account-browser" onClick={() => { setStep({ kind: 'busy' }); startAppGoogle(client, () => setStep({ kind: 'idle' })) }}>{t('Continue with Google')}</button>
       : !client ? <p className="account-note">{t('Saving progress is coming soon.')}</p>
       : <div className="account-google" ref={button} aria-busy={step.kind === 'busy'} />)}
     <p className="account-note">{t('We keep no email or picture from Google. Your first name names your player.')}</p>

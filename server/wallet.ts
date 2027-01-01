@@ -279,6 +279,16 @@ export class Wallet {
       return { wins: await this.winsOf(digest) }
     })
   }
+  /**
+   * Whether this player has anything a switch would leave behind: coins beyond the welcome gift, an owned item or a
+   * day with a game. A fresh guest has none, so signing in with a saved account can switch without asking.
+   */
+  async hasProgress(digest: string) {
+    await this.ready()
+    for (const sql of ["SELECT 1 FROM ledger WHERE digest=? AND reason<>'welcome' LIMIT 1", 'SELECT 1 FROM owned WHERE digest=? LIMIT 1', 'SELECT 1 FROM played WHERE digest=? LIMIT 1'])
+      if ((await this.store.query(sql, [digest])).length) return true
+    return false
+  }
   /** The balance, what is owned, the latest entries, and how many games against the computer were paid today. */
   async view(digest: string): Promise<WalletView> {
     await this.ready()

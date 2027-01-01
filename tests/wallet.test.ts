@@ -224,3 +224,15 @@ describe('preview test coins', () => {
     expect(await wallet.buy(A, 'face:noirface')).toEqual(['face:noirface'])
   })
 })
+
+describe('progress a switch would leave behind', () => {
+  it('a fresh guest with only the welcome coins has none; a game against the computer is progress', async () => {
+    const { wallet } = setup()
+    await wallet.view(A)
+    expect(await wallet.hasProgress(A)).toBe(false)
+    expect(await wallet.hasProgress(B)).toBe(false)
+    await wallet.earn(A, game(1))
+    expect(await wallet.hasProgress(A)).toBe(true)
+    expect(await wallet.hasProgress(B)).toBe(false)
+  })
+})

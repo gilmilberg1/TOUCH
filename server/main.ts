@@ -390,6 +390,8 @@ const server = createServer(async (req,res) => {
         throw error
       }
       console.log('Account sign-in: ' + result.status)
+      // Whether this device's guest has anything to leave behind; the game asks before switching only then.
+      if (result.status === 'exists') return json({ ...result, progress: await wallet.hasProgress(digestOf(bearer)).catch(() => true) })
       // A device that takes over a saved player also gets that player's name, so the lobby shows it at once. A player
       // with no name yet is named after their Google account (the game keeps a name the player already chose).
       if (result.status === 'switched') {
