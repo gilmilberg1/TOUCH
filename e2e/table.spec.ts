@@ -828,8 +828,8 @@ for (const [width, height] of [[360, 800], [360, 640], [412, 915], [844, 390]]) 
     expect(await settled(page)).toEqual(game)
     // The sentence and the stage buttons stand in the open: over no card, plate or button.
     const clear = await page.evaluate(() => {
-      const own = [...document.querySelectorAll('.learn-say, .learn-nav button')].map(el => el.getBoundingClientRect())
-      return own.length === 3 && [...document.querySelectorAll('.surface .piece, .surface .foundation-slot, .surface .personal-pile button, .seat-name, footer button, header nav button')].every(el => {
+      const own = [...document.querySelectorAll('.learn-say, .learn-next, .learn-nav button')].map(el => el.getBoundingClientRect())
+      return own.length >= 3 && [...document.querySelectorAll('.surface .piece, .surface .foundation-slot, .surface .personal-pile button, .seat-name, footer button, header nav button')].every(el => {
         const r = el.getBoundingClientRect()
         return !r.width || own.every(o => r.right <= o.left + 1 || r.left >= o.right - 1 || r.bottom <= o.top + 1 || r.top >= o.bottom - 1)
       })
@@ -838,7 +838,7 @@ for (const [width, height] of [[360, 800], [360, 640], [412, 915], [844, 390]]) 
   })
 
 test('the tutorial shows each move on the real table, waits for the player and ends in a won game', async ({ browser }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(420_000)
   const context = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true })
   const page = await context.newPage()
   const say = page.locator('.learn-say p')
@@ -856,10 +856,23 @@ test('the tutorial shows each move on the real table, waits for the player and e
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await cdp.detach()
   }
-  const turn = async (text: string | RegExp) => { await expect(say).toContainText(text, { timeout: 25_000 }); await expect(waiting).toBeVisible() }
+  /** Explanations wait for a tap anywhere: on a card here, where it must play nothing. */
+  const goOn = async () => { if (await page.locator('.learn-next').count()) await page.touchscreen.tap(232, 640) }
+  const turn = async (text: string | RegExp) => {
+    await expect(async () => {
+      await goOn()
+      await expect(say).toContainText(text, { timeout: 250 })
+      await expect(waiting).toBeVisible({ timeout: 250 })
+    }).toPass({ timeout: 60_000, intervals: [300] })
+    await page.waitForTimeout(350)
+  }
   await page.goto('/')
   await expect(page.locator('.entry-new')).toBeVisible()
   await page.getByRole('button', { name: /Learn to play/ }).click()
+  // An explanation stays until a tap, and a tap plays nothing.
+  await expect(page.locator('.learn-next')).toBeVisible()
+  await page.waitForTimeout(3000)
+  await expect(say).toContainText('no cards left wins')
   // 1. The goal: three hearts are shown, the last one is the player's.
   await turn('One card left')
   await touchDrag('reserve-0', 'foundation-0')
@@ -944,7 +957,7 @@ test('the tutorial shows each move on the real table, waits for the player and e
   await turn('comes back first')
   await touchDrag('drawn-0', 'tableau-5')
   // 12. TOUCH.
-  await turn('Now you. Watch')
+  await turn('Did they miss')
   await page.locator('footer .touch').tap()
   await expect(page.locator('.touch-alarm')).toBeVisible()
   await expect(say).toContainText('Which move did they miss?', { timeout: 10_000 })
@@ -961,10 +974,48 @@ test('the tutorial shows each move on the real table, waits for the player and e
   await expect(say).toContainText('Submit your proof')
   await page.getByRole('button', { name: 'Submit proof' }).tap()
   // 14. The short game is listed in the tutorial's menu, and leaving is always one tap away.
-  await expect(page.locator('.learn-progress i').last()).toHaveClass('now', { timeout: 20_000 })
+  await expect(async () => { await goOn(); await expect(page.locator('.learn-progress i').nth(13)).toHaveClass('now', { timeout: 250 }) }).toPass({ timeout: 40_000 })
   await page.locator('.table-menu').tap()
-  await expect(page.locator('.learn-stages button')).toHaveCount(15)
-  await page.getByRole('button', { name: 'Continue' }).tap()
+  await expect(page.locator('.learn-stages button')).toHaveCount(19)
+  await page.locator('.learn-stages button').nth(14).tap()
+  // 15. Tap and place: a drag does not count here, two taps do.
+  await turn('Tap the card, then its place')
+  await touchDrag('reserve-0', 'tableau-2')
+  await expect(say).toContainText('This time with taps')
+  await page.locator('.piece[data-slot="reserve-0"]').tap(); await page.locator('.piece[data-slot="tableau-2"]').last().tap()
+  await turn('A whole run too')
+  const run = (await page.locator('.piece[data-slot="tableau-6"][data-count="2"]').boundingBox())!, over = (await page.locator('.piece[data-slot="tableau-6"][data-count="1"]').boundingBox())!
+  await page.touchscreen.tap(over.x > run.x ? run.x + 5 : run.x + run.width - 5, run.y + run.height / 2)
+  await page.locator('.piece[data-slot="tableau-3"]').last().tap()
+  await expect(page.locator('.lane[data-slot="tableau-3"] .piece')).toHaveCount(3)
+  // 16. Two quick taps: the long pile opens, and the reserve goes to the empty place.
+  await turn('Two quick taps on the long pile')
+  const twice = async (selector: string) => { const b = (await page.locator(selector).last().boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2; await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y) }
+  await twice('.piece[data-slot="tableau-3"][data-count="1"]')
+  await expect(page.locator('.pile-peek-card')).toHaveCount(6)
+  await page.locator('.pile-peek').tap()
+  await turn('Two quick taps on the nine')
+  await twice('.piece[data-slot="reserve-0"]')
+  await expect(page.locator('.lane[data-slot="tableau-7"] .piece')).toHaveCount(1)
+  // 17. A flick upward throws the drawn card.
+  await turn('Tap the stock')
+  await page.locator('[data-stock="0"]').tap()
+  await turn('Flick it up')
+  const drawn = (await page.locator('.piece[data-slot="drawn-0"]').boundingBox())!, cdp = await context.newCDPSession(page), x = drawn.x + drawn.width / 2, y = drawn.y + drawn.height / 2
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 22 * i }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+  // 18. Hint and Undo.
+  await turn('Press Hint')
+  await page.locator('footer .hint-button').tap()
+  await turn('Play the move it shows')
+  await touchDrag('reserve-0', 'tableau-0')
+  await turn('Press Undo')
+  await page.locator('footer .undo-button').tap()
+  await expect(page.locator('.lane[data-slot="tableau-0"] .piece')).toHaveCount(1)
+  await expect(async () => { await goOn(); await expect(page.locator('.result h1')).toBeVisible({ timeout: 250 }) }).toPass({ timeout: 40_000 })
+  await page.getByRole('button', { name: 'Once more' }).tap()
   await page.locator('.table-leave').tap()
   await expect(page.getByRole('button', { name: /Learn to play/ })).toBeVisible()
   await page.reload()

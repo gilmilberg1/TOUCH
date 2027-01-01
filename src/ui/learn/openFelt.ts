@@ -61,12 +61,12 @@ export function navPlace(root: ParentNode, width: number, height: number): Box |
 export function sayPlace(root: ParentNode, nav: Box | undefined, width: number, height: number): Box | undefined {
   if (!root.querySelector('.surface .foundation-slot')) return undefined
   const stacked = !!nav && nav.bottom - nav.top > BUTTON
-  const buttons = !nav ? [] : stacked ? [nav] : [{ ...nav, right: nav.left + 96 }, { ...nav, left: nav.right - 96 }]
+  const buttons = !nav ? [] : stacked ? [nav] : [{ ...nav, right: nav.left + 112 }, { ...nav, left: nav.right - 112 }]
   const kept = [...keptClear(root), ...buttons], { center, left, right } = middle(root, width)
   const worth = (g: Box) => Math.min(g.bottom - g.top - 12, 84) + Math.min(g.right - g.left, 320) / 20
     + (g.bottom <= center.top + 1 ? 12 : 0) - (g.right - g.left < 180 ? 40 : 0) - (g.bottom - g.top < 46 ? 60 : 0)
   const open = [...gaps(kept, 8, width - 8, height), ...gaps(kept, left, right, height)]
   if (stacked) open.push(...beside(root, kept, height))
-  else if (nav && nav.right - nav.left > 300) open.push(...gaps(kept, nav.left + 104, nav.right - 104, height))
+  else if (nav && nav.right - nav.left > 300) open.push(...gaps(kept, nav.left + 120, nav.right - 120, height))
   return open.sort((a, b) => worth(b) - worth(a))[0]
 }

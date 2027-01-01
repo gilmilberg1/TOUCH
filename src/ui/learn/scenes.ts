@@ -2,7 +2,9 @@ import type { GameState, Player, Position } from '../../engine'
 
 /** The stages of the guided tutorial, one idea each, in the order a new player needs them. The names are translation keys and the saved checkpoint. */
 export const stages = ['The goal', 'The center', 'The sides', 'Not allowed', 'Clearing a place', 'A run of cards', 'Loading your opponent',
-  'The way to the center', 'The order', 'The stock', 'When a pile runs out', 'TOUCH', 'A hidden miss', 'A short game'] as const
+  'The way to the center', 'The order', 'The stock', 'When a pile runs out', 'TOUCH', 'A hidden miss', 'A short game',
+  // After the rules: how the table is handled.
+  'Tap and place', 'Two quick taps', 'A quick flick', 'Hint and Undo'] as const
 
 const SUITS = 'CDSH', RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 /** '10H' to a card id. A trailing ' is the card of the second deck. */
@@ -88,6 +90,19 @@ export const scenes = {
   // A short game with every idea in it: both ways to the center, clearing, loading and being loaded, the waste turning over, and one miss.
   game: () => scene({ reserve: "JC QC' 7H 7H'", stock: 'QS JH', partner: "5C' 9H' 10C 6C", partnerStock: "2C' 8D 8H 8S' QD' QS'", partnerWaste: "3H'",
     side: ["JS'", "5S'", '9C', 'KH', "JC'", "5D' 4C'", "5C 4H'", "9S'"], center: [upTo('C', 4), upTo('H', 6), upTo('D', 7), upTo('S', 5)] }),
+  // The handling. Cards to lay by two taps, and a run held by its bottom card.
+  taps: () => scene({ ...PARTNER, reserve: 'KH 5D 8C', stock: '6S 2H 7C',
+    side: ["9H'", "3C'", "6S'", "JH'", "KS'", "2S'", "10C' 9D'", ''], center: [upTo('S', 3), upTo('D', 2), upTo('C', 1)] }),
+  // A long pile to open, and two empty places for two cards of the player's.
+  twice: () => scene({ ...PARTNER, reserve: 'QC 9S KH', stock: '6S 2H 7C',
+    side: ["QS'", "3C'", "5S'", "JH' 10C' 9D' 8S' 7H' 6C'", "10S'", '', "2S'", ''], center: [upTo('S', 3), upTo('D', 2), upTo('C', 1)] }),
+  // A drawn card with no place.
+  flickWatch: () => scene({ ...PARTNER, reserve: 'KH QC', stock: '2H 8C 9S',
+    side: ["10C'", "3C'", "9H'", "6S'", "KS'", "2S'", "8D'", "JS'"], center: [upTo('S', 3), upTo('D', 2), upTo('C', 1)] }),
+  flick: () => scene({ ...PARTNER, reserve: 'KH QC', stock: '2H 9S 4C',
+    side: ["10C'", "3C'", "9H'", "6S'", "KS'", "2S'", "8D'", "JS'"], center: [upTo('S', 3), upTo('D', 2), upTo('C', 1)] }),
+  buttons: () => scene({ ...PARTNER, reserve: "QC KH' 7H", stock: '2H 9S 4C',
+    side: ["8S'", "3C'", "10D'", "6S'", "KS'", "2S'", "JD'", "5S'"], center: [upTo('S', 3), upTo('D', 2), upTo('C', 1)] }),
 } satisfies Record<string, () => GameState>
 export type SceneName = keyof typeof scenes
 

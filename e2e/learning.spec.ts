@@ -23,6 +23,10 @@ test('the player moves between the stages with Previous, Next and the dots, also
   await page.getByRole('button', { name: 'Resume lesson' }).click()
   const dots = page.locator('.learn-progress i')
   await expect(dots.nth(1)).toHaveClass('now')
+  // The explanation waits for a tap; then the golden touch takes the card.
+  await expect(page.locator('.learn-next')).toBeVisible()
+  await page.waitForTimeout(400)
+  await page.mouse.click(5, 300)
   // The card is in the air: the stage changes, and neither the card nor the light stays behind.
   await expect(page.locator('.ghost > *')).not.toHaveCount(0, { timeout: 8000 })
   await page.locator('.learn-nav [data-go="next"]').click()

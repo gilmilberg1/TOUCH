@@ -12,8 +12,8 @@ export function StageNav({ box, stage, last, language, go, end }: { box?: Box; s
   if (!box) return null
   return <div className={'learn-nav' + (box.bottom - box.top > 50 ? ' stacked' : '')} role="group" dir={language === 'he' ? 'rtl' : 'ltr'} aria-label={t('Stages')}
     style={{ left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top }}>
-    <button type="button" data-go="back" disabled={stage === 0} onClick={() => go(stage - 1)}><Arrow back />{t('Previous')}</button>
-    <button type="button" data-go="next" onClick={() => stage < last ? go(stage + 1) : end()}>{t(stage < last ? 'Next' : 'Finish')}<Arrow /></button>
+    <button type="button" data-go="back" disabled={stage === 0} onClick={() => go(stage - 1)}><Arrow back />{t('Go back')}</button>
+    <button type="button" data-go="next" onClick={() => stage < last ? go(stage + 1) : end()}>{t(stage < last ? 'Next stage' : 'Finish')}<Arrow /></button>
   </div>
 }
 

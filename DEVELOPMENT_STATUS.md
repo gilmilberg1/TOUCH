@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.174 — tutorial that waits, four handling stages, phone language (preview, then live)
+- Owner-approved ("everything to the live site"): the tutorial-pace patch (every explanation stays until a tap on the table or 7.5 s, with a "Tap to continue" tab; four closing stages: tap and place, two quick taps, a quick flick, hint and undo; stage buttons read "Go back" / "Next stage") and the language patch (a first visit opens in Hebrew on a Hebrew phone; a saved choice still wins).
+- First real-browser run of both: learning and table specs 98 passed with no changes (the 18-stage walkthrough with real touch included). A 360x800 check: a he-IL browser opens in Hebrew, en-US in English.
+- Results: unit 409 passed; main e2e 107 passed; rooms e2e 38 passed; build passed. Not checked: a real phone.
+
 ## 2.0.173 — fast drag of the drawn card onto a legal pile (preview)
 - Owner-approved: a drawn card let go over a pile where it may go (side, center, the opponent's reserve or waste) is placed there however fast the finger moved. The pile is the one under the finger where it lifts. A quick upward flick that ends anywhere else still throws the card to the waste. In Board, so the game and the tutorial both.
 - Tests, real touch (CDP, machine-fast): fast drag to a legal side pile above the stock and to the opponent's reserve place the card (both failed before the fix); a fast drag that ends on a side pile where the card may not go is a flick to the waste; the plain flick tests (quick, and after a rest) and the slow drag to an empty spot pass as before. The 14-stage tutorial walkthrough now drags machine-fast again and passes, stage 10 included.

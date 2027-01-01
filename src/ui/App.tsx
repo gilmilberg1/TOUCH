@@ -111,7 +111,8 @@ function pace(speed: number, step?: string) {
   return Math.round(speed * (step === 'draw' ? 0.45 : step === 'discard' || step === 'pass' ? 0.55 : step === 'proof' ? 1 : 0.8))
 }
 function storedPreferences(): Preferences {
-  try { return readPreferences(localStorage.getItem('touch-preferences-v1'), localStorage.getItem('touch-language')) }
+  // A first visit opens in the phone's language; from then on the player's own choice stands.
+  try { return readPreferences(localStorage.getItem('touch-preferences-v1'), localStorage.getItem('touch-language') ?? (/^(he|iw)\b/i.test(navigator.language) ? 'he' : null)) }
   catch { return defaultPreferences }
 }
 // The coin wallet lives on the game server; without one it only shows its saved copy.

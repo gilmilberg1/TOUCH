@@ -25,4 +25,9 @@ export const taught: Partial<Record<SceneName, Step[]>> = {
   touchWatch: [carry('reserve-1', 'tableau-2'), call, carry('reserve-1', 'foundation-0'), finish],
   touch: [carry('reserve-1', 'tableau-0'), call, carry('reserve-1', 'foundation-1'), finish],
   hidden: [carry('reserve-1', 'tableau-0'), call, carry('tableau-2', 'tableau-6'), carry('tableau-2', 'foundation-0'), finish],
+  taps: [carry('reserve-0', 'tableau-0'), carry('reserve-0', 'tableau-2'), { from: 'tableau-6', to: 'tableau-3', count: 2 }],
+  twice: [carry('reserve-0', 'tableau-5'), carry('reserve-0', 'tableau-7')],
+  flickWatch: [draw, carry('drawn-0', 'waste-0')],
+  flick: [draw, carry('drawn-0', 'waste-0')],
+  buttons: [carry('reserve-0', 'tableau-0')],
 }

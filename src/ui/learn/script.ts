@@ -4,7 +4,7 @@ import type { Command } from '../session'
 /** A pile as the table names it: `reserve-0`, `tableau-3`, `foundation-1`, `drawn-0`, `waste-0` or `stock-0`. */
 export type Place = string
 /** What a player did or should do, in the table's own words: a card from one pile to another, or one tap. */
-export type Step = { from: Place; to: Place; count?: number } | { tap: 'stock' | 'call' | 'finish' | 'pass' }
+export type Step = { from: Place; to: Place; count?: number } | { tap: 'stock' | 'call' | 'finish' | 'pass' | 'hint' | 'undo' }
 
 export const placeOf = (slot: Slot): Place => slot.kind + '-' + ('index' in slot ? slot.index : slot.player)
 export function slotOf(place: Place): Slot {
