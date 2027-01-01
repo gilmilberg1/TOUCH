@@ -640,7 +640,11 @@ export function Board({ language, view, send, busy, self = 0, names, highlightLa
     const up = g.y - e.clientY, side = Math.abs(e.clientX - g.x)
     const now = performance.now(), recent = g.trail.find(p => now - p.t <= 140) ?? g.trail[0]
     const speed = (recent.y - e.clientY) / Math.max(16, now - recent.t)
-    if (g.pick.slot.kind === 'drawn' && g.pick.slot.player === self && !view.proof &&
+    // A drawn card let go over a pile where it may go is placed there however fast the finger moved: the pile is
+    // the one under the finger where it lifts, as for any drag. Only a flick that ends elsewhere goes to the waste.
+    const lifted = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-slot]')?.dataset.slot
+    const onLegal = !!lifted && lifted !== key(g.pick.slot) && canMove(position, { from: g.pick.slot, to: parse(lifted) })
+    if (g.pick.slot.kind === 'drawn' && g.pick.slot.player === self && !view.proof && !onLegal &&
       up > 40 && up > 1.2 * side && (speed > 0.35 || now - g.start < 350)) {
       select(undefined)
       drop.current = { ...at, id: g.pick.id }

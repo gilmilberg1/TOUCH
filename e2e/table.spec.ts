@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { Request as TableRequest } from '../src/ui/session'
 import { mkdir } from 'node:fs/promises'
 import { createGame, type GameState } from '../src/engine'
-import { fixture, personal, routeBoard } from '../tests/fixtures'
+import { emptySlots, fixture, personal, routeBoard } from '../tests/fixtures'
 
 async function open(page: Page, state?: GameState, waitUntil: 'load' | 'domcontentloaded' = 'load') {
   // Replace only the test page's bootstrap. Production has no scenario selector.
@@ -851,10 +851,8 @@ test('the tutorial shows each move on the real table, waits for the player and e
     const next = count > 1 ? await at(from, count - 1) : undefined, edge = next ? (next.x > a.x ? 5 : a.width - 5) : a.width / 2, x = a.x + edge, y = a.y + a.height / 2, u = b.x + b.width / 2, v = b.y + b.height / 2
     const cdp = await context.newCDPSession(page)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-    // At a finger's pace, resting on the target before letting go: a quick upward drag of the drawn card is a flick
-    // to the waste (Board), and the way to a side pile above the stock goes straight up.
-    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (u - x) * i / 8, y: y + (v - y) * i / 8 }] }); await page.waitForTimeout(30) }
-    await page.waitForTimeout(200)
+    // Machine-fast on purpose: a drawn card let go over a legal pile is placed however fast the finger moved (stage 10).
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (u - x) * i / 8, y: y + (v - y) * i / 8 }] })
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await cdp.detach()
   }
@@ -1438,6 +1436,32 @@ test('light graphics: chosen in settings, automatic on a 720p phone, and the pho
   await expect(page.locator('html')).toHaveClass(/\blite\b/)
   await page.close()
 })
+/** The drawn card 5♥ with a legal side pile (6♠ on tableau 1), an illegal one (6♦ on tableau 0), the opponent's reserve 6♥. */
+const fastDragGame = () => {
+  const tableau = emptySlots(); tableau[0] = [18]; tableau[1] = [5]
+  return fixture({ tableau, phase: 'drawn', players: [personal({ stock: [42], drawn: 43 }), personal({ reserve: [44], stock: [45] })] })
+}
+/** A machine-fast one-finger drag (no time between steps) from the drawn card to a point over a pile. */
+async function fastTouchDrag(page: Page, to: string) {
+  const a = (await pile(page, 'drawn-0').boundingBox())!, b = (await page.locator(`[data-slot="${to}"]`).last().boundingBox())!
+  const x = a.x + a.width / 2, y = a.y + a.height / 2, u = b.x + b.width / 2, v = b.y + b.height / 2
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (u - x) * i / 6, y: y + (v - y) * i / 6 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+}
+for (const [to, lands] of [['tableau-1', 'tableau-1'], ['reserve-1', 'reserve-1'], ['tableau-0', 'waste-0']] as const)
+  test(`a fast drag of the drawn card that lifts over ${to} ${to === lands ? 'places it there' : 'is a flick to the waste (not allowed there)'}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, baseURL: 'http://127.0.0.1:4183' })
+    const p = await context.newPage()
+    await open(p, fastDragGame())
+    await expect(pile(p, 'drawn-0')).toBeVisible()
+    await fastTouchDrag(p, to)
+    await expect(pile(p, lands)).toHaveAttribute('data-card', '43')
+    await expect(pile(p, 'drawn-0')).toHaveCount(0)
+    await context.close()
+  })
 test('a quick upward flick discards the drawn card', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, baseURL: 'http://127.0.0.1:4183' })
   const p = await context.newPage()

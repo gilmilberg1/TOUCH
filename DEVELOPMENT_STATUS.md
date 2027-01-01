@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.173 — fast drag of the drawn card onto a legal pile (preview)
+- Owner-approved: a drawn card let go over a pile where it may go (side, center, the opponent's reserve or waste) is placed there however fast the finger moved. The pile is the one under the finger where it lifts. A quick upward flick that ends anywhere else still throws the card to the waste. In Board, so the game and the tutorial both.
+- Tests, real touch (CDP, machine-fast): fast drag to a legal side pile above the stock and to the opponent's reserve place the card (both failed before the fix); a fast drag that ends on a side pile where the card may not go is a flick to the waste; the plain flick tests (quick, and after a rest) and the slow drag to an empty spot pass as before. The 14-stage tutorial walkthrough now drags machine-fast again and passes, stage 10 included.
+- Results: unit 399 passed; main e2e 107 passed; rooms e2e 38 passed; build passed.
+
 ## 2.0.172 — guided tutorial on the game's table (preview)
 - Applied the owner-approved tutorial patch (14 stages on the real Board; replaces the intro round and the lessons; removes the small white flower on the jack of spades in the classic and Ivory decks). The patch's own note lists what changed.
 - First run in a real browser. Test fixes only, no change to stages, wording or look: the room-geometry test now measures the game on the player's turn (on the computer's turn its seat line "Playing now · Normal" wraps and moves the table 12 px) and waits for the stage's sentence and a settled table; the walkthrough drags at a finger's pace and rests on the target; the screen-fade test leaves by "Leave the tutorial".
