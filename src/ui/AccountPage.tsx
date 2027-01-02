@@ -85,7 +85,7 @@ export function AccountPage({ language, inApp }: { language: Language; inApp: bo
         </div>
       : step.kind === 'busy' && inApp ? <p className="account-note account-wait" role="status" aria-busy="true">{t('Checking with Google…')}</p>
       : inApp ? <button className="gold account-browser" onClick={() => { location.href = LINK_PAGE }}>{t('Continue with Google')}</button>
-      : !client ? <p className="account-note">{t('Saving progress is coming soon.')}</p>
+      : !client ? <p className="account-note">{t('Google sign-in is not available right now')}</p>
       : <div className="account-google" ref={button} aria-busy={step.kind === 'busy'} />)}
     <p className="account-note">{t('We keep no email or picture from Google. Your first name names your player.')}</p>
     {message && <p className="account-message" role="status">{message}</p>}

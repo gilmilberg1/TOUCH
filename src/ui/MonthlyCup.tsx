@@ -7,6 +7,9 @@ import { translate, type Language } from './language'
 import { matchToken, roomsApi, storedProfile } from './OnlineRoom'
 import { makeProfile, saveProfile } from './QuickMatch'
 import { onLive } from './live'
+import { recordEarned } from './achievements'
+import { EARN } from './shopItems'
+import { Coin } from './Skins'
 
 type Say = (en: string, he: string) => string
 const headers = () => ({ Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' })
@@ -28,17 +31,20 @@ export function useMonthly() {
     const off = onLive(kind => { if (kind === 'events') void load.current() })
     return () => { live = false; clearInterval(poll); clearInterval(tick); off() }
   }, [])
+  // The cup's prize also opens the Champion achievement and its crown, once.
+  const crowned = cup?.status === 'done' && !!cup.prize?.you
+  useEffect(() => { if (crowned) recordEarned(['tournament-champion']) }, [crowned])
   return { cup, now, set: (next: CupView) => { offset.current = next.now - Date.now(); setCup(next) }, reload: () => load.current() }
 }
 
 /** What the coin shows: the time to the next thing that matters for this player, and how much of it is left. */
-function coinState(cup: CupView, now: number, say: Say) {
+function coinState(cup: CupView, now: number, say: Say, he: boolean) {
   const m = cup.match
-  if (cup.status === 'registration') return { clock: countdown(cup.closes - now), share: Math.min(1, (cup.closes - now) / (cup.closes - cup.opens || 1)) }
+  if (cup.status === 'registration') return { clock: countdown(cup.closes - now, he), share: Math.min(1, (cup.closes - now) / (cup.closes - cup.opens || 1)) }
   if (cup.status === 'done') return { clock: say('CHAMPION', 'אלוף'), share: 1 }
   if (m && !m.result && m.room) return { clock: say('PLAY', 'שחק'), share: 1 }
-  if (m && !m.result && m.agreed !== undefined) return { clock: countdown(m.agreed - now), share: Math.min(1, (m.agreed - now) / DAY) }
-  if (m && !m.result) return { clock: countdown(m.closes - now), share: Math.min(1, (m.closes - now) / DAY) }
+  if (m && !m.result && m.agreed !== undefined) return { clock: countdown(m.agreed - now, he), share: Math.min(1, (m.agreed - now) / DAY) }
+  if (m && !m.result) return { clock: countdown(m.closes - now, he), share: Math.min(1, (m.closes - now) / DAY) }
   return { clock: say(`ROUND ${cup.round + 1}`, `סיבוב ${cup.round + 1}`), share: 1 }
 }
 
@@ -51,11 +57,61 @@ export function MonthlyCoin({ language, open }: { language: Language; open: () =
   const he = language === 'he', say: Say = (en, heb) => he ? heb : en
   const { cup, now } = useMonthly()
   if (!cup || cup.status === 'cancelled') return null
-  const { clock, share } = coinState(cup, now, say)
+  const { clock, share } = coinState(cup, now, say, he)
   return <button className="event-medal monthly-medal" onClick={open}
     aria-label={say('Monthly cup', 'גביע החודש') + ' · ' + (cup.status === 'registration' ? say('Registration closes in ', 'ההרשמה נסגרת בעוד ') + clock : clock)}>
     <EventCoin clock={clock} share={share} word={say('MONTHLY', 'החודשי')} kicker={say('TOURNAMENT', 'טורניר')} />
   </button>
+}
+
+/**
+ * The Club's poster while no scheduled event is on: the monthly cup, with its coin, the time left and what the
+ * champion wins. Between cups it says when registration opens next.
+ */
+export function CupPoster({ language, open }: { language: Language; open: () => void }) {
+  const he = language === 'he', say: Say = (en, heb) => he ? heb : en
+  const { cup, now } = useMonthly()
+  const on = !!cup && cup.status !== 'cancelled'
+  return <section className={'event-poster empty monthly' + (cup === undefined ? ' loading' : '')} aria-busy={cup === undefined} aria-label={say('Monthly cup', 'גביע החודש')}>
+    {on && <span className="event-poster-coin"><EventCoin {...coinState(cup, now, say, he)} word={say('MONTHLY', 'החודשי')} kicker={say('TOURNAMENT', 'טורניר')} /></span>}
+    <small className="event-poster-kicker">{on ? monthName(cup.id, language) : say('EVERY MONTH', 'בכל חודש')}</small>
+    <h3>{say('Monthly cup', 'גביע החודש')}</h3>
+    <p className="event-poster-tagline">{!on ? say('Registration opens on the 1st of every month.', 'ההרשמה נפתחת ב־1 בכל חודש.')
+      : cup.status === 'registration' ? say('A knockout for everyone, free to enter. One match a day, at an hour that suits you.', 'טורניר נוקאאוט לכולם, בכניסה חופשית. משחק אחד ביום, בשעה שנוחה לכם.')
+      : cup.status === 'done' ? say('The champion: ', 'האלוף: ') + (cup.champion?.name ?? '') : say('The cup is under way.', 'הגביע בעיצומו.')}</p>
+    {on && <CupPrize language={language} />}
+    {on && <div className="event-poster-foot">
+      <span className="event-poster-seats"><b dir="ltr">{cup.registered}</b> {say('registered', 'נרשמו')}{cup.joined && <> · <em>{say('You are in', 'נרשמת')}</em></>}</span>
+      <button className="event-poster-go" onClick={open}>{cup.status === 'registration' && !cup.joined ? say('Register', 'הרשמה') : say('Open', 'לגביע')}</button>
+    </div>}
+  </section>
+}
+
+/** The monthly cup as a small card under an event's poster, so the players in it always find their way back. */
+export function CupStrip({ language, open }: { language: Language; open: () => void }) {
+  const he = language === 'he', say: Say = (en, heb) => he ? heb : en
+  const { cup, now } = useMonthly()
+  if (!cup || cup.status === 'cancelled') return null
+  const entering = cup.status === 'registration', match = cup.match && !cup.match.result
+  return <section className="cup-strip" aria-label={say('Monthly cup', 'גביע החודש')}>
+    <span className="cup-strip-coin"><EventCoin {...coinState(cup, now, say, he)} word={say('MONTHLY', 'החודשי')} kicker={say('TOURNAMENT', 'טורניר')} /></span>
+    <div><h3>{say('Monthly cup', 'גביע החודש')}</h3>
+      <p>{entering ? <>{cup.joined ? say('You are in. Starts in ', 'נרשמת. מתחיל בעוד ') : say('Registration is open for ', 'ההרשמה פתוחה עוד ')}<bdi>{countdown(cup.closes - now, he)}</bdi></>
+        : cup.status === 'done' ? <>{say('The champion: ', 'האלוף: ')}<bdi>{cup.champion?.name}</bdi></>
+        : match ? say('Your match is waiting.', 'המשחק שלך מחכה.') : say('The cup is under way.', 'הגביע בעיצומו.')}
+        {entering && !cup.joined && <span>{say('Free entry, one match a day', 'כניסה חופשית, משחק אחד ביום')}</span>}</p></div>
+    <button className="event-poster-go" onClick={open}>{entering && !cup.joined ? say('Register', 'הרשמה') : say('Open', 'לגביע')}</button>
+  </section>
+}
+
+/** What the champion of the monthly cup wins: coins, a Champion coin and the crown TOUCH button. */
+function CupPrize({ language }: { language: Language }) {
+  const he = language === 'he'
+  return <div className="event-poster-prize cup-prize">
+    <span className="touch-swatch skin-crown" aria-hidden="true" />
+    <div><small>{translate(language, 'Champion’s prize')}</small><b>{he ? 'כפתור כתר האלופים' : 'The champion crown button'}</b>
+      <span className="event-poster-coins"><Coin />{EARN.eventChampion} · <Coin kind="champion" />{EARN.championCoin}</span></div>
+  </div>
 }
 
 const time = (ms: number, language: Language, withDay = false) => new Date(ms).toLocaleString(language === 'he' ? 'he-IL' : 'en-GB',
@@ -109,7 +165,7 @@ export function MonthlyCupPage({ language, close, play }: { language: Language; 
   if (!cup || cup.status === 'cancelled') return shell(<section className="event-panel"><h2>{say('No cup right now', 'אין גביע כרגע')}</h2>
     <p>{say('Registration for the monthly cup opens on the 1st of every month.', 'ההרשמה לגביע החודשי נפתחת ב־1 בכל חודש.')}</p></section>)
 
-  const { clock, share } = coinState(cup, now, say)
+  const { clock, share } = coinState(cup, now, say, he)
   const m = cup.match
   const stages: [string, string][] = [['Registration', 'הרשמה'], ['Knockout', 'נוקאאוט'], ['Final', 'גמר'], ['Champion', 'אלוף']]
   const finalOn = cup.status === 'running' && cup.round === cup.rounds - 1
@@ -141,8 +197,9 @@ export function MonthlyCupPage({ language, close, play }: { language: Language; 
         <h2>{cup.joined ? <><i className="event-check" aria-hidden="true">✓</i>{say('You are in', 'נרשמת')}</> : say('Registration is open', 'ההרשמה פתוחה')}</h2>
         <p>{say('Registration closes ', 'ההרשמה נסגרת ')}<b dir="ltr">{time(cup.closes, language, true)}</b>{say('. Then one knockout round a day, in a 24-hour window. You choose the hours that suit you.',
           '. אחר כך סיבוב נוקאאוט אחד ביום, בחלון של 24 שעות. אתם בוחרים את השעות שנוחות לכם.')}</p>
-        <p className="monthly-note">{say('No games on Shabbat: the round clock stops from Friday 16:00 to Saturday 20:00 (Israel time).',
-          'אין משחקים בשבת: שעון הסיבוב עוצר משישי 16:00 עד מוצאי שבת 20:00 (שעון ישראל).')}</p>
+        <p className="monthly-note">{say('No games on Shabbat or Yom Tov: the round clock stops from candle lighting until it ends (Jerusalem times).',
+          'אין משחקים בשבת ובחג: שעון הסיבוב עוצר מהכניסה ועד היציאה, לפי זמני ירושלים.')}</p>
+        <CupPrize language={language} />
         {!cup.joined && !profile && <label className="event-name">{t('Player name')}
           <input maxLength={20} value={name} onChange={e => setName(e.target.value)} autoComplete="nickname" /></label>}
         {!cup.joined && <button className="gold event-cta" disabled={busy || (!profile && !name.trim())} onClick={() => void send('join')}>{say('Join the cup', 'הצטרפות לגביע')}</button>}
@@ -164,7 +221,7 @@ export function MonthlyCupPage({ language, close, play }: { language: Language; 
         : m.room ? <><p>{say('Your match is ready. A minute per turn; three missed turns lose.', 'המשחק שלך מוכן. דקה לכל תור; שלושה תורות שהוחמצו מפסידים.')}</p>
           <button className="gold event-cta" onClick={() => play(m.room!)}>{t('Play your match')}</button></>
         : m.agreed !== undefined ? <><p>{say('Your match is set for ', 'המשחק שלך נקבע ל')}<b dir="ltr">{time(m.agreed, language, true)}</b>{say(' (your time). It starts in ', ' (לפי השעון שלך). מתחיל בעוד ')}
-          <b dir="ltr">{countdown(m.agreed - now)}</b>.</p>
+          <b dir="ltr">{countdown(m.agreed - now, he)}</b>.</p>
           <p className="monthly-note">{say('Come back here on time: a player who has not come 10 minutes after the start loses.', 'חזרו לכאן בזמן: מי שלא הגיע 10 דקות אחרי ההתחלה מפסיד.')}</p></>
         : <>
           <p>{say('Mark every hour you can play, in your own time. We propose the first hour you share; one tap confirms. The window ends ',

@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto'
 
 /** A player's public name at the table. */
 export type Profile = { name: string; tag: string }
+/** What stays of a deleted player in a bracket that was already drawn: a seat with no player behind it. */
+export const DELETED = { digest: 'deleted', profile: { name: 'Deleted player', tag: '0000' } }
 /** Why the last offer fell through; shown once with the next answer. */
 export type Notice = 'declined' | 'expired' | 'left' | 'busy'
 type Seat = { room: string; operation: 'create' | 'join' }

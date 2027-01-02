@@ -5,8 +5,8 @@ import { restAt } from '../src/rest'
  * - Registration is open for the first week of the month (Israel time).
  * - One knockout: the number of entrants only decides how many rounds there are. Empty seats up to the next
  *   power of two are filled by bots; nobody gets a free pass.
- * - One round a day, each in a 24-hour window. The round clock stops for Shabbat (Friday 16:00 to Saturday
- *   20:00, Israel time), and no Shabbat hours are offered.
+ * - One round a day, each in a 24-hour window. The round clock stops for Shabbat and Yom Tov (Jerusalem candle
+ *   lighting to havdalah, see src/rest.ts), and no hours are offered in them.
  * - The final is on the last Sunday of the month at 21:00 Israel time.
  * - Players see the bracket as tables of 16: four rounds per table, a table's winner moves on to the next one.
  */
@@ -27,7 +27,7 @@ const wall = (ms: number) => Object.fromEntries(new Intl.DateTimeFormat('en-US',
 /** "YYYY-MM" of a time, in Israel. */
 export const monthOf = (ms: number) => { const p = wall(ms); return `${p.year}-${p.month}` }
 
-/** True during Shabbat: Friday from 16:00 to Saturday 20:00, Israel time. */
+/** True during Shabbat or Yom Tov in Israel. */
 export function isShabbat(ms: number) {
   // The same times the game rests in Israel: Jerusalem candle lighting to havdalah, Yom Tov included.
   return !!restAt(ms)

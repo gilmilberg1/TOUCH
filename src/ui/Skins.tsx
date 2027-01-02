@@ -13,6 +13,7 @@ import { categories, cosmetic, cosmetics, photoTables, standing, type Category, 
 import { RevealCard } from './DeckReveal'
 import type { BackDesign } from './backs'
 import { translate, type Language } from './language'
+import { moneyOnShow } from './money'
 import { priceToday, type Currency } from './shopItems'
 import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
 
@@ -110,9 +111,11 @@ export function Collection({ language, equipped, equip, focus, openStore, away }
   const earned = loadAchievements()
   const using = [equipped.skin, equipped.back, equipped.face, equipped.table]
   const states = useMemo(() => new Map(cosmetics.map(c => [c.id, standing(c, using, earned)])), [using.join(), wallet.owned.join(), Object.keys(earned).join()])
+  /** Items sold for money stay out of the collection until buying is open, unless the player has them. */
+  const onShow = (c: Cosmetic) => !c.money || moneyOnShow() || states.get(c.id)!.state !== 'locked'
   // Tables keep their shelf order (rooms, then from above); the other kinds show what is owned first.
   const items = kind === 'table' ? TABLE_ORDER.map(v => cosmetic('table:' + v)).filter((c): c is Cosmetic => !!c)
-    : cosmetics.filter(c => c.kind === kind).sort((a, b) => Number(states.get(a.id)!.state === 'locked') - Number(states.get(b.id)!.state === 'locked'))
+    : cosmetics.filter(c => c.kind === kind && onShow(c)).sort((a, b) => Number(states.get(a.id)!.state === 'locked') - Number(states.get(b.id)!.state === 'locked'))
   const have = items.filter(c => states.get(c.id)!.state !== 'locked').length
   const visible = items.filter(c => filter === 'All' || (filter === 'Locked') === (states.get(c.id)!.state === 'locked'))
   const index = COLLECTION.findIndex(([id]) => id === kind)

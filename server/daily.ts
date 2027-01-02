@@ -2,10 +2,14 @@ import { blockedName } from '../src/nameFilter'
 import { createHash } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { RoomError } from './rooms'
+import type { Durable } from './durable'
 
 /** One finished daily-deal result as shown on the shared leaderboard. */
 export type DailyEntry = { rank: number; name: string; tag: string; seconds: number; you?: boolean }
 export type DailyBoard = { date: string; players: number; winners: number; top: DailyEntry[]; you?: DailyEntry & { won: boolean } }
+
+/** A result as stored. */
+type Saved = { date: string; player: string; name: string; tag: string; seconds: number; won: number; created: number }
 
 const TOP = 20
 const KEEP_DAYS = 30
@@ -18,10 +22,11 @@ const utcDate = (time: number) => new Date(time).toISOString().slice(0, 10)
 /**
  * Shared daily-deal leaderboard. Results are self-reported by the client, so the server only
  * enforces sane bounds, one result per player key and date (the first one counts), and dates
- * near the server's own calendar day (players live in different time zones).
+ * near the server's own calendar day (players live in different time zones). `durable` mirrors the results, so the
+ * board outlives a restart of a server whose own disk is wiped.
  */
 export class Daily {
-  constructor(private db: DatabaseSync, private now = () => Date.now()) {
+  constructor(private db: DatabaseSync, private now = () => Date.now(), private durable?: Durable) {
     db.exec('CREATE TABLE IF NOT EXISTS daily (date TEXT NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, tag TEXT NOT NULL, seconds INTEGER NOT NULL, won INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(date, player)); CREATE INDEX IF NOT EXISTS daily_rank ON daily(date, won, seconds, created)')
   }
   private checkDate(date: string, submitting: boolean) {
@@ -34,10 +39,31 @@ export class Daily {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new RoomError(400, 'Invalid daily request')
     return createHash('sha256').update('daily:' + token).digest('hex')
   }
-  /** Removes the player's daily results (their account was deleted). */
+  /** After a restart: brings back the results the local disk lost, and lets go of the ones past their 30 days. */
+  async restore() {
+    if (!this.durable) return 0
+    const oldest = utcDate(this.now() - (KEEP_DAYS + 1) * DAY)
+    let count = 0
+    for (const { id, value } of await this.durable.all<Saved>('daily')) {
+      if (value.date < oldest) { this.durable.remove('daily', id); continue }
+      count += Number(this.insert(value).changes)
+    }
+    return count
+  }
+  private insert(r: Saved) {
+    return this.db.prepare('INSERT OR IGNORE INTO daily (date, player, name, tag, seconds, won, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(r.date, r.player, r.name, r.tag, r.seconds, r.won, r.created)
+  }
+  /** Deletes the results that match, here and in the durable copy. */
+  private drop(where: string, ...args: string[]) {
+    const gone = this.db.prepare('SELECT date, player FROM daily WHERE ' + where).all(...args) as { date: string; player: string }[]
+    for (const row of gone) this.durable?.remove('daily', row.date + ':' + row.player)
+    if (gone.length) this.db.prepare('DELETE FROM daily WHERE ' + where).run(...args)
+  }
   /** The owner's pre-launch reset: every daily result. */
-  eraseAll() { this.db.prepare('DELETE FROM daily').run() }
-  erase(token: string) { this.db.prepare('DELETE FROM daily WHERE player = ?').run(this.player(token)) }
+  eraseAll() { this.drop('1=1') }
+  /** Removes the player's daily results (their account was deleted). */
+  erase(token: string) { this.drop('player = ?', this.player(token)) }
   submit(date: string, token: string, input: Record<string, unknown>): DailyBoard {
     this.checkDate(date, true)
     const player = this.player(token)
@@ -47,9 +73,9 @@ export class Daily {
     if (blockedName(name)) throw new RoomError(400, 'Choose another name')
     const seconds = input.seconds
     if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < MIN_SECONDS || seconds > MAX_SECONDS || typeof input.won !== 'boolean') throw new RoomError(400, 'Invalid daily request')
-    this.db.prepare('INSERT OR IGNORE INTO daily (date, player, name, tag, seconds, won, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(date, player, name, tag, seconds, input.won ? 1 : 0, this.now())
-    this.db.prepare('DELETE FROM daily WHERE date < ?').run(utcDate(this.now() - (KEEP_DAYS + 1) * DAY))
+    const result: Saved = { date, player, name, tag, seconds, won: input.won ? 1 : 0, created: this.now() }
+    if (Number(this.insert(result).changes)) this.durable?.put('daily', date + ':' + player, result)
+    this.drop('date < ?', utcDate(this.now() - (KEEP_DAYS + 1) * DAY))
     return this.board(date, token)
   }
   board(date: string, token = ''): DailyBoard {

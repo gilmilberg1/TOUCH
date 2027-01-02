@@ -4355,12 +4355,37 @@ nav.lobby-nav button.is-lit .nav-badge { border-color: #1d1608; }
 .event-poster-go { min-height: 48px; padding: 0 26px; border: 1px solid #fff4; border-radius: 999px; color: #2a1a0e; cursor: pointer;
   background: linear-gradient(180deg, #fff0bf, #e8bd62 55%, #c08f3f); box-shadow: 0 10px 22px #0008, inset 0 1px #fffc; font: 750 .95rem/1 'Instrument Sans', sans-serif; }
 .event-poster-go:focus-visible { outline: 3px solid #fff6dc; outline-offset: 3px; }
-.event-poster-fan { position: relative; width: 150px; height: 104px; margin-bottom: 2px; }
-.event-poster-fan .event-poster-card { position: absolute; left: 50%; bottom: 0; width: 62px; margin-left: -31px; transform-origin: 50% 120%; }
-.event-poster-fan .event-poster-card:nth-child(1) { transform: rotate(-16deg); }
-.event-poster-fan .event-poster-card:nth-child(2) { z-index: 1; transform: translateY(-6px); }
-.event-poster-fan .event-poster-card:nth-child(3) { transform: rotate(16deg); }
-.event-poster.loading > :not(.event-poster-fan) { visibility: hidden; }
+.event-poster-coin { display: block; width: 132px; height: 132px; margin-bottom: 2px; }
+.event-poster-coin .event-coin { display: block; width: 100%; height: 100%; overflow: visible; }
+.cup-prize .touch-swatch { flex: none; width: 104px; }
+.event-panel .cup-prize { margin-inline: auto; }
+.club-events { display: grid; gap: 14px; }
+.event-poster.empty.loading { min-height: 420px; }
+/* The next event's picture, while no event is set. */
+.next-event { position: relative; display: grid; align-items: end; aspect-ratio: 453 / 270; overflow: hidden; isolation: isolate; border-radius: 24px; color: #d6e0d8; text-align: center; box-shadow: 0 24px 48px #000a; }
+.next-event::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px #e7c886, inset 0 0 0 6px #e7c88622; }
+.next-event img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 0; animation: next-event-drift 16s ease-in-out infinite alternate; }
+.next-event::before { content: ''; position: absolute; z-index: -1; inset: 45% 0 0; background: linear-gradient(transparent, #02060ad9 62%, #02060af0); }
+.next-event > div { padding: 0 18px 16px; }
+.next-event h3 { margin: 0; color: #fff8e6; font: 400 clamp(1.5rem, 7vw, 2rem)/1.1 'Instrument Serif', Georgia, serif; text-shadow: 0 2px 10px #000; }
+.next-event p { margin: 5px 0 0; font-size: .82rem; line-height: 1.4; text-shadow: 0 1px 6px #000; text-wrap: balance; }
+/* The chest stands on the left of its picture, so its words keep to the right in both languages. */
+.next-event.theme-ivory { align-items: center; }
+.next-event.theme-ivory::before { inset: 0 0 0 48%; background: linear-gradient(90deg, transparent, #03140db3 45%); }
+.next-event.theme-ivory > div { justify-self: end; box-sizing: border-box; width: 42%; padding: 0 18px 0 0; text-align: start; }
+[dir=rtl] .next-event.theme-ivory > div { justify-self: start; }
+@keyframes next-event-drift { to { transform: scale(1.05); } }
+/* The monthly cup under an event's poster. */
+.cup-strip { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 24px; color: #cfd8d1; background: radial-gradient(95% 150% at 82% 30%, #2c6048, #081c12); box-shadow: inset 0 0 0 1px #e7c886, inset 0 0 0 6px #e7c88622, 0 14px 30px #0008; }
+.cup-strip-coin { flex: none; width: 84px; height: 84px; }
+.cup-strip-coin .event-coin { display: block; width: 100%; height: 100%; overflow: visible; }
+.cup-strip > div { flex: 1; min-width: 0; }
+.cup-strip h3 { margin: 0; color: #fff8e6; font: 400 1.4rem/1.1 'Instrument Serif', Georgia, serif; }
+.cup-strip p { margin: 5px 0 0; font-size: .84rem; line-height: 1.35; }
+.cup-strip p span { display: block; }
+.cup-strip .event-poster-go { flex: none; min-height: 46px; padding: 0 20px; }
+@media (max-width: 380px) { .cup-strip p span { display: none; } .cup-strip { gap: 10px; padding: 12px; } .cup-strip-coin { width: 68px; height: 68px; } .cup-strip .event-poster-go { padding: 0 15px; } }
+@media (prefers-reduced-motion: reduce) { .next-event img { animation: none; } }
 
 /* Under the poster, two smaller invitations side by side: dark felt with a gold hairline, quieter than the poster. */
 .club-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

@@ -63,12 +63,12 @@ PLAY YOUR WAY
 • Daily rewards and missions, and coins to unlock tables, card backs and more (earned by playing, never sold)
 
 LEARN IN MINUTES
-Ten short lessons teach every rule on a real table. You make every move yourself.
+A short guided tutorial shows every rule on the game's own table, one small step at a time. Go back or skip whenever you like.
 
 MADE TO FEEL GOOD
 A polished mahogany card table, 3D card rooms, brass details, quiet table sounds and gentle vibration. Your game is saved automatically, and you can keep your progress across devices with Google if you wish.
 
-Free. No ads. No tracking. English and Hebrew.
+Free. No ads. No ad tracking. English and Hebrew.
 ```
 
 **Category:** Games › Card
@@ -102,12 +102,12 @@ TOUCH הוא מרוץ קלפים מהיר וטקטי לשני שחקנים על 
 • פרסים ומשימות יומיות, ומטבעות לפתיחת שולחנות, גבי קלפים ועוד (מרוויחים במשחק, לא קונים)
 
 לומדים בכמה דקות
-עשרה שיעורים קצרים מלמדים את כל החוקים על שולחן אמיתי. כל מהלך אתם מבצעים בעצמכם.
+הדרכה קצרה מראה את כל החוקים על השולחן של המשחק, צעד קטן בכל פעם. אפשר לחזור אחורה או לדלג מתי שרוצים.
 
 נעים לשחק
 שולחן קלפים מעץ מהגוני מלוטש, חדרי קלפים בתלת־ממד, פרטי פליז, צלילים עדינים ורטט קל. המשחק נשמר אוטומטית, ואפשר לשמור את ההתקדמות בין מכשירים עם Google, אם רוצים.
 
-חינם. בלי פרסומות. בלי מעקב. בעברית ובאנגלית.
+חינם. בלי פרסומות. בלי מעקב לפרסום. בעברית ובאנגלית.
 ```
 
 ## Data safety form (Google Play)

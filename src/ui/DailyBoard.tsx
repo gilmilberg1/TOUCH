@@ -62,7 +62,7 @@ export function DailyBoard({ language, date, streak, play, close }: {
   return <div className="settings-backdrop" onClick={close}>
     <section className="settings-sheet daily-sheet" role="dialog" aria-modal="true" aria-labelledby="daily-title" onClick={e => e.stopPropagation()}>
       <div className="settings-sheet-heading">
-        <div><small>{t('THE SAME DEAL FOR EVERYONE')} · {date}</small><h2 id="daily-title">{t('Daily deal')}</h2></div>
+        <div><small>{t('THE SAME DEAL FOR EVERYONE')} · {new Date(`${date}T12:00:00Z`).toLocaleDateString(language === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</small><h2 id="daily-title">{t('Daily deal')}</h2></div>
         <button aria-label={t('Close dialog')} onClick={close}>×</button>
       </div>
       <div className="daily-status">

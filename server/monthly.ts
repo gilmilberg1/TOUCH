@@ -2,7 +2,7 @@ import { createHash, randomInt } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Durable } from './durable'
 import { botProfiles } from './events'
-import { MatchError, readProfile, type Profile } from './matchmaking'
+import { DELETED, MatchError, readProfile, type Profile } from './matchmaking'
 import { RoomError, type RoomOptions } from './rooms'
 import { BOT, isBot } from './tournaments'
 import {
@@ -149,6 +149,20 @@ export class MonthlyCups {
     this.settle(state, this.now())
     this.save(state)
     return { cup: this.viewOf(state, digest) }
+  }
+
+  /**
+   * A deleted player: an open registration is taken back, and the name leaves a cup already drawn. In a running cup
+   * the seat stays, so the bracket holds and the player's next match ends by the no-time rule.
+   */
+  forget(digest: string) {
+    const rows = this.db.prepare('SELECT state FROM monthly_cups WHERE state LIKE ?').all('%' + digest + '%') as { state: string }[]
+    for (const row of rows) {
+      const state = JSON.parse(row.state) as CupState
+      if (state.status === 'registration') state.entrants = state.entrants.filter(e => e.digest !== digest)
+      else for (const e of state.entrants) if (e.digest === digest) Object.assign(e, DELETED)
+      this.save(state)
+    }
   }
 
   // ——— The owner (testing) ———

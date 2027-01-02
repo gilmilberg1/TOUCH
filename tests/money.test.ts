@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { moneyFor, moneyProducts, shekels, shownProducts } from '../src/ui/money'
+import { MONEY_OPEN, moneyFor, moneyOnShow, moneyProducts, shekels, shownProducts } from '../src/ui/money'
 import { cosmetic } from '../src/ui/cosmetics'
 import { shopItem } from '../src/ui/shopItems'
 
 describe('items sold for money', () => {
+  it('stays out of sight until buying is open', () => {
+    expect(moneyOnShow()).toBe(MONEY_OPEN)
+  })
   it('has the approved prices, in agorot', () => {
     const price = Object.fromEntries(moneyProducts.map(p => [p.id, p.agorot]))
     expect(price).toEqual({

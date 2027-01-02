@@ -13,7 +13,7 @@ import { WinsNeed } from './WinsNeed'
 import { TableCarousel } from './TableCarousel'
 import { roundTable } from './three/shapes'
 import { buy, refreshWallet, useWallet, type WalletState } from './wallet'
-import { moneyDemo, moneyStoreShown, shekels, shownProducts, type MoneyProduct } from './money'
+import { moneyDemo, moneyOnShow, moneyStoreShown, shekels, shownProducts, type MoneyProduct } from './money'
 
 /** The store's categories: deals first, then one per kind of item. */
 export type StoreTab = 'deals' | 'back' | 'face' | 'tables' | 'chips'
@@ -162,8 +162,8 @@ export function StorePage({ language, equipped, equip, online, focus, play, away
     </button>
   }
 
-  /** Items sold for money are shown everywhere; their prices only in the Android app (or the preview's review view). */
-  const money = true, priced = moneyStoreShown()
+  /** Items sold for money wait behind one switch (MONEY_OPEN); their prices show only in the Android app. */
+  const money = moneyOnShow(), priced = moneyStoreShown()
   /** A money item's price, or on the website the line that sends the player to the app. */
   const moneyPrice = (p: MoneyProduct) => priced
     ? <span className="store-price money"><b>{shekels(p.agorot, language)}</b>{p.regular && <s className="store-was">{shekels(p.regular, language)}</s>}</span>

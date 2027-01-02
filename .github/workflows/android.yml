@@ -18,7 +18,7 @@ env:
   # must carry the same certificate or Android refuses to install it over 2.0.9.
   EXPECTED_CERT_SHA256: 2893879bdf942f9c5130d6138eb8a1934d3b7c946333934cc328af67d59f7da8
   PACKAGE_NAME: io.github.gilmilberg1.touch
-  BUILD_TOOLS: '35.0.0'
+  BUILD_TOOLS: '36.0.0'
 
 jobs:
   release:
@@ -40,7 +40,7 @@ jobs:
           java-version: '17'
       - name: Install Android platform and build tools
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;$BUILD_TOOLS" > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;$BUILD_TOOLS" > /dev/null
       - name: Set version
         id: version
         run: |

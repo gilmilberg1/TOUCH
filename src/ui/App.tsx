@@ -930,7 +930,7 @@ export function App({ initial, preview = false }: { initial?: GameState; preview
           </section>
               </> : <section className="lobby-page" aria-labelledby={here ? 'lobby-page-title' : undefined}>
                 <div className="lobby-page-head"><small>{t(pages[id][1])}</small><h1 id={here ? 'lobby-page-title' : undefined}>{t(pages[id][0])}</h1></div>
-                {id === 'club' && <ClubPage language={language} features={features} openDaily={()=>go(()=>setBoardOpen(true), 'open')} openEvent={openEvent}
+                {id === 'club' && <ClubPage language={language} features={features} openDaily={()=>go(()=>setBoardOpen(true), 'open')} openEvent={openEvent} openCup={openMonthly}
                   openTournament={()=>go(()=>setCupSheet(true), 'open')} watch={id=>go(()=>{ history.replaceState(null, '', '#watch=' + id); setWatching(id) }, 'push')} />}
                 {id === 'skins' && <Collection key={skinsFocus ?? 'all'} language={language} equipped={equipped} equip={equip} focus={skinsFocus} away={!here} openStore={id=>go(()=>{ setStoreFocus(id); showTab('store') }, 'open')} />}
                 {id === 'progress' && <ProgressPage language={language} online={roomsEnabled} openItem={id=>openSkins(id)} />}

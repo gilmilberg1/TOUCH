@@ -8,26 +8,31 @@ import { matchToken, roomsApi, storedProfile } from './OnlineRoom'
 import { makeProfile, saveProfile } from './QuickMatch'
 import { recordEarned, revealed } from './achievements'
 import type { BackDesign } from './backs'
-import { countdown, eventThemes, themeOf } from './eventPlan'
+import { countdown, nextTheme, themeOf, type EventTheme } from './eventPlan'
+import nextIvory from './art/next-event-ivory.webp'
+import nextMidnight from './art/next-event-midnight.webp'
+import nextSapphire from './art/next-event-sapphire.webp'
 import { translate, type Language } from './language'
 import { EARN } from './shopItems'
 import { Coin } from './Skins'
 import { onLive } from './live'
+import { CupPoster, CupStrip } from './MonthlyCup'
 
 type Say = (en: string, he: string) => string
 const headers = () => ({ Authorization: 'Bearer ' + matchToken(), 'Content-Type': 'application/json' })
 const GROUP_NAMES = ['A', 'B', 'C', 'D']
 
 /** A ring that drains as `left` runs out of `total`, with the time in the middle. */
-function CountdownRing({ left, total, label }: { left: number; total: number; label: string }) {
+function CountdownRing({ left, total, label, he }: { left: number; total: number; label: string; he: boolean }) {
+  const clock = countdown(left, he)
   const fraction = Math.max(0, Math.min(1, left / total))
-  return <div className={'event-ring' + (left <= 10_000 ? ' closing' : '')} role="timer" aria-label={`${label} ${countdown(left)}`}>
+  return <div className={'event-ring' + (left <= 10_000 ? ' closing' : '')} role="timer" aria-label={`${label} ${clock}`}>
     <svg viewBox="0 0 120 120" aria-hidden="true">
       <circle className="event-ring-track" cx="60" cy="60" r="54" />
       <circle className="event-ring-ticks" cx="60" cy="60" r="45" pathLength="60" />
       <circle className="event-ring-fill" cx="60" cy="60" r="54" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - fraction * 100} />
     </svg>
-    <b dir="ltr" aria-hidden="true" className={countdown(left).length > 5 ? 'long' : ''}>{countdown(left)}</b><small aria-hidden="true">{label}</small>
+    <b dir="ltr" aria-hidden="true" className={clock.length > 5 ? 'long' : ''}>{clock}</b><small aria-hidden="true">{label}</small>
   </div>
 }
 /** The ring's full span: the last hour counts down a full turn; further ahead it drains over a day. */
@@ -39,40 +44,38 @@ const ringSpan = (left: number) => left <= 3_600_000 ? 3_600_000 : 86_400_000
  */
 export function useNextEvent() {
   const [event, setEvent] = useState<EventView | null | undefined>(undefined)
+  const [after, setAfter] = useState<string>()
   const [now, setNow] = useState(Date.now)
   const offset = useRef(0)
   useEffect(() => {
     let live = true
     const load = () => fetch(roomsApi + '/api/events/next', { headers: headers(), cache: 'no-store', signal: AbortSignal.timeout(15000) })
-      .then(res => res.ok ? res.json() as Promise<{ event: EventView | null }> : null)
-      .then(reply => { if (live && reply) { if (reply.event) offset.current = reply.event.now - Date.now(); setEvent(reply.event) } }, () => undefined)
+      .then(res => res.ok ? res.json() as Promise<{ event: EventView | null; after?: string }> : null)
+      .then(reply => { if (live && reply) { setAfter(reply.after); if (reply.event) offset.current = reply.event.now - Date.now(); setEvent(reply.event) } }, () => undefined)
     void load()
     const poll = setInterval(load, 30_000), tick = setInterval(() => setNow(Date.now() + offset.current), 500)
     const off = onLive(kind => { if (kind === 'events') void load() })
     return () => { live = false; clearInterval(poll); clearInterval(tick); off() }
   }, [])
-  return { event: event && event.status !== 'cancelled' ? event : event === undefined ? undefined : null, now }
+  return { event: event && event.status !== 'cancelled' ? event : event === undefined ? undefined : null, now, next: nextTheme(after) }
 }
 
 /**
  * The Club's poster of the next event, in the event's own colors: its crest and name, a large countdown, the
  * prize (the event's card back, coins and a Champion coin), the seats taken, and one action. With no event
- * scheduled it says the next one is coming, over the three event backs.
+ * scheduled the monthly cup leads and the next event's picture waits under it; while an event is on (or its results
+ * are still up) the cup stays within reach as a small card under the poster.
  */
-export function EventPoster({ language, open }: { language: Language; open: (id: string) => void }) {
+export function EventPoster({ language, open, openCup }: { language: Language; open: (id: string) => void; openCup: () => void }) {
   const t = (text: string) => translate(language, text)
-  const { event, now } = useNextEvent()
-  if (!event) return <section className={'event-poster empty' + (event === undefined ? ' loading' : '')} aria-busy={event === undefined}>
-    <div className="event-poster-fan" aria-hidden="true">{eventThemes.map(theme =>
-      <span key={theme.id} className="event-poster-card"><Back player={0} design={theme.back as BackDesign} /></span>)}</div>
-    <small className="event-poster-kicker">{t('EVENTS')}</small>
-    <h3>{t('Next event coming soon')}</h3>
-    <p className="event-poster-tagline">{t('Scheduled tournaments for everyone, with a real prize for the champion.')}</p>
-  </section>
+  const { event, now, next } = useNextEvent()
+  // Until the server answers nobody knows which of the two leads, so the place is held and nothing jumps.
+  if (event === undefined) return <section className="event-poster empty loading" aria-busy="true" />
+  if (!event) return <><CupPoster language={language} open={openCup} /><NextEventCard language={language} theme={next.id} /></>
   const theme = themeOf(event.theme), left = event.starts - now
   const scheduled = event.status === 'scheduled' && left > 0
   const action = event.status === 'done' ? 'Results' : scheduled && !event.joined ? 'Register' : 'Open'
-  return <section className={'event-poster theme-' + theme.id + (scheduled ? '' : ' live') + (scheduled && left <= 10_000 ? ' closing' : '')}
+  return <><section className={'event-poster theme-' + theme.id + (scheduled ? '' : ' live') + (scheduled && left <= 10_000 ? ' closing' : '')}
     aria-label={`${t('Event')} · ${t(theme.name)}`}>
     <Emblem theme={theme.id} className="event-poster-crest" />
     <small className="event-poster-kicker">{scheduled ? `${t('EVENT')} · ${event.size} ${t('players')}` : event.status === 'done' ? t('Results') : t('LIVE NOW')}</small>
@@ -80,8 +83,8 @@ export function EventPoster({ language, open }: { language: Language; open: (id:
     <p className="event-poster-tagline">{t(theme.tagline)}</p>
     {event.status === 'done' && event.tournament?.champion !== undefined && <div className="event-poster-winner">
       <small>{t('Champion')}</small><b><bdi>{event.tournament.entrants[event.tournament.champion].name}</bdi></b></div>}
-    {scheduled && <div className="event-poster-clock" role="timer" aria-label={`${t('Registration closes in')} ${countdown(left)}`}>
-      <b dir="ltr" aria-hidden="true">{countdown(left)}</b><small aria-hidden="true">{t('Registration closes in')}</small></div>}
+    {scheduled && <div className="event-poster-clock" role="timer" aria-label={`${t('Registration closes in')} ${countdown(left, language === 'he')}`}>
+      <b dir="ltr" aria-hidden="true">{countdown(left, language === 'he')}</b><small aria-hidden="true">{t('Registration closes in')}</small></div>}
     <div className="event-poster-prize">
       <span className="event-poster-card" aria-hidden="true"><Back player={0} design={theme.back as BackDesign} /></span>
       <div><small>{t('Champion’s prize')}</small>
@@ -92,6 +95,16 @@ export function EventPoster({ language, open }: { language: Language; open: (id:
       <span className="event-poster-seats"><b dir="ltr">{event.registered}/{event.size}</b> {t('registered')}{event.joined && <> · <em>{t('You are in')}</em></>}</span>
       <button className="event-poster-go" onClick={() => open(event.id)}>{t(action)}</button>
     </div>
+  </section><CupStrip language={language} open={openCup} /></>
+}
+
+const NEXT_PICTURES: Record<EventTheme['id'], string> = { midnight: nextMidnight, sapphire: nextSapphire, ivory: nextIvory }
+/** The picture that holds the place of the next event, one for each theme. It promises no date: none is set yet. */
+export function NextEventCard({ language, theme }: { language: Language; theme: EventTheme['id'] }) {
+  const t = (text: string) => translate(language, text)
+  return <section className={'next-event theme-' + theme} aria-label={t('The next event')}>
+    <img src={NEXT_PICTURES[theme]} width="906" height="540" alt="" draggable={false} decoding="async" />
+    <div><h3>{t('The next event')}</h3><p>{t('A tournament for everyone, with a prize for the champion. The date will show here.')}</p></div>
   </section>
 }
 
@@ -109,8 +122,8 @@ export function EventMedallion({ language, open, empty = null }: { language: Lan
   if (!event || event.status === 'done') return <>{empty}</>
   const theme = themeOf(event.theme), left = event.starts - now
   const scheduled = event.status === 'scheduled' && left > 0
-  const state = scheduled ? `${t('Registration closes in')} ${countdown(left)}` : t('Live')
-  const clock = scheduled ? countdown(left) : t('LIVE')
+  const state = scheduled ? `${t('Registration closes in')} ${countdown(left, language === 'he')}` : t('Live')
+  const clock = scheduled ? countdown(left, language === 'he') : t('LIVE')
   const share = scheduled ? Math.min(1, left / ringSpan(left)) : 1
   return <button className={'event-medal theme-' + theme.id + (scheduled && left <= 10_000 ? ' closing' : '') + (scheduled ? '' : ' live')}
     onClick={() => open(event.id)} aria-label={`${t('Event')} · ${t(theme.name)} · ${state}`}>
@@ -349,7 +362,7 @@ export function ClubEvent({ language, id, close, equip, play, watch }: { languag
     <section className="event-panel">
       {!data && !error && <p className="event-loading">{say('Opening event…', 'פותח אירוע…')}</p>}
       {status === 'scheduled' && <div className="event-register">
-        <CountdownRing left={data!.starts - clock} total={ringSpan(data!.starts - clock)} label={say('Registration closes', 'ההרשמה נסגרת')} />
+        <CountdownRing he={language === 'he'} left={data!.starts - clock} total={ringSpan(data!.starts - clock)} label={say('Registration closes', 'ההרשמה נסגרת')} />
         <div className="event-register-side">
           {clock >= data!.starts ? <><h2>{say('Drawing the groups', 'מגרילים את הבתים')}</h2>
             <p>{say('Players are spread by rating; bots fill the empty seats.', 'השחקנים מפוזרים לפי דירוג, ובוטים משלימים את המקומות הפנויים.')}</p></>

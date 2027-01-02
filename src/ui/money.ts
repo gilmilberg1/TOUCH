@@ -24,6 +24,13 @@ export type MoneyProduct = {
   hidden?: boolean
 }
 
+/**
+ * The one switch for everything sold for money. The first version is launched free (owner, Jan 2, 2027): while this is
+ * false no player sees a coin pack, a money set or a suit back, in the app or on the website. Set it to true when
+ * Google Play Billing works, and the sections, the sheets and their end-to-end tests all come back as they were.
+ */
+export const MONEY_OPEN: boolean = false
+
 const SUIT_BACKS = ['rubyheart', 'silverclub', 'onyxspade', 'emeralddiamond'] as const
 const SUIT_LABEL: Record<(typeof SUIT_BACKS)[number], string> = { rubyheart: 'Ruby heart', silverclub: 'Silver club', onyxspade: 'Onyx spade', emeralddiamond: 'Emerald diamond' }
 const NIGHT_PALACE = ['back:nightpalace', 'face:nightpalace', 'skin:nightpalace', 'table:nightpalace'] as const
@@ -67,6 +74,9 @@ export function startMoneyDemo() {
 
 /** True for the review view on the preview site, where the money items are shown only to be looked at. */
 export const moneyDemo = () => typeof location !== 'undefined' && location.hostname === PREVIEW_HOST && sessionStorage.getItem(DEMO_KEY) === '1'
+
+/** Whether the money items are on show at all: once buying is open, or in the preview's review view. */
+export const moneyOnShow = () => MONEY_OPEN || moneyDemo()
 
 /**
  * Whether the money items show their prices: inside the Android app, or in the preview's review view. On the website

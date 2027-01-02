@@ -1,5 +1,10 @@
 # Development status
 
+## 2.0.175 — launch fixes 1 and 2 (preview only)
+- Owner-approved for the preview: launch-fixes-1 (Android 16 target, Android Back, full account deletion, daily board kept across a restart, privacy and delete pages, text fixes, store listing) and launch-fixes-2 (one money switch, MONEY_OPEN false; the monthly cup leads the Club when no event is set, with a picture of the next event by theme rotation; the cup as a small card under an event and under its results; Champion achievement from the cup; Ace coins shown only to owners; Hebrew time words). Applied with git apply on 2.0.174, unchanged.
+- Club at 360 px in Hebrew and English, in a real browser against a local server: no event (cup poster, next-event picture under it), an event scheduled (event poster, small cup card, no picture), right after an event ended by the owner (results poster, small cup card, no picture). No sideways scroll in any. Pictures: club-states-he/en-2.0.175.png, club-next-event-2.0.175.png.
+- Results: unit 416 passed; main e2e 107 passed; rooms e2e 38 passed, 2 skipped (the money tests skip themselves while the switch is off); build and rooms build passed. Not checked: the Android compile (the APK workflow runs only on the live branch), any real phone, the daily board after a real restart of the preview server.
+
 ## 2.0.174 — tutorial that waits, four handling stages, phone language (preview, then live)
 - Owner-approved ("everything to the live site"): the tutorial-pace patch (every explanation stays until a tap on the table or 7.5 s, with a "Tap to continue" tab; four closing stages: tap and place, two quick taps, a quick flick, hint and undo; stage buttons read "Go back" / "Next stage") and the language patch (a first visit opens in Hebrew on a Hebrew phone; a saved choice still wins).
 - First real-browser run of both: learning and table specs 98 passed with no changes (the 18-stage walkthrough with real touch included). A 360x800 check: a he-IL browser opens in Hebrew, en-US in English.

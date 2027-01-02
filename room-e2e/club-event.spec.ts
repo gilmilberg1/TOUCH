@@ -48,6 +48,8 @@ test('the owner schedules an event; two players register, are drawn into differe
     await expect(poster).toContainText('Zellige')
     await expect(poster).toContainText('0/8 registered')
     await expect(poster.getByRole('button', { name: 'Register' })).toBeVisible()
+    // The picture of the next event shows only while no event is set.
+    await expect(gil.locator('.next-event')).toHaveCount(0)
 
     for (const [page, name] of [[gil, 'Gil'], [dana, 'Dana']] as [Page, string][]) {
       await named(page, name)

@@ -54,10 +54,15 @@ describe('achievements', () => {
     expect(recordEarned(['tier-a'])).toEqual([])
     expect(available('crystal')).toBe(true)
   })
-  it('keeps the champion crown locked until official tournaments exist', () => {
-    expect(recordEarned(['tournament-champion'])).toEqual([])
+  it('opens the champion crown with the monthly cup, once', () => {
     expect(available('crown')).toBe(false)
-    expect(unlockedBy('crown')?.soon).toBe(true)
+    expect(unlockedBy('crown')?.id).toBe('tournament-champion')
+    expect(recordEarned(['tournament-champion'])).toEqual(['tournament-champion'])
+    expect(available('crown')).toBe(true)
+    expect(recordEarned(['tournament-champion'])).toEqual([])
+  })
+  it('promises nothing that does not exist yet', () => {
+    expect(achievements.filter(a => a.soon || /soon/i.test(a.detail))).toEqual([])
   })
   it('keeps only the club green button free; the golden ace is earned online, and every other button is sold', () => {
     for (const [skin] of touchSkins) if (skin !== 'clubgreen') expect(forSale(skin)).toBeDefined()

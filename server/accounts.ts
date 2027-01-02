@@ -135,13 +135,13 @@ export class Accounts {
 }
 
 /**
- * Deletes everything kept under a player's digest: their account link, wallet, items, ledger, rating and name, and
- * device statistics. Blocks set by the owner stay. Each table is cleared on its own, so a table the server never
+ * Deletes everything kept under a player's digest: their account link, wallet, items, ledger, wins, days played,
+ * rating and name, and device statistics. Blocks set by the owner stay. Each table is cleared on its own, so a table the server never
  * created is skipped.
  */
 /** The owner's pre-launch reset: every player's account link, wallet, items, ledger, rating, name and device rows. */
 export async function eraseAllPlayers(store: Store) {
-  for (const table of ['accounts', 'wallets', 'owned', 'ledger', 'ratings', 'devices', 'device_days', 'invites', 'referrals']) {
+  for (const table of ['accounts', 'wallets', 'owned', 'ledger', 'ratings', 'devices', 'device_days', 'invites', 'referrals', 'wins', 'played']) {
     try { await store.query('DELETE FROM ' + table) } catch (error) { if (!/no such table/i.test(String(error))) throw error }
   }
 }
@@ -149,7 +149,8 @@ export async function eraseAllPlayers(store: Store) {
 export async function erasePlayer(store: Store, digest: string) {
   for (const sql of ['DELETE FROM accounts WHERE digest = ?', 'DELETE FROM wallets WHERE digest = ?', 'DELETE FROM owned WHERE digest = ?',
     'DELETE FROM ledger WHERE digest = ?', 'DELETE FROM ratings WHERE digest = ?', 'DELETE FROM devices WHERE digest = ?', 'DELETE FROM device_days WHERE digest = ?',
-    'DELETE FROM invites WHERE digest = ?', 'DELETE FROM referrals WHERE invitee = ?', 'DELETE FROM referrals WHERE inviter = ?']) {
+    'DELETE FROM invites WHERE digest = ?', 'DELETE FROM referrals WHERE invitee = ?', 'DELETE FROM referrals WHERE inviter = ?',
+    'DELETE FROM wins WHERE digest = ?', 'DELETE FROM played WHERE digest = ?']) {
     try { await store.query(sql, [digest]) } catch (error) { if (!/no such table/i.test(String(error))) throw error }
   }
   return { deleted: true }

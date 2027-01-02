@@ -37,6 +37,8 @@ public final class TableActivity extends Activity {
     private View splash;
     /** Sets the camera cutout as CSS variables on the page; rerun after each page load. */
     private String insetsScript = "";
+    /** Set when this activity loads an address itself: the pages before it must not be reachable with Back. */
+    private boolean freshStart = true;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -71,6 +73,9 @@ public final class TableActivity extends Activity {
         table.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith(REMOTE_URL)) moved();
+                // The old address, or a failed load before the bundled table, is not a place to go back to.
+                boolean game = url != null && (url.startsWith(REMOTE_URL) || LOCAL_HOST.equals(Uri.parse(url).getHost()));
+                if (freshStart && game) { freshStart = false; view.clearHistory(); }
                 pageReady = true;
                 if (pendingCredential != null) deliverGoogle();
                 if (!insetsScript.isEmpty()) view.evaluateJavascript(insetsScript, null);
@@ -115,8 +120,14 @@ public final class TableActivity extends Activity {
                     return;
                 }
                 if (request.isForMainFrame() && REMOTE_HOST.equals(request.getUrl().getHost())) {
+                    freshStart = true;
                     view.loadUrl("https://" + LOCAL_HOST + "/TOUCH/");
                 }
+            }
+            /** Android may end the page's process to free memory: open the game again instead of crashing with it. */
+            @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                recreate();
+                return true;
             }
         });
         FrameLayout stage = new FrameLayout(this);
@@ -125,12 +136,26 @@ public final class TableActivity extends Activity {
         stage.addView(splash, new FrameLayout.LayoutParams(-1, -1));
         setContentView(stage);
         hideSystemBars();
+        // Apps for Android 16 no longer get onBackPressed; the callback does the same from Android 13 on.
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         // First start after the move: open the old address once, which forwards to the new one with this
         // app's saved progress, settings and online name. Later starts open the new address directly.
         boolean handedOver = getSharedPreferences("touch", MODE_PRIVATE).getBoolean(MOVED, false);
         table.loadUrl(handedOver ? REMOTE_URL : OLD_URL + "?move=1");
         handleGoogle(getIntent());
     }
+
+    /**
+     * Back goes through the page's own steps first (a lobby tab returns to Play, a computer game asks before leaving).
+     * With none left the app goes to the background with the game as it is.
+     */
+    private void goBack() {
+        if (table != null && table.canGoBack()) table.goBack(); else moveTaskToBack(true);
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { goBack(); }
 
     private void moved() {
         getSharedPreferences("touch", MODE_PRIVATE).edit().putBoolean(MOVED, true).apply();
@@ -162,8 +187,14 @@ public final class TableActivity extends Activity {
             paint.setTextAlign(Paint.Align.CENTER); paint.setColor(Color.rgb(225,197,130)); paint.setTextSize(w*.055f);
             canvas.drawText("♠  T O U C H",cx,h*.12f,paint);
             paint.setColor(Color.rgb(166,181,171)); paint.setTextSize(w*.032f);
-            canvas.drawText("PREPARING YOUR TABLE",cx,h*.88f,paint);
+            canvas.drawText(hebrew() ? "מכינים את השולחן" : "PREPARING YOUR TABLE",cx,h*.88f,paint);
         }
+    }
+
+    /** The phone's language: the few words outside the page follow it (Android still calls Hebrew "iw" in places). */
+    private static boolean hebrew() {
+        String language = Locale.getDefault().getLanguage();
+        return "iw".equals(language) || "he".equals(language);
     }
 
     private final class ShareBridge {
@@ -182,7 +213,7 @@ public final class TableActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_SEND);
                 intent.setType("text/plain");
                 intent.putExtra(Intent.EXTRA_TEXT, url);
-                startActivity(Intent.createChooser(intent, "Share TOUCH invitation"));
+                startActivity(Intent.createChooser(intent, hebrew() ? "שליחת הזמנה ל-TOUCH" : "Share TOUCH invitation"));
             });
         }
 
@@ -193,7 +224,7 @@ public final class TableActivity extends Activity {
                 Intent intent = new Intent(Intent.ACTION_SEND);
                 intent.setType("text/plain");
                 intent.putExtra(Intent.EXTRA_TEXT, text);
-                startActivity(Intent.createChooser(intent, "Share TOUCH"));
+                startActivity(Intent.createChooser(intent, hebrew() ? "שיתוף TOUCH" : "Share TOUCH"));
             });
         }
 

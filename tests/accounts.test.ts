@@ -76,13 +76,15 @@ describe('saved players', () => {
   it('deletes the player with their wallet and account link', async () => {
     const { accounts, wallet, db } = setup()
     await wallet.view(A)
+    await wallet.win(createHash('sha256').update(A).digest('hex'), 'rated', 'room:1')
+    await wallet.played(createHash('sha256').update(A).digest('hex'))
     await accounts.signIn(A, claims(), false)
     expect((await accounts.linked([A, B].map(t => createHash('sha256').update(t).digest('hex')))).size).toBe(1)
     expect(await accounts.erase(A)).toEqual({ deleted: true })
     expect(await accounts.status(A)).toEqual({ linked: false, provider: null })
     // Nothing is left under the player's digest.
     const digest = createHash('sha256').update(A).digest('hex')
-    for (const table of ['wallets', 'ledger', 'accounts']) expect(db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE digest = ?`).get(digest)).toEqual({ n: 0 })
+    for (const table of ['wallets', 'ledger', 'accounts', 'wins', 'played']) expect(db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE digest = ?`).get(digest)).toEqual({ n: 0 })
     // The Google account is free again for a new player.
     expect(await accounts.signIn(B, claims(), false)).toEqual({ status: 'saved' })
   })

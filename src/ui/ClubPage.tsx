@@ -29,20 +29,20 @@ function ClubCard({ art, kicker, title, note, action, className }: {
 }
 
 /**
- * Club: what is played with and against others beyond a single table. The next scheduled event leads as a
- * poster in its own colors, the Daily Streak panel runs full width under it, then the private tournament
+ * Club: what is played with and against others beyond a single table. The next scheduled event (or the monthly
+ * cup, when none is scheduled) leads as a poster in its own colors, the Daily Streak panel runs full width under it, then the private tournament
  * and a slim strip of live games. Each part shows only when the server offers it and opens the canonical
  * screen for its feature.
  */
-export function ClubPage({ language, features, openDaily, openEvent, openTournament, watch }: {
+export function ClubPage({ language, features, openDaily, openEvent, openCup, openTournament, watch }: {
   language: Language
   features: { daily: boolean; events: boolean; tournaments: boolean; watch: boolean }
-  openDaily: () => void; openEvent: (id: string) => void; openTournament: () => void; watch: (id: string) => void
+  openDaily: () => void; openEvent: (id: string) => void; openCup: () => void; openTournament: () => void; watch: (id: string) => void
 }) {
   const t = (text: string) => translate(language, text)
   const cup = lastTournament()
   return <div className="club-page" dir={language === 'he' ? 'rtl' : 'ltr'}>
-    {features.events && <div className="club-events"><EventPoster language={language} open={openEvent} /></div>}
+    {features.events && <div className="club-events"><EventPoster language={language} open={openEvent} openCup={openCup} /></div>}
     {features.daily && <DailyStreakPanel language={language} daily={loadDaily()} play={openDaily} />}
     {features.tournaments && <div className="club-pair">
       <ClubCard className="club-cup" art={<BracketArt />} kicker={t('WITH FRIENDS')} title={t('Private tournament')}

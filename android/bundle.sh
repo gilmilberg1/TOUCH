@@ -3,8 +3,8 @@
 # Mirrors build.sh, but links resources in protobuf format and assembles the module with bundletool.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-tools="${ANDROID_BUILD_TOOLS:-${ANDROID_HOME:-}/build-tools/35.0.0}"
-platform="${ANDROID_JAR:-${ANDROID_HOME:-}/platforms/android-35/android.jar}"
+tools="${ANDROID_BUILD_TOOLS:-${ANDROID_HOME:-}/build-tools/36.0.0}"
+platform="${ANDROID_JAR:-${ANDROID_HOME:-}/platforms/android-36/android.jar}"
 bundletool="${BUNDLETOOL_JAR:?Supply BUNDLETOOL_JAR}"
 output="$(realpath -m "${1:?Supply an output AAB path}")"
 tmp="$(mktemp -d)"
@@ -14,7 +14,7 @@ cp -r dist/index.html dist/assets "$tmp/assets/"
 "$tools/aapt2" compile --dir android/res -o "$tmp/resources.zip"
 "$tools/aapt2" link --proto-format -I "$platform" --manifest android/AndroidManifest.xml \
   -A "$tmp/assets" -o "$tmp/linked.apk" "$tmp/resources.zip"
-javac -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$tmp/classes" android/TableActivity.java
+javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$tmp/classes" android/TableActivity.java
 "$tools/d8" --lib "$platform" --min-api 26 --output "$tmp/module/dex" "$tmp"/classes/io/github/gilmilberg1/touch/*.class
 (cd "$tmp/module" && unzip -q "$tmp/linked.apk" && mv AndroidManifest.xml manifest/ && zip -qr "$tmp/base.zip" .)
 rm -f "$output"

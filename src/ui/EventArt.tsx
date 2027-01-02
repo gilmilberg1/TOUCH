@@ -41,7 +41,7 @@ export function Emblem({ theme, className }: { theme: EventTheme['id']; classNam
     {theme === 'midnight' && <>
       <circle cx="56" cy="60" r="23" fill={gold} mask={`url(#${id}m)`} />
       {[[78, 42, 3.2], [86, 60, 2.2], [70, 34, 1.6], [40, 36, 1.4]].map(([x, y, r]) =>
-        <path key={x} d={`M${x} ${y - r * 2}L${x + r * .5} ${y - r * .5}L${x + r * 2} ${y}L${x + r * .5} ${y + r * .5}L${x} ${y + r * 2}L${x - r * .5} ${y + r * .5}L${x - r * 2} ${y}L${x - r * .5} ${y - r * .5}Z`} fill="#fff3cf" />)}
+        <circle key={x} cx={x} cy={y} r={r * .85} fill="#fff3cf" />)}
       {[...leftLaurel, ...rightLaurel].map((leaf, i) =>
         <ellipse key={i} cx={leaf.x} cy={leaf.y} rx="5.2" ry="2.2" fill={gold} transform={`rotate(${leaf.rotate} ${leaf.x} ${leaf.y})`} />)}
     </>}

@@ -102,7 +102,7 @@ export function DailyStreakPanel({ language, daily, play }: { language: Language
       <h3 id="streak-title">{t('Daily Streak')}</h3>
       <span className="mirror">{laurel}</span>
     </div>
-    <small className="streak-sub">{t('PLAY DAILY · 7-DAY REWARD')}</small>
+    <small className="streak-sub">{t('WIN DAILY · 7-DAY REWARD')}</small>
     <ol className="streak-days">
       {Array.from({ length: 7 }, (_, i) => {
         const finished = i < cycle.done, playing = i === cycle.current, milestone = i === 6

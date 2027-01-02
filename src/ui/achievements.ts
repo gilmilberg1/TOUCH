@@ -39,7 +39,7 @@ export const achievements: readonly Achievement[] = [
     unlock: { kind: 'back', value: 'laurel', label: 'Midnight Laurel' } },
   { id: 'sapphire-cup', title: 'Sapphire Cup', detail: 'Win the Sapphire Cup event.', unlock: { kind: 'back', value: 'zellige', label: 'Zellige card back' } },
   { id: 'ivory-classic', title: 'Ivory Classic', detail: 'Win the Ivory Classic event.', unlock: { kind: 'back', value: 'ivory', label: 'Ivory & Emerald card back' } },
-  { id: 'tournament-champion', title: 'Champion', detail: 'Win first place in an official TOUCH tournament (coming soon).', soon: true,
+  { id: 'tournament-champion', title: 'Champion', detail: 'Win the monthly cup.',
     unlock: { kind: 'skin', value: 'crown', label: 'Crown TOUCH button' } },
 ]
 

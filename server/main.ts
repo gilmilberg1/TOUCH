@@ -29,7 +29,6 @@ const db = new DatabaseSync(process.env.TOUCH_DB || 'touch-rooms.sqlite')
 const fixture = process.env.TOUCH_DEAL
 const testDeal = fixture ? () => JSON.parse(readFileSync(fixture, 'utf8')) : undefined
 const rooms = new Rooms(db, testDeal)
-const daily = new Daily(db)
 const updates = new EventEmitter()
 // Both players and any spectators wait on a room; spectators are capped per room below.
 updates.setMaxListeners(0)
@@ -44,6 +43,7 @@ const ratings = new Ratings(store)
 console.log('Ratings are stored ' + (ratings.kind === 'turso' ? 'in Turso' : 'in the local database'))
 // What the owner manages (events, settings, the activity feed) is mirrored to the same durable store.
 const durable = new Durable(store)
+const daily = new Daily(db, Date.now, durable)
 const settings = new Settings(durable)
 const telemetry = new Telemetry(store)
 const clientErrors = new ClientErrors()
@@ -112,7 +112,7 @@ const restoreRooms = durable.all<Record<string, unknown>>('room').then(saved => 
   for (const row of saved) durable.remove('room', row.id)
   if (saved.length) console.log(`Restored ${count} of ${saved.length} live tables`)
 }).catch(error => console.error('Table restore failed:', error instanceof Error ? error.message : error))
-const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore(), restoreRooms, monthly.restore()])
+const restored = Promise.all([events.restore(), settings.restore(), admin.restore(), moderation.restore(), restoreRooms, monthly.restore(), daily.restore()])
   .then(([counts]) => console.log(`Restored ${counts.events} events and ${counts.cups} running tournaments`),
     error => console.error('Restore failed:', error instanceof Error ? error.message : error))
 let sweeping = false
@@ -374,6 +374,8 @@ const server = createServer(async (req,res) => {
       if (!/^[a-f0-9]{64}$/.test(bearer)) throw new RoomError(401, 'Invalid player')
       if (op === 'delete') {
         daily.erase(bearer)
+        events.forget(digestOf(bearer))
+        monthly.forget(digestOf(bearer))
         return json(await coins(() => accounts ? accounts.erase(bearer) : erasePlayer(store, digestOf(bearer))))
       }
       if (!op) return json(accounts ? await coins(() => accounts.status(bearer)) : { linked: false, provider: null })

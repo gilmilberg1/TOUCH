@@ -1,8 +1,27 @@
 import { expect, test } from '@playwright/test'
+import { MONEY_OPEN } from '../src/ui/money'
+
+// The first version is launched free: with the switch off, nothing sold for money shows anywhere.
+for (const where of ['website', 'app']) test(`while buying is not open the ${where} shows nothing sold for money`, async ({ page }) => {
+  test.skip(MONEY_OPEN, 'buying is open')
+  if (where === 'app') await page.addInitScript(() => { (window as unknown as Record<string, unknown>).TouchAndroid = {} })
+  await page.goto('/TOUCH/')
+  await page.getByRole('navigation').getByRole('button', { name: /Store/ }).click()
+  await expect(page.locator('.store-sets')).toBeVisible()
+  await expect(page.locator('[data-money], .store-money')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Backs' }).click()
+  await expect(page.locator('[data-money]')).toHaveCount(0)
+  await page.getByRole('navigation').getByRole('button', { name: /Skins/ }).click()
+  await expect(page.locator('.collection [data-item="back:classic"]')).toBeVisible()
+  await expect(page.locator('.collection [data-item="back:rubyheart"]')).toHaveCount(0)
+})
+
+// The two tests below run again by themselves once MONEY_OPEN is true.
 
 // Items sold for money: on the website they are shown with "Waiting for you in the app" and no price or buy button;
 // inside the Android app (or the preview's review view) they carry their shekel prices, and nothing can be bought yet.
 test('the website shows the money items with "Waiting for you in the app", no price and no buy button', async ({ page }) => {
+  test.skip(!MONEY_OPEN, 'buying is not open yet')
   await page.goto('/TOUCH/#money-store')
   await page.getByRole('navigation').getByRole('button', { name: /Store/ }).click()
   await expect(page.locator('.store-tabs')).toBeVisible()
@@ -26,6 +45,7 @@ test('the website shows the money items with "Waiting for you in the app", no pr
 })
 
 test('inside the app: coin packs and suit backs in shekels, and the buy button gives nothing', async ({ page }) => {
+  test.skip(!MONEY_OPEN, 'buying is not open yet')
   await page.addInitScript(() => { (window as unknown as Record<string, unknown>).TouchAndroid = {} })
   const buys: string[] = []
   page.on('request', r => { if (r.url().includes('/api/wallet') && r.method() === 'POST' && r.postData()?.includes('rubyheart')) buys.push(r.url()) })

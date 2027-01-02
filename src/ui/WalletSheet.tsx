@@ -9,7 +9,7 @@ import { refreshWallet, useWallet } from './wallet'
 export { Coin }
 const REASONS: Record<string, string> = {
   welcome: 'Welcome gift', computer: 'Game vs computer', achievement: 'Achievement', daily: 'Daily deal', rated: 'Rated game',
-  friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', champion: 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH', login: 'Daily login', mission: 'Daily mission', invite: 'Friend invited',
+  friend: 'Win with a friend', event: 'Event', 'event-champion': 'Event champion', champion: 'Event champion', cup: 'Tournament champion', buy: 'Bought', grant: 'From TOUCH', login: 'Daily login', mission: 'Daily mission', week: 'Weekly goal', invite: 'Friend invited',
 }
 
 /**
@@ -38,11 +38,12 @@ export function WalletSheet({ language, close, browse }: { language: Language; c
           <div><small>{t('Champion coins')}</small><b data-testid="wallet-champion">{coins === null ? '–' : wallet.champion}</b>
             <p>{t('One for each official event you win. Buys items marked with it.')}</p></div>
         </li>
-        <li className="ace">
+        {/* No play gives an Ace coin yet, so it shows only to a player who has one. */}
+        {wallet.ace > 0 && <li className="ace">
           <Coin kind="ace" big />
-          <div><small>{t('Ace coins')}</small><b data-testid="wallet-ace">{coins === null ? '–' : wallet.ace}</b>
-            <p>{t('For very special cards. How to get it: coming soon.')}</p></div>
-        </li>
+          <div><small>{t('Ace coins')}</small><b data-testid="wallet-ace">{wallet.ace}</b>
+            <p>{t('For very special cards.')}</p></div>
+        </li>}
       </ul>
       <button className="settings-done wallet-browse" onClick={browse}>{t('Open the store')}</button>
       <h3 className="progress-title">{t('How to earn coins')}</h3>

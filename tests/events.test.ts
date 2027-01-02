@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { Durable } from '../server/durable'
@@ -46,6 +47,15 @@ describe('the group draw', () => {
 })
 
 describe('scheduled events', () => {
+  it('gives up the place of a deleted player in an event still open', async () => {
+    const { events, now } = setup()
+    const event = events.schedule({ theme: 'midnight', size: 8, starts: now() + 3_600_000 })
+    await events.join(event.id, token(1), { profile: profile('Ada') })
+    await events.join(event.id, token(2), { profile: profile('Bo') })
+    events.forget(createHash('sha256').update(token(1)).digest('hex'))
+    expect(events.get(event.id, token(1))).toMatchObject({ registered: 1, joined: false })
+    expect(events.get(event.id, token(2))).toMatchObject({ registered: 1, joined: true })
+  })
   it('schedules, lists, changes and cancels events, and checks the owner\'s input', () => {
     const { events, now } = setup()
     expect(() => events.schedule({ theme: 'midnight', size: 12, starts: now() + 60_000 })).toThrow('Invalid event')
@@ -76,6 +86,25 @@ describe('scheduled events', () => {
     expect(events.next('').event?.id).toBe(event.id)
     advance(2 * 60_000)
     expect(events.next('').event).toBeNull()
+  })
+  it('names the last event played only when no event is on, and never a cancelled one', () => {
+    const { events, now, advance } = setup()
+    expect(events.next('')).toEqual({ event: null })
+    const first = events.schedule({ theme: 'sapphire', size: 8, starts: now() + 60_000 })
+    expect(events.next('').after).toBeUndefined()
+    advance(3 * 3_600_000)
+    events.finish(first.id)
+    // The results are still up: the event keeps its place.
+    expect(events.next('')).toMatchObject({ event: { id: first.id, status: 'done' } })
+    advance(31 * 60_000)
+    expect(events.next('')).toEqual({ event: null, after: 'sapphire' })
+    const cancelled = events.schedule({ theme: 'midnight', size: 8, starts: now() + 60_000 })
+    events.cancel(cancelled.id)
+    expect(events.next('')).toEqual({ event: null, after: 'sapphire' })
+    const hidden = events.schedule({ theme: 'midnight', size: 8, starts: now() + 3_600_000, visibleFrom: now() + 600_000 })
+    expect(events.next('')).toEqual({ event: null, after: 'sapphire' })
+    advance(600_000)
+    expect(events.next('').event?.id).toBe(hidden.id)
   })
   it('starts early, extends registration and takes a player off', () => {
     const { events, now } = setup()

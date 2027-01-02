@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { zoneTime } from '../server/clock'
@@ -55,6 +56,24 @@ describe('the monthly calendar', () => {
 
 describe('the monthly cup', () => {
   const january = zoneTime(2027, 1, 3, 12, 0)
+  const digest = (i: number) => createHash('sha256').update(token(i)).digest('hex')
+
+  it('lets go of a deleted player: the registration before the draw, the name after it', () => {
+    const t = setup(january)
+    for (let i = 1; i <= 3; i++) t.cups.join(token(i), { profile: profile('Player ' + i) })
+    t.cups.forget(digest(3))
+    expect(t.cups.view(token(1)).cup).toMatchObject({ registered: 2, joined: true })
+    t.at(zoneTime(2027, 1, 8, 0, 1))
+    t.cups.sweep()
+    t.cups.forget(digest(2))
+    const { cup } = t.cups.view(token(1))
+    expect(cup).toMatchObject({ status: 'running', joined: true })
+    expect(JSON.stringify(cup)).not.toContain('Player 2')
+    expect(t.cups.view(token(2)).cup!.joined).toBe(false)
+    // The cup goes on to its end with the empty seat.
+    while (t.now() < zoneTime(2027, 1, 31, 23, 0)) { t.advance(HOUR); t.cups.sweep() }
+    expect(t.cups.view(token(1)).cup!.status).toBe('done')
+  })
 
   it('takes registrations in the first week, then fills a knockout with bots and plays bot matches out of sight', () => {
     const t = setup(january)

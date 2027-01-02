@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { AiDifficulty } from '../src/ai'
 import { nextWeekly } from './clock'
 import type { Durable } from './durable'
-import { MatchError, readProfile, type Profile } from './matchmaking'
+import { DELETED, MatchError, readProfile, type Profile } from './matchmaking'
 import { RoomError } from './rooms'
 import { BOT, isBot, type State, type Tournaments, type TournamentView } from './tournaments'
 
@@ -185,6 +185,17 @@ export class ScheduledEvents {
       ...(tournament ? { tournament } : {}), ...(options.title ? { title: options.title } : {}), ...(options.cancelled ? { cancelled: options.cancelled } : {}) }
   }
 
+  /** A deleted player: their place in events still open is given up, and their name leaves the ones already drawn. */
+  forget(digest: string) {
+    const rows = this.db.prepare('SELECT * FROM scheduled_events WHERE registrants LIKE ?').all('%' + digest + '%') as Row[]
+    for (const row of rows) {
+      const registrants = JSON.parse(row.registrants) as Registrant[]
+      const kept = row.status === 'scheduled' ? registrants.filter(r => r.digest !== digest)
+        : registrants.map(r => r.digest === digest ? DELETED : r)
+      this.write({ ...row, registrants: JSON.stringify(kept) })
+    }
+  }
+
   // ——— The owner (the admin router checks the key) ———
   list() {
     const rows = this.db.prepare('SELECT * FROM scheduled_events WHERE starts>? ORDER BY starts DESC LIMIT 200').all(this.now() - 90 * 86_400_000) as Row[]
@@ -355,8 +366,12 @@ export class ScheduledEvents {
   }
 
   // ——— Players ———
-  /** The event the lobby shows: one in play, else the next one scheduled (once visible), else one that ended in the last half hour. */
-  next(token: string) {
+  /**
+   * The event the lobby shows: one in play, else the next one scheduled (once visible), else one that ended in the last
+   * half hour. With none of them, `after` is the theme of the last event played, so the Club's picture for the next
+   * event goes round the themes.
+   */
+  next(token: string): { event: EventView | null; after?: EventTheme } {
     const digest = /^[a-f0-9]{64}$/.test(token) ? digestOf(token) : undefined
     const now = this.now()
     const scheduled = (this.db.prepare("SELECT * FROM scheduled_events WHERE status='scheduled' ORDER BY starts").all() as Row[])
@@ -365,7 +380,9 @@ export class ScheduledEvents {
       ?? scheduled
       ?? (this.db.prepare("SELECT * FROM scheduled_events WHERE status='done' AND starts>? ORDER BY starts DESC LIMIT 5").all(now - 2 * 86_400_000) as Row[])
         .find(done => (this.optionsOf(done).ended ?? 0) > now - RESULT_SHOWN_MS)
-    return { event: row ? this.view(row, digest) : null }
+    if (row) return { event: this.view(row, digest) }
+    const last = this.db.prepare("SELECT theme FROM scheduled_events WHERE status='done' ORDER BY starts DESC LIMIT 1").get() as Pick<Row, 'theme'> | undefined
+    return { event: null, ...(last ? { after: last.theme } : {}) }
   }
   get(id: string, token: string) {
     return this.view(this.load(id), /^[a-f0-9]{64}$/.test(token) ? digestOf(token) : undefined)
