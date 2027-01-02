@@ -67,8 +67,8 @@ export function useHello(language: string, platform: 'web' | 'android', version:
 export const reportComputerGame = (level: string, result: 'win' | 'loss' | 'draw', ms: number, calls: number) => post('/api/stat', { level, result, ms: Math.round(ms), calls })
 
 /**
- * Sends uncaught errors to the server log (message and where, no player data), at most five per visit, so problems
- * on players' devices are seen. The server strips addresses of their query and fragment.
+ * Sends uncaught errors to the server (message and where, no player data), at most five per visit, so problems on
+ * players' devices are seen. The server strips addresses of their query and fragment and counts devices by a one-way code.
  */
 export function useErrorReports(platform: 'web' | 'android', version: string, enabled = true) {
   useEffect(() => {
@@ -77,7 +77,10 @@ export function useErrorReports(platform: 'web' | 'android', version: string, en
     const send = (message: string, at: string) => {
       if (!message || sent >= 5) return
       sent++
-      void fetch(roomsApi + '/api/error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      // The device key lets the server count devices per error; it keeps only a one-way code of it.
+      let token = ''
+      try { token = matchToken() } catch { /* counted without it */ }
+      void fetch(roomsApi + '/api/error', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
         body: JSON.stringify({ message, at, version, platform }) }).catch(() => { /* reports are best effort */ })
     }
     const onError = (e: ErrorEvent) => send(String(e.message || e.error?.message || ''), e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : '')

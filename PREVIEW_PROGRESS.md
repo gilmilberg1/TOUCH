@@ -78,4 +78,5 @@ DONE 2.0.173 fast drag of the drawn card onto a legal pile places it (game and t
 DONE 2.0.174 tutorial that waits for a tap, four handling stages, first visit in the phone's language.
 DONE 2.0.175 launch fixes 1 and 2 on the preview (unit 416, e2e 107, rooms 38 + 2 skipped).
 DONE 2.0.176 the owner's board, five pages (unit 416, e2e 107, rooms 39 + 2 skipped).
+DONE 2.0.177 the owner's board completed: same-hour numbers, device-error reports, new sheets, lobby picture, maintenance slider, one reply, launch list, last-seen, gliding pills, sheets that follow the finger.
 NEXT Wait for the owner's review of the preview.

@@ -22,7 +22,7 @@ test('the owner schedules an event; two players register, are drawn into differe
     await owner.locator('.adm-theme', { hasText: 'Ivory Classic' }).click()
     await owner.getByRole('button', { name: 'In 1 hour' }).click()
     await owner.getByRole('radio', { name: '16 · 4 groups' }).click()
-    await owner.getByRole('button', { name: /Bots, clock and visibility/ }).click()
+    await owner.getByRole('button', { name: /bots, clock and visibility/i }).click()
     await owner.locator('.adm-toggle', { hasText: 'Show the "BOT" label to players' }).click()
     await owner.getByRole('button', { name: 'Schedule event' }).click()
     await expect(owner.locator('.adm-toast').last()).toContainText('Event scheduled')

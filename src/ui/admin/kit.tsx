@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adminCall } from './api'
 
 export type Say = (en: string, he: string) => string
@@ -61,18 +61,43 @@ export function KitProvider({ apiKey, language, go, onUnauthorized, children }: 
   </KitContext.Provider>
 }
 
-/** A sheet from the bottom on a phone, a centered panel on a computer. */
+/** A sheet from the bottom on a phone (it follows the finger down and closes past a point), a centered panel on a computer. */
 export function Sheet({ title, close, children, small, footer }: { title: string; close: () => void; children: ReactNode; small?: boolean; footer?: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
+  const say = useContext(KitContext)?.say ?? ((en: string) => en)
+  const drag = useRef<{ y: number; at: number; dy: number } | null>(null)
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     document.addEventListener('keydown', key)
     panel.current?.focus()
     return () => document.removeEventListener('keydown', key)
   }, [])
+  const down = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' || (e.target as HTMLElement).closest('button')) return
+    drag.current = { y: e.clientY, at: performance.now(), dy: 0 }
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch { /* the pointer is already gone */ }
+    if (panel.current) panel.current.style.transition = 'none'
+  }
+  const move = (e: React.PointerEvent) => {
+    if (!drag.current || !panel.current) return
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y)
+    panel.current.style.transform = `translateY(${drag.current.dy}px)`
+  }
+  const up = () => {
+    const d = drag.current, el = panel.current
+    drag.current = null
+    if (!d || !el) return
+    const fast = d.dy / Math.max(1, performance.now() - d.at) > 0.6
+    el.style.transition = 'transform .22s cubic-bezier(.2,.9,.25,1)'
+    if (d.dy > Math.min(140, el.offsetHeight * 0.3) || (fast && d.dy > 40)) { el.style.transform = 'translateY(110%)'; setTimeout(close, 180) }
+    else el.style.transform = ''
+  }
   return <div className="adm-scrim" onMouseDown={e => { if (e.target === e.currentTarget) close() }}>
     <div className={'adm-sheet' + (small ? ' small' : '')} role="dialog" aria-modal="true" aria-label={title} ref={panel} tabIndex={-1}>
-      <header><i className="adm-grip" aria-hidden="true" /><h2>{title}</h2><button className="adm-icon" aria-label="×" onClick={close}>×</button></header>
+      <header onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><i className="adm-grip" aria-hidden="true" /><h2>{title}</h2>
+        <button className="adm-icon" aria-label={say('Close', 'סגירה')} onClick={close}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>
+        </button></header>
       <div className="adm-sheet-body">{children}</div>
       {footer && <footer>{footer}</footer>}
     </div>
@@ -80,7 +105,23 @@ export function Sheet({ title, close, children, small, footer }: { title: string
 }
 
 export function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
-  return <div className="adm-seg" role="radiogroup" aria-label={label}>
+  // A gold pill glides under the chosen option.
+  const box = useRef<HTMLDivElement>(null), pill = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const place = () => {
+      const on = box.current?.querySelector<HTMLElement>('button.on')
+      if (!on || !pill.current) return
+      pill.current.style.width = on.offsetWidth + 'px'
+      pill.current.style.transform = `translateX(${on.offsetLeft}px)`
+      pill.current.style.opacity = '1'
+    }
+    place()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    if (box.current) observer?.observe(box.current)
+    return () => observer?.disconnect()
+  }, [value, options.map(o => o[1]).join('|')])
+  return <div className="adm-seg" role="radiogroup" aria-label={label} ref={box}>
+    <span className="adm-seg-pill" ref={pill} aria-hidden="true" />
     {options.map(([v, text]) => <button key={String(v)} role="radio" aria-checked={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>)}
   </div>
 }

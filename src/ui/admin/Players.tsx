@@ -17,6 +17,7 @@ export function Players() {
   const [searching, setSearching] = useState(false)
   const [open, setOpen] = useState<string>()
   const [bump, setBump] = useState(0)
+  const [list, setList] = useState<'new' | 'top' | 'blocked'>('new')
   const lists = usePoll(() => call<Data>('players'), 30_000)
   useEffect(() => {
     const text = query.trim()
@@ -37,22 +38,24 @@ export function Players() {
     </section> : <>
       <ErrorLine error={lists.error} retry={lists.reload} kit={kit} />
       {lists.data && <>
-        <section className="adm-card">
+        <Segmented label={say('Which players', 'אילו שחקנים')} value={list} onChange={setList} options={[['new', say('New', 'חדשים')], ['top', say('Top', 'מובילים')],
+          ['blocked', say(`Blocked ${lists.data.blocked.length || ''}`, `חסומים ${lists.data.blocked.length || ''}`)]]} />
+        {list === 'blocked' && <section className="adm-card">
           <header className="adm-card-head"><h3>{say('Blocked', 'חסומים')} · {lists.data.blocked.length}</h3></header>
           {lists.data.blocked.length ? <ul className="adm-people">{lists.data.blocked.map(b => <li key={b.digest} className="adm-click" onClick={() => setOpen(b.digest)}>
             <span className="adm-avatar blocked" aria-hidden="true">⦸</span><b><bdi>{b.name ?? say('Player', 'שחקן')}</bdi>{b.tag && <small>#{b.tag}</small>}</b>
             <span className="adm-muted">{scopeLabel(b.scope, say)}{b.until ? ' · ' + say('until ', 'עד ') + when(b.until, kit.language) : ''}</span>
             <button className="adm-btn small" onClick={e => { e.stopPropagation(); setOpen(b.digest) }}>{say('Open', 'פתח')}</button></li>)}</ul>
             : <p className="adm-muted">{say('Nobody is blocked.', 'אף אחד לא חסום.')}</p>}
-        </section>
-        <section className="adm-card">
+        </section>}
+        {list === 'top' && <section className="adm-card">
           <header className="adm-card-head"><h3>{say('Top players', 'השחקנים המובילים')}</h3></header>
           {lists.data.top.length ? <PlayerList rows={lists.data.top} open={setOpen} ranked /> : <Empty title={say('No rated players yet', 'אין שחקנים מדורגים עדיין')} />}
-        </section>
-        <section className="adm-card">
+        </section>}
+        {list === 'new' && <section className="adm-card">
           <header className="adm-card-head"><h3>{say('Newest players', 'השחקנים החדשים')}</h3><small className="adm-muted">{say('Every player who opened the app, guest or saved', 'כל מי שפתח את האפליקציה, אורח או שמור')}</small></header>
-          {lists.data.recent.length ? <PlayerList rows={lists.data.recent} open={setOpen} /> : <Empty title={say('No players yet', 'עדיין אין שחקנים')} />}
-        </section>
+          {lists.data.recent.length ? <PlayerList rows={lists.data.recent} open={setOpen} seen /> : <Empty title={say('No players yet', 'עדיין אין שחקנים')} />}
+        </section>}
       </>}
       {!lists.data && !lists.error && <div className="adm-skeleton" />}
       <ResetAll done={() => { void lists.reload(); setBump(b => b + 1) }} />
@@ -91,17 +94,20 @@ function ResetAll({ done }: { done: () => void }) {
   </section>
 }
 
-function PlayerList({ rows, open, ranked }: { rows: PlayerRow[]; open: (digest: string) => void; ranked?: boolean }) {
-  const { say, language } = useKit()
+function PlayerList({ rows, open, ranked, seen }: { rows: PlayerRow[]; open: (digest: string) => void; ranked?: boolean; seen?: boolean }) {
+  const { say, language, he } = useKit()
   return <ul className="adm-people">{rows.map((p, i) => <li key={p.digest} className="adm-click" onClick={() => open(p.digest)}>
     <span className={'adm-avatar' + (p.blocked ? ' blocked' : '')} aria-hidden="true">{ranked ? i + 1 : (p.name ?? '?')[0]}</span>
     <b><bdi>{p.name ?? say('Unnamed', 'ללא שם')}</bdi>{p.tag && <small>#{p.tag}</small>}{p.blocked && <em className="adm-tag-bad">{say('blocked', 'חסום')}</em>}{p.account ? <em className="adm-chip on">{say('Saved · Google', 'שמור · Google')}</em> : <em className="adm-chip">{say('Guest', 'אורח')}</em>}</b>
-    <span className="adm-muted">{p.rating !== undefined ? <><bdi>{tierLabel(p.tier, say)}</bdi> · <bdi>{p.rating}</bdi></> : p.lastDay ? dayLabel(p.lastDay, language) : ''}</span>
+    <span className="adm-muted">{seen && p.online ? <><span className="ob-dot" /> {say('online now', 'מחובר עכשיו')}</> : seen && p.lastSeen ? say('seen ', 'נראה ') + relative(p.lastSeen, Date.now(), he) : p.rating !== undefined ? <><bdi>{tierLabel(p.tier, say)}</bdi> · <bdi>{p.rating}</bdi></> : p.lastDay ? dayLabel(p.lastDay, language) : ''}</span>
     <button className="adm-btn small" onClick={e => { e.stopPropagation(); open(p.digest) }}>{say('Open', 'פתח')}</button>
   </li>)}</ul>
 }
 
 /** The player card: who, how they play, where, and the owner's actions. */
+/** Ready reasons for coins; a free reason can still be typed. */
+const COIN_REASONS: [string, string][] = [['Gift', 'מתנה'], ['Sorry for a bug', 'פיצוי על תקלה'], ['Event prize', 'פרס באירוע'], ['Test', 'בדיקה']]
+
 function PlayerSheet({ digest, close, changed }: { digest: string; close: () => void; changed: () => void }) {
   const kit = useKit()
   const { say, he, language, call, toast, confirm } = kit
@@ -195,7 +201,11 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
         <div className="adm-field"><span>{say('Which coin', 'איזה מטבע')}</span>
           <Segmented label={say('Which coin', 'איזה מטבע')} value={coins.currency} onChange={currency => setCoins({ ...coins, currency })}
             options={[['coins', say('Coins', 'מטבעות')], ['champion', say('Champion', 'אלוף')], ['ace', say('Ace', 'אס')]]} /></div>
-        <label className="adm-field">{say('How many', 'כמה')}<input inputMode="numeric" value={coins.amount} onChange={e => setCoins({ ...coins, amount: e.target.value.replace(/\D/g, '').slice(0, 6) })} autoFocus /></label>
+        <div className="adm-chips" role="group" aria-label={say('Amount', 'סכום')}>{[50, 100, 250, 500, 1000].map(n => <button key={n} className={'adm-chip' + (coins.amount === String(n) ? ' on' : '')}
+          aria-pressed={coins.amount === String(n)} onClick={() => setCoins({ ...coins, amount: String(n) })}>{n.toLocaleString()}</button>)}</div>
+        <label className="adm-field">{say('How many', 'כמה')}<input inputMode="numeric" value={coins.amount} onChange={e => setCoins({ ...coins, amount: e.target.value.replace(/\D/g, '').slice(0, 6) })} /></label>
+        <div className="adm-chips" role="group" aria-label={say('Reason', 'סיבה')}>{COIN_REASONS.map(([en, heb]) => { const r = say(en, heb)
+          return <button key={en} className={'adm-chip' + (coins.reason === r ? ' on' : '')} aria-pressed={coins.reason === r} onClick={() => setCoins({ ...coins, reason: r })}>{r}</button> })}</div>
         <label className="adm-field">{say('Reason (written in the log)', 'סיבה (נרשמת ביומן)')}<input maxLength={120} value={coins.reason} onChange={e => setCoins({ ...coins, reason: e.target.value })} /></label>
         <div className="adm-row adm-end">
           <button className="adm-btn" onClick={() => setCoins(undefined)}>{say('Back', 'חזרה')}</button>
@@ -204,7 +214,14 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
             const kind = coins.currency === 'champion' ? say(' Champion', ' אלוף') : coins.currency === 'ace' ? say(' Ace', ' אס') : ''
             void act('coins', { delta: coins.way === 'take' ? -n : n, reason: coins.reason.trim(), currency: coins.currency },
               coins.way === 'take' ? say(`${n}${kind} coins taken`, `${n} מטבעות${kind} נלקחו`) : say(`${n}${kind} coins given`, `${n} מטבעות${kind} ניתנו`)).then(() => setCoins(undefined))
-          }}>{coins.way === 'take' ? say('Take coins', 'קח מטבעות') : say('Give coins', 'תן מטבעות')}</button>
+          }}>{(() => {
+            // The button says exactly what happens.
+            const n = Number(coins.amount) || 0, who = '\u2068' + name + (tag ? '#' + tag : '') + '\u2069'
+            const kind = coins.currency === 'champion' ? say(' Champion', ' אלוף') : coins.currency === 'ace' ? say(' Ace', ' אס') : ''
+            if (!n) return coins.way === 'take' ? say('Take coins', 'לקחת מטבעות') : say('Give coins', 'לתת מטבעות')
+            return coins.way === 'take' ? say(`Take ${n.toLocaleString()}${kind} coins from ${who}`, `לקחת ${n.toLocaleString()} מטבעות${kind} מ־${who}`)
+              : say(`Give ${n.toLocaleString()}${kind} coins to ${who}`, `לתת ${n.toLocaleString()} מטבעות${kind} ל־${who}`)
+          })()}</button>
         </div>
       </div>}
       {wins && <div className="adm-card">
@@ -224,7 +241,7 @@ function PlayerSheet({ digest, close, changed }: { digest: string; close: () => 
         </div>
       </div>}
       {!blocking && rename === undefined && !coins && !wins && <div className="adm-quick">
-        <button className="adm-btn" onClick={() => setCoins({ amount: '', way: 'give', reason: '', currency: 'coins' })}>🪙 {say('Give or take coins…', 'מתן או הורדת מטבעות…')}</button>
+        <button className="adm-btn" onClick={() => setCoins({ amount: '250', way: 'give', reason: say('Gift', 'מתנה'), currency: 'coins' })}>🪙 {say('Give or take coins…', 'מתן או הורדת מטבעות…')}</button>
         {data.wallet && <button className="adm-btn" onClick={() => setWins({ amount: '', way: 'give', reason: '' })}>🏆 {say('Give or take wins…', 'מתן או הורדת ניצחונות…')}</button>}
         {!data.block && <button className="adm-btn danger-text" onClick={() => setBlocking({ scope: 'rated', reason: '', days: 7 })}>⦸ {say('Block…', 'חסימה…')}</button>}
         <button className="adm-btn" onClick={() => setRename(data.forcedName ?? '')}>✎ {say('Change name…', 'שינוי שם…')}</button>

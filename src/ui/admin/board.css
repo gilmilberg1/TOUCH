@@ -126,3 +126,58 @@ button.ob-card { cursor: pointer; }
 .ob-week .now { background: #e6c57f2b; color: #f3d58a; font-weight: 700; } .ob-week .off { color: #7f938a; }
 .ob-week em { display: grid; place-items: center; height: 30px; margin-top: 3px; font-style: normal; font-size: 12px; }
 .ob-week em i { display: inline-block; width: 6px; height: 6px; border-radius: 6px; background: #ffffff26; }
+
+/* ── 2.0.177: the lists' gliding pill ── */
+.adm-seg { position: relative; isolation: isolate; }
+.adm-seg-pill { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 10px; opacity: 0;
+  background: linear-gradient(180deg, #f3d58a38, #f3d58a1c); box-shadow: inset 0 0 0 1px #f3d58a66; pointer-events: none; }
+.adm-seg button.on { background: none; box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) { .adm-seg-pill { transition: transform .34s cubic-bezier(.2, .9, .25, 1), width .34s cubic-bezier(.2, .9, .25, 1); } }
+
+/* The event's themes as one row of chips. */
+.ob .ob-theme-chips { display: block; }
+.ob .ob-theme-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.ob .ob-theme-chips .adm-theme { flex: 0 0 124px; height: 96px; box-sizing: border-box; padding: 10px 8px; gap: 6px; align-content: center; }
+.ob .ob-theme-chips .adm-theme b { font-size: .84rem; line-height: 1.4; }
+.ob .ob-theme-chips .adm-theme small { display: none; }
+.ob .adm-sheet footer { background: linear-gradient(180deg, #0f3329, #0a2520); border-top-color: #c9a75e3d; }
+
+/* Sheets follow the finger: the header is the handle. */
+.ob .adm-sheet header { touch-action: none; cursor: grab; }
+
+/* ── Slide to confirm ── */
+.ob-slide { position: relative; display: block; height: 54px; border-radius: 28px; background: #2a0f0bcc; border: 1px solid #ee7f6866; overflow: hidden; }
+.ob-slide::before { content: ''; position: absolute; inset: 0; width: calc(54px + (100% - 54px) * var(--v, 0)); background: linear-gradient(90deg, #ee7f6833, #ee7f6866); }
+.ob-slide-text { position: absolute; inset: 0; display: grid; place-items: center; color: #f4c6ba; font-weight: 700; font-size: .92rem; pointer-events: none; opacity: calc(1 - var(--v, 0)); }
+.ob-slide input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: grab; }
+.ob-slide input::-webkit-slider-runnable-track { height: 100%; background: none; }
+.ob-slide input::-moz-range-track { height: 100%; background: none; }
+.ob-slide input::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 46px; margin-top: 3px; border-radius: 50%; background: linear-gradient(180deg, #f6a08c, #d8644c); box-shadow: 0 4px 14px #0008; }
+.ob-slide input::-moz-range-thumb { width: 46px; height: 46px; border: 0; border-radius: 50%; background: linear-gradient(180deg, #f6a08c, #d8644c); }
+[dir=rtl] .ob-slide::before { left: auto; right: 0; background: linear-gradient(270deg, #ee7f6833, #ee7f6866); }
+[dir=rtl] .ob-slide input { direction: rtl; }
+
+/* ── The lobby as players see it ── */
+.ob-lobby { margin: 0; padding: 12px; border-radius: 22px; border: 1px solid #e2b85f55; background: radial-gradient(120% 80% at 50% 0, #1d5a44, #0b2a20 70%); box-shadow: inset 0 1px 0 #ffffff14, 0 10px 30px #0006; }
+.ob-lobby-top { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; color: #e2b85f; letter-spacing: .28em; font-size: .72rem; }
+.ob-lobby-top span { flex: 1; }
+.ob-lobby-top i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #e2b85f55; }
+.ob-lobby-msg { min-height: 44px; }
+.ob-lobby-msg p { margin: 0; padding: 12px; border: 1px dashed #ffffff22; border-radius: 12px; color: #8fa79d; text-align: center; font-size: .85rem; }
+.ob-lobby-msg .adm-banner-preview { margin: 0; }
+@media (prefers-reduced-motion: no-preference) { .ob-lobby-msg > * { animation: ob-drop .5s cubic-bezier(.2, .9, .25, 1.15) both; } }
+@keyframes ob-drop { from { transform: translateY(-18px); opacity: 0; } }
+.ob-lobby-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.ob-lobby-grid span { display: grid; gap: 2px; min-height: 44px; place-content: center; padding: 4px; border-radius: 10px; background: #ffffff10; color: #f1e7cf; font-size: .72rem; font-weight: 650; text-align: center; transition: opacity .3s, background .3s; }
+.ob-lobby-grid span.off { opacity: .5; background: #00000033; }
+.ob-lobby-grid small { color: #ee7f68; font-size: .65rem; }
+.ob-lobby-play { height: 38px; display: grid; place-items: center; border-radius: 19px; background: linear-gradient(180deg, #f1cf7d, #c99a3f); color: #2b1c06; font-weight: 800; }
+
+/* ── Launch checklist and error text ── */
+.ob-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ob-steps button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid #ffffff14; border-radius: 14px; background: #ffffff08; color: inherit; text-align: start; font: inherit; }
+.ob-steps button i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #e2b85f88; color: #2b1c06; }
+.ob-steps button i svg { width: 18px; height: 18px; }
+.ob-steps button.on i { background: #e2b85f; border-color: #e2b85f; }
+.ob-steps button.on span { color: #8fa79d; text-decoration: line-through; }
+.ob-code { margin: 0 0 12px; padding: 12px; border-radius: 12px; background: #00000055; border: 1px solid #ffffff14; color: #f4c6ba; font: 600 .8rem/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; }

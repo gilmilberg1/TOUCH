@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ErrorLine, eventName } from './common'
 import { Segmented, Toggle, useKit, usePoll } from './kit'
-import { dayAt, fieldValue, fromField, relative, when } from './time'
+import { clockTime, dayAt, fieldValue, fromField, relative, when } from './time'
 import type { EventRow, SettingsState } from './types'
 
 type Feature = keyof SettingsState['features']
@@ -10,7 +10,7 @@ type Banner = NonNullable<SettingsState['banner']>
 /** What players see in the lobby: an announcement, maintenance, and which online features are open. */
 export function Lobby({ focus }: { focus?: string }) {
   const kit = useKit()
-  const { say, he, language, call, toast, changed } = kit
+  const { say, he, language, call, toast, changed, confirm } = kit
   const { data, error, reload } = usePoll(() => call<SettingsState>('settings'), 20_000)
   const events = usePoll(() => call<{ events: EventRow[] }>('events'), 60_000)
   const [draft, setDraft] = useState<{ he: string; en: string; style: Banner['style']; event: string; expires: string }>({ he: '', en: '', style: 'info', event: '', expires: '' })
@@ -36,6 +36,21 @@ export function Lobby({ focus }: { focus?: string }) {
   const expiresAt = draft.expires ? fromField(draft.expires) : undefined
   const upcoming = (events.data?.events ?? []).filter(e => e.status === 'scheduled' || e.status === 'running')
   const preview = { he: draft.he || draft.en, en: draft.en || draft.he }
+  const next = upcoming.filter(e => e.status === 'scheduled').sort((a, b) => a.starts - b.starts)[0]
+  // Ready messages: each opens filled in both languages with an end time; a second tap sends it.
+  const templates: [string, () => typeof draft][] = [
+    ...(next ? [[say('Event reminder', 'תזכורת לאירוע'), () => ({ style: 'event' as const, event: next.id, expires: fieldValue(next.starts),
+      he: `${eventName(next, 'he')} מתחיל ב־${clockTime(next.starts, 'he')}. נשארו ${Math.max(0, next.size - next.registered)} מקומות, כדאי להירשם.`,
+      en: `${eventName(next, 'en')} starts at ${clockTime(next.starts, 'en')}. ${Math.max(0, next.size - next.registered)} seats left, register now.` })]] as [string, () => typeof draft][] : []),
+    [say('New version', 'גרסה חדשה'), () => ({ style: 'info' as const, event: '', expires: fieldValue(Date.now() + 86_400_000),
+      he: 'גרסה חדשה של TOUCH כאן. כדאי לעדכן כדי לקבל את כל החידושים.', en: 'A new version of TOUCH is here. Update to get everything new.' })],
+    [say('Free text', 'טקסט חופשי'), () => ({ style: 'info' as const, event: '', expires: fieldValue(Date.now() + 86_400_000), he: '', en: '' })],
+  ]
+  async function startMaintenance() {
+    if (!await confirm({ title: say('Close online play for everyone?', 'לסגור את המשחק אונליין לכולם?'), danger: true, action: say('Start maintenance', 'הפעל תחזוקה'),
+      body: say('Players see your message; games already at a table finish, and play against the computer stays open.', 'השחקנים יראו את ההודעה; שולחנות שכבר במשחק יסתיימו, והמשחק מול המחשב נשאר פתוח.') })) return
+    await save({ maintenance }, say('Maintenance on', 'מצב תחזוקה הופעל'), { maintenance: null })
+  }
   return <div className="adm-stack">
     <ErrorLine error={error} retry={reload} kit={kit} />
     <section className="adm-card" ref={banner}>
@@ -47,6 +62,8 @@ export function Lobby({ focus }: { focus?: string }) {
         <button className="adm-btn danger-text" onClick={() => void save({ banner: null }, say('Announcement removed', 'ההודעה הוסרה'), { banner: data.banner })}>{say('Remove announcement', 'הסר הודעה')}</button>
       </div>}
       <div className="adm-stack tight">
+        <div className="adm-chips" role="group" aria-label={say('Ready messages', 'הודעות מוכנות')}>{templates.map(([label, fill]) =>
+          <button key={label} className="adm-chip" onClick={() => setDraft(fill())}>{label}</button>)}</div>
         <label className="adm-field">{say('Hebrew', 'עברית')}<textarea dir="rtl" rows={2} maxLength={280} value={draft.he} onChange={e => setDraft({ ...draft, he: e.target.value })} /></label>
         <label className="adm-field">{say('English', 'אנגלית')}<textarea dir="ltr" rows={2} maxLength={280} value={draft.en} onChange={e => setDraft({ ...draft, en: e.target.value })} /></label>
         <div className="adm-field"><span>{say('Style', 'סגנון')}</span>
@@ -81,7 +98,7 @@ export function Lobby({ focus }: { focus?: string }) {
       </> : <>
         <label className="adm-field">{say('Message in Hebrew (optional)', 'הודעה בעברית (לא חובה)')}<input dir="rtl" maxLength={200} value={maintenance.he} onChange={e => setMaintenance({ ...maintenance, he: e.target.value })} placeholder="TOUCH בתחזוקה קצרה. המשחק מול המחשב פתוח." /></label>
         <label className="adm-field">{say('Message in English (optional)', 'הודעה באנגלית (לא חובה)')}<input dir="ltr" maxLength={200} value={maintenance.en} onChange={e => setMaintenance({ ...maintenance, en: e.target.value })} placeholder="TOUCH is under short maintenance. Play against the computer meanwhile." /></label>
-        <button className="adm-btn danger" onClick={() => void save({ maintenance }, say('Maintenance on', 'מצב תחזוקה הופעל'), { maintenance: null })}>{say('Start maintenance', 'הפעל תחזוקה')}</button>
+        <SlideToConfirm label={say('Slide to start maintenance', 'להחליק להפעלת תחזוקה')} onDone={() => void startMaintenance()} />
       </>}
     </section>
 
@@ -93,6 +110,17 @@ export function Lobby({ focus }: { focus?: string }) {
       </div>
     </section>
   </div>
+}
+
+/** A slider that acts only when dragged to the end; it springs back otherwise. */
+export function SlideToConfirm({ label, onDone }: { label: string; onDone: () => void }) {
+  const [value, setValue] = useState(0)
+  const release = () => { if (value >= 96) onDone(); setValue(0) }
+  return <label className="ob-slide" style={{ ['--v' as string]: value / 100 }}>
+    <span className="ob-slide-text">{label}</span>
+    <input type="range" min={0} max={100} value={value} aria-label={label} onChange={e => setValue(Number(e.target.value))}
+      onPointerUp={release} onTouchEnd={release} onKeyUp={e => { if (e.key === 'Enter' || e.key === 'End') { setValue(0); onDone() } }} onBlur={() => setValue(0)} />
+  </label>
 }
 
 /** The announcement as the lobby shows it. */

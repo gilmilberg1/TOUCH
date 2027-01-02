@@ -35,7 +35,9 @@ test('the lobby announcement, maintenance and a feature switch reach the players
     await expect(banner).toHaveCount(0)
 
     // Maintenance: online play closes in the lobby and on the server; the computer stays open.
-    await owner.getByRole('button', { name: 'Start maintenance' }).click()
+    // A slider that must reach the end, then one confirmation.
+    await owner.getByLabel('Slide to start maintenance').press('End')
+    await owner.getByRole('dialog').getByRole('button', { name: 'Start maintenance' }).click()
     await expect(owner.locator('.adm-toast').last()).toContainText('Maintenance on')
     await player.reload()
     await expect(player.locator('.lobby-banner.important')).toContainText('under short maintenance')
@@ -148,6 +150,23 @@ test('the board says what waits for the owner and its button opens the fix; the 
     await owner.request.post(new URL('/api/admin/settings', site).href, { headers: { Authorization: 'Bearer ' + KEY }, data: { features: { daily: true } } })
     await owner.goto(site + '#admin')
     await owner.reload()
+    await expect(owner.locator('.ob-title').first()).toHaveText('All is well')
+    // The same error on 3 devices in a day waits for the owner; Handled clears it until it happens again.
+    const report = { message: 'TypeError: e2e stuck', at: 'https://x.example/TOUCH/assets/index.js:1:2', version: '2.0.177', platform: 'web' }
+    for (const i of [1, 2, 3]) await owner.request.post(new URL('/api/error', site).href, { headers: { Authorization: 'Bearer ' + String(i).repeat(64) }, data: report })
+    await owner.reload()
+    await expect(owner.locator('.ob-need', { hasText: 'The game got stuck for 3 players' })).toBeVisible()
+    await owner.locator('.ob-need', { hasText: 'The game got stuck' }).getByRole('button', { name: 'Details' }).click()
+    const sheet = owner.getByRole('dialog', { name: 'Stuck for 3 players today' })
+    await expect(sheet).toContainText('3 times on 3 devices')
+    // The sheet follows a finger down and closes.
+    await sheet.locator('header').evaluate(async header => {
+      const at = (type: string, y: number) => header.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 100, clientY: y }))
+      at('pointerdown', 100); for (let y = 120; y <= 420; y += 50) at('pointermove', y); at('pointerup', 420)
+    })
+    await expect(sheet).toBeHidden()
+    await owner.locator('.ob-need', { hasText: 'The game got stuck' }).getByRole('button', { name: 'Details' }).click()
+    await owner.getByRole('dialog').getByRole('button', { name: 'Handled' }).click()
     await expect(owner.locator('.ob-title').first()).toHaveText('All is well')
   } finally { await close() }
 })

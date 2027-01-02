@@ -11,14 +11,17 @@ export type Overview = {
   server: { version: string; started: number; now: number; store: string; storeFailing: boolean }
   rooms: { tables: number; rated: number; events: number; searching: number }
   next: EventView | null; settings: SettingsState; feed: Activity[]
-  usage: { online: number; days: UsageDay[] } | null
+  usage: { online: number; days: UsageDay[]; sameHour?: SameHour } | null
 }
+/** Today until now, and the same weekday last week until the same time (null while last week's rows have no time). */
+export type SameHour = { until: number; today: { active: number; fresh: number }; lastWeek: { active: number; fresh: number } | null }
+export type { ErrorReport } from '../../../server/clientErrors'
 export type LiveEvent = EventView & { options: EventOptions; tournament: TournamentView }
 export type { Block, Scope } from '../../../server/moderation'
 import type { Block } from '../../../server/moderation'
 import type { Tier } from '../../../server/ratings'
 type Rating = { name: string; tag: string; rating: number; games: number; wins: number; losses: number; draws: number; tier: Tier | null }
-export type PlayerRow = { digest: string; name?: string; tag?: string; rating?: number; games?: number; tier?: Tier | null; platform?: string; lang?: string; lastDay?: string; blocked?: boolean; account?: boolean }
+export type PlayerRow = { digest: string; name?: string; tag?: string; rating?: number; games?: number; tier?: Tier | null; platform?: string; lang?: string; lastDay?: string; lastSeen?: number; online?: boolean; blocked?: boolean; account?: boolean }
 export type PlayerCard = {
   digest: string
   device: { name?: string; tag?: string; firstDay?: string; lastDay?: string; days: number; platform?: string; lang?: string; version?: string; lastSeen?: number; online: boolean } | null

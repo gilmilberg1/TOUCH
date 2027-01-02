@@ -13,9 +13,10 @@ type Form = { theme: string; title: string; starts: string; size: 8 | 16; botLab
   minHumans: number; visibility: 'now' | 'day' | 'hour'; repeat: boolean }
 type Editing = { mode: 'create' | 'edit' | 'duplicate'; id?: string; form: Form }
 
+// A new event opens ready to schedule: tomorrow at 21:00, 16 players, once (two taps).
 const formOf = (event?: EventRow, starts?: number): Form => ({
-  theme: event?.theme ?? 'midnight', title: event?.options.title ?? '', size: event?.size ?? 8,
-  starts: fieldValue(starts ?? event?.starts ?? tonightAt(21)),
+  theme: event?.theme ?? 'midnight', title: event?.options.title ?? '', size: event?.size ?? 16,
+  starts: fieldValue(starts ?? event?.starts ?? dayAt(1, 21)),
   botLabel: event?.options.botLabel ?? true, level: event?.options.level ?? 'hard', turn: event?.options.turn ?? 60, minHumans: event?.options.minHumans ?? 1,
   visibility: !event?.options.visibleFrom ? 'now' : event.starts - event.options.visibleFrom >= 86_400_000 ? 'day' : 'hour', repeat: false,
 })
@@ -23,7 +24,7 @@ const zoneParts = (ms: number) => Object.fromEntries(new Intl.DateTimeFormat('en
   .formatToParts(ms).map(p => [p.type, p.value]))
 
 /** Scheduling and running the events: the list by stage, weekly series, and the event form. */
-export function Events({ focus }: { focus?: string }) {
+export function Events({ focus, stamp }: { focus?: string; stamp?: string }) {
   const kit = useKit()
   const { say, language, call, toast, confirm, changed, go } = kit
   const now = useNow()
@@ -35,7 +36,7 @@ export function Events({ focus }: { focus?: string }) {
   useEffect(() => {
     if (focus === 'new') setEditing({ mode: 'create', form: formOf() })
     else if (focus && /^[a-f0-9]{24}$/.test(focus)) setOpen(focus)
-  }, [focus])
+  }, [focus, stamp])
   const events = list.data?.events ?? []
   const groups: Record<Filter, EventRow[]> = {
     upcoming: events.filter(e => e.status === 'scheduled').sort((a, b) => a.starts - b.starts),
@@ -59,7 +60,6 @@ export function Events({ focus }: { focus?: string }) {
       <Segmented label={say('Show', 'הצג')} value={filter} onChange={setFilter} options={[
         ['upcoming', say(`Upcoming ${groups.upcoming.length || ''}`, `קרובים ${groups.upcoming.length || ''}`)], ['live', say(`Live ${groups.live.length || ''}`, `חיים ${groups.live.length || ''}`)],
         ['ended', say('Ended', 'הסתיימו')], ['cancelled', say('Cancelled', 'בוטלו')]]} />
-      <button className="adm-btn gold" onClick={() => setEditing({ mode: 'create', form: formOf() })}>＋ {say('New event', 'אירוע חדש')}</button>
     </div>
     <ErrorLine error={list.error} retry={list.reload} kit={kit} />
     {!list.data && !list.error && <div className="adm-skeleton" />}
@@ -159,7 +159,7 @@ function SeriesList({ series, reload }: { series?: Series[]; reload: () => void 
             {item.paused ? say(' · paused', ' · מושהה') : item.next ? ' · ' + say('next ', 'הבא ') + when(item.next, language) : ''}</small></div>
         <div className="adm-row">
           <button className="adm-btn small" onClick={() => void set(item, item.paused ? 'resume' : 'pause')}>{item.paused ? say('Resume', 'חדש') : say('Pause', 'השהה')}</button>
-          <button className="adm-btn small danger-text" onClick={() => void set(item, 'delete')} aria-label={say('Delete', 'מחק')}>✕</button>
+          <button className="adm-btn small danger-text" onClick={() => void set(item, 'delete')}>{say('Delete', 'מחק')}</button>
         </div>
       </li>)}</ul>}
   </section>
@@ -212,14 +212,12 @@ function EventForm({ editing, close }: { editing: Editing; close: () => void }) 
     <button className="adm-btn gold wide" disabled={busy || !valid} onClick={() => void submit()}>
       {form.repeat && editing.mode !== 'edit' ? say('Create weekly event', 'צור אירוע שבועי') : editing.mode === 'edit' ? say('Save changes', 'שמור שינויים') : say('Schedule event', 'קבע אירוע')}</button>
   </>}>
-    <fieldset className="adm-themes"><legend>{say('Event', 'אירוע')}</legend>
+    <fieldset className="adm-themes ob-theme-chips"><legend>{say('Event', 'אירוע')}</legend><div className="ob-theme-row">
       {eventThemes.map(theme => <label key={theme.id} className={'adm-theme' + (form.theme === theme.id ? ' on' : '')}>
         <input type="radio" name="theme" checked={form.theme === theme.id} onChange={() => set('theme', theme.id)} />
-        <EventBadge theme={theme.id} size={48} /><b>{themeName(theme.id, language)}</b><small>{say('Prize', 'פרס')}: {translate(language, theme.deck)}</small>
+        <EventBadge theme={theme.id} size={44} /><b>{themeName(theme.id, language)}</b><small>{say('Prize', 'פרס')}: {translate(language, theme.deck)}</small>
       </label>)}
-    </fieldset>
-    <label className="adm-field">{say('Name (optional)', 'שם (לא חובה)')}
-      <input value={form.title} maxLength={40} placeholder={themeName(form.theme, language)} onChange={e => set('title', e.target.value)} /></label>
+    </div></fieldset>
     <div className="adm-field"><span>{say('Starts, Israel time (registration closes)', 'מתחיל, שעון ישראל (ההרשמה נסגרת)')}</span>
       <div className="adm-chips">{quick.map(([label, at]) => <button key={label} className={'adm-chip' + (Math.abs(at - starts) < 60_000 ? ' on' : '')} onClick={() => set('starts', fieldValue(at))}>{label}</button>)}</div>
       <input type="datetime-local" value={form.starts} onChange={e => set('starts', e.target.value)} aria-label={say('Start time', 'מועד התחלה')} />
@@ -228,8 +226,10 @@ function EventForm({ editing, close }: { editing: Editing; close: () => void }) 
       <Segmented label={say('Players', 'שחקנים')} value={form.size} onChange={v => set('size', v)} options={[[8, say('8 · 2 groups', '8 · 2 בתים')], [16, say('16 · 4 groups', '16 · 4 בתים')]]} /></div>
     {editing.mode !== 'edit' && <Toggle on={form.repeat} onChange={v => set('repeat', v)} label={say('Repeat every week', 'חזרה כל שבוע')}
       hint={valid ? say(`Every ${WEEKDAYS[weekday][0]} at ${parts!.hour}:${parts!.minute}`, `כל יום ${WEEKDAYS[weekday][1]} ב־${parts!.hour}:${parts!.minute}`) : undefined} />}
-    <button className="adm-disclose" aria-expanded={more} onClick={() => setMore(!more)}>{more ? '▾' : '▸'} {say('Bots, clock and visibility', 'בוטים, שעון ונראות')}</button>
+    <button className="adm-disclose" aria-expanded={more} onClick={() => setMore(!more)}>{more ? '▾' : '▸'} {say('Name, bots, clock and visibility', 'שם, בוטים, שעון ונראות')}</button>
     {more && <div className="adm-stack tight">
+      <label className="adm-field">{say('Name (optional)', 'שם (לא חובה)')}
+        <input value={form.title} maxLength={40} placeholder={themeName(form.theme, language)} onChange={e => set('title', e.target.value)} /></label>
       <Toggle on={form.botLabel} onChange={v => set('botLabel', v)} label={say('Show the "BOT" label to players', 'הצג לשחקנים תווית "בוט"')}
         hint={form.botLabel ? say('Players see which seats are bots', 'השחקנים רואים מי בוט') : say('Bots look like ordinary players; you still see them here', 'הבוטים נראים כמו שחקנים רגילים; כאן תמיד רואים אותם')} />
       <div className="adm-field"><span>{say('Bot level', 'רמת הבוטים')}</span>
@@ -237,8 +237,8 @@ function EventForm({ editing, close }: { editing: Editing; close: () => void }) 
       <div className="adm-field"><span>{say('Time per turn', 'זמן לתור')}</span>
         <Segmented label={say('Time per turn', 'זמן לתור')} value={form.turn} onChange={v => set('turn', v)} options={[[30, '30s'], [60, '60s'], [90, '90s']]} /></div>
       <div className="adm-field"><span>{say('Minimum real players', 'מינימום שחקנים אמיתיים')}</span>
-        <div className="adm-stepper"><button onClick={() => set('minHumans', Math.max(1, form.minHumans - 1))} aria-label="−">−</button><b>{form.minHumans}</b>
-          <button onClick={() => set('minHumans', Math.min(form.size, form.minHumans + 1))} aria-label="+">+</button></div>
+        <div className="adm-chips">{[1, 2, 4, 8].filter(n => n <= form.size).map(n => <button key={n} className={'adm-chip' + (form.minHumans === n ? ' on' : '')} aria-pressed={form.minHumans === n}
+          onClick={() => set('minHumans', n)}>{n}</button>)}</div>
         <small className="adm-muted">{say('With fewer at the start, the event is cancelled.', 'אם יהיו פחות בזמן ההתחלה, האירוע יבוטל.')}</small></div>
       <div className="adm-field"><span>{say('Show in the lobby', 'הצגה בלובי')}</span>
         <Segmented label={say('Show in the lobby', 'הצגה בלובי')} value={form.visibility} onChange={v => set('visibility', v)}

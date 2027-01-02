@@ -58,7 +58,7 @@ export default function AdminApp({ language: initial, close }: { language: 'he' 
             <button className="adm-icon" onClick={close} aria-label={say('Back to the game', 'חזרה למשחק')} title={say('Back to the game', 'חזרה למשחק')}>♠</button>
           </div>
         </header>
-        <div key={tab} className={'ob-page ' + (step > 0 ? 'ob-next' : step < 0 ? 'ob-prev' : '')}><Screen tab={tab} focus={focused} /></div>
+        <div key={tab} className={'ob-page ' + (step > 0 ? 'ob-next' : step < 0 ? 'ob-prev' : '')}><Screen tab={tab} focus={focused} stamp={focus} /></div>
       </main>
       <Bar tab={tab} names={names} go={go} he={he} label={say('Sections', 'אזורים')} />
     </KitProvider>
@@ -95,9 +95,9 @@ function swipeEnd(e: React.TouchEvent, rtl: boolean) {
   return (dx < 0) !== rtl ? 1 : -1
 }
 
-function Screen({ tab, focus }: { tab: Tab; focus?: string }) {
+function Screen({ tab, focus, stamp }: { tab: Tab; focus?: string; stamp?: string }) {
   useKit()
-  return tab === 'board' ? <Board /> : tab === 'events' ? <EventsPage focus={focus} /> : tab === 'players' ? <PlayersPage />
+  return tab === 'board' ? <Board /> : tab === 'events' ? <EventsPage focus={focus} stamp={stamp} /> : tab === 'players' ? <PlayersPage />
     : tab === 'lobby' ? <LobbyPage focus={focus} /> : <DataPage focus={focus} />
 }
 

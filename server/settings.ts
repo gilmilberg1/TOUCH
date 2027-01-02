@@ -9,7 +9,9 @@ export type Feature = (typeof FEATURES)[number]
 export type Banner = { id: string; he: string; en: string; style: 'info' | 'event' | 'important'; event?: string; expires?: number }
 /** While set, the online features are closed with this message; play against the computer goes on. */
 export type Maintenance = { he: string; en: string }
-export type SettingsState = { features: Record<Feature, boolean>; banner: Banner | null; maintenance: Maintenance | null; updated: number }
+/** One step on the owner's list before launch. */
+export type LaunchStep = { id: string; he: string; en: string; done: boolean }
+export type SettingsState = { features: Record<Feature, boolean>; banner: Banner | null; maintenance: Maintenance | null; launch?: LaunchStep[]; updated: number }
 /** What every client reads when the app opens. */
 export type PublicConfig = { features: Record<Feature, boolean>; banner: Banner | null; maintenance: Maintenance | null }
 
@@ -76,6 +78,17 @@ export class Settings {
         next.maintenance = { he: he || en || 'TOUCH בתחזוקה קצרה. המשחק מול המחשב פתוח.', en: en || he || 'TOUCH is under short maintenance. Play against the computer meanwhile.' }
       } else throw new RoomError(400, 'Invalid maintenance')
       changed.push(next.maintenance ? 'maintenance' : '-maintenance')
+    }
+    if (body.launch !== undefined) {
+      if (!Array.isArray(body.launch) || body.launch.length > 20) throw new RoomError(400, 'Invalid launch list')
+      next.launch = body.launch.map((item, i) => {
+        const input = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+        const he = text(input.he ?? '', 120, 'step'), en = text(input.en ?? '', 120, 'step')
+        if (!he && !en) throw new RoomError(400, 'Write the step')
+        const id = typeof input.id === 'string' && /^[a-z0-9-]{1,24}$/.test(input.id) ? input.id : 'step-' + (i + 1)
+        return { id, he: he || en, en: en || he, done: input.done === true }
+      })
+      changed.push('launch')
     }
     next.updated = this.now()
     this.state = next

@@ -10,12 +10,13 @@ import type { Telemetry } from './telemetry'
 import type { Tournaments } from './tournaments'
 import type { Accounts } from './accounts'
 import type { Wallet } from './wallet'
+import { urgentErrors, type ClientErrors } from './clientErrors'
 import { isCurrency } from '../src/ui/shopItems'
 import { zoneDay } from './clock'
 
 /** One line of the owner's activity feed. */
 export type Activity = { at: number; kind: string; by: 'owner' | 'server'; detail: Record<string, unknown> }
-type Deps = { events: ScheduledEvents; monthly?: MonthlyCups; settings: Settings; telemetry?: Telemetry; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
+type Deps = { events: ScheduledEvents; monthly?: MonthlyCups; settings: Settings; telemetry?: Telemetry; clientErrors?: ClientErrors; rooms: Rooms; tournaments: Tournaments; durable?: Durable; version: string; started: number
   moderation?: Moderation; ratings?: Ratings; wallet?: Wallet; accounts?: Accounts | null
   /** The owner's pre-launch reset of every player (see eraseAllPlayers), with the daily results. */
   resetPlayers?: () => Promise<void> }
@@ -66,11 +67,23 @@ export class Admin {
     const get = method === 'GET', post = method === 'POST'
     const eventId = (value?: string) => { if (!value || !/^[a-f0-9]{24}$/.test(value)) throw new RoomError(400, 'Invalid event request'); return value }
     if (area === 'session' && get) return { ok: true, version: this.deps.version }
-    if (area === 'overview' && get) {
-      const next = events.next('').event
-      return { server: { version: this.deps.version, started: this.deps.started, now: this.now(), store: this.deps.durable?.kind ?? 'local', storeFailing: !!this.deps.durable?.failing },
-        rooms: rooms.counts(), next, settings: settings.get(), feed: this.feed.slice(0, 12),
-        usage: telemetry ? await telemetry.overview().catch(() => null) : null }
+    if (area === 'overview' && get) return this.overview()
+    if (area === 'board' && get) {
+      // Everything the board page shows, in one reply.
+      const errors = await this.deps.clientErrors?.list(1).catch(() => []) ?? []
+      const [overview, stats] = await Promise.all([this.overview(), this.stats(7).catch(() => null)])
+      return { ...overview, stats, monthly: this.deps.monthly?.summary() ?? null, series: events.listSeries().series, events: events.list().events,
+        errors: urgentErrors(errors, zoneDay(this.now())) }
+    }
+    if (area === 'errors') {
+      const reports = this.deps.clientErrors
+      if (!reports) throw new RoomError(503, 'Error reports are not available')
+      if (!id && get) return { errors: await reports.list(7) }
+      if (id && op === 'handle' && post) {
+        const result = await reports.handle(id)
+        if (result.ok) this.log('error-handled', { key: id })
+        return result
+      }
     }
     if (area === 'feed' && get) return { feed: this.feed }
     if (area === 'settings') {
@@ -249,6 +262,12 @@ export class Admin {
       return { ok: true }
     }
     throw new RoomError(404, 'Unknown request')
+  }
+  private async overview() {
+    const { events, settings, rooms, telemetry } = this.deps
+    return { server: { version: this.deps.version, started: this.deps.started, now: this.now(), store: this.deps.durable?.kind ?? 'local', storeFailing: !!this.deps.durable?.failing },
+      rooms: rooms.counts(), next: events.next('').event, settings: settings.get(), feed: this.feed.slice(0, 12),
+      usage: telemetry ? await telemetry.overview().catch(() => null) : null }
   }
   /** Everything the statistics screens show, for the last 7, 30 or 90 days. */
   private async stats(range: number) {

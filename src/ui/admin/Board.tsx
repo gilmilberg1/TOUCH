@@ -3,18 +3,25 @@ import { countdown } from '../eventPlan'
 import { EventBadge, describe, eventName } from './common'
 import { Sheet, useKit, useNow, usePoll } from './kit'
 import { clockTime, dayLabel, relative, when } from './time'
-import type { EventRow, Overview, Series, Stats } from './types'
+import type { ErrorReport, EventRow, Overview, Series, Stats } from './types'
+import type { LaunchStep } from '../../../server/settings'
 
 type Cup = { cup: { status: string; humans: number; closes: number; final: number; round: number; rounds: number; champion?: { name: string } } | null }
 type Need = { id: string; tone: 'bad' | 'warn'; title: string; note: string; act: string; run: () => void }
 
-/** What is still open before launch; the owner's own list, kept with the board. */
-const LAUNCH: [string, string, string, string][] = [
-  ['Google Play developer account', 'חשבון Google Play', 'yours', 'אצלך'],
-  ['Payments in the app', 'תשלום באפליקציה', 'after the account', 'אחרי החשבון'],
-  ['Closed test with 12 people', 'בדיקה סגורה עם 12 אנשים', '14 days', '14 יום'],
-  ['Paid server', 'שרת בתשלום', 'on launch day', 'ביום ההשקה'],
+type Board = Overview & { stats: Stats | null; monthly: Cup | null; series: Series[]; events: EventRow[]; errors: ErrorReport[] }
+
+/** The list before launch until the owner edits it (then it lives in the server's settings). */
+export const LAUNCH_START: LaunchStep[] = [
+  { id: 'play-account', en: 'Google Play developer account', he: 'חשבון מפתח ב־Google Play', done: false },
+  { id: 'payments', en: 'Payments in the app', he: 'תשלום באפליקציה', done: false },
+  { id: 'closed-test', en: 'Closed test with 12 people for 14 days', he: 'בדיקה סגורה עם 12 אנשים ל־14 יום', done: false },
+  { id: 'paid-server', en: 'Paid server on launch day', he: 'שרת בתשלום ביום ההשקה', done: false },
 ]
+
+/** The text the owner copies for the developer: what broke, where, how often. No player data. */
+export const errorText = (e: ErrorReport) => [`TOUCH error ${e.day}`, e.message, e.at && 'at ' + e.at, `version ${e.version} · ${e.platform}`,
+  `${e.times} times on ${e.devices} devices · first ${new Date(e.first).toISOString()} · last ${new Date(e.last).toISOString()}`].filter(Boolean).join('\n')
 
 /** One letter (Hebrew) or two (English) for the weekday of a YYYY-MM-DD day. */
 export const letter = (day: string, he: boolean) => { const w = new Date(day + 'T12:00:00Z').getUTCDay(); return he ? 'אבגדהוש'[w] : 'SuMoTuWeThFrSa'.slice(w * 2, w * 2 + 2) }
@@ -29,12 +36,11 @@ export function Board() {
   const kit = useKit()
   const { say, he, language, call, go, confirm, toast, changed } = kit
   const now = useNow()
-  const overview = usePoll(() => call<Overview>('overview'), 10_000)
-  const stats = usePoll(() => call<Stats>('stats/7'), 60_000)
-  const cup = usePoll(() => call<Cup>('monthly'), 30_000)
-  const series = usePoll(() => call<{ series: Series[] }>('series'), 60_000)
-  const events = usePoll(() => call<{ events: EventRow[] }>('events'), 30_000)
-  const [sheet, setSheet] = useState<'status' | 'launch' | 'store'>()
+  // One reply holds everything this page shows.
+  const overview = usePoll(() => call<Board>('board'), 15_000)
+  const stats = { data: overview.data?.stats ?? undefined }, cup = { data: overview.data?.monthly ?? undefined }
+  const series = { data: overview.data && { series: overview.data.series } }, events = { data: overview.data && { events: overview.data.events } }
+  const [sheet, setSheet] = useState<'status' | 'launch' | 'store' | ErrorReport>()
   const [handled, setHandled] = useState<string[]>([])
   const data = overview.data
   const down = !!overview.error && overview.error === 'Server unavailable'
@@ -58,6 +64,10 @@ export function Board() {
     } })
   if (off.length) needs.push({ id: 'off', tone: 'warn', title: off.length === 1 ? say(`${FEATURE_NAMES[off[0]]?.[0] ?? off[0]} is off`, `${FEATURE_NAMES[off[0]]?.[1] ?? off[0]} כבוי`) : say(`${off.length} features are off`, `${off.length} תכונות כבויות`),
     note: say('Players do not see them', 'השחקנים לא רואים אותן'), act: say('Open', 'לפתוח'), run: () => go('lobby') })
+  const stuck = data.errors ?? []
+  if (stuck.length) needs.unshift({ id: 'errors', tone: 'bad', title: say(`The game got stuck for ${Math.max(...stuck.map(e => e.devices))} players`, `המשחק נתקע ל־${Math.max(...stuck.map(e => e.devices))} שחקנים`),
+    note: (stuck.length > 1 ? say(`${stuck.length} errors today · `, `${stuck.length} תקלות היום · `) : '') + say(`version ${stuck[0].version}, last ${relative(stuck[0].last, now, false)}`, `גרסה ${stuck[0].version}, לאחרונה ${relative(stuck[0].last, now, true)}`),
+    act: say('Details', 'פרטים'), run: () => setSheet(stuck[0]) })
   if (thin && next) needs.push({ id: 'thin', tone: 'warn', title: say(`Only ${next.registered} registered for ${eventName(next, 'en')}`, `רק ${next.registered} נרשמו ל${eventName(next, 'he')}`),
     note: say(`${next.registered} of ${next.size}, starts at ${clockTime(next.starts, 'en')}`, `${next.registered} מתוך ${next.size}, מתחיל ב־${clockTime(next.starts, 'he')}`), act: say('Reminder', 'תזכורת'), run: () => go('lobby', 'banner') })
   const waiting = needs.filter(n => !handled.includes(n.id))
@@ -68,7 +78,11 @@ export function Board() {
     : [waiting.length === 1 ? say('One thing waits for you', 'דבר אחד מחכה לך') : say(`${waiting.length} things wait for you`, `${waiting.length} דברים מחכים לך`), say(`The server is awake, ${online} online now`, `השרת ער, ${online} מחוברים עכשיו`), 'var(--ob-warn)']
 
   const days = data.usage?.days ?? []
-  const today = days.at(-1), lastWeek = days.length >= 8 ? days.at(-8) : undefined
+  const same = data.usage?.sameHour
+  const lastWeekDay = days.length >= 8 ? days.at(-8) : undefined
+  // Until the same time last week when the server knows it; otherwise the whole day, and the label says so.
+  const today = same ? { ...days.at(-1), ...same.today } : days.at(-1)
+  const lastWeek = same?.lastWeek ? { ...lastWeekDay, ...same.lastWeek } : lastWeekDay
   const diff = (a?: number, b?: number) => a === undefined || b === undefined ? null : a - b
   const d1 = stats.data?.retention.d1
   const coinsToday = stats.data?.coins?.days.at(-1)
@@ -76,6 +90,10 @@ export function Board() {
   const upcoming = (events.data?.events ?? []).filter(e => e.status === 'scheduled' || e.status === 'running').sort((a, b) => a.starts - b.starts)
   const nextSeries = (series.data?.series ?? []).filter(s => !s.paused && s.next).sort((a, b) => a.next! - b.next!)[0]
   const c = cup.data?.cup
+  const launch = settings.launch ?? LAUNCH_START, left = launch.filter(s => !s.done)
+  const saveLaunch = async (list: LaunchStep[]) => {
+    try { await call('settings', { launch: list }); changed() } catch (e) { toast((e as Error).message, { tone: 'error' }) }
+  }
 
   return <div className={'ob-in' + (down ? ' ob-stale' : '')}>
     <button className="ob-hero" onClick={() => setSheet('status')} aria-label={title + '. ' + note}>
@@ -93,7 +111,7 @@ export function Board() {
     </section>}
 
     <button className="ob-card" onClick={() => go('data')}>
-      <div className="ob-head"><b>{say(`Today until ${clockTime(now, 'en')}`, `היום עד ${clockTime(now, 'he')}`)}</b><span>{lastWeek ? say(`vs ${dayLabel(lastWeek.day, 'en')}, whole day`, `מול ${dayLabel(lastWeek.day, 'he')}, כל היום`) : ''}</span></div>
+      <div className="ob-head"><b>{say(`Today until ${clockTime(now, 'en')}`, `היום עד ${clockTime(now, 'he')}`)}</b><span>{!lastWeekDay ? '' : same?.lastWeek ? say(`vs last ${dayLabel(lastWeekDay.day, 'en')}, same hour`, `מול ${dayLabel(lastWeekDay.day, 'he')} שעבר, אותה שעה`) : say(`vs ${dayLabel(lastWeekDay.day, 'en')}, whole day`, `מול ${dayLabel(lastWeekDay.day, 'he')}, כל היום`)}</span></div>
       <div className="ob-nums">
         <Num value={today?.active ?? 0} label={say('came in', 'נכנסו')} delta={diff(today?.active, lastWeek?.active)} />
         <Num value={today?.fresh ?? 0} label={say('new', 'חדשים')} delta={diff(today?.fresh, lastWeek?.fresh)} />
@@ -127,9 +145,9 @@ export function Board() {
       </button>
       <button className="ob-card" onClick={() => setSheet('launch')}>
         <div className="ob-head"><b>{say('Until launch', 'עד ההשקה')}</b></div>
-        <strong>{say(`${LAUNCH.length} things left`, `נשארו ${LAUNCH.length} דברים`)}</strong>
-        <div className="ob-meter">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < 6 ? 'a' : ''} style={{ flex: 1 }} />)}</div>
-        <small>{say('Next: ', 'הבא: ') + (he ? LAUNCH[0][1] : LAUNCH[0][0])}</small>
+        <strong>{left.length ? say(`${left.length} things left`, `נשארו ${left.length} דברים`) : say('Ready to launch', 'מוכן להשקה')}</strong>
+        <div className="ob-meter">{launch.map(s => <i key={s.id} className={s.done ? 'a' : ''} style={{ flex: 1 }} />)}</div>
+        <small>{left.length ? say('Next: ', 'הבא: ') + (he ? left[0].he : left[0].en) : say('Every step is done', 'כל השלבים בוצעו')}</small>
       </button>
     </div>
 
@@ -143,16 +161,45 @@ export function Board() {
       </ul>
       <div className="ob-acts"><button className="ob-ghost" onClick={() => { setSheet(undefined); go('data', 'log') }}>{say('The whole log', 'כל היומן')}</button></div>
     </Sheet>}
-    {sheet === 'launch' && <Sheet title={say(`${LAUNCH.length} things left before launch`, `נשארו ${LAUNCH.length} דברים להשקה`)} close={() => setSheet(undefined)}>
-      <ul className="ob-list">{LAUNCH.map(([en, heb, whoEn, whoHe]) => <li key={en}><b>{he ? heb : en}</b><span>{he ? whoHe : whoEn}</span></li>)}</ul>
-      <p className="adm-muted">{say('After launch this tile becomes "Sales today".', 'אחרי ההשקה המשבצת הזאת הופכת ל"מכירות היום".')}</p>
+    {sheet === 'launch' && <Sheet title={say('Until launch', 'עד ההשקה')} close={() => setSheet(undefined)}>
+      <ul className="ob-steps">{launch.map(s => <li key={s.id}>
+        <button role="checkbox" aria-checked={s.done} className={s.done ? 'on' : ''} onClick={() => saveLaunch(launch.map(x => x.id === s.id ? { ...x, done: !x.done } : x))}>
+          <i aria-hidden="true">{s.done && <svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}</i>
+          <span>{he ? s.he : s.en}</span></button></li>)}</ul>
+      <p className="adm-muted">{say('Tap a step when it is done. The list is kept on the server.', 'נוגעים בשלב כשהוא בוצע. הרשימה נשמרת בשרת.')}</p>
     </Sheet>}
+    {typeof sheet === 'object' && <ErrorSheet error={sheet} close={() => setSheet(undefined)} />}
     {sheet === 'store' && <Sheet title={say('Saving to Turso is failing', 'השמירה ב־Turso נכשלת')} close={() => setSheet(undefined)}>
       <p className="adm-muted">{say('The server keeps trying. Until it answers, new events and settings live only in the server\'s memory and are lost if it restarts. Check the Turso database and the TURSO variables in Render.',
         'השרת ממשיך לנסות. עד שיענה, אירועים והגדרות חדשים נשמרים רק בזיכרון השרת ויאבדו אם יופעל מחדש. כדאי לבדוק את מסד הנתונים ב־Turso ואת משתני TURSO ב־Render.')}</p>
       <div className="ob-acts"><button className="ob-ghost" onClick={() => { setHandled(h => [...h, 'store']); setSheet(undefined) }}>{say('Handled', 'טופל')}</button></div>
     </Sheet>}
   </div>
+}
+
+/** One error from players' devices: what, where, how often; copy for the developer; handled until it happens again. */
+function ErrorSheet({ error, close }: { error: ErrorReport; close: () => void }) {
+  const { say, he, call, toast, changed } = useKit()
+  const now = useNow()
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(errorText(error)); toast(say('Copied for the developer', 'הועתק למפתח')) }
+    catch { toast(say('Copy is not available here', 'אי אפשר להעתיק כאן'), { tone: 'error' }) }
+  }
+  const handle = async () => {
+    try { await call(`errors/${error.key}/handle`, {}); toast(say('Marked handled. It comes back if it happens again.', 'סומן כטופל. יחזור אם יקרה שוב.')); changed(); close() }
+    catch (e) { toast((e as Error).message, { tone: 'error' }) }
+  }
+  return <Sheet title={say(`Stuck for ${error.devices} players today`, `נתקע ל־${error.devices} שחקנים היום`)} close={close}
+    footer={<div className="ob-acts"><button className="ob-ghost" onClick={copy}>{say('Copy for the developer', 'להעתיק למפתח')}</button><button className="ob-gold" onClick={handle}>{say('Handled', 'טופל')}</button></div>}>
+    <pre className="ob-code" dir="ltr">{error.message}{error.at ? '\n' + error.at : ''}</pre>
+    <ul className="ob-list">
+      <li><b>{say('How often', 'כמה פעמים')}</b><span>{say(`${error.times} times on ${error.devices} devices`, `${error.times} פעמים ב־${error.devices} מכשירים`)}</span></li>
+      <li><b>{say('Version', 'גרסה')}</b><span dir="ltr">{error.version} · {error.platform}</span></li>
+      <li><b>{say('First', 'לראשונה')}</b><span>{relative(error.first, now, he)}</span></li>
+      <li><b>{say('Last', 'לאחרונה')}</b><span>{relative(error.last, now, he)}</span></li>
+    </ul>
+    <p className="adm-muted">{say('No player name or key is kept with a report.', 'עם דיווח לא נשמרים שם או מפתח של שחקן.')}</p>
+  </Sheet>
 }
 
 function Hero({ color, title, note }: { color: string; title: string; note: string }) {

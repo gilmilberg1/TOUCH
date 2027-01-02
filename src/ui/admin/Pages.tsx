@@ -6,7 +6,7 @@ import { Events } from './Events'
 import { Feed } from './Feed'
 import { useKit, useNow, usePoll } from './kit'
 import { Live } from './Live'
-import { Lobby } from './Lobby'
+import { BannerPreview, Lobby } from './Lobby'
 import { Players } from './Players'
 import { Stats } from './Stats'
 import { fieldValue, when, WEEKDAYS } from './time'
@@ -20,7 +20,7 @@ function useJump(focus: string | undefined, id: string) {
 }
 
 /** Events: tonight at a glance, the week, then every event tool and the live tables. */
-export function EventsPage({ focus }: { focus?: string }) {
+export function EventsPage({ focus, stamp }: { focus?: string; stamp?: string }) {
   const { say, language, call, go } = useKit()
   const now = useNow()
   const list = usePoll(() => call<{ events: EventRow[] }>('events'), 15_000)
@@ -59,7 +59,7 @@ export function EventsPage({ focus }: { focus?: string }) {
       {last && <Row onClick={() => go('events', last.id)} icon={<CupIcon />} name={say('Last event: ', 'האירוע האחרון: ') + eventName(last, language)}
         note={last.champion ? say(`First place: ${last.champion.name}${last.champion.bot ? ' (bot)' : ''}`, `מקום ראשון: ${last.champion.name}${last.champion.bot ? ' (בוט)' : ''}`) : when(last.starts, language)} />}
     </section>
-    <div ref={cup} className="ob-section"><h3 className="ob-h3">{say('All events, the weekly series and the cup', 'כל האירועים, הסדרות השבועיות והגביע')}</h3><Events focus={focus} /></div>
+    <div ref={cup} className="ob-section"><h3 className="ob-h3">{say('All events, the weekly series and the cup', 'כל האירועים, הסדרות השבועיות והגביע')}</h3><Events focus={focus} stamp={stamp} /></div>
     <div ref={live} className="ob-section"><h3 className="ob-h3">{say('Live tables', 'שולחנות חיים')}</h3><Live /></div>
   </div>
 }
@@ -87,8 +87,27 @@ export function LobbyPage({ focus }: { focus?: string }) {
   return <div className="ob-in">
     <h2 className="ob-title">{title}</h2>
     <p className="ob-sub">{data?.banner ? say('A message is showing in the lobby', 'מוצגת הודעה בלובי') : say('No message in the lobby now', 'אין הודעה בלובי כרגע')}</p>
+    {data && <LobbyPicture settings={data} />}
     <Lobby focus={focus} />
   </div>
+}
+
+/** A small picture of the lobby as players see it now: the message or maintenance text, and which features are open. */
+function LobbyPicture({ settings }: { settings: SettingsState }) {
+  const { say, language, he } = useKit()
+  const banner = settings.maintenance ? { id: 'maintenance', ...settings.maintenance, style: 'important' as const }
+    : settings.banner && (!settings.banner.expires || settings.banner.expires > Date.now()) ? settings.banner : null
+  return <figure className="ob-lobby" aria-label={say('What players see now', 'מה השחקנים רואים עכשיו')}>
+    <div className="ob-lobby-top"><span>TOUCH</span><i /><i /></div>
+    {/* Keyed by the message, so a new one drops in. */}
+    <div className="ob-lobby-msg" key={banner?.id ?? 'none'}>{banner ? <BannerPreview banner={banner} language={language} />
+      : <p>{say('No message', 'אין הודעה')}</p>}</div>
+    <div className="ob-lobby-grid">{Object.entries(FEATURE_NAMES).map(([id, [en, heb]]) => {
+      const open = !settings.maintenance && settings.features[id as keyof SettingsState['features']]
+      return <span key={id} className={open ? '' : 'off'}>{he ? heb : en}{!open && <small>{settings.maintenance ? say('closed', 'סגור') : say('off', 'כבוי')}</small>}</span>
+    })}</div>
+    <div className="ob-lobby-play">{say('Play', 'שחק')}</div>
+  </figure>
 }
 
 /** Data: players a day against the period before, then every statistic and the activity log. */

@@ -119,4 +119,22 @@ describe('the owner\'s admin', () => {
     const rows = db.prepare('SELECT digest FROM devices').all() as { digest: string }[]
     expect(rows).toEqual([{ digest: createHash('sha256').update(token(7)).digest('hex') }])
   })
+  it('the board: one reply, today against last week until the same hour, and the launch list in settings', async () => {
+    const { call, telemetry, advance, settings } = setup()
+    // Seven days ago two devices came in before this hour and one after it.
+    advance(-7 * 86_400_000)
+    await telemetry.hello(token(1), { version: '2.0.1' }); await telemetry.hello(token(2), { version: '2.0.1' })
+    advance(3_600_000); await telemetry.hello(token(3), { version: '2.0.1' })
+    advance(7 * 86_400_000 - 3_600_000)
+    await telemetry.hello(token(1), { version: '2.0.1' })
+    const board = await call('GET', 'board')
+    expect(board.usage.sameHour.today).toMatchObject({ active: 1, fresh: 0 })
+    expect(board.usage.sameHour.lastWeek).toMatchObject({ active: 2, fresh: 2 })
+    expect(board).toHaveProperty('stats.days'); expect(board).toHaveProperty('events'); expect(board).toHaveProperty('series'); expect(board.errors).toEqual([])
+    await call('POST', 'settings', { launch: [{ he: 'מדיניות פרטיות', en: 'Privacy policy', done: true }, { en: 'Store page' }] })
+    expect(settings.get().launch).toEqual([{ id: 'step-1', he: 'מדיניות פרטיות', en: 'Privacy policy', done: true }, { id: 'step-2', he: 'Store page', en: 'Store page', done: false }])
+    await expect(call('POST', 'settings', { launch: [{}] })).rejects.toThrow('Write the step')
+    const players = await call('GET', 'players').catch(() => null)
+    expect(players).toBeNull() // players need moderation and ratings, not wired in this setup
+  })
 })

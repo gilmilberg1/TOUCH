@@ -37,6 +37,8 @@ export class Telemetry {
     ]).then(async () => {
       // 2.0.32: the name a device plays under, for the owner's player search. Adding a column that exists fails harmlessly.
       for (const column of ['name', 'tag']) await store.query(`ALTER TABLE devices ADD COLUMN ${column} TEXT`).catch(() => undefined)
+      // 2.0.177: when a device was first seen that day, for the board's same-hour comparison.
+      await store.query('ALTER TABLE device_days ADD COLUMN at INTEGER').catch(() => undefined)
     }).catch(error => { console.error('Statistics unavailable:', error instanceof Error ? error.message : error) })
   }
   private names = new Map<string, string>()
@@ -59,8 +61,8 @@ export class Telemetry {
   /** For the owner: the newest devices that opened the app, newest first (every player shows up, named or not). */
   async recent(limit = 40) {
     await this.ready
-    const rows = await this.store.query('SELECT digest,name,tag,first_day,last_day,days,platform,lang FROM devices ORDER BY rowid DESC LIMIT ?', [limit])
-    return rows.map(device)
+    const rows = await this.store.query('SELECT digest,name,tag,first_day,last_day,days,platform,lang,last_seen FROM devices ORDER BY rowid DESC LIMIT ?', [limit])
+    return rows.map(row => ({ ...device(row), lastSeen: row.last_seen ? Number(row.last_seen) : undefined, online: (this.seen.get(String(row.digest)) ?? 0) >= this.now() - 5 * 60_000 }))
   }
   /** For the owner: devices that played under a matching name or tag. */
   async find(text: string, limit = 30) {
@@ -136,7 +138,7 @@ export class Telemetry {
       { sql: `INSERT INTO devices(digest,first_day,last_day,days,platform,lang,version,last_seen) VALUES (?,?,?,1,?,?,?,?)
         ON CONFLICT(digest) DO UPDATE SET days=days+(CASE WHEN COALESCE(last_day,'')<>excluded.last_day THEN 1 ELSE 0 END), last_day=excluded.last_day, first_day=COALESCE(first_day,excluded.first_day),
         platform=excluded.platform, lang=excluded.lang, version=excluded.version, last_seen=excluded.last_seen`, args: [digest, day, day, platform, lang, version, now] },
-      { sql: 'INSERT OR IGNORE INTO device_days(day,digest) VALUES (?,?)', args: [day, digest] },
+      { sql: 'INSERT OR IGNORE INTO device_days(day,digest,at) VALUES (?,?,?)', args: [day, digest, now] },
       { sql: 'INSERT INTO usage_hours(day,hour,n) VALUES (?,?,1) ON CONFLICT(day,hour) DO UPDATE SET n=n+1', args: [day, zoneHour(now)] },
     ]).catch(error => console.error('Statistics write failed:', error instanceof Error ? error.message : error))
     return { ok: true }
@@ -170,6 +172,21 @@ export class Telemetry {
         for (const r of rows) this.game({ kind: r.kind as GameKind, level: r.level, result: r.result as GameRecord['result'] })
       })
   }
+  /**
+   * Today until now against the same weekday last week until the same time: devices that came in and new devices.
+   * Last week is null while its rows predate the time column (the board then compares with the whole day).
+   */
+  private async sameHour(today: string) {
+    const now = this.now(), weekAgo = daysBack(today, 8)[0]
+    const count = async (day: string, until: number) => {
+      const [row] = await this.store.query(`SELECT COUNT(*) AS active, SUM(CASE WHEN x.at IS NULL THEN 1 ELSE 0 END) AS untimed,
+        SUM(CASE WHEN d.first_day=x.day THEN 1 ELSE 0 END) AS fresh FROM device_days x LEFT JOIN devices d ON d.digest=x.digest
+        WHERE x.day=? AND (x.at IS NULL OR x.at<=?)`, [day, until])
+      return { active: Number(row?.active ?? 0) - Number(row?.untimed ?? 0), fresh: Number(row?.fresh ?? 0), untimed: Number(row?.untimed ?? 0) }
+    }
+    const [now0, last] = await Promise.all([count(today, now), count(weekAgo, now - 7 * 86_400_000)])
+    return { until: now, today: { active: now0.active + now0.untimed, fresh: now0.fresh }, lastWeek: last.untimed ? null : { active: last.active, fresh: last.fresh } }
+  }
   online() { const since = this.now() - 5 * 60_000; let n = 0; for (const at of this.seen.values()) if (at >= since) n++; return n }
 
   /** Today and yesterday, and two weeks of daily active players, for the dashboard. */
@@ -189,7 +206,7 @@ export class Telemetry {
     // Games still waiting to be written count too.
     for (const r of this.games.values()) if (daily[r.day]) daily[r.day].games[r.kind as GameKind] = (daily[r.day].games[r.kind as GameKind] ?? 0) + r.n
     for (const d of Object.values(daily)) d.returning = Math.max(0, d.active - d.fresh)
-    const value = { days: days.map(day => ({ day, ...daily[day] })) }
+    const value = { days: days.map(day => ({ day, ...daily[day] })), sameHour: await this.sameHour(today) }
     this.cache = { at: this.now(), value }
     return { online: this.online(), ...value }
   }

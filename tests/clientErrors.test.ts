@@ -23,3 +23,34 @@ describe('client error reports', () => {
     expect(lines).toHaveLength(30)
   })
 })
+
+describe('stored error reports for the owner board', () => {
+  it('counts devices per error and day, keeps no token, and handled comes back on a new occurrence', async () => {
+    const { DatabaseSync } = await import('node:sqlite')
+    const { localStore } = await import('../server/store')
+    const { urgentErrors } = await import('../server/clientErrors')
+    const db = new DatabaseSync(':memory:')
+    let now = Date.parse('2027-01-05T10:00:00Z')
+    const errors = new ClientErrors(() => undefined, () => now, 0, 100, localStore(db))
+    const tokens = ['a', 'b', 'c'].map(c => c.repeat(64))
+    const report = { message: 'TypeError: table is undefined', at: 'https://touch.example/TOUCH/assets/index.js?room=secret:1:2', version: '2.0.177', platform: 'android' }
+    errors.report(report, tokens[0]); errors.report(report, tokens[0]); errors.report(report, tokens[1])
+    await new Promise(r => setTimeout(r, 30))
+    let [row] = await errors.list(1)
+    expect(row).toMatchObject({ times: 3, devices: 2, at: 'https://touch.example/TOUCH/assets/index.js', platform: 'android' })
+    expect(urgentErrors(await errors.list(1), row.day)).toHaveLength(0)
+    errors.report(report, tokens[2])
+    await new Promise(r => setTimeout(r, 30))
+    ;[row] = await errors.list(1)
+    expect(urgentErrors([row], row.day)).toHaveLength(1)
+    const dump = JSON.stringify(db.prepare('SELECT * FROM client_errors').all()) + JSON.stringify(db.prepare('SELECT * FROM client_error_devices').all())
+    for (const t of tokens) expect(dump).not.toContain(t)
+    now += 60_000
+    await errors.handle(row.key)
+    expect(urgentErrors(await errors.list(1), row.day)).toHaveLength(0)
+    now += 60_000
+    errors.report(report, tokens[0])
+    await new Promise(r => setTimeout(r, 30))
+    expect(urgentErrors(await errors.list(1), row.day)).toHaveLength(1)
+  })
+})

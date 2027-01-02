@@ -46,7 +46,7 @@ const durable = new Durable(store)
 const daily = new Daily(db, Date.now, durable)
 const settings = new Settings(durable)
 const telemetry = new Telemetry(store)
-const clientErrors = new ClientErrors()
+const clientErrors = new ClientErrors(undefined, undefined, undefined, undefined, store)
 // Public events the owner schedules (TOUCH_ADMIN_KEY); seeding reads each player's rating.
 const events = new ScheduledEvents(db, tournaments, async digest => (await ratings.mine(digest))?.rating, durable)
 // The monthly cup: registration in the first week, a knockout round a day, the final on the last Sunday.
@@ -75,7 +75,7 @@ const googleClient = process.env.GOOGLE_CLIENT_ID?.trim() || ''
 const accounts = googleClient && (process.env.ACCOUNT_SECRET ?? '').length >= 32 ? new Accounts(store, process.env.ACCOUNT_SECRET!) : null
 const signingKeys = googleKeys()
 console.log('Accounts are ' + (accounts ? 'on (Google)' : 'off'))
-const admin = new Admin({ events, monthly, settings, telemetry, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts,
+const admin = new Admin({ events, monthly, settings, telemetry, clientErrors, rooms, tournaments, durable, version, started: Date.now(), moderation, ratings, wallet, accounts,
   resetPlayers: async () => { await eraseAllPlayers(store); daily.eraseAll(); telemetry.forgetNames(); ratings.forget() } })
 const digestOf = (token: string) => createHash('sha256').update(token).digest('hex')
 rooms.onGameEnd = game => {
@@ -230,7 +230,7 @@ const server = createServer(async (req,res) => {
     }
     if (url.pathname === '/api/error') {
       if (req.method !== 'POST') throw new RoomError(405,'Invalid request')
-      return json(clientErrors.report(await bodyOf(req, 1024)))
+      return json(clientErrors.report(await bodyOf(req, 1024), bearer))
     }
     if (url.pathname.startsWith('/api/admin/') || url.pathname === '/api/admin') {
       if (req.method !== 'GET' && req.method !== 'POST') throw new RoomError(405,'Invalid request')
