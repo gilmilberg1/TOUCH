@@ -12,16 +12,15 @@ async function pages(browser: Browser) {
   await owner.goto(site + '#admin')
   await owner.getByLabel('Admin key').fill(KEY)
   await owner.getByRole('button', { name: 'Enter' }).click()
-  await expect(owner.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(owner.getByRole('heading', { name: 'Board', exact: true })).toBeVisible()
   return { owner, player, close: () => Promise.all(contexts.map(c => c.close())) }
 }
 
 test('the lobby announcement, maintenance and a feature switch reach the players', async ({ browser }) => {
   const { owner, player, close } = await pages(browser)
   try {
-    // On a phone, the lobby is under "More".
-    await owner.getByRole('button', { name: 'More', exact: true }).click()
-    await owner.getByRole('menuitem', { name: 'Lobby' }).click()
+    // Five pages in the bottom bar; the lobby is one of them.
+    await owner.locator('.ob-nav').getByRole('button', { name: 'Lobby', exact: true }).click()
     await owner.getByLabel('Hebrew', { exact: true }).fill('גביע הערב ב־21:00')
     await owner.getByLabel('English', { exact: true }).fill('Cup tonight at 21:00')
     await owner.getByRole('radio', { name: 'Event' }).click()
@@ -79,7 +78,8 @@ test('unmarked bots look like players; the owner hands a seat to a bot from the 
     await expect(player.locator('.event-group', { hasText: 'BOT' })).toHaveCount(0)
 
     // The owner always sees who is a bot, and can put one in a player's seat.
-    await owner.getByRole('button', { name: 'Live', exact: true }).click()
+    // Live tables are on the Events page now.
+    await owner.locator('.ob-nav').getByRole('button', { name: 'Events', exact: true }).click()
     const card = owner.locator('.adm-live')
     await expect(card).toContainText('1 players · 7 bots')
     await card.getByText('Players', { exact: true }).click()
@@ -100,7 +100,7 @@ test('the owner finds a player by name and blocks rated play; the server refuses
     await expect(player.getByRole('heading', { name: 'Finding a player' })).toBeVisible()
     await player.getByRole('button', { name: 'Cancel search' }).click()
 
-    await owner.getByRole('button', { name: 'Players', exact: true }).click()
+    await owner.locator('.ob-nav').getByRole('button', { name: 'Players', exact: true }).click()
     await owner.getByLabel('Search players').fill('rami')
     await owner.locator('.adm-people li', { hasText: 'Rami' }).first().click()
     const sheet = owner.getByRole('dialog')
@@ -121,5 +121,33 @@ test('the owner finds a player by name and blocks rated play; the server refuses
     await player.getByRole('button', { name: 'Back to home' }).click()
     await player.getByRole('button', { name: 'Find a player' }).click()
     await expect(player.getByRole('heading', { name: 'Finding a player' })).toBeVisible()
+  } finally { await close() }
+})
+
+test('the board says what waits for the owner and its button opens the fix; the bar glides between five pages', async ({ browser }) => {
+  const { owner, close } = await pages(browser)
+  try {
+    const off = await owner.request.post(new URL('/api/admin/settings', site).href, { headers: { Authorization: 'Bearer ' + KEY }, data: { features: { daily: false } } })
+    expect(off.ok()).toBe(true)
+    await owner.reload()
+    await expect(owner.locator('.ob-title').first()).toHaveText('One thing waits for you')
+    const need = owner.locator('.ob-need', { hasText: 'Daily challenge is off' })
+    await need.getByRole('button', { name: 'Open' }).click()
+    await expect(owner.getByRole('heading', { name: 'Lobby', exact: true })).toBeVisible()
+    await expect(owner.locator('.ob-nav button.on')).toHaveText('Lobby')
+    await expect(owner).toHaveURL(/#admin\/lobby$/)
+    // Each page of the bar opens in place; the old addresses still land on the page that holds them.
+    for (const name of ['Events', 'Players', 'Data', 'Board']) {
+      await owner.locator('.ob-nav').getByRole('button', { name, exact: true }).click()
+      await expect(owner.getByRole('heading', { name, exact: true })).toBeVisible()
+    }
+    // A hash change alone does not reload the page.
+    await owner.goto(site + '#admin/live')
+    await owner.reload()
+    await expect(owner.getByRole('heading', { name: 'Events', exact: true })).toBeVisible()
+    await owner.request.post(new URL('/api/admin/settings', site).href, { headers: { Authorization: 'Bearer ' + KEY }, data: { features: { daily: true } } })
+    await owner.goto(site + '#admin')
+    await owner.reload()
+    await expect(owner.locator('.ob-title').first()).toHaveText('All is well')
   } finally { await close() }
 })

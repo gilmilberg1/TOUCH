@@ -16,7 +16,7 @@ test('the owner opens a test cup; a player joins, gets a match against a bot, ma
     await owner.goto(site + '#admin')
     await owner.getByLabel('Admin key').fill(KEY)
     await owner.getByRole('button', { name: 'Enter' }).click()
-    await owner.getByRole('button', { name: 'Events', exact: true }).click()
+    await owner.locator('.ob-nav').getByRole('button', { name: 'Events', exact: true }).click()
     const card = owner.locator('.adm-card', { hasText: 'Monthly cup' })
     await card.getByRole('button', { name: 'Open test cup now' }).click()
     await owner.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click()

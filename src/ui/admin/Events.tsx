@@ -95,7 +95,7 @@ export function Events({ focus }: { focus?: string }) {
             <button className="adm-btn small" onClick={() => void act(event, 'start')}>{say('Start now', 'התחל עכשיו')}</button>
             <button className="adm-btn small danger-text" onClick={() => void act(event, 'cancel')}>{say('Cancel', 'ביטול')}</button>
           </>}
-          {event.status === 'running' && <button className="adm-btn small gold" onClick={() => go('live')}>{say('Manage live', 'ניהול חי')} →</button>}
+          {event.status === 'running' && <button className="adm-btn small gold" onClick={() => go('events', 'live')}>{say('Manage live', 'ניהול חי')} →</button>}
           <button className={'adm-btn small' + (event.status === 'scheduled' ? ' icon' : '')} title={say('Duplicate', 'שכפול')} aria-label={say('Duplicate', 'שכפול')}
             onClick={() => setEditing({ mode: 'duplicate', form: formOf(event, Math.max(event.starts + 7 * 86_400_000, tonightAt(21))) })}>{event.status === 'scheduled' ? '⧉' : say('Duplicate', 'שכפול')}</button>
         </div>
@@ -277,7 +277,7 @@ function EventDetail({ id, close, edit }: { id: string; close: () => void; edit:
       </>}
       {data.status === 'running' && <>
         <p>{say(`In play: ${humans} players and ${data.size - humans} bots.`, `במשחק: ${humans} שחקנים ו־${data.size - humans} בוטים.`)}</p>
-        <button className="adm-btn gold" onClick={() => { close(); go('live') }}>{say('Manage live', 'ניהול חי')} →</button></>}
+        <button className="adm-btn gold" onClick={() => { close(); go('events', 'live') }}>{say('Manage live', 'ניהול חי')} →</button></>}
       {data.status === 'done' && data.tournament?.champion !== undefined && <p className="adm-champion">🏆 <bdi>{data.tournament.entrants[data.tournament.champion].name}</bdi>
         {data.tournament.bots?.includes(data.tournament.champion) ? say(' (bot)', ' (בוט)') : ''}</p>}
       {data.status === 'cancelled' && <p className="adm-muted">{data.cancelled === 'owner' ? say('You cancelled this event.', 'ביטלת את האירוע.')

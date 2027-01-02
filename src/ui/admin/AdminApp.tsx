@@ -1,80 +1,104 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Emblem } from '../EventArt'
 import { adminCall, storeKey, storedKey } from './api'
-import { Events } from './Events'
-import { Feed } from './Feed'
+import { Board } from './Board'
 import { KitProvider, useKit, type Tab } from './kit'
-import { Live } from './Live'
-import { Lobby } from './Lobby'
-import { Overview } from './Overview'
-import { Players } from './Players'
-import { Stats } from './Stats'
+import { DataPage, EventsPage, LobbyPage, PlayersPage } from './Pages'
 import './admin.css'
+import './board.css'
 
-const ICONS: Record<Tab, ReactNode> = {
-  overview: <path d="M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z" />,
-  events: <path d="M7 3v3m10-3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm4 7h2v2H9z" />,
-  live: <><circle cx="12" cy="12" r="3" /><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 3.5a12 12 0 0 1 0 17" /></>,
-  players: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3a6.5 6.5 0 0 1 3.5 5.7" /></>,
-  stats: <path d="M4 20V10m6 10V4m6 16v-7m5 7H3" />,
-  lobby: <path d="M4 10v4h3l5 4V6L7 10zm12-1.5a4 4 0 0 1 0 7M18.5 6a7.5 7.5 0 0 1 0 12" />,
-  feed: <path d="M5 6h14M5 12h14M5 18h9" />,
+const TABS: Tab[] = ['board', 'events', 'players', 'lobby', 'data']
+/** Filled icons, the same family as the game's own bar. */
+const ICONS: Record<Tab, string> = {
+  board: 'M3 4h8v7H3zM13 4h8v4h-8zM13 10h8v10h-8zM3 13h8v7H3z',
+  events: 'M6 3h12v6c0 4-2.5 6.5-6 6.5S6 13 6 9zM10.5 15h3v3h-3zM7 18h10v3H7zM2.5 5H5v2.2c0 2 .5 3.2 1.5 4.3C3.8 11 2.5 8.5 2.5 5zM21.5 5H19v2.2c0 2-.5 3.2-1.5 4.3 2.7-.5 4-3 4-6.5z',
+  players: 'M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM1.5 20c0-4.5 3-7 7.5-7s7.5 2.5 7.5 7zM15.5 4.3a4 4 0 0 1 0 7.4c1-2.3 1-5 0-7.4zM17 13.3c3.5.3 5.5 2.7 5.5 6.7h-4c0-2.8-.4-5-1.5-6.7z',
+  lobby: 'M3 9v6h4l7 5V4L7 9zM16.5 7.5c2.5 2.5 2.5 6.5 0 9l1.6 1.6c3.4-3.4 3.4-8.8 0-12.2z',
+  data: 'M3 13h4.5v8H3zM9.8 8h4.5v13H9.8zM16.5 3H21v18h-4.5z',
+}
+/** Old addresses (#admin/live, #admin/stats ...) open the page that holds them now. */
+const OLD: Record<string, [Tab, string?]> = { overview: ['board'], live: ['events', 'live'], stats: ['data'], feed: ['data', 'log'] }
+function fromHash(): [Tab, string?] {
+  const id = location.hash.match(/^#admin\/(\w+)/)?.[1] ?? ''
+  return (TABS as string[]).includes(id) ? [id as Tab] : OLD[id] ?? ['board']
 }
 
 /** The owner's admin at #admin: its own chunk, never loaded by players. */
 export default function AdminApp({ language: initial, close }: { language: 'he' | 'en'; close: () => void }) {
   const [key, setKey] = useState(storedKey)
   const [language, setLanguage] = useState<'he' | 'en'>(() => { try { return (localStorage.getItem('touch-admin-language') as 'he' | 'en') || initial } catch { return initial } })
-  const [tab, setTab] = useState<Tab>(() => (location.hash.match(/^#admin\/(\w+)/)?.[1] as Tab) || 'overview')
-  const [focus, setFocus] = useState<string>()
-  const [more, setMore] = useState(false)
+  const [start] = useState(fromHash)
+  const [tab, setTab] = useState<Tab>(start[0])
+  const [focus, setFocus] = useState<string | undefined>(start[1] ? start[1] + ':' + Date.now() : undefined)
+  const [from, setFrom] = useState<Tab>(start[0])
   useEffect(() => { try { localStorage.setItem('touch-admin-language', language) } catch { /* optional */ } }, [language])
-  useEffect(() => { history.replaceState(null, '', '#admin' + (tab === 'overview' ? '' : '/' + tab)) }, [tab])
+  useEffect(() => { history.replaceState(null, '', '#admin' + (tab === 'board' ? '' : '/' + tab)) }, [tab])
   useEffect(() => { document.title = 'TOUCH · Admin' }, [])
   const he = language === 'he'
   const say = (en: string, heb: string) => he ? heb : en
   if (!key) return <SignIn language={language} setLanguage={setLanguage} close={close} done={value => { storeKey(value); setKey(value) }} />
-  const tabs: [Tab, string][] = [['overview', say('Overview', 'סקירה')], ['events', say('Events', 'אירועים')], ['live', say('Live', 'חי')], ['players', say('Players', 'שחקנים')],
-    ['stats', say('Statistics', 'סטטיסטיקה')], ['lobby', say('Lobby', 'לובי')], ['feed', say('Activity', 'פעילות')]]
-  // A phone shows four tabs and "More" for the rest.
-  const extra = tabs.slice(4)
-  const inExtra = extra.some(([id]) => id === tab)
-  const go = (next: Tab, target?: string) => { setTab(next); setFocus(target ? target + ':' + Date.now() : undefined); window.scrollTo({ top: 0 }) }
+  const names: Record<Tab, string> = { board: say('Board', 'לוח'), events: say('Events', 'אירועים'), players: say('Players', 'שחקנים'), lobby: say('Lobby', 'לובי'), data: say('Data', 'נתונים') }
+  const go = (next: Tab, target?: string) => { setFrom(tab); setTab(next); setFocus(target ? target + ':' + Date.now() : undefined); if (!target) window.scrollTo({ top: 0 }) }
   const focused = focus?.split(':')[0]
-  return <div className="adm" dir={he ? 'rtl' : 'ltr'} lang={language}>
+  const step = TABS.indexOf(tab) - TABS.indexOf(from)
+  return <div className="adm ob" dir={he ? 'rtl' : 'ltr'} lang={language}>
     <KitProvider apiKey={key} language={language} go={go} onUnauthorized={() => { storeKey(''); setKey('') }}>
       <aside className="adm-rail">
         <div className="adm-brand"><span className="adm-brand-mark"><Emblem theme="midnight" /></span><div><b>TOUCH</b><small>{say('Owner', 'ניהול')}</small></div></div>
-        <nav aria-label={say('Sections', 'אזורים')}>{tabs.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[id]}</svg><span>{label}</span></button>)}</nav>
+        <nav aria-label={say('Sections', 'אזורים')}>{TABS.map(id => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg><span>{names[id]}</span></button>)}</nav>
         <Footer language={language} setLanguage={setLanguage} close={close} signOut={() => { storeKey(''); setKey('') }} />
       </aside>
-      <main className="adm-main">
-        <header className="adm-top">
-          <h1>{tabs.find(([id]) => id === tab)![1]}</h1>
+      <main className="adm-main" onTouchStart={swipeStart} onTouchEnd={e => { const dir = swipeEnd(e, he); if (dir) { const i = TABS.indexOf(tab) + dir; if (i >= 0 && i < TABS.length) go(TABS[i]) } }}>
+        <header className="adm-top ob-bar">
+          <span className="ob-brand">TOUCH</span>
+          <h1>{names[tab]}</h1>
           <div className="adm-row">
             <button className="adm-icon lang" onClick={() => setLanguage(he ? 'en' : 'he')} aria-label={he ? 'English' : 'עברית'}>{he ? 'EN' : 'עב'}</button>
             <button className="adm-icon" onClick={close} aria-label={say('Back to the game', 'חזרה למשחק')} title={say('Back to the game', 'חזרה למשחק')}>♠</button>
           </div>
         </header>
-        <Screen tab={tab} focus={focused} />
+        <div key={tab} className={'ob-page ' + (step > 0 ? 'ob-next' : step < 0 ? 'ob-prev' : '')}><Screen tab={tab} focus={focused} /></div>
       </main>
-      <nav className="adm-tabs" aria-label={say('Sections', 'אזורים')}>{tabs.slice(0, 4).map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[id]}</svg><span>{label}</span></button>)}
-        <button className={inExtra ? 'on' : ''} aria-expanded={more} onClick={() => setMore(!more)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">{inExtra ? ICONS[tab] : <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />}</svg><span>{inExtra ? tabs.find(([id]) => id === tab)![1] : say('More', 'עוד')}</span></button></nav>
-      {more && <div className="adm-more-scrim" onClick={() => setMore(false)}><div className="adm-more" role="menu" onClick={e => e.stopPropagation()}>
-        {extra.map(([id, label]) => <button key={id} role="menuitem" className={tab === id ? 'on' : ''} onClick={() => { setMore(false); go(id) }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[id]}</svg><span>{label}</span></button>)}
-      </div></div>}
+      <Bar tab={tab} names={names} go={go} he={he} label={say('Sections', 'אזורים')} />
     </KitProvider>
   </div>
 }
 
+/** The game's own bar: the chosen page takes a wide gold pill that glides; the others keep icon and label. */
+function Bar({ tab, names, go, he, label }: { tab: Tab; names: Record<Tab, string>; go: (t: Tab) => void; he: boolean; label: string }) {
+  const at = TABS.indexOf(tab), one = 94 / 6.3, side = he ? 'right' : 'left'
+  let x = 3
+  const cells = TABS.map((id, i) => { const w = i === at ? one * 2.3 : one, start = x; x += w; return { id, start, w } })
+  const chosen = cells[at]
+  return <nav className="ob-nav" aria-label={label}>
+    <span className="ob-well" style={{ [side]: `${chosen.start - .8}%`, width: `${chosen.w + 1.6}%` }} />
+    <span className="ob-pill" style={{ [side]: `${chosen.start + 1}%`, width: `${chosen.w - 2}%` }} />
+    {cells.map(({ id, start, w }) => <button key={id} className={id === tab ? 'on' : ''} aria-current={id === tab ? 'page' : undefined} onClick={() => go(id)} style={{ [side]: `${start}%`, width: `${w}%` }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg><span>{names[id]}</span></button>)}
+  </nav>
+}
+
+let touch: { x: number; y: number; at: number; skip: boolean } | undefined
+function swipeStart(e: React.TouchEvent) {
+  const t = e.touches[0], target = e.target as HTMLElement
+  // Sheets, fields and anything that scrolls sideways keep their own gestures.
+  touch = { x: t.clientX, y: t.clientY, at: Date.now(), skip: !!target.closest('input, textarea, select, .adm-sheet, .adm-scrim, [data-no-swipe], .adm-segmented, .adm-heat') }
+}
+/** +1 for the next page, -1 for the one before, 0 for no swipe; a flick toward the start edge goes forward. */
+function swipeEnd(e: React.TouchEvent, rtl: boolean) {
+  const t = e.changedTouches[0], s = touch
+  touch = undefined
+  if (!s || s.skip || Date.now() - s.at > 600) return 0
+  const dx = t.clientX - s.x, dy = t.clientY - s.y
+  if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return 0
+  return (dx < 0) !== rtl ? 1 : -1
+}
+
 function Screen({ tab, focus }: { tab: Tab; focus?: string }) {
   useKit()
-  return tab === 'overview' ? <Overview /> : tab === 'events' ? <Events focus={focus} /> : tab === 'live' ? <Live /> : tab === 'players' ? <Players />
-    : tab === 'stats' ? <Stats /> : tab === 'lobby' ? <Lobby focus={focus} /> : <Feed />
+  return tab === 'board' ? <Board /> : tab === 'events' ? <EventsPage focus={focus} /> : tab === 'players' ? <PlayersPage />
+    : tab === 'lobby' ? <LobbyPage focus={focus} /> : <DataPage focus={focus} />
 }
 
 function Footer({ language, setLanguage, close, signOut }: { language: 'he' | 'en'; setLanguage: (l: 'he' | 'en') => void; close: () => void; signOut: () => void }) {
